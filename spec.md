@@ -282,24 +282,7 @@ Every recipe MUST have these common fields. Each activity agent adds its own ext
 
 ---
 
-## 4. Function list (exact names)
-
-- **Fajar:** `run_coach(child_id, event)`. `event` is `new_day`, `parent_message` or `game_finished`. Returns a Coach plan (3.10).
-- **Ayesha:** `read_parent_message(text, child_id)`. Returns 3.8.
-- **Ayesha:** `make_story(value, child_context, mode)`. `mode` is `quick` or `personal`. Returns a Story (3.2).
-- **Areeba:** `make_action_challenge(story, difficulty)`. Returns a Recipe (3.3) plus the action fields (3.4).
-- **Aneeqa:** `make_spot_problem(story, difficulty)`. Returns a Recipe (3.3) plus the spot fields (3.4).
-- **Fatima:** `make_quest(story, difficulty)`. Returns a Recipe (3.3) plus the quest fields (3.4).
-- **Khadija:** `score_game(child_id, recipe, play_log)`. Returns a Score (3.6).
-- **Khadija:** `get_progress(child_id)`. Returns Progress (3.7).
-- **Khadija:** `update_profile(child_id, new_info)`. Returns the updated child profile (3.1).
-- **Khadija:** `write_report(child_id, week_data)`. `week_data` is a list of scores plus the latest progress. Returns 3.9.
-
-Inputs and outputs are Python dicts that match the JSON above.
-
----
-
-## 5. Version history
+## 4. Version history
 
 - v1.1 (2 Dec 2026): recipes use simple place words instead of coordinates, and include a plain English summary.
 - v1 (2 Dec 2026): first version. Team of 6. One code file per agent. Parent message reading belongs to Ayesha, parent reports belong to Khadija.

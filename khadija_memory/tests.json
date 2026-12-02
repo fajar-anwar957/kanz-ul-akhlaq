@@ -1,8 +1,1 @@
-[
-  {
-    "id": 1,
-    "type": "normal",
-    "input": "(write your test message here)",
-    "good_answer_should": "(what a good answer does)"
-  }
-]
+[]
