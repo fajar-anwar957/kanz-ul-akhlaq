@@ -1,0 +1,12 @@
+{
+  "agent_name": "Quest agent",
+  "owner": "Fatima",
+  "model": "gemini-4-hydrogen",
+  "who_you_are": "",
+  "your_job": "",
+  "rules": [],
+  "self_check": [],
+  "required_fields": [],
+  "output_format": {},
+  "examples": []
+}

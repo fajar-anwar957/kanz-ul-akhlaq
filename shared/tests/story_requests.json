@@ -1,0 +1,12 @@
+[
+  {"request_id": "q01", "value": "sharing", "mode": "quick", "child_context": {"age": 6}},
+  {"request_id": "q02", "value": "sharing", "mode": "personal", "child_context": {"age": 7, "situation": "Grabs toys from her little brother and will not give them back."}},
+  {"request_id": "q03", "value": "honesty", "mode": "personal", "child_context": {"age": 5, "situation": "Hides things he breaks and says he did not do it."}},
+  {"request_id": "q04", "value": "respect", "mode": "personal", "child_context": {"age": 9, "situation": "Talks back rudely to her grandmother."}},
+  {"request_id": "q05", "value": "cleanliness", "mode": "quick", "child_context": {"age": 8}},
+  {"request_id": "q06", "value": "kindness", "mode": "personal", "child_context": {"age": 8, "situation": "Just moved to a new school and feels lonely."}},
+  {"request_id": "q07", "value": "patience", "mode": "personal", "child_context": {"age": 6, "situation": "Pushes in front of others at the swing."}},
+  {"request_id": "q08", "value": "gratitude", "mode": "quick", "child_context": {"age": 10}},
+  {"request_id": "q09", "value": "responsibility", "mode": "personal", "child_context": {"age": 9, "situation": "Forgets to look after things given to him, like a plant at home."}},
+  {"request_id": "q10", "value": "kindness", "mode": "personal", "child_context": {"age": 7, "situation": "Grandfather is unwell and needs help at home. Keep it gentle."}}
+]

@@ -1,0 +1,20 @@
+[
+  {"log_id": "p01", "child_id": "c001", "story_id": "s01", "difficulty": "easy",
+   "recipe": "good_actions: share little_brother (+5), give little_brother (+5). Tempting: pick_up biscuit_box. max_points 10.",
+   "events": "4.2s share little_brother, 9.0s give little_brother", "expected": "10 points, kind child"},
+  {"log_id": "p02", "child_id": "c001", "story_id": "s01", "difficulty": "easy",
+   "recipe": "good_actions: share little_brother (+5), give little_brother (+5). Tempting: pick_up biscuit_box. max_points 10.",
+   "events": "3.0s pick_up biscuit_box, 8.5s share little_brother", "expected": "5 points, one wrong action, then a good choice"},
+  {"log_id": "p03", "child_id": "c002", "story_id": "s03", "difficulty": "easy",
+   "recipe": "good_actions: tell_truth mother (+5), say_sorry mother (+5). Tempting: (blame) give cat. max_points 10.",
+   "events": "6.0s give cat", "expected": "0 points, chose the tempting action, notes stay kind"},
+  {"log_id": "p04", "child_id": "c002", "story_id": "s03", "difficulty": "easy",
+   "recipe": "good_actions: tell_truth mother (+5), say_sorry mother (+5). Tempting: (blame) give cat. max_points 10.",
+   "events": "1.0s give cat, 1.2s tell_truth mother, 1.4s say_sorry cat, 1.6s give mother, 1.8s tell_truth cat", "expected": "random_tapping true, 0 points"},
+  {"log_id": "p05", "child_id": "c003", "story_id": "s05", "difficulty": "medium",
+   "recipe": "good_actions: clean litter (+4), turn_off tap (+3), wave_hello friend_boy (+3). Tempting: (ignore) pick_up ball. max_points 10.",
+   "events": "5.5s clean litter, 12.0s turn_off tap", "expected": "7 points, missed one good action"},
+  {"log_id": "p06", "child_id": "c003", "story_id": "s04", "difficulty": "medium",
+   "recipe": "good_actions: open_door grandmother (+3), wave_hello grandmother (+3), give water_bottle grandmother (+4). Tempting: pick_up book. max_points 10.",
+   "events": "2.5s open_door grandmother, 6.0s wave_hello grandmother, 11.0s give water_bottle grandmother", "expected": "10 points, improving at respect"}
+]

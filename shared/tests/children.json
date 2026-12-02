@@ -1,0 +1,40 @@
+[
+  {
+    "child_id": "c001",
+    "name": "Sara",
+    "age": 7,
+    "language": "en",
+    "focus_values": ["sharing"],
+    "parent_goals": ["Share toys with her little brother"],
+    "difficulty": "easy",
+    "history": [
+      {"date": "2026-11-28", "activity_type": "action", "value": "sharing", "points": 3, "max_points": 10},
+      {"date": "2026-11-29", "activity_type": "action", "value": "sharing", "points": 5, "max_points": 10},
+      {"date": "2026-11-30", "activity_type": "spot", "value": "sharing", "points": 6, "max_points": 10}
+    ]
+  },
+  {
+    "child_id": "c002",
+    "name": "Omar",
+    "age": 5,
+    "language": "ur",
+    "focus_values": ["honesty"],
+    "parent_goals": ["Tell the truth when he breaks something"],
+    "difficulty": "easy",
+    "history": []
+  },
+  {
+    "child_id": "c003",
+    "name": "Hana",
+    "age": 9,
+    "language": "ar",
+    "focus_values": ["respect", "cleanliness"],
+    "parent_goals": ["Speak politely to elders", "Stop leaving rubbish around"],
+    "difficulty": "medium",
+    "history": [
+      {"date": "2026-11-27", "activity_type": "quest", "value": "respect", "points": 4, "max_points": 10},
+      {"date": "2026-11-28", "activity_type": "quest", "value": "respect", "points": 3, "max_points": 10},
+      {"date": "2026-11-30", "activity_type": "spot", "value": "cleanliness", "points": 9, "max_points": 10}
+    ]
+  }
+]
