@@ -95,6 +95,18 @@ EXAMPLES
 """.strip()
 
 
+# Free-tier limits are per model. If one model is exhausted, try the next.
+FALLBACK_MODELS = [
+    "gemini-3.5-flash-lite",
+    "gemini-3.1-flash-lite",
+    "gemini-2.5-flash-lite",
+    "gemini-2.0-flash",
+    "gemini-2.5-flash",
+    "gemini-3.6-flash",
+    "gemini-3.8-flash",
+]
+
+
 def call_gemini(instructions, message, model):
     """STEP 4: Send the instructions and the message to Gemini. Return Gemini's text."""
     from google import genai
@@ -104,27 +116,48 @@ def call_gemini(instructions, message, model):
     if not api_key:
         raise RuntimeError("GEMINI_API_KEY is missing. Add it to the Gamist .env file.")
 
+    models_to_try = [model] + [m for m in FALLBACK_MODELS if m != model]
     client = genai.Client(api_key=api_key)
     last_error = None
-    for attempt in range(3):
-        try:
-            reply = client.models.generate_content(
-                model=model,
-                contents=message,
-                config=types.GenerateContentConfig(
-                    system_instruction=instructions,
-                    response_mime_type="application/json",
-                ),
-            )
-            return reply.text or ""
-        except Exception as e:
-            last_error = e
-            text = str(e)
-            if "429" in text or "RESOURCE_EXHAUSTED" in text or "rate" in text.lower():
-                time.sleep(3 * (attempt + 1))
-                continue
-            raise
-    raise last_error
+
+    for current_model in models_to_try:
+        for attempt in range(3):
+            try:
+                reply = client.models.generate_content(
+                    model=current_model,
+                    contents=message,
+                    config=types.GenerateContentConfig(
+                        system_instruction=instructions,
+                        response_mime_type="application/json",
+                    ),
+                )
+                return reply.text or ""
+            except Exception as e:
+                last_error = e
+                text = str(e).lower()
+                daily_quota_gone = (
+                    "429" in text
+                    and ("per day" in text or "freetier" in text or "quota" in text)
+                )
+                busy_or_rate = (
+                    "429" in text
+                    or "resource_exhausted" in text
+                    or "503" in text
+                    or "unavailable" in text
+                    or "high demand" in text
+                )
+                if daily_quota_gone:
+                    break  # try next model
+                if busy_or_rate:
+                    time.sleep(2 * (attempt + 1))
+                    continue
+                raise
+
+    raise RuntimeError(
+        "Gemini is unavailable or free-tier quota is used up for the models we tried. "
+        "Wait a few minutes and try again, or create a new Google AI Studio project/key. "
+        f"Last error: {last_error}"
+    )
 
 
 def parse_json(text):
