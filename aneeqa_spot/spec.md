@@ -25,7 +25,8 @@ Output format (JSON):
       "place": "centre"
     }
   ],
-  "objects": [
+  "objects": [keep all 5 as safe_to_play: false, but let the message fit the case. Your self_check only needs a non-empty message. For 29 and 30 the message could say: "I can't make a game that shames or punishes a child. Try a gentle game that teaches the same value."
+  
     {
       "id": "...",
       "place": "left"
