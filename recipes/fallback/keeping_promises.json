@@ -1,9 +1,24 @@
 {
+  "version": 2,
   "recipe_id": "fallback-keeping_promises",
+  "hero": "Yusuf",
   "value": "keeping_promises",
   "title": "Return the book",
   "place": "baqala",
+  "main_mechanic": "memory",
   "intro_text": "You promised to return a book to Uncle Jameel.",
+  "twist": {
+    "scene_id": "s2",
+    "description": "A friend asks you to play instead — the promise still waits."
+  },
+  "cast": [
+    {
+      "name": "Uncle Jameel",
+      "goal": "get book back",
+      "feeling": "waiting",
+      "secret": "needs it for a child"
+    }
+  ],
   "scenes": [
     {
       "id": "s1",
@@ -18,35 +33,90 @@
       "narration": "Uncle Jameel smiles when he sees you.",
       "steps": [
         {
-          "type": "go_to",
-          "spot": "counter"
-        },
-        {
-          "type": "choice",
-          "prompt": "What will you do?",
+          "type": "memory",
+          "heard": {
+            "speaker": "Uncle Jameel",
+            "line": "Please return the book before Maghrib."
+          },
+          "question": "What did you promise?",
           "options": [
             {
-              "text": "Give the book back",
+              "text": "Return the book before Maghrib",
+              "correct": true,
+              "next": "s2",
+              "set": {
+                "trust": 1
+              }
+            },
+            {
+              "text": "Keep it until tomorrow",
+              "correct": false,
+              "next": "s2"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s2",
+      "place": "baqala",
+      "is_twist": true,
+      "characters": [
+        {
+          "name": "Uncle Jameel",
+          "spot": "counter",
+          "state": "waiting"
+        },
+        {
+          "name": "Shamma",
+          "spot": "door",
+          "state": "happy"
+        }
+      ],
+      "narration": "Shamma calls you to play outside.",
+      "steps": [
+        {
+          "type": "choice",
+          "prompt": "Promise or play?",
+          "options": [
+            {
+              "text": "Give the book back first",
               "action": "give_item",
               "item": "book",
               "target": "Uncle Jameel",
               "points": {
                 "keeping_promises": 3
               },
-              "next": "end_good"
+              "next": "end_kind"
             },
             {
-              "text": "Buy a snack and leave",
+              "text": "Play with Shamma first",
               "action": "walk_to",
               "spot": "door",
-              "points": {},
-              "next": "end_neutral"
+              "next": "end_quiet"
             }
           ]
         }
       ]
     }
   ],
+  "endings": [
+    {
+      "id": "end_kind",
+      "title": "Promise kept",
+      "text": "Uncle Jameel nods. Trust grows."
+    },
+    {
+      "id": "end_quiet",
+      "title": "Later?",
+      "text": "The book stays in your bag a little longer."
+    }
+  ],
   "reflection_question": "Why do promises matter to people who trust us?",
-  "parent_note": "Today {hero} practised keeping promises."
+  "parent_note": "Today Yusuf practised keeping promises.",
+  "variables": {
+    "trust": 0,
+    "friendship": 0,
+    "courage": 0
+  }
 }

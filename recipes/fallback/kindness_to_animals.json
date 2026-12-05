@@ -1,9 +1,30 @@
 {
+  "version": 2,
   "recipe_id": "fallback-kindness_to_animals",
+  "hero": "Yusuf",
   "value": "kindness_to_animals",
   "title": "Billu is thirsty",
   "place": "home_outside",
-  "intro_text": "It is a hot afternoon outside your home.",
+  "main_mechanic": "collect",
+  "intro_text": "It is hot. Billu sits in the sun.",
+  "twist": {
+    "scene_id": "s2",
+    "description": "Billu was guarding a flower for Zara."
+  },
+  "cast": [
+    {
+      "name": "Billu",
+      "goal": "get water",
+      "feeling": "thirsty",
+      "secret": "guards Zara's flower"
+    },
+    {
+      "name": "Zara",
+      "goal": "find her flower",
+      "feeling": "worried",
+      "secret": "she dropped it near Billu"
+    }
+  ],
   "scenes": [
     {
       "id": "s1",
@@ -15,53 +36,99 @@
           "state": "thirsty"
         }
       ],
-      "narration": "Billu is sitting in the sun, very thirsty.",
+      "narration": "Billu looks at you and meows softly.",
       "steps": [
         {
           "type": "go_to",
           "spot": "garden_corner"
         },
         {
-          "type": "spot_the_problem",
-          "target": "Billu",
-          "hint": "Who looks tired?"
+          "type": "collect",
+          "items": [
+            "water_bowl"
+          ],
+          "count": 1,
+          "time_limit_seconds": 35,
+          "on_success": {
+            "next": "s2",
+            "set": {
+              "courage": 1
+            }
+          },
+          "on_fail": {
+            "next": "s2",
+            "set": {}
+          }
+        }
+      ]
+    },
+    {
+      "id": "s2",
+      "place": "home_outside",
+      "is_twist": true,
+      "characters": [
+        {
+          "name": "Billu",
+          "spot": "garden_corner",
+          "state": "happy"
         },
+        {
+          "name": "Zara",
+          "spot": "home_door",
+          "state": "worried"
+        }
+      ],
+      "narration": "Under Billu's paw you see Zara's flower.",
+      "steps": [
         {
           "type": "choice",
           "prompt": "What will you do?",
           "options": [
             {
-              "text": "Bring the water bowl",
+              "text": "Give water and return the flower",
               "action": "give_item",
-              "item": "water_bowl",
-              "target": "Billu",
+              "item": "flower",
+              "target": "Zara",
+              "set": {
+                "friendship": 2
+              },
               "points": {
                 "kindness_to_animals": 3
               },
-              "next": "end_good"
+              "next": "end_kind"
             },
             {
-              "text": "Walk away",
-              "action": "walk_to",
-              "spot": "home_door",
-              "points": {},
-              "next": "end_neutral"
-            },
-            {
-              "text": "Splash a little water",
+              "text": "Only give water to Billu",
               "action": "give_item",
               "item": "water_bowl",
               "target": "Billu",
-              "points": {
-                "kindness_to_animals": -1
+              "set": {
+                "friendship": 0
               },
-              "next": "end_bad"
+              "next": "end_quiet"
             }
           ]
         }
       ]
     }
   ],
-  "reflection_question": "How do you think Billu felt when you helped?",
-  "parent_note": "Today {hero} practised kindness to animals."
+  "endings": [
+    {
+      "id": "end_kind",
+      "title": "Two smiles",
+      "text": "Billu drinks. Zara thanks you."
+    },
+    {
+      "id": "end_quiet",
+      "title": "Almost",
+      "text": "Billu is happy. Zara still looks for her flower."
+    }
+  ],
+  "reflection_question": "How do you think Billu and Zara felt?",
+  "parent_note": "Today Yusuf practised kindness to animals.",
+  "variables": {
+    "trust": 0,
+    "friendship": 0,
+    "courage": 0
+  }
 }

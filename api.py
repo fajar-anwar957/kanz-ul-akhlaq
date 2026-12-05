@@ -8,7 +8,7 @@ Run:
 
 from __future__ import annotations
 
-from typing import Any, Optional
+from typing import Any
 
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException
@@ -18,6 +18,7 @@ from pydantic import BaseModel, Field
 from orchestrator import (
     end_session,
     get_parent_report,
+    prepare_session,
     record_events,
     start_session,
 )
@@ -31,7 +32,7 @@ CORS_ORIGINS = [
     "http://localhost:5176",
 ]
 
-app = FastAPI(title="Gamist API", version="1.0.0")
+app = FastAPI(title="Gamist API", version="2.0.0")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=CORS_ORIGINS,
@@ -42,6 +43,11 @@ app.add_middleware(
 
 
 class StartBody(BaseModel):
+    child_id: str = Field(..., min_length=1)
+    hero: str = Field(..., min_length=1)
+
+
+class PrepareBody(BaseModel):
     child_id: str = Field(..., min_length=1)
     hero: str = Field(..., min_length=1)
 
@@ -58,6 +64,15 @@ class EndBody(BaseModel):
 @app.get("/health")
 def health() -> dict[str, str]:
     return {"status": "ok"}
+
+
+@app.post("/session/prepare")
+def session_prepare(body: PrepareBody) -> dict[str, Any]:
+    """Build the next game early (e.g. during intro video)."""
+    try:
+        return prepare_session(body.child_id, body.hero)
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
 
 
 @app.post("/session/start")
@@ -79,7 +94,6 @@ def session_events(body: EventsBody) -> dict[str, Any]:
 @app.post("/session/end")
 def session_end(body: EndBody) -> dict[str, Any]:
     result = end_session(body.recipe_id)
-    # Always return reflection + points shape for the game.
     return {
         "reflection_text": result.get("reflection_text")
         or "Thanks for playing. Come back tomorrow!",

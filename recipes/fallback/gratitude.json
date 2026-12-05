@@ -1,9 +1,24 @@
 {
+  "version": 2,
   "recipe_id": "fallback-gratitude",
+  "hero": "Yusuf",
   "value": "gratitude",
   "title": "Thank you, Ammi",
   "place": "kitchen",
-  "intro_text": "Ammi has made a warm lunch.",
+  "main_mechanic": "talk",
+  "intro_text": "Ammi made a warm lunch.",
+  "twist": {
+    "scene_id": "s2",
+    "description": "Ammi woke up early just to cook your favourite."
+  },
+  "cast": [
+    {
+      "name": "Ammi",
+      "goal": "feed family",
+      "feeling": "happy",
+      "secret": "woke up early"
+    }
+  ],
   "scenes": [
     {
       "id": "s1",
@@ -15,37 +30,88 @@
           "state": "happy"
         }
       ],
-      "narration": "Lunch is ready on the table.",
+      "narration": "Lunch is ready.",
       "steps": [
         {
-          "type": "go_to",
-          "spot": "kitchen_table"
-        },
+          "type": "talk",
+          "turns": [
+            {
+              "speaker": "Ammi",
+              "line": "Beta, eat while it's warm."
+            },
+            {
+              "speaker": "hero",
+              "choices": [
+                {
+                  "text": "Shukriya, Ammi.",
+                  "set": {
+                    "trust": 1
+                  },
+                  "next": "s2"
+                },
+                {
+                  "text": "Okay.",
+                  "next": "end_quiet"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s2",
+      "place": "kitchen",
+      "is_twist": true,
+      "characters": [
+        {
+          "name": "Ammi",
+          "spot": "sink",
+          "state": "happy"
+        }
+      ],
+      "narration": "She smiles — she woke early for this.",
+      "steps": [
         {
           "type": "choice",
-          "prompt": "What will you say?",
+          "prompt": "One more kind act?",
           "options": [
             {
-              "text": "Say thank you to Ammi",
-              "action": "talk",
-              "target": "Ammi",
+              "text": "Help clear the table",
+              "action": "clean",
               "points": {
                 "gratitude": 3
               },
-              "next": "end_good"
+              "next": "end_kind"
             },
             {
-              "text": "Start eating quietly",
-              "action": "sit",
-              "spot": "kitchen_table",
-              "points": {},
-              "next": "end_neutral"
+              "text": "Go play",
+              "action": "walk_to",
+              "spot": "fridge",
+              "next": "end_quiet"
             }
           ]
         }
       ]
     }
   ],
+  "endings": [
+    {
+      "id": "end_kind",
+      "title": "Warm kitchen",
+      "text": "Ammi looks proud. Thanks feel good."
+    },
+    {
+      "id": "end_quiet",
+      "title": "Quick thanks",
+      "text": "Lunch was good. A longer thank you can wait."
+    }
+  ],
   "reflection_question": "Who can you thank today at home?",
-  "parent_note": "Today {hero} practised gratitude."
+  "parent_note": "Today Yusuf practised gratitude.",
+  "variables": {
+    "trust": 0,
+    "friendship": 0,
+    "courage": 0
+  }
 }

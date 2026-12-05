@@ -1,9 +1,24 @@
 {
+  "version": 2,
   "recipe_id": "fallback-honesty",
+  "hero": "Yusuf",
   "value": "honesty",
   "title": "The broken cup",
   "place": "home_inside",
+  "main_mechanic": "memory",
   "intro_text": "A cup has fallen near the sofa.",
+  "twist": {
+    "scene_id": "s2",
+    "description": "Hamza broke it because he was scared of the loud sound."
+  },
+  "cast": [
+    {
+      "name": "Hamza",
+      "goal": "hide the mess",
+      "feeling": "scared",
+      "secret": "he bumped it while running"
+    }
+  ],
   "scenes": [
     {
       "id": "s1",
@@ -15,41 +30,100 @@
           "state": "worried"
         }
       ],
-      "narration": "Ammi asks what happened to the cup.",
+      "narration": "Ammi asks what happened.",
       "steps": [
         {
           "type": "go_to",
           "spot": "sofa"
         },
         {
-          "type": "talk",
-          "target": "Ammi"
+          "type": "memory",
+          "heard": {
+            "speaker": "Hamza",
+            "line": "I was running and I bumped it."
+          },
+          "question": "What did Hamza whisper?",
+          "options": [
+            {
+              "text": "He bumped it while running",
+              "correct": true,
+              "next": "s2",
+              "set": {
+                "courage": 1
+              }
+            },
+            {
+              "text": "Billu did it",
+              "correct": false,
+              "next": "s2",
+              "set": {}
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s2",
+      "place": "home_inside",
+      "is_twist": true,
+      "characters": [
+        {
+          "name": "Hamza",
+          "spot": "window",
+          "state": "worried"
         },
         {
+          "name": "Ammi",
+          "spot": "sofa",
+          "state": "idle"
+        }
+      ],
+      "narration": "Hamza's eyes are wet. He was scared, not naughty.",
+      "steps": [
+        {
           "type": "choice",
-          "prompt": "What will you say?",
+          "prompt": "What will you tell Ammi?",
           "options": [
             {
               "text": "Tell the truth kindly",
               "action": "talk",
               "target": "Ammi",
+              "set": {
+                "trust": 2
+              },
               "points": {
                 "honesty": 3
               },
-              "next": "end_good"
+              "next": "end_kind"
             },
             {
-              "text": "Say Billu did it",
-              "action": "talk",
-              "target": "Ammi",
-              "points": {},
-              "next": "end_bad"
+              "text": "Stay quiet",
+              "action": "walk_to",
+              "spot": "shoe_rack",
+              "next": "end_quiet"
             }
           ]
         }
       ]
     }
   ],
+  "endings": [
+    {
+      "id": "end_kind",
+      "title": "Hug",
+      "text": "Ammi hugs Hamza. Truth feels lighter."
+    },
+    {
+      "id": "end_quiet",
+      "title": "Heavy quiet",
+      "text": "The room stays quiet. The secret stays heavy."
+    }
+  ],
   "reflection_question": "Why is telling the truth a kind choice?",
-  "parent_note": "Today {hero} practised honesty."
+  "parent_note": "Today Yusuf practised honesty.",
+  "variables": {
+    "trust": 0,
+    "friendship": 0,
+    "courage": 0
+  }
 }

@@ -1,9 +1,24 @@
 {
+  "version": 2,
   "recipe_id": "fallback-cleanliness",
+  "hero": "Yusuf",
   "value": "cleanliness",
   "title": "Trash by the park bench",
   "place": "park",
-  "intro_text": "The park looks mostly clean, but something is wrong near the bench.",
+  "main_mechanic": "sort",
+  "intro_text": "The park is almost clean — almost.",
+  "twist": {
+    "scene_id": "s2",
+    "description": "Zara was about to clean it but felt shy."
+  },
+  "cast": [
+    {
+      "name": "Zara",
+      "goal": "keep park nice",
+      "feeling": "shy",
+      "secret": "she brought an extra bag"
+    }
+  ],
   "scenes": [
     {
       "id": "s1",
@@ -15,42 +30,87 @@
           "state": "idle"
         }
       ],
-      "narration": "A wrapper sits by the park bench.",
+      "narration": "A wrapper sits by the bench.",
       "steps": [
-        {
-          "type": "go_to",
-          "spot": "park_bench"
-        },
         {
           "type": "spot_the_problem",
           "target": "trash",
-          "hint": "What does not belong here?"
+          "hint": "What does not belong?"
         },
         {
+          "type": "sort",
+          "pairs": [
+            {
+              "item": "trash",
+              "spot": "bin"
+            }
+          ],
+          "time_limit_seconds": 30,
+          "on_success": {
+            "next": "s2"
+          },
+          "on_fail": {
+            "next": "s2"
+          }
+        }
+      ]
+    },
+    {
+      "id": "s2",
+      "place": "park",
+      "is_twist": true,
+      "characters": [
+        {
+          "name": "Zara",
+          "spot": "bin",
+          "state": "happy"
+        }
+      ],
+      "narration": "Zara smiles — she wanted to help too.",
+      "steps": [
+        {
           "type": "choice",
-          "prompt": "What will you do?",
+          "prompt": "Invite Zara?",
           "options": [
             {
-              "text": "Pick it up and use the bin",
+              "text": "Let's clean one more spot together",
               "action": "clean",
-              "item": "trash",
+              "set": {
+                "friendship": 1
+              },
               "points": {
                 "cleanliness": 3
               },
-              "next": "end_good"
+              "next": "end_kind"
             },
             {
-              "text": "Leave it and play",
+              "text": "Go to the swing",
               "action": "walk_to",
               "spot": "swing",
-              "points": {},
-              "next": "end_neutral"
+              "next": "end_quiet"
             }
           ]
         }
       ]
     }
   ],
+  "endings": [
+    {
+      "id": "end_kind",
+      "title": "Clean team",
+      "text": "The park looks bright. You both feel proud."
+    },
+    {
+      "id": "end_quiet",
+      "title": "Mostly clean",
+      "text": "The bench area is better. Zara waves."
+    }
+  ],
   "reflection_question": "Why does a clean park feel nicer for everyone?",
-  "parent_note": "Today {hero} practised cleanliness."
+  "parent_note": "Today Yusuf practised cleanliness.",
+  "variables": {
+    "trust": 0,
+    "friendship": 0,
+    "courage": 0
+  }
 }

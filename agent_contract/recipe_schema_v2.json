@@ -1,0 +1,156 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "GamistSceneRecipe",
+  "description": "Accepts v1 (straight-line) and v2 (branched multi-scene) recipes.",
+  "type": "object",
+  "required": [
+    "recipe_id",
+    "hero",
+    "value",
+    "title",
+    "place",
+    "intro_text",
+    "scenes",
+    "reflection_question",
+    "parent_note"
+  ],
+  "properties": {
+    "version": {"type": "integer", "enum": [1, 2], "default": 1},
+    "recipe_id": {"type": "string", "minLength": 1},
+    "hero": {"type": "string", "enum": ["Yusuf", "Mariyam"]},
+    "value": {"type": "string", "minLength": 1},
+    "title": {"type": "string", "minLength": 1},
+    "place": {"type": "string", "minLength": 1},
+    "intro_text": {"type": "string", "minLength": 1},
+    "main_mechanic": {
+      "type": "string",
+      "enum": [
+        "choice",
+        "spot_the_problem",
+        "collect",
+        "sort",
+        "follow",
+        "timed",
+        "memory",
+        "talk",
+        "quest"
+      ]
+    },
+    "variables": {
+      "type": "object",
+      "additionalProperties": {"type": "number"}
+    },
+    "twist": {
+      "type": "object",
+      "required": ["scene_id", "description"],
+      "properties": {
+        "scene_id": {"type": "string"},
+        "description": {"type": "string", "minLength": 1}
+      }
+    },
+    "cast": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name"],
+        "properties": {
+          "name": {"type": "string"},
+          "goal": {"type": "string"},
+          "feeling": {"type": "string"},
+          "secret": {"type": "string"}
+        }
+      }
+    },
+    "scenes": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 8,
+      "items": {
+        "type": "object",
+        "required": ["id", "place", "characters", "narration", "steps"],
+        "properties": {
+          "id": {"type": "string", "minLength": 1},
+          "place": {"type": "string", "minLength": 1},
+          "condition": {
+            "oneOf": [
+              {"type": "null"},
+              {"type": "string"},
+              {
+                "type": "object",
+                "properties": {
+                  "variable": {"type": "string"},
+                  "op": {"type": "string", "enum": [">=", "<=", "==", ">", "<"]},
+                  "value": {"type": "number"}
+                }
+              }
+            ]
+          },
+          "characters": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["name"],
+              "properties": {
+                "name": {"type": "string"},
+                "spot": {"type": "string"},
+                "state": {"type": "string"},
+                "goal": {"type": "string"},
+                "feeling": {"type": "string"},
+                "secret": {"type": "string"},
+                "lines": {
+                  "type": "array",
+                  "items": {"type": "string"}
+                }
+              }
+            }
+          },
+          "narration": {"type": "string"},
+          "is_twist": {"type": "boolean"},
+          "is_ending": {"type": "boolean"},
+          "steps": {
+            "type": "array",
+            "minItems": 1,
+            "items": {"type": "object", "required": ["type"]}
+          }
+        }
+      }
+    },
+    "endings": {
+      "type": "array",
+      "minItems": 0,
+      "items": {
+        "type": "object",
+        "required": ["id", "text"],
+        "properties": {
+          "id": {"type": "string"},
+          "title": {"type": "string"},
+          "text": {"type": "string"},
+          "condition": {"type": ["string", "object", "null"]}
+        }
+      }
+    },
+    "reflection_question": {"type": "string", "minLength": 1},
+    "parent_note": {"type": "string", "minLength": 1},
+    "fallback_used": {"type": "boolean"},
+    "agents_ran": {"type": "array"},
+    "timings_ms": {"type": "object"},
+    "critic_score": {"type": "number"},
+    "critic_notes": {"type": "object"},
+    "groq_calls": {"type": "integer"}
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {"version": {"const": 2}},
+        "required": ["version"]
+      },
+      "then": {
+        "required": ["variables", "twist", "endings", "main_mechanic"],
+        "properties": {
+          "endings": {"minItems": 2},
+          "scenes": {"minItems": 2}
+        }
+      }
+    }
+  ]
+}

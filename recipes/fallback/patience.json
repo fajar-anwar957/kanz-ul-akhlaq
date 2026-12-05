@@ -1,9 +1,24 @@
 {
+  "version": 2,
   "recipe_id": "fallback-patience",
+  "hero": "Yusuf",
   "value": "patience",
   "title": "Waiting for the swing",
   "place": "park",
-  "intro_text": "The swing is busy at the park.",
+  "main_mechanic": "follow",
+  "intro_text": "The swing is busy.",
+  "twist": {
+    "scene_id": "s2",
+    "description": "Bilal offers the swing if you wait one song."
+  },
+  "cast": [
+    {
+      "name": "Bilal",
+      "goal": "finish his turn",
+      "feeling": "excited",
+      "secret": "will share soon"
+    }
+  ],
   "scenes": [
     {
       "id": "s1",
@@ -18,34 +33,78 @@
       "narration": "A friend is still using the swing.",
       "steps": [
         {
-          "type": "go_to",
-          "spot": "swing"
-        },
+          "type": "follow",
+          "target": "Bilal",
+          "path": [
+            "park_bench",
+            "swing"
+          ],
+          "on_success": {
+            "next": "s2"
+          },
+          "on_fail": {
+            "next": "s2"
+          }
+        }
+      ]
+    },
+    {
+      "id": "s2",
+      "place": "park",
+      "is_twist": true,
+      "characters": [
+        {
+          "name": "Bilal",
+          "spot": "swing",
+          "state": "happy"
+        }
+      ],
+      "narration": "Bilal says: wait one short song, then it's yours.",
+      "steps": [
         {
           "type": "choice",
           "prompt": "What will you do?",
           "options": [
             {
-              "text": "Wait for your turn",
+              "text": "Wait on the bench",
               "action": "sit",
               "spot": "park_bench",
+              "set": {
+                "trust": 1
+              },
               "points": {
                 "patience": 3
               },
-              "next": "end_good"
+              "next": "end_kind"
             },
             {
-              "text": "Ask them to get off now",
+              "text": "Ask him to get off now",
               "action": "talk",
               "target": "Bilal",
-              "points": {},
-              "next": "end_neutral"
+              "next": "end_quiet"
             }
           ]
         }
       ]
     }
   ],
+  "endings": [
+    {
+      "id": "end_kind",
+      "title": "Your turn",
+      "text": "The song ends. The swing is free."
+    },
+    {
+      "id": "end_quiet",
+      "title": "Pushy feeling",
+      "text": "Bilal looks upset. Waiting is harder now."
+    }
+  ],
   "reflection_question": "What helps you wait calmly?",
-  "parent_note": "Today {hero} practised patience."
+  "parent_note": "Today Yusuf practised patience.",
+  "variables": {
+    "trust": 0,
+    "friendship": 0,
+    "courage": 0
+  }
 }

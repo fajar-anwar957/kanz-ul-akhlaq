@@ -1,0 +1,243 @@
+"""Repair common LLM recipe mistakes so games stay playable."""
+
+from __future__ import annotations
+
+from copy import deepcopy
+from typing import Any
+
+from shared.recipe_validate import STEP_TYPES, load_menu, menu_sets
+
+
+def sanitize_recipe(recipe: dict[str, Any]) -> dict[str, Any]:
+    menu = load_menu()
+    sets = menu_sets(menu)
+    out = deepcopy(recipe)
+    out.setdefault("version", 2 if out.get("endings") else 1)
+    if out.get("hero") not in ("Yusuf", "Mariyam"):
+        out["hero"] = "Yusuf"
+    if out.get("value") not in sets["values"]:
+        out["value"] = "kindness"
+    ready = [p["id"] for p in menu.get("places", []) if p.get("ready")]
+    if out.get("place") not in sets["places"]:
+        out["place"] = ready[0] if ready else "home_outside"
+
+    out.setdefault("variables", {"trust": 0, "friendship": 0, "courage": 0})
+    if not isinstance(out.get("twist"), dict):
+        out["twist"] = {"scene_id": "s2", "description": "Someone shares a small secret."}
+    elif not out["twist"].get("description"):
+        out["twist"]["description"] = "Someone shares a small secret."
+
+    scenes = out.get("scenes") or []
+    fixed_scenes = []
+    for i, scene in enumerate(scenes):
+        if not isinstance(scene, dict):
+            continue
+        scene = deepcopy(scene)
+        scene.setdefault("id", f"s{i+1}")
+        if scene.get("place") not in sets["places"]:
+            scene["place"] = out["place"]
+        scene.setdefault("narration", out.get("intro_text") or "What will you do?")
+        scene.setdefault("characters", [])
+        chars = []
+        for ch in scene.get("characters") or []:
+            if not isinstance(ch, dict):
+                continue
+            name = ch.get("name") or "Hamza"
+            if name not in sets["characters"] | sets["heroes"] | {"hero", "Hero"}:
+                # map common mistakes
+                lowered = str(name).lower()
+                mapped = None
+                for cid in sets["characters"]:
+                    if cid.lower() == lowered or cid.lower().replace(" ", "") == lowered.replace(" ", ""):
+                        mapped = cid
+                        break
+                name = mapped or "Hamza"
+            ch = dict(ch)
+            ch["name"] = name
+            spot = ch.get("spot")
+            place_spots = (menu.get("spots") or {}).get(scene["place"], [])
+            if spot not in sets["spots"] | {"centre", "left", "right", "front", "back"}:
+                ch["spot"] = place_spots[0] if place_spots else "centre"
+            chars.append(ch)
+        scene["characters"] = chars
+        scene["steps"] = [_fix_step(s, sets, scene["place"], menu) for s in (scene.get("steps") or [])]
+        scene["steps"] = [s for s in scene["steps"] if s]
+        if not scene["steps"]:
+            spot = ((menu.get("spots") or {}).get(scene["place"]) or ["centre"])[0]
+            scene["steps"] = [{"type": "go_to", "spot": spot}]
+        fixed_scenes.append(scene)
+
+    if not fixed_scenes:
+        spot = ((menu.get("spots") or {}).get(out["place"]) or ["centre"])[0]
+        fixed_scenes = [
+            {
+                "id": "s1",
+                "place": out["place"],
+                "characters": [{"name": "Hamza", "spot": spot, "state": "idle"}],
+                "narration": out.get("intro_text") or "A small moment.",
+                "steps": [{"type": "go_to", "spot": spot}],
+            }
+        ]
+    out["scenes"] = fixed_scenes[:8]
+
+    endings = out.get("endings")
+    if not isinstance(endings, list) or len(endings) < 2:
+        out["endings"] = [
+            {"id": "end_kind", "title": "Kind ending", "text": "Everyone feels a little happier."},
+            {"id": "end_quiet", "title": "Quiet ending", "text": "The day ends softly. Tomorrow can be better."},
+        ]
+    if not out.get("main_mechanic"):
+        out["main_mechanic"] = _infer_mechanic(out)
+    out.setdefault("reflection_question", "What kind choice did you make?")
+    out.setdefault("parent_note", f"Today {out['hero']} practised {out.get('value')}.")
+    if out.get("version") == 2 and len(out["scenes"]) < 2:
+        # duplicate a soft second scene for schema
+        extra = deepcopy(out["scenes"][0])
+        extra["id"] = "s2"
+        extra["is_twist"] = True
+        extra["narration"] = out["twist"]["description"]
+        out["scenes"].append(extra)
+        out["twist"]["scene_id"] = "s2"
+    return out
+
+
+def _infer_mechanic(recipe: dict[str, Any]) -> str:
+    for scene in recipe.get("scenes") or []:
+        for step in scene.get("steps") or []:
+            t = step.get("type")
+            if t in {"collect", "sort", "follow", "timed", "memory", "talk", "spot_the_problem", "choice"}:
+                return t
+    return "choice"
+
+
+def _fix_step(step: Any, sets: dict[str, set[str]], place: str, menu: dict[str, Any]) -> dict[str, Any] | None:
+    if not isinstance(step, dict):
+        return None
+    s = deepcopy(step)
+    stype = s.get("type")
+    place_spots = (menu.get("spots") or {}).get(place, [])
+    default_spot = place_spots[0] if place_spots else "centre"
+
+    if stype == "action":
+        action = s.get("action")
+        target = s.get("target")
+        if action in STEP_TYPES:
+            s["type"] = action
+        elif target in sets["spots"] or (isinstance(target, str) and target in place_spots):
+            s = {"type": "go_to", "spot": target if target in sets["spots"] else default_spot}
+        elif action in sets["actions"]:
+            s["type"] = action if action in STEP_TYPES else "give_item"
+            if action not in STEP_TYPES:
+                s["action"] = action
+        else:
+            s = {
+                "type": "choice",
+                "prompt": s.get("prompt") or "What will you do?",
+                "options": [
+                    {"text": "Help kindly", "next": "end_kind", "set": {"trust": 1}},
+                    {"text": "Walk away", "next": "end_quiet", "set": {}},
+                ],
+            }
+        stype = s.get("type")
+
+    if stype not in STEP_TYPES:
+        s = {
+            "type": "choice",
+            "prompt": "What will you do?",
+            "options": [
+                {"text": "Do the kind thing", "next": "end_kind", "set": {"friendship": 1}},
+                {"text": "Wait and see", "next": "end_quiet", "set": {}},
+            ],
+        }
+
+    if s.get("type") == "go_to":
+        spot = s.get("spot")
+        if spot not in sets["spots"] | {"centre", "left", "right", "front", "back"}:
+            s["spot"] = default_spot
+    if s.get("type") == "collect":
+        items = [i for i in (s.get("items") or []) if i in sets["items"]]
+        s["items"] = items or ["flower"]
+        s.setdefault("count", len(s["items"]))
+        s.setdefault("time_limit_seconds", 40)
+    if s.get("type") == "sort":
+        pairs = []
+        for pair in s.get("pairs") or []:
+            if not isinstance(pair, dict):
+                continue
+            if pair.get("item") in sets["items"] and pair.get("spot") in sets["spots"]:
+                pairs.append(pair)
+        s["pairs"] = pairs or [{"item": "trash", "spot": "bin"}]
+    if s.get("type") == "follow":
+        if s.get("target") not in sets["characters"]:
+            s["target"] = "Billu"
+        path = [p for p in (s.get("path") or []) if p in sets["spots"]]
+        s["path"] = path or [default_spot]
+    if s.get("item") and s["item"] not in sets["items"]:
+        s["item"] = "flower"
+    if s.get("target") and s["target"] not in sets["characters"] | sets["heroes"] | sets["items"] | {"hero"}:
+        if s["target"] in sets["places"] or s["target"] in sets["spots"]:
+            return {"type": "go_to", "spot": s["target"] if s["target"] in sets["spots"] else default_spot}
+        s["target"] = "Hamza"
+    if s.get("type") == "choice":
+        opts = []
+        for opt in s.get("options") or []:
+            if not isinstance(opt, dict):
+                continue
+            o = dict(opt)
+            if o.get("item") and o["item"] not in sets["items"]:
+                o["item"] = "roti"
+            if o.get("spot") and o["spot"] not in sets["spots"]:
+                o["spot"] = default_spot
+            if o.get("target") and o["target"] not in sets["characters"] | sets["heroes"] | sets["items"] | {"hero"}:
+                o["target"] = "Hamza"
+            if o.get("action") and o["action"] not in sets["actions"] | {"choose"}:
+                o["action"] = "talk"
+            opts.append(o)
+        if len(opts) < 2:
+            opts = [
+                {"text": "Help", "next": "end_kind", "set": {"trust": 1}},
+                {"text": "Not now", "next": "end_quiet", "set": {}},
+            ]
+        s["options"] = opts
+    return s
+
+
+def local_critic_score(recipe: dict[str, Any], problems: list[str], memory_brief: dict[str, Any] | None = None) -> dict[str, Any]:
+    """Fast critic without Groq."""
+    memory_brief = memory_brief or {}
+    score = 8.0
+    fixes: list[str] = []
+    if problems:
+        score -= min(3.0, 0.6 * len(problems))
+        fixes.extend(problems[:6])
+    scenes = recipe.get("scenes") or []
+    if len(scenes) < 2:
+        score -= 1.5
+        fixes.append("Add a second scene for branching/twist")
+    endings = recipe.get("endings") or []
+    if len(endings) < 2:
+        score -= 1.0
+        fixes.append("Need at least two endings")
+    twist = (recipe.get("twist") or {}).get("description")
+    if not twist:
+        score -= 1.0
+        fixes.append("Add a mid-story twist")
+    mech = recipe.get("main_mechanic")
+    if mech and mech == memory_brief.get("last_mechanic"):
+        score -= 1.5
+        fixes.append(f"Change main_mechanic; repeated {mech}")
+    # preaching check
+    blob = str(recipe).lower()
+    if "you should always" in blob or "remember that" in blob and "islamic value" in blob:
+        score -= 1.0
+        fixes.append("Remove preachy lecture lines")
+    score = round(max(1.0, min(10.0, score)), 2)
+    return {
+        "scores": {"validity": 10 - min(5, len(problems)), "local": score},
+        "total": score,
+        "pass": score >= 7 and not problems,
+        "fixes": fixes,
+        "best_parts": ["local review"],
+        "weak_parts": fixes[:3],
+        "_local": True,
+    }
