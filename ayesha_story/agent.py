@@ -14,10 +14,8 @@ Your folder is the folder this file is in. The Gamist folder is one level up.
 """
 
 import json
-import os
 import re
 import sys
-import time
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -25,7 +23,10 @@ from dotenv import load_dotenv
 # STEP 0: imports, and find your folder (HERE) and the Gamist folder (ROOT).
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
+sys.path.insert(0, str(ROOT))
 load_dotenv(ROOT / ".env")
+
+from shared.llm import ask_llm  # noqa: E402
 
 
 def load_training():
@@ -95,68 +96,14 @@ EXAMPLES
 """.strip()
 
 
-# Free-tier limits are per model. If one model is exhausted, try the next.
-FALLBACK_MODELS = [
-    "gemini-3.5-flash-lite",
-    "gemini-3.1-flash-lite",
-    "gemini-2.5-flash-lite",
-    "gemini-2.0-flash",
-    "gemini-2.5-flash",
-    "gemini-3.6-flash",
-    "gemini-3.8-flash",
-]
-
-
 def call_gemini(instructions, message, model):
-    """STEP 4: Send the instructions and the message to Gemini. Return Gemini's text."""
-    from google import genai
-    from google.genai import types
-
-    api_key = os.environ.get("GEMINI_API_KEY")
-    if not api_key:
-        raise RuntimeError("GEMINI_API_KEY is missing. Add it to the Gamist .env file.")
-
-    models_to_try = [model] + [m for m in FALLBACK_MODELS if m != model]
-    client = genai.Client(api_key=api_key)
-    last_error = None
-
-    for current_model in models_to_try:
-        for attempt in range(3):
-            try:
-                reply = client.models.generate_content(
-                    model=current_model,
-                    contents=message,
-                    config=types.GenerateContentConfig(
-                        system_instruction=instructions,
-                        response_mime_type="application/json",
-                    ),
-                )
-                return reply.text or ""
-            except Exception as e:
-                last_error = e
-                text = str(e).lower()
-                daily_quota_gone = (
-                    "429" in text
-                    and ("per day" in text or "freetier" in text or "quota" in text)
-                )
-                busy_or_rate = (
-                    "429" in text
-                    or "resource_exhausted" in text
-                    or "503" in text
-                    or "unavailable" in text
-                    or "high demand" in text
-                )
-                if daily_quota_gone:
-                    break  # try next model
-                if busy_or_rate:
-                    time.sleep(2 * (attempt + 1))
-                    continue
-                raise
-
-    raise RuntimeError(
-        "Gemini is unavailable or free-tier quota is used up for the models we tried. "
-        "Wait a few minutes and try again, or create a new Google AI Studio project/key. "
-        f"Last error: {last_error}"
+    """STEP 4: Send instructions + message via the shared LLM client. Return text."""
+    del model  # shared client chooses the model from .env
+    return ask_llm(
+        instructions,
+        message,
+        json_mode=True,
+        agent_name="ayesha_story",
     )
 
 

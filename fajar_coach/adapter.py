@@ -1,3 +1,13 @@
+"""Connects Fajar's Coach agent to Gamist."""
+
+from __future__ import annotations
+
+import json
+
+from .agent import run
+
+
 def respond(message: str) -> str:
     """Gamist calls this function. Return your agent's answer as JSON text."""
-    raise NotImplementedError("Build your agent, then make respond() return its JSON answer.")
+    result = run(message)
+    return json.dumps(result, ensure_ascii=False)

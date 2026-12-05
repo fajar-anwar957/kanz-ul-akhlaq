@@ -14,20 +14,21 @@ Your folder is the folder this file is in. The Gamist folder is one level up.
 """
 
 # STEP 0: imports, and find your folder (HERE) and the Gamist folder (ROOT).
-#         Load the .env file from ROOT so XAI_API_KEY is available.
+#         Load the .env file from ROOT. LLM calls go through shared.llm.ask_llm.
 #         Test: python -c "import fatima_quest.agent"   (no error = done)
 
 import json
-import os
-import time
+import sys
 from pathlib import Path
 
 from dotenv import load_dotenv
-from openai import OpenAI
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
+sys.path.insert(0, str(ROOT))
 load_dotenv(ROOT / ".env")
+
+from shared.llm import ask_llm  # noqa: E402
 
 
 def load_training():
@@ -109,35 +110,17 @@ def build_instructions(training, library):
 
 
 def call_gemini(instructions, message, model):
-    """STEP 4: Send the instructions and the message to Grok. Return Grok's text.
+    """STEP 4: Send instructions + message via the shared LLM client. Return text.
 
-    Use the openai client with xAI base_url, system+user messages, and
-    response_format json_object. If you get a 429, wait and try again.
-    Test: call it with a tiny instruction like "Reply with {\"ok\": true}".
+    Keeps the scaffold name call_gemini. Provider/model come from .env (Groq by default).
     """
-    client = OpenAI(
-        api_key=os.environ.get("XAI_API_KEY"),
-        base_url="https://api.x.ai/v1",
+    del model  # shared client chooses the model from .env
+    return ask_llm(
+        instructions,
+        message,
+        json_mode=True,
+        agent_name="fatima_quest",
     )
-    while True:
-        try:
-            reply = client.chat.completions.create(
-                model=model,
-                messages=[
-                    {"role": "system", "content": instructions},
-                    {"role": "user", "content": message},
-                ],
-                response_format={"type": "json_object"},
-            )
-            return reply.choices[0].message.content
-        except Exception as e:
-            status = getattr(e, "status_code", None)
-            if status is None:
-                status = getattr(e, "status", None)
-            if status == 429 or "429" in str(e):
-                time.sleep(5)
-                continue
-            raise
 
 
 def parse_json(text):

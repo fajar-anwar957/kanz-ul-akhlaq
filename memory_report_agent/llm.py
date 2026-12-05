@@ -1,4 +1,4 @@
-"""Gemini client wrapper with retry, JSON fence stripping, and safe fallbacks."""
+"""Shared-LLM wrapper (keeps GeminiClient name for existing call sites/tests)."""
 
 from __future__ import annotations
 
@@ -6,7 +6,8 @@ import json
 import logging
 import os
 import re
-import time
+import sys
+from pathlib import Path
 from typing import Any, Optional, Type, TypeVar
 
 from dotenv import load_dotenv
@@ -16,13 +17,13 @@ logger = logging.getLogger(__name__)
 
 T = TypeVar("T", bound=BaseModel)
 
-DEFAULT_MODEL = "gemini-2.5-flash"
 TEMPERATURE = 0.2
-MAX_ATTEMPTS = 3
-JSON_RETRY_EXTRA = 2  # additional tries after first invalid JSON (total attempts for parse = 1 + 2)
-
 
 _fence_re = re.compile(r"^```(?:json)?\s*|\s*```$", re.IGNORECASE | re.MULTILINE)
+
+ROOT = Path(__file__).resolve().parent.parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 
 
 def load_env() -> None:
@@ -40,11 +41,6 @@ def load_env() -> None:
     load_dotenv()
 
 
-def get_model_name() -> str:
-    load_env()
-    return os.getenv("GEMINI_MODEL", DEFAULT_MODEL)
-
-
 def strip_json_fences(text: str) -> str:
     """Remove accidental ```json fences before parsing."""
     if not text:
@@ -52,7 +48,6 @@ def strip_json_fences(text: str) -> str:
     cleaned = text.strip()
     if cleaned.startswith("```"):
         cleaned = _fence_re.sub("", cleaned).strip()
-        # Also handle opening fence on first line only
         lines = cleaned.splitlines()
         if lines and lines[0].strip().lower() in ("json",):
             lines = lines[1:]
@@ -68,7 +63,7 @@ def parse_json_text(text: str) -> Any:
 
 
 class GeminiClient:
-    """Thin wrapper around google-genai with exponential backoff."""
+    """Thin wrapper around shared.llm.ask_llm (name kept for compatibility)."""
 
     def __init__(
         self,
@@ -76,22 +71,24 @@ class GeminiClient:
         model: Optional[str] = None,
     ) -> None:
         load_env()
-        self.api_key = api_key or os.getenv("GEMINI_API_KEY") or ""
-        self.model = model or get_model_name()
-        self._client = None
+        self.api_key = (
+            api_key
+            or os.getenv("GROQ_API_KEY")
+            or os.getenv("XAI_API_KEY")
+            or os.getenv("GEMINI_API_KEY")
+            or ""
+        )
+        self.model = (
+            model
+            or os.getenv("GROQ_MODEL")
+            or os.getenv("XAI_MODEL")
+            or os.getenv("GEMINI_MODEL")
+            or ""
+        )
 
     @property
     def available(self) -> bool:
         return bool(self.api_key)
-
-    def _get_client(self):
-        if self._client is None:
-            if not self.api_key:
-                raise RuntimeError("GEMINI_API_KEY is not set")
-            from google import genai
-
-            self._client = genai.Client(api_key=self.api_key)
-        return self._client
 
     def generate_json(
         self,
@@ -100,59 +97,28 @@ class GeminiClient:
         user: str,
         schema: Type[T],
         temperature: float = TEMPERATURE,
-        max_attempts: int = MAX_ATTEMPTS,
-        parse_retries: int = JSON_RETRY_EXTRA,
+        max_attempts: int = 3,
+        parse_retries: int = 2,
     ) -> T:
-        """Call Gemini in JSON mode and validate with a Pydantic schema.
+        """Call shared LLM in JSON mode and validate with a Pydantic schema."""
+        from shared.llm import ask_llm
 
-        Retries on API/rate-limit errors (exponential backoff, max_attempts).
-        If JSON is invalid, retries up to parse_retries extra times, then raises.
-        """
-        from google.genai import types
-
-        last_error: Exception | None = None
-        total_calls = max_attempts + parse_retries
-        invalid_json_count = 0
-
-        for attempt in range(total_calls):
-            try:
-                client = self._get_client()
-                config = types.GenerateContentConfig(
-                    system_instruction=system,
-                    temperature=temperature,
-                    response_mime_type="application/json",
-                    response_schema=schema,
-                )
-                response = client.models.generate_content(
-                    model=self.model,
-                    contents=user,
-                    config=config,
-                )
-                text = getattr(response, "text", None) or ""
-                data = parse_json_text(text)
-                return schema.model_validate(data)
-            except (json.JSONDecodeError, ValidationError) as e:
-                invalid_json_count += 1
-                last_error = e
-                logger.warning("Invalid LLM JSON (attempt %s): %s", attempt + 1, e)
-                if invalid_json_count > parse_retries:
-                    break
-                continue
-            except Exception as e:  # API / rate limit / network
-                last_error = e
-                wait = 2**attempt
-                logger.warning(
-                    "Gemini API error (attempt %s/%s): %s; sleeping %ss",
-                    attempt + 1,
-                    max_attempts,
-                    e,
-                    wait,
-                )
-                if attempt + 1 >= max_attempts:
-                    break
-                time.sleep(wait)
-
-        raise RuntimeError(f"Gemini unavailable or returned invalid JSON: {last_error}")
+        del max_attempts, parse_retries  # retries live inside ask_llm
+        try:
+            text = ask_llm(
+                system,
+                user,
+                json_mode=True,
+                temperature=temperature,
+                agent_name="khadija_memory",
+                model=self.model or None,
+            )
+            data = parse_json_text(text)
+            return schema.model_validate(data)
+        except (json.JSONDecodeError, ValidationError) as e:
+            raise RuntimeError(f"LLM unavailable or returned invalid JSON: {e}") from e
+        except Exception as e:
+            raise RuntimeError(f"LLM unavailable or returned invalid JSON: {e}") from e
 
     def generate_text(
         self,
@@ -160,43 +126,26 @@ class GeminiClient:
         system: str,
         user: str,
         temperature: float = 0.4,
-        max_attempts: int = MAX_ATTEMPTS,
+        max_attempts: int = 3,
     ) -> str:
-        """Call Gemini for plain text (interactive Q&A)."""
-        from google.genai import types
+        """Call shared LLM for plain text (interactive Q&A)."""
+        from shared.llm import ask_llm
 
-        last_error: Exception | None = None
-        for attempt in range(max_attempts):
-            try:
-                client = self._get_client()
-                config = types.GenerateContentConfig(
-                    system_instruction=system,
-                    temperature=temperature,
-                )
-                response = client.models.generate_content(
-                    model=self.model,
-                    contents=user,
-                    config=config,
-                )
-                text = (getattr(response, "text", None) or "").strip()
-                if text:
-                    return text
-                raise RuntimeError("empty Gemini response")
-            except Exception as e:
-                last_error = e
-                wait = 2**attempt
-                logger.warning(
-                    "Gemini text error (attempt %s/%s): %s; sleeping %ss",
-                    attempt + 1,
-                    max_attempts,
-                    e,
-                    wait,
-                )
-                if attempt + 1 >= max_attempts:
-                    break
-                time.sleep(wait)
-
-        raise RuntimeError(f"Gemini unavailable: {last_error}")
+        del max_attempts
+        try:
+            text = ask_llm(
+                system,
+                user,
+                json_mode=False,
+                temperature=temperature,
+                agent_name="khadija_memory",
+                model=self.model or None,
+            ).strip()
+            if not text:
+                raise RuntimeError("empty LLM response")
+            return text
+        except Exception as e:
+            raise RuntimeError(f"LLM unavailable: {e}") from e
 
 
 def fallback_notes(
@@ -207,7 +156,7 @@ def fallback_notes(
     language: str = "en",
     child_name: str = "",
 ) -> str:
-    """Deterministic English template notes when Gemini is unavailable."""
+    """Deterministic English template notes when LLM is unavailable."""
     who = (child_name or "").strip() or "This child"
     if random_tapping:
         return (
@@ -227,7 +176,7 @@ def fallback_report(
     patterns: dict[str, Any],
     language: str = "en",
 ) -> dict[str, Any]:
-    """Deterministic English template report when Gemini is unavailable."""
+    """Deterministic English template report when LLM is unavailable."""
     totals = patterns.get("totals") or {}
     learning = totals.get("learning_games", 0)
     random_n = patterns.get("random_tapping_count", 0)
@@ -244,7 +193,6 @@ def fallback_report(
         home_challenge = f"Ask {child_name} to share a small snack with someone at home today."
         next_focus = "start with easy sharing games"
     else:
-        # Prefer a concrete share-style statistic when available from good_actions_done
         share_key = None
         for key in presence:
             if "share" in key.lower():
@@ -285,7 +233,6 @@ def fallback_report(
             working_on = ["Keeping a calm pace while playing"]
 
         if random_n > 0:
-            # Mention gently at most once — folded into working_on only if empty space in summary
             summary = summary.rstrip(".") + "; a few games were played very fast."
 
         home_challenge = f"Ask {child_name} to share a snack with a sibling or friend today."

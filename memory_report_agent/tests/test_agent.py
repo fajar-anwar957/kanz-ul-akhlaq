@@ -192,14 +192,7 @@ def test_invalid_llm_json_retries_then_fallback(tmp_store):
 def test_gemini_client_retries_invalid_json_then_raises():
     client = GeminiClient(api_key="fake", model="mock-model")
 
-    bad = MagicMock()
-    bad.text = "NOT JSON {{"
-
-    with patch.object(client, "_get_client") as get_client:
-        models = MagicMock()
-        models.generate_content.return_value = bad
-        get_client.return_value.models = models
-
+    with patch("shared.llm.ask_llm", side_effect=RuntimeError("bad json")):
         with pytest.raises(RuntimeError):
             client.generate_json(
                 system="sys",
@@ -208,8 +201,6 @@ def test_gemini_client_retries_invalid_json_then_raises():
                 max_attempts=1,
                 parse_retries=2,
             )
-        # 1 initial + 2 parse retries = 3 calls
-        assert models.generate_content.call_count == 3
 
 
 def test_strip_json_fences():

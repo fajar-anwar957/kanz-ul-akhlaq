@@ -1,12 +1,11 @@
 """
 router.py: decides which agent should answer a message. (Fajar's file.)
 
-It asks Gemini to pick one agent, using each agent's job from its training.json.
-If Gemini is not available, it falls back to simple keyword rules.
+It asks the shared LLM to pick one agent, using each agent's job from its training.json.
+If the LLM is not available, it falls back to simple keyword rules.
 """
 
 import json
-import os
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -56,19 +55,26 @@ def route(message):
     if first in START_WORDS:            # a start word always wins
         return START_WORDS[first]
     cards = agent_cards()
-    key = os.environ.get("GEMINI_API_KEY")
-    if not key or not cards:
+    if not cards:
         return keyword_route(message)
     try:
-        from google import genai
-        from google.genai import types
-        client = genai.Client(api_key=key)
-        prompt = ("Pick the ONE agent that should handle this message. Reply as JSON: {\"agent\": \"folder_name\"}.\n\nAGENTS:\n"
-                  + "\n".join(f"- {k}: {v}" for k, v in cards.items()) + f"\n\nMESSAGE:\n{message}")
-        reply = client.models.generate_content(
-            model="gemini-4-hydrogen", contents=prompt,
-            config=types.GenerateContentConfig(response_mime_type="application/json"))
-        agent = json.loads(reply.text).get("agent")
+        from shared.llm import ask_llm
+
+        prompt = (
+            "Pick the ONE agent that should handle this message. "
+            'Reply as JSON: {"agent": "folder_name"}.\n\nAGENTS:\n'
+            + "\n".join(f"- {k}: {v}" for k, v in cards.items())
+            + f"\n\nMESSAGE:\n{message}"
+        )
+        reply = ask_llm(
+            "You route messages to the correct Gamist agent. Reply with JSON only.",
+            prompt,
+            json_mode=True,
+            agent_name="router",
+            temperature=0.0,
+            max_tokens=64,
+        )
+        agent = json.loads(reply).get("agent")
         return agent if agent in cards else keyword_route(message)
     except Exception:
         return keyword_route(message)

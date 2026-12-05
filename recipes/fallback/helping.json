@@ -1,0 +1,51 @@
+{
+  "recipe_id": "fallback-helping",
+  "value": "helping",
+  "title": "Heavy bags",
+  "place": "street",
+  "intro_text": "Aunty Amina is carrying bags on the street.",
+  "scenes": [
+    {
+      "id": "s1",
+      "place": "street",
+      "characters": [
+        {
+          "name": "Aunty Amina",
+          "spot": "neighbour_door",
+          "state": "tired"
+        }
+      ],
+      "narration": "The bags look heavy.",
+      "steps": [
+        {
+          "type": "go_to",
+          "spot": "neighbour_door"
+        },
+        {
+          "type": "choice",
+          "prompt": "What will you do?",
+          "options": [
+            {
+              "text": "Help carry a bag",
+              "action": "help_up",
+              "target": "Aunty Amina",
+              "points": {
+                "helping": 3
+              },
+              "next": "end_good"
+            },
+            {
+              "text": "Wave and keep walking",
+              "action": "wave",
+              "target": "Aunty Amina",
+              "points": {},
+              "next": "end_neutral"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "reflection_question": "How does helping someone make a street feel kinder?",
+  "parent_note": "Today {hero} practised helping."
+}

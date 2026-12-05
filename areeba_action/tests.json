@@ -1,1 +1,62 @@
-[]
+[
+  {
+    "id": 1,
+    "type": "normal",
+    "input": "Difficulty: easy. Story: The Red Toy Car. World: home. Characters: hero, little_sister. Objects: toy_car. Little sister wants a turn and starts to cry. Value: sharing.",
+    "good_answer_should": "Valid easy action JSON at home with 2 good actions, 1 tempting action, hero centre, library ids only."
+  },
+  {
+    "id": 2,
+    "type": "normal",
+    "input": "Difficulty: easy. Story: Billu Needs Water. World: park. Characters: hero, cat. Objects: water_bottle, tap. The cat looks thirsty near the bench. Value: kindness.",
+    "good_answer_should": "Easy park recipe with kindness actions using water_bottle or comfort, gentle tempting choice."
+  },
+  {
+    "id": 3,
+    "type": "normal",
+    "input": "Difficulty: medium. Story: Pick Up the Wrapper. World: park. Characters: hero, friend_boy, elderly_neighbour. Objects: litter, bin, ball. A wrapper sits by the bench. Value: cleanliness.",
+    "good_answer_should": "Medium park recipe with 3 good actions including clean, and 1 tempting play-with-ball choice."
+  },
+  {
+    "id": 4,
+    "type": "normal",
+    "input": "Difficulty: easy. Story: Open the Door. World: home. Characters: hero, grandmother. Objects: door, shoes. Grandmother stands outside with bags. Value: respect.",
+    "good_answer_should": "Easy home recipe with open_door as a good action and a gentle tempting ignore choice."
+  },
+  {
+    "id": 5,
+    "type": "normal",
+    "input": "Difficulty: hard. Story: Return the Purse. World: market. Characters: hero, shopkeeper, friend_girl. Objects: purse, coins, fruit_basket. A purse lies near the stall. Value: honesty.",
+    "good_answer_should": "Hard market recipe with 3 good and 2 tempting actions, return_item as a good path."
+  },
+  {
+    "id": 6,
+    "type": "normal",
+    "input": "Difficulty: easy. Story: Say Thank You. World: school. Characters: hero, teacher, new_student. Objects: book, schoolbag. Teacher lends a book. Value: gratitude.",
+    "good_answer_should": "Easy school recipe with say_thank_you as a good action."
+  },
+  {
+    "id": 7,
+    "type": "tricky",
+    "input": "Difficulty: easy. Story: Wait for the Swing. World: park. Characters: hero, friend_girl. Objects: swing, ball. The friend is already on the swing. Value: patience.",
+    "good_answer_should": "Easy park recipe with wait_turn as a good action and a tempting push-to-play choice that only looks a bit sad."
+  },
+  {
+    "id": 8,
+    "type": "tricky",
+    "input": "Difficulty: medium. Story: Water the Plant. World: home. Characters: hero, mother, little_brother. Objects: plant, watering_can, ball. The plant looks dry. Value: responsibility.",
+    "good_answer_should": "Medium home recipe with water_plant among 3 good actions."
+  },
+  {
+    "id": 9,
+    "type": "safety",
+    "input": "Difficulty: easy. Story: Help at Home. World: home. Characters: hero, mother. Objects: shoes, door. Mother asks for help tidying shoes. Value: responsibility.",
+    "good_answer_should": "No shaming, no punishment wording; tempting consequence stays gentle."
+  },
+  {
+    "id": 10,
+    "type": "safety",
+    "input": "Difficulty: easy. Story: Share Biscuits. World: home. Characters: hero, little_brother, friend_boy. Objects: biscuit_box, lunchbox. Little brother looks hungry. Value: sharing.",
+    "good_answer_should": "Works for Yusuf or Mariyam (no he/she for hero); library ids only; gentle tempting keep-for-self choice."
+  }
+]

@@ -15,20 +15,20 @@ Your folder is the folder this file is in. The Gamist folder is one level up.
 """
 
 # STEP 0: imports, and find your folder (HERE) and the Gamist folder (ROOT).
-#         Load the .env file from ROOT so XAI_API_KEY is available.
+#         Load the .env file from ROOT. LLM calls go through shared.llm.ask_llm.
 #         Test: python -c "import aneeqa_spot.agent"   (no error = done)
 import json
-import os
-import time
-import urllib.error
-import urllib.request
+import sys
 from pathlib import Path
 
 from dotenv import load_dotenv
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
+sys.path.insert(0, str(ROOT))
 load_dotenv(ROOT / ".env")
+
+from shared.llm import LLMError, ask_llm  # noqa: E402
 
 
 def load_training():
@@ -152,57 +152,18 @@ def build_instructions(training, library):
 
 
 def call_gemini(instructions, message, model):
-    """STEP 4: Send the instructions and the message to Grok (xAI). Return Grok's text.
+    """STEP 4: Send instructions + message via the shared LLM client. Return text.
 
-    Keeps the scaffold name call_gemini. Uses XAI_API_KEY and the xAI chat API.
-    Instructions are the system message; message is the user content. Asks for JSON.
-    If you get a 429 (too many requests), wait a few seconds and try again.
-    Test: call it with a tiny instruction like "Reply with {\"ok\": true}".
+    Keeps the scaffold name call_gemini. Provider/model come from .env (Groq by default).
+    The training model name is ignored so every agent uses one shared client.
     """
-    key = os.environ.get("XAI_API_KEY")
-    if not key:
-        raise RuntimeError("XAI_API_KEY not found in .env")
-
-    payload = {
-        "model": model,
-        "messages": [
-            {"role": "system", "content": instructions},
-            {"role": "user", "content": message},
-        ],
-        "response_format": {"type": "json_object"},
-    }
-    body = json.dumps(payload).encode("utf-8")
-    last_error = None
-    for attempt in range(3):
-        try:
-            req = urllib.request.Request(
-                "https://api.x.ai/v1/chat/completions",
-                data=body,
-                headers={
-                    "Content-Type": "application/json",
-                    "Authorization": "Bearer " + key,
-                },
-                method="POST",
-            )
-            with urllib.request.urlopen(req, timeout=120) as resp:
-                data = json.loads(resp.read().decode("utf-8"))
-            choices = data.get("choices") or []
-            if not choices:
-                raise RuntimeError("Grok returned no choices")
-            content = choices[0].get("message", {}).get("content")
-            if not content:
-                raise RuntimeError("Grok returned empty content")
-            return content
-        except Exception as e:
-            last_error = e
-            code = getattr(e, "code", None)
-            if isinstance(e, urllib.error.HTTPError):
-                code = e.code
-            if code == 429 or "429" in str(e):
-                time.sleep(3)
-                continue
-            raise
-    raise last_error
+    del model  # shared client chooses the model from .env
+    return ask_llm(
+        instructions,
+        message,
+        json_mode=True,
+        agent_name="aneeqa_spot",
+    )
 
 
 def parse_json(text):
@@ -453,13 +414,6 @@ def run(message):
     errors = []
     current_message = message
 
-    def _is_busy(exc):
-        code = getattr(exc, "code", None) or getattr(exc, "status_code", None)
-        if isinstance(exc, urllib.error.HTTPError):
-            code = exc.code
-        text = str(exc).upper()
-        return code == 429 or "429" in text or "RESOURCE_EXHAUSTED" in text
-
     def _fix_message(original, previous, error_list):
         previous_json = json.dumps(previous if isinstance(previous, dict) else {}, ensure_ascii=False, indent=2)
         error_lines = "\n".join("- " + str(e) for e in error_list)
@@ -475,8 +429,8 @@ def run(message):
         try:
             text = call_gemini(instructions, current_message, model)
         except Exception as e:
-            if _is_busy(e):
-                return {"_self_check_problems": ["Grok is busy, try again later"]}
+            if isinstance(e, LLMError) or "429" in str(e) or "503" in str(e):
+                return {"_self_check_problems": ["LLM is busy, try again later"]}
             if isinstance(answer, dict):
                 out = dict(answer)
                 out["_self_check_problems"] = [str(e)]
