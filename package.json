@@ -4,6 +4,10 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
+    "export-menu": "node scripts/export-menu.mjs",
+    "sync-fallbacks": "node scripts/sync-fallback-recipes.mjs",
+    "predev": "npm run export-menu && npm run sync-fallbacks",
+    "prebuild": "npm run export-menu && npm run sync-fallbacks",
     "dev": "vite",
     "build": "tsc && vite build",
     "preview": "vite preview",

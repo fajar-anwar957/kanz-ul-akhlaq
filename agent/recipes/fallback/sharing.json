@@ -3,20 +3,20 @@
   "recipe_id": "fallback-sharing",
   "hero": "Yusuf",
   "value": "sharing",
-  "title": "One snack left",
+  "title": "One roti left",
   "place": "kitchen",
   "main_mechanic": "talk",
-  "intro_text": "One snack sits on the kitchen table.",
+  "intro_text": "One roti sits on the kitchen table.",
   "twist": {
     "scene_id": "s2",
-    "description": "Hamza was saving half for Ammi."
+    "description": "Hamza was saving half a roti for Ammi."
   },
   "cast": [
     {
       "name": "Hamza",
       "goal": "eat something",
       "feeling": "hopeful",
-      "secret": "saved half before"
+      "secret": "saved half a roti before"
     }
   ],
   "scenes": [
@@ -30,7 +30,7 @@
           "state": "hopeful"
         }
       ],
-      "narration": "Hamza looks at the last snack.",
+      "narration": "Hamza looks at the last roti.",
       "steps": [
         {
           "type": "go_to",

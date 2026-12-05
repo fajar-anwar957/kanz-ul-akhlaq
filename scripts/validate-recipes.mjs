@@ -1,5 +1,5 @@
 /**
- * Validate agent_contract recipes against supported steps + place/spot mapping.
+ * Validate agent fallback recipes against supported steps + place/spot mapping.
  * Run: node scripts/validate-recipes.mjs
  */
 import { readFileSync, readdirSync } from 'node:fs'
@@ -7,9 +7,9 @@ import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
-const dir = join(root, 'agent_contract')
+const dir = join(root, 'agent/recipes/fallback')
 const places = JSON.parse(readFileSync(join(root, 'public/worlds/places.json'), 'utf8'))
-const menu = JSON.parse(readFileSync(join(root, 'menu_export.json'), 'utf8'))
+const menu = JSON.parse(readFileSync(join(root, 'agent/shared/menu.json'), 'utf8'))
 
 const SUPPORTED = new Set([
   'go_to',
@@ -20,33 +20,39 @@ const SUPPORTED = new Set([
   'pick_up',
   'clean',
   'narrate',
+  'collect',
+  'sort',
+  'follow',
+  'timed',
+  'memory',
 ])
 
 const PLACE_MAP = menu.place_aliases || {}
 const SPOT_MAP = menu.spot_aliases || {}
 
 const realPlaces = new Map(places.places.map((p) => [p.place, Object.keys(p.spots || {})]))
-// virtual interiors share parent spots
 for (const p of places.places) {
   if (p.interior && p.exterior) realPlaces.set(`${p.place}_interior`, Object.keys(p.spots || {}))
 }
 
 function mapPlace(id) {
-  const key = String(id).toLowerCase()
+  const key = String(id)
   if (PLACE_MAP[key]) return PLACE_MAP[key]
+  const lower = key.toLowerCase()
+  if (PLACE_MAP[lower]) return PLACE_MAP[lower]
   if (key === 'park' || key === 'street' || key === 'baqala' || key === 'market') return 'city'
   if (key === 'home_outside') return 'home'
-  if (key === 'home_inside') return 'home_interior'
+  if (key === 'home_inside') return 'home'
   return key
 }
 
 function mapSpot(s) {
-  const key = String(s).toLowerCase()
-  return SPOT_MAP[key] || key
+  const key = String(s)
+  return SPOT_MAP[key] || SPOT_MAP[key.toLowerCase()] || key
 }
 
 let failed = 0
-const files = readdirSync(dir).filter((f) => f.endsWith('.json') && f !== 'recipe_schema.json')
+const files = readdirSync(dir).filter((f) => f.endsWith('.json'))
 
 for (const file of files) {
   const raw = JSON.parse(readFileSync(join(dir, file), 'utf8'))
@@ -62,8 +68,7 @@ for (const file of files) {
   for (const scene of raw.scenes || []) {
     for (const ch of scene.characters || []) {
       const sp = mapSpot(ch.spot)
-      if (![...spotSet].some((s) => s === sp || s.includes(sp) || sp.includes(s))) {
-        // soft — RecipePlayer will nearest-fallback
+      if (ch.spot && ![...spotSet].some((s) => s === sp || s.includes(sp) || sp.includes(s))) {
         issues.push(`warn character spot "${ch.spot}"→"${sp}" not exact in ${place}`)
       }
     }
@@ -88,26 +93,26 @@ for (const file of files) {
   for (const i of issues) console.log(`      ${i}`)
 }
 
-// menu_export spots must exist
-console.log('\n— menu_export vs places.json —')
-for (const p of menu.places) {
+console.log('\n— menu places vs places.json —')
+for (const p of menu.places || []) {
   const real = realPlaces.get(p.id)
   if (!real) {
     console.log(`FAIL  menu place missing in worlds: ${p.id}`)
     failed++
     continue
   }
-  for (const s of p.spots) {
+  const menuSpots = menu.spots?.[p.id] || []
+  for (const s of menuSpots) {
     if (!real.includes(s)) {
       console.log(`FAIL  menu spot ${p.id}.${s} not in places.json`)
       failed++
     }
   }
-  console.log(`OK    ${p.id} spots=[${p.spots.join(', ')}]`)
+  console.log(`OK    ${p.id} spots=[${menuSpots.join(', ')}]`)
 }
 
 if (failed) {
   console.error(`\n${failed} hard failure(s)`)
   process.exit(1)
 }
-console.log('\nAll recipes have supported step types; menu_export spots are real.')
+console.log('\nAll fallback recipes OK; menu spots match places.json.')

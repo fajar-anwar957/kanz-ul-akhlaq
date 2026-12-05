@@ -6,7 +6,7 @@
   "title": "Billu is thirsty",
   "place": "home_outside",
   "main_mechanic": "collect",
-  "intro_text": "It is hot. Billu sits in the sun.",
+  "intro_text": "It is hot. Billu sits in the sun near an empty water bowl.",
   "twist": {
     "scene_id": "s2",
     "description": "Billu was guarding a flower for Zara."

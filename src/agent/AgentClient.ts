@@ -20,20 +20,18 @@ export interface AgentClient {
   getParentReport(childId?: string): Promise<unknown>
 }
 
+/** Offline backups — synced from agent/recipes/fallback/ via npm run sync-fallbacks */
 const FALLBACK_LIST = [
-  '/recipes/contract/kindness.json',
-  '/recipes/contract/sharing.json',
-  '/recipes/contract/honesty.json',
-  '/recipes/contract/cleanliness.json',
-  '/recipes/contract/gratitude.json',
-  '/recipes/contract/helping.json',
-  '/recipes/contract/patience.json',
-  '/recipes/contract/respect_for_elders.json',
-  '/recipes/contract/keeping_promises.json',
-  '/recipes/contract/kindness_to_animals.json',
-  '/recipes/fallback_kindness_home.json',
-  '/recipes/fallback_sharing_school.json',
-  '/recipes/fallback_respect_mosque.json',
+  '/recipes/fallback/kindness.json',
+  '/recipes/fallback/sharing.json',
+  '/recipes/fallback/honesty.json',
+  '/recipes/fallback/cleanliness.json',
+  '/recipes/fallback/gratitude.json',
+  '/recipes/fallback/helping.json',
+  '/recipes/fallback/patience.json',
+  '/recipes/fallback/respect_for_elders.json',
+  '/recipes/fallback/keeping_promises.json',
+  '/recipes/fallback/kindness_to_animals.json',
 ]
 
 let lastStatus: AgentStatus = 'unknown'

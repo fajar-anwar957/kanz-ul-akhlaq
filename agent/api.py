@@ -8,6 +8,7 @@ Run:
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Any
 
 from dotenv import load_dotenv
@@ -23,19 +24,12 @@ from orchestrator import (
     start_session,
 )
 
-load_dotenv()
-
-CORS_ORIGINS = [
-    "http://localhost:5173",
-    "http://localhost:5174",
-    "http://localhost:5175",
-    "http://localhost:5176",
-]
+load_dotenv(Path(__file__).resolve().parent / ".env")
 
 app = FastAPI(title="Gamist API", version="2.0.0")
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=CORS_ORIGINS,
+    allow_origin_regex=r"https?://(localhost|127\.0\.0\.1)(:\d+)?",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

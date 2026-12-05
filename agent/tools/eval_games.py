@@ -3,10 +3,12 @@ Generate games for imaginary children and write eval/report.md.
 
 Usage:
     python tools/eval_games.py
+    python tools/eval_games.py --games 3
 """
 
 from __future__ import annotations
 
+import argparse
 import json
 import sys
 import time
@@ -22,7 +24,7 @@ from shared.recipe_validate import validate_recipe  # noqa: E402
 OUT_DIR = ROOT / "eval" / "output"
 REPORT = ROOT / "eval" / "report.md"
 
-# 10 games across 3 children / several days
+# Planned games across 3 children / separate days (capped by --games)
 PLAN = [
     ("eval_sara", "Mariyam", "day1"),
     ("eval_sara", "Mariyam", "day2"),
@@ -35,6 +37,9 @@ PLAN = [
     ("eval_noor", "Mariyam", "day2"),
     ("eval_noor", "Yusuf", "day3"),
 ]
+
+# Seconds to wait between games so Groq RPM cools down
+WAIT_BETWEEN_GAMES = 5.0
 
 
 def _mechanic(recipe: dict) -> str:
@@ -60,11 +65,29 @@ def _endings_count(recipe: dict) -> int:
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser(description="Generate eval games and write report.md")
+    parser.add_argument(
+        "--games",
+        type=int,
+        default=len(PLAN),
+        metavar="N",
+        help=f"How many games to generate (default {len(PLAN)}, max {len(PLAN)})",
+    )
+    parser.add_argument(
+        "--wait",
+        type=float,
+        default=WAIT_BETWEEN_GAMES,
+        help=f"Seconds to wait between games (default {WAIT_BETWEEN_GAMES})",
+    )
+    args = parser.parse_args()
+    n = max(1, min(int(args.games), len(PLAN)))
+    wait = max(0.0, float(args.wait))
+
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     rows = []
-    for i, (child_id, hero, day) in enumerate(PLAN, start=1):
-        if i > 1:
-            time.sleep(2.5)  # ease Groq rate limits between games
+    for i, (child_id, hero, day) in enumerate(PLAN[:n], start=1):
+        if i > 1 and wait > 0:
+            time.sleep(wait)
         t0 = time.time()
         recipe = build_today_recipe(child_id, hero)
         secs = round(time.time() - t0, 2)
@@ -96,7 +119,10 @@ def main() -> None:
             json.dumps(recipe, ensure_ascii=False, indent=2) + "\n",
             encoding="utf-8",
         )
-        print(f"[{i}/10] {child_id} {day} {row['title']} score={row['critic_score']} fallback={row['fallback_used']} {secs}s")
+        print(
+            f"[{i}/{n}] {child_id} {day} {row['title']} "
+            f"score={row['critic_score']} fallback={row['fallback_used']} {secs}s"
+        )
 
     mechanics = Counter(r["mechanic"] for r in rows)
     places = Counter(p for r in rows for p in r["places"])

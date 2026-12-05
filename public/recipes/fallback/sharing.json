@@ -1,0 +1,133 @@
+{
+  "version": 2,
+  "recipe_id": "fallback-sharing",
+  "hero": "Yusuf",
+  "value": "sharing",
+  "title": "One roti left",
+  "place": "kitchen",
+  "main_mechanic": "talk",
+  "intro_text": "One roti sits on the kitchen table.",
+  "twist": {
+    "scene_id": "s2",
+    "description": "Hamza was saving half a roti for Ammi."
+  },
+  "cast": [
+    {
+      "name": "Hamza",
+      "goal": "eat something",
+      "feeling": "hopeful",
+      "secret": "saved half a roti before"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "s1",
+      "place": "kitchen",
+      "characters": [
+        {
+          "name": "Hamza",
+          "spot": "kitchen_table",
+          "state": "hopeful"
+        }
+      ],
+      "narration": "Hamza looks at the last roti.",
+      "steps": [
+        {
+          "type": "go_to",
+          "spot": "kitchen_table"
+        },
+        {
+          "type": "talk",
+          "turns": [
+            {
+              "speaker": "Hamza",
+              "line": "I'm a little hungry..."
+            },
+            {
+              "speaker": "hero",
+              "choices": [
+                {
+                  "text": "We can share.",
+                  "set": {
+                    "friendship": 1
+                  },
+                  "next": "s2"
+                },
+                {
+                  "text": "I want it.",
+                  "set": {},
+                  "next": "end_quiet"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s2",
+      "place": "kitchen",
+      "is_twist": true,
+      "characters": [
+        {
+          "name": "Hamza",
+          "spot": "kitchen_table",
+          "state": "happy"
+        },
+        {
+          "name": "Ammi",
+          "spot": "sink",
+          "state": "happy"
+        }
+      ],
+      "narration": "Hamza shows a tiny piece he kept for Ammi.",
+      "steps": [
+        {
+          "type": "choice",
+          "prompt": "What now?",
+          "options": [
+            {
+              "text": "Share with Hamza and Ammi",
+              "action": "give_item",
+              "item": "roti",
+              "target": "Hamza",
+              "set": {
+                "trust": 1
+              },
+              "points": {
+                "sharing": 3
+              },
+              "next": "end_kind"
+            },
+            {
+              "text": "Give only to Hamza",
+              "action": "give_item",
+              "item": "roti",
+              "target": "Hamza",
+              "next": "end_quiet"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "endings": [
+    {
+      "id": "end_kind",
+      "title": "Together",
+      "text": "Everyone gets a little. The kitchen feels warm."
+    },
+    {
+      "id": "end_quiet",
+      "title": "One smile",
+      "text": "Hamza eats. Ammi waits by the sink."
+    }
+  ],
+  "reflection_question": "Why can sharing make more than one person happy?",
+  "parent_note": "Today Yusuf practised sharing.",
+  "variables": {
+    "trust": 0,
+    "friendship": 0,
+    "courage": 0
+  }
+}

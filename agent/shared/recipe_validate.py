@@ -33,6 +33,9 @@ STEP_TYPES = {
     "choose",
 }
 
+# Steps whose items must appear in the story text.
+ITEM_STEPS = {"collect", "sort", "give_item", "pick_up", "put_down"}
+
 
 def load_schema() -> dict[str, Any]:
     return json.loads(SCHEMA_PATH.read_text(encoding="utf-8"))
@@ -42,12 +45,37 @@ def load_menu() -> dict[str, Any]:
     return json.loads(MENU_PATH.read_text(encoding="utf-8"))
 
 
+def resolve_place(place: str | None, menu: dict[str, Any] | None = None) -> str | None:
+    if not place:
+        return place
+    menu = menu or load_menu()
+    aliases = menu.get("place_aliases") or {}
+    return aliases.get(place, place)
+
+
+def resolve_spot(spot: str | None, menu: dict[str, Any] | None = None) -> str | None:
+    if not spot:
+        return spot
+    menu = menu or load_menu()
+    aliases = menu.get("spot_aliases") or {}
+    return aliases.get(spot, spot)
+
+
 def menu_sets(menu: dict[str, Any] | None = None) -> dict[str, set[str]]:
     menu = menu or load_menu()
     places = {p["id"] for p in menu.get("places", [])}
     spots: set[str] = set()
     for vals in (menu.get("spots") or {}).values():
         spots.update(vals)
+    # Alias keys are also accepted (resolved later); include targets so checks pass.
+    for alias, target in (menu.get("place_aliases") or {}).items():
+        places.add(alias)
+        if target:
+            places.add(target)
+    for alias, target in (menu.get("spot_aliases") or {}).items():
+        spots.add(alias)
+        if target:
+            spots.add(target)
     characters = {c["id"] for c in menu.get("characters", [])}
     heroes = {h["id"] for h in menu.get("heroes", [])}
     items = set(menu.get("items") or [])
@@ -106,7 +134,27 @@ def _schema_problems(recipe: dict[str, Any]) -> list[str]:
     return problems
 
 
-def _walk_steps(steps: list[Any], sets: dict[str, set[str]], problems: list[str], prefix: str) -> None:
+def _spot_ok(spot: str | None, sets: dict[str, set[str]], menu: dict[str, Any]) -> bool:
+    if not spot:
+        return True
+    place_words = {"centre", "left", "right", "front", "back"}
+    resolved = resolve_spot(spot, menu) or spot
+    if resolved in sets["spots"] | place_words:
+        return True
+    if "." in resolved:
+        _, short = resolved.split(".", 1)
+        return short in sets["spots"] | place_words
+    return False
+
+
+def _walk_steps(
+    steps: list[Any],
+    sets: dict[str, set[str]],
+    problems: list[str],
+    prefix: str,
+    menu: dict[str, Any],
+    collected_items: list[str],
+) -> None:
     for i, step in enumerate(steps or []):
         if not isinstance(step, dict):
             problems.append(f"{prefix}.steps[{i}] not an object")
@@ -114,19 +162,15 @@ def _walk_steps(steps: list[Any], sets: dict[str, set[str]], problems: list[str]
         stype = step.get("type")
         if stype not in STEP_TYPES:
             problems.append(f"{prefix}.steps[{i}] unknown type: {stype}")
-        place_words = {"centre", "left", "right", "front", "back"}
         spot = step.get("spot")
-        if isinstance(spot, str) and spot and spot not in sets["spots"] | place_words:
-            if "." in spot:
-                _, short = spot.split(".", 1)
-                if short not in sets["spots"] | place_words:
-                    problems.append(f"{prefix}.steps[{i}] unknown spot: {spot}")
-            else:
-                problems.append(f"{prefix}.steps[{i}] unknown spot: {spot}")
+        if isinstance(spot, str) and spot and not _spot_ok(spot, sets, menu):
+            problems.append(f"{prefix}.steps[{i}] unknown spot: {spot}")
         for key in ("item",):
             val = step.get(key)
             if isinstance(val, str) and val and val not in sets["items"]:
                 problems.append(f"{prefix}.steps[{i}] unknown item: {val}")
+            if isinstance(val, str) and val and stype in ITEM_STEPS:
+                collected_items.append(val)
         allowed_targets = sets["characters"] | sets["heroes"] | sets["items"] | {
             "hero",
             "Hero",
@@ -143,23 +187,33 @@ def _walk_steps(steps: list[Any], sets: dict[str, set[str]], problems: list[str]
         for item in step.get("items") or []:
             if item not in sets["items"]:
                 problems.append(f"{prefix}.steps[{i}] unknown collect item: {item}")
+            else:
+                collected_items.append(item)
         for pair in step.get("pairs") or []:
             if isinstance(pair, dict):
                 if pair.get("item") and pair["item"] not in sets["items"]:
                     problems.append(f"{prefix}.steps[{i}] unknown sort item: {pair.get('item')}")
-                if pair.get("spot") and pair["spot"] not in sets["spots"]:
+                elif pair.get("item"):
+                    collected_items.append(pair["item"])
+                if pair.get("spot") and not _spot_ok(pair["spot"], sets, menu):
                     problems.append(f"{prefix}.steps[{i}] unknown sort spot: {pair.get('spot')}")
         for opt in step.get("options") or []:
             if not isinstance(opt, dict):
                 continue
             if opt.get("item") and opt["item"] not in sets["items"]:
                 problems.append(f"{prefix}.steps[{i}] option unknown item")
-            if opt.get("spot") and opt["spot"] not in sets["spots"]:
+            elif opt.get("item") and (opt.get("action") in ITEM_STEPS or stype in ITEM_STEPS | {"choice"}):
+                if opt.get("action") in ITEM_STEPS or opt.get("item"):
+                    if opt.get("action") in ITEM_STEPS:
+                        collected_items.append(opt["item"])
+            if opt.get("spot") and not _spot_ok(opt["spot"], sets, menu):
                 problems.append(f"{prefix}.steps[{i}] option unknown spot")
             if opt.get("target") and opt["target"] not in sets["characters"] | sets["heroes"] | sets["items"] | {"hero"}:
                 problems.append(f"{prefix}.steps[{i}] option unknown target: {opt.get('target')}")
             if opt.get("action") and opt["action"] not in sets["actions"] | {"choose"}:
                 problems.append(f"{prefix}.steps[{i}] option unknown action: {opt.get('action')}")
+            if opt.get("action") in ITEM_STEPS and opt.get("item"):
+                collected_items.append(opt["item"])
         for turn in step.get("turns") or []:
             if not isinstance(turn, dict):
                 continue
@@ -171,20 +225,64 @@ def _walk_steps(steps: list[Any], sets: dict[str, set[str]], problems: list[str]
                     problems.append(f"{prefix}.steps[{i}] talk choice incomplete")
 
 
+def _story_blob(recipe: dict[str, Any]) -> str:
+    parts: list[str] = [
+        str(recipe.get("title") or ""),
+        str(recipe.get("intro_text") or ""),
+        str((recipe.get("twist") or {}).get("description") or ""),
+    ]
+    for ch in recipe.get("cast") or []:
+        if isinstance(ch, dict):
+            parts.append(str(ch.get("secret") or ""))
+            parts.append(str(ch.get("goal") or ""))
+    for scene in recipe.get("scenes") or []:
+        if isinstance(scene, dict):
+            parts.append(str(scene.get("narration") or ""))
+    return " ".join(parts).lower().replace("_", " ")
+
+
+def _item_story_problems(recipe: dict[str, Any], items: list[str]) -> list[str]:
+    """Every collect/sort/give item must be mentioned in the story text."""
+    if not items:
+        return []
+    blob = _story_blob(recipe)
+    problems: list[str] = []
+    for item in dict.fromkeys(items):
+        token = str(item).replace("_", " ").lower()
+        # Accept singular/plural light match: "book" in "books", "roti" in "rotis"
+        if token and token not in blob and not any(
+            token in word or word in token for word in blob.split() if len(word) > 2
+        ):
+            problems.append(
+                f"item '{item}' used in collect/sort/give but not mentioned in the story — "
+                "change the story or pick a matching menu item"
+            )
+    return problems
+
+
 def validate_menu(recipe: dict[str, Any], menu: dict[str, Any] | None = None) -> list[str]:
+    menu = menu or load_menu()
     sets = menu_sets(menu)
     problems: list[str] = []
+    collected_items: list[str] = []
+
     if recipe.get("value") not in sets["values"]:
         problems.append(f"unknown value: {recipe.get('value')}")
-    if recipe.get("place") not in sets["places"]:
-        problems.append(f"unknown place: {recipe.get('place')}")
+
+    place = recipe.get("place")
+    resolved_place = resolve_place(place, menu)
+    real_places = {p["id"] for p in menu.get("places", [])}
+    if place and resolved_place not in real_places and place not in sets["places"]:
+        problems.append(f"unknown place: {place}")
 
     for i, scene in enumerate(recipe.get("scenes") or []):
         if not isinstance(scene, dict):
             problems.append(f"scenes[{i}] not an object")
             continue
-        if scene.get("place") not in sets["places"]:
-            problems.append(f"scenes[{i}] unknown place: {scene.get('place')}")
+        scene_place = scene.get("place")
+        resolved_scene = resolve_place(scene_place, menu)
+        if scene_place and resolved_scene not in real_places and scene_place not in sets["places"]:
+            problems.append(f"scenes[{i}] unknown place: {scene_place}")
         for j, ch in enumerate(scene.get("characters") or []):
             if not isinstance(ch, dict):
                 continue
@@ -192,15 +290,24 @@ def validate_menu(recipe: dict[str, Any], menu: dict[str, Any] | None = None) ->
             if name and name not in sets["characters"] | sets["heroes"] | {"hero", "Hero", "Friend"}:
                 problems.append(f"scenes[{i}].characters[{j}] unknown name: {name}")
             spot = ch.get("spot")
-            if spot and spot not in sets["spots"] | {"centre", "left", "right", "front", "back"}:
+            if spot and not _spot_ok(spot, sets, menu):
                 problems.append(f"scenes[{i}].characters[{j}] unknown spot: {spot}")
-        _walk_steps(scene.get("steps") or [], sets, problems, f"scenes[{i}]")
+        _walk_steps(
+            scene.get("steps") or [],
+            sets,
+            problems,
+            f"scenes[{i}]",
+            menu,
+            collected_items,
+        )
 
     for i, ch in enumerate(recipe.get("cast") or []):
         if isinstance(ch, dict):
             name = ch.get("name")
             if name and name not in sets["characters"] | sets["heroes"]:
                 problems.append(f"cast[{i}] unknown name: {name}")
+
+    problems.extend(_item_story_problems(recipe, collected_items))
     return problems
 
 

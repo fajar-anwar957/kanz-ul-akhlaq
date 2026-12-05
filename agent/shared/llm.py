@@ -23,16 +23,32 @@ LOG_DIR = ROOT / "logs"
 LOG_FILE = LOG_DIR / "llm.log"
 
 DEFAULT_TIMEOUT = 20.0
-MAX_RETRIES = 3
 RETRY_STATUS = {429, 500, 502, 503}
+MAX_RETRY_AFTER_SECONDS = 8.0
+
+# Large model (Story + Critic). Smaller model for everyone else / 429 fallback.
+DEFAULT_BIG_MODEL = "openai/gpt-oss-120b"
+# llama-3.1-8b-instant is no longer listed on Groq for this org; use gpt-oss-20b.
+DEFAULT_SMALL_MODEL = "openai/gpt-oss-20b"
+
+# Per-agent env keys → defaults (Story/Critic = big; rest = small)
+AGENT_MODEL_ENV: dict[str, tuple[str, str]] = {
+    "story_designer": ("MODEL_STORY", DEFAULT_BIG_MODEL),
+    "story_designer_fix": ("MODEL_STORY", DEFAULT_BIG_MODEL),
+    "critic": ("MODEL_CRITIC", DEFAULT_BIG_MODEL),
+    "game_mechanic_designer": ("MODEL_MECHANIC", DEFAULT_SMALL_MODEL),
+    "game_mechanic_designer_fix": ("MODEL_MECHANIC", DEFAULT_SMALL_MODEL),
+    "game_mechanic_revise": ("MODEL_MECHANIC", DEFAULT_SMALL_MODEL),
+    "dialogue_writer": ("MODEL_DIALOGUE", DEFAULT_SMALL_MODEL),
+    "live_director": ("MODEL_LIVE", DEFAULT_SMALL_MODEL),
+}
 
 PROVIDERS = {
     "groq": {
         "base_url": "https://api.groq.com/openai/v1",
         "api_key_env": "GROQ_API_KEY",
         "model_env": "GROQ_MODEL",
-        # Llama 3.x 70B is no longer on Groq's live model list (Dec 2026).
-        "default_model": "openai/gpt-oss-120b",
+        "default_model": DEFAULT_BIG_MODEL,
     },
     "grok": {
         "base_url": "https://api.x.ai/v1",
@@ -81,6 +97,22 @@ def _config() -> dict[str, str]:
     }
 
 
+def resolve_agent_model(agent_name: str, explicit: Optional[str] = None) -> str:
+    """Pick the model for this agent from env, with per-agent defaults."""
+    if explicit:
+        return explicit
+    cfg = _config()
+    entry = AGENT_MODEL_ENV.get(agent_name)
+    if entry:
+        env_key, default = entry
+        return (os.getenv(env_key) or "").strip() or default
+    return cfg["model"]
+
+
+def smaller_fallback_model() -> str:
+    return (os.getenv("MODEL_FALLBACK") or "").strip() or DEFAULT_SMALL_MODEL
+
+
 def _log(line: str) -> None:
     LOG_DIR.mkdir(parents=True, exist_ok=True)
     stamp = time.strftime("%Y-%m-%d %H:%M:%S")
@@ -105,10 +137,37 @@ def _parse_json(text: str) -> Any:
     return json.loads(_strip_fences(text))
 
 
-def _retryable(exc: BaseException) -> bool:
+def _status_code(exc: BaseException) -> int | None:
     status = getattr(exc, "status_code", None)
     if status is None:
         status = getattr(exc, "status", None)
+    try:
+        return int(status) if status is not None else None
+    except (TypeError, ValueError):
+        return None
+
+
+def _is_429(exc: BaseException) -> bool:
+    if _status_code(exc) == 429:
+        return True
+    text = str(exc).lower()
+    return "429" in text or "rate limit" in text
+
+
+def _is_daily_limit(exc: BaseException) -> bool:
+    text = str(exc).lower()
+    return "tokens per day" in text or "tpd" in text or "per day" in text
+
+
+def _is_model_missing(exc: BaseException) -> bool:
+    if _status_code(exc) == 404:
+        return True
+    text = str(exc).lower()
+    return "does not exist" in text or "model_not_found" in text
+
+
+def _retryable(exc: BaseException) -> bool:
+    status = _status_code(exc)
     if status in RETRY_STATUS:
         return True
     text = str(exc).lower()
@@ -128,6 +187,29 @@ def _retryable(exc: BaseException) -> bool:
     return any(m in text for m in markers)
 
 
+def _retry_after_seconds(exc: BaseException) -> float:
+    """Read Retry-After from the error response; cap at MAX_RETRY_AFTER_SECONDS."""
+    headers = None
+    response = getattr(exc, "response", None)
+    if response is not None:
+        headers = getattr(response, "headers", None)
+    if headers is None:
+        headers = getattr(exc, "headers", None)
+    raw = None
+    if headers is not None:
+        try:
+            raw = headers.get("retry-after") or headers.get("Retry-After")
+        except Exception:
+            raw = None
+    wait = 2.0
+    if raw is not None:
+        try:
+            wait = float(raw)
+        except (TypeError, ValueError):
+            wait = 2.0
+    return max(0.5, min(wait, MAX_RETRY_AFTER_SECONDS))
+
+
 def _client(cfg: dict[str, str]):
     from openai import OpenAI
 
@@ -136,6 +218,10 @@ def _client(cfg: dict[str, str]):
         base_url=cfg["base_url"],
         timeout=DEFAULT_TIMEOUT,
     )
+
+
+def _is_big_model(model: str) -> bool:
+    return "120b" in model.lower() or model == DEFAULT_BIG_MODEL
 
 
 def ask_llm(
@@ -150,7 +236,7 @@ def ask_llm(
 ) -> str:
     """Call the shared LLM. Returns assistant text. Never logs the API key."""
     cfg = _config()
-    use_model = model or cfg["model"]
+    use_model = resolve_agent_model(agent_name, model)
     client = _client(cfg)
 
     messages = [
@@ -168,13 +254,47 @@ def ask_llm(
 
     last_error: BaseException | None = None
     started = time.time()
+    models_tried: list[str] = [use_model]
+    # Attempt plan: primary → (on 429) same model once after Retry-After ≤8s
+    # → (if big model still fails) smaller model once.
+    attempt = 0
+    switched_to_small = False
+    dropped_json_mode = False
 
-    for attempt in range(1, MAX_RETRIES + 1):
+    while attempt < 4:
+        attempt += 1
+        kwargs["model"] = use_model
+        if json_mode and not dropped_json_mode:
+            kwargs["response_format"] = {"type": "json_object"}
+        else:
+            kwargs.pop("response_format", None)
         try:
             reply = client.chat.completions.create(**kwargs)
             text = (reply.choices[0].message.content or "").strip()
             if not text:
-                raise LLMError("LLM returned an empty response.")
+                # gpt-oss often spends the whole max_tokens budget on reasoning —
+                # retry once with a modestly larger budget (keep TPM-safe).
+                retry_kwargs = dict(kwargs)
+                retry_kwargs["max_tokens"] = min(max(int(max_tokens) + 800, 2000), 4000)
+                retry_kwargs.pop("response_format", None)
+                retry_kwargs["messages"] = [
+                    {
+                        "role": "system",
+                        "content": system + "\n\nReply with a single compact JSON object only. No preamble.",
+                    },
+                    {
+                        "role": "user",
+                        "content": user + "\n\nReturn JSON only. Keep reasoning short.",
+                    },
+                ]
+                _log(
+                    f"agent={agent_name} provider={cfg['name']} model={use_model} "
+                    f"attempt={attempt} empty_content=true retry_max_tokens={retry_kwargs['max_tokens']}"
+                )
+                reply = client.chat.completions.create(**retry_kwargs)
+                text = (reply.choices[0].message.content or "").strip()
+                if not text:
+                    raise LLMError("LLM returned an empty response.")
 
             if json_mode:
                 try:
@@ -188,6 +308,7 @@ def ask_llm(
                         "Reply again with valid JSON only. No markdown fences."
                     )
                     fix_kwargs = dict(kwargs)
+                    fix_kwargs.pop("response_format", None)
                     fix_kwargs["messages"] = [
                         {"role": "system", "content": system},
                         {"role": "user", "content": fix_user},
@@ -204,8 +325,77 @@ def ask_llm(
             return text
         except Exception as e:
             last_error = e
-            if attempt < MAX_RETRIES and _retryable(e):
-                wait = 2 ** (attempt - 1)
+            err_preview = str(e).replace("\n", " ")[:240]
+            small = smaller_fallback_model()
+            err_l = str(e).lower()
+
+            # Groq json_object mode sometimes 400s — retry once without it.
+            if (
+                json_mode
+                and not dropped_json_mode
+                and (
+                    "failed to validate json" in err_l
+                    or "failed to generate json" in err_l
+                    or "json_validate" in err_l
+                )
+            ):
+                dropped_json_mode = True
+                _log(
+                    f"agent={agent_name} provider={cfg['name']} model={use_model} "
+                    f"attempt={attempt} ok=false drop_json_mode=true "
+                    f"error={type(e).__name__}: {err_preview}"
+                )
+                continue
+
+            # Daily TPD on the big model: waiting ≤8s won't help — switch to small now.
+            if (
+                ((_is_429(e) and _is_daily_limit(e)) or _is_model_missing(e))
+                and _is_big_model(use_model)
+                and not switched_to_small
+                and small != use_model
+            ):
+                _log(
+                    f"agent={agent_name} provider={cfg['name']} model={use_model} "
+                    f"attempt={attempt} ok=false status={_status_code(e)} "
+                    f"fallback_model={small} error={type(e).__name__}: {err_preview}"
+                )
+                use_model = small
+                models_tried.append(small)
+                switched_to_small = True
+                dropped_json_mode = False
+                continue
+
+            # Per-minute 429: honour Retry-After (capped at 8s), retry once on same model.
+            if _is_429(e) and attempt == 1 and not _is_daily_limit(e):
+                wait = _retry_after_seconds(e)
+                _log(
+                    f"agent={agent_name} provider={cfg['name']} model={use_model} "
+                    f"attempt={attempt} ok=false status=429 retry_after={wait}s "
+                    f"error={type(e).__name__}: {err_preview}"
+                )
+                time.sleep(wait)
+                continue
+
+            if (
+                _is_429(e)
+                and attempt >= 2
+                and _is_big_model(use_model)
+                and not switched_to_small
+                and small != use_model
+            ):
+                _log(
+                    f"agent={agent_name} provider={cfg['name']} model={use_model} "
+                    f"attempt={attempt} ok=false status=429 fallback_model={small} "
+                    f"error={type(e).__name__}: {err_preview}"
+                )
+                use_model = small
+                models_tried.append(small)
+                switched_to_small = True
+                dropped_json_mode = False
+                continue
+
+            if attempt < 4 and _retryable(e) and not _is_429(e) and not _is_model_missing(e):
+                wait = min(2 ** (attempt - 1), MAX_RETRY_AFTER_SECONDS)
                 _log(
                     f"agent={agent_name} provider={cfg['name']} model={use_model} "
                     f"attempt={attempt} ok=false retry_in={wait}s error={type(e).__name__}"
@@ -216,10 +406,11 @@ def ask_llm(
 
     elapsed = time.time() - started
     _log(
-        f"agent={agent_name} provider={cfg['name']} model={use_model} "
-        f"attempt=final ok=false secs={elapsed:.2f} error={type(last_error).__name__}: {last_error}"
+        f"agent={agent_name} provider={cfg['name']} model={models_tried[-1]} "
+        f"attempt=final ok=false secs={elapsed:.2f} models={models_tried} "
+        f"error={type(last_error).__name__}: {last_error}"
     )
     raise LLMError(
         f"LLM call failed for agent={agent_name} after retries "
-        f"(provider={cfg['name']}, model={use_model}): {last_error}"
+        f"(provider={cfg['name']}, model={models_tried[-1]}): {last_error}"
     )

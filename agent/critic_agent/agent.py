@@ -18,7 +18,11 @@ from shared.recipe_validate import validate_recipe  # noqa: E402
 
 def critique(recipe: dict[str, Any], memory_brief: dict[str, Any] | None = None) -> dict[str, Any]:
     menu_problems = validate_recipe(recipe)
-    system = read_prompt(HERE) + "\n\n" + menu_prompt_block()
+    system = read_prompt(HERE) + "\n\n" + menu_prompt_block(agent_name="critic")
+    system += (
+        "\nReject (pass=false) if any collect/sort/give item is not named in the story "
+        "(twist, narration, or cast secret). Ask the designer to change the story or the item.\n"
+    )
     user = json.dumps(
         {
             "recipe": recipe,
@@ -28,7 +32,7 @@ def critique(recipe: dict[str, Any], memory_brief: dict[str, Any] | None = None)
         ensure_ascii=False,
     )
     try:
-        data = ask_json(system, user, agent_name="critic", temperature=0.2, max_tokens=1200)
+        data = ask_json(system, user, agent_name="critic", temperature=0.2, max_tokens=2000)
     except (LLMError, json.JSONDecodeError, ValueError, RuntimeError) as e:
         # Local fallback score from validator only
         total = 4.0 if menu_problems else 7.5

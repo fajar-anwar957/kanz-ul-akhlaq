@@ -1,0 +1,109 @@
+{
+  "version": 2,
+  "recipe_id": "fallback-helping",
+  "hero": "Yusuf",
+  "value": "helping",
+  "title": "Heavy bags",
+  "place": "street",
+  "main_mechanic": "timed",
+  "intro_text": "Aunty Amina carries bags on the street.",
+  "twist": {
+    "scene_id": "s2",
+    "description": "One bag has fruit for Dadi Jan too."
+  },
+  "cast": [
+    {
+      "name": "Aunty Amina",
+      "goal": "get home",
+      "feeling": "tired",
+      "secret": "fruit for Dadi Jan"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "s1",
+      "place": "street",
+      "characters": [
+        {
+          "name": "Aunty Amina",
+          "spot": "neighbour_door",
+          "state": "tired"
+        }
+      ],
+      "narration": "The bags look heavy.",
+      "steps": [
+        {
+          "type": "timed",
+          "goal": "Help carry a bag",
+          "action": "help_up",
+          "target": "Aunty Amina",
+          "time_limit_seconds": 25,
+          "on_success": {
+            "next": "s2",
+            "set": {
+              "courage": 1
+            }
+          },
+          "on_fail": {
+            "next": "end_quiet"
+          }
+        }
+      ]
+    },
+    {
+      "id": "s2",
+      "place": "street",
+      "is_twist": true,
+      "characters": [
+        {
+          "name": "Aunty Amina",
+          "spot": "corner",
+          "state": "happy"
+        }
+      ],
+      "narration": "She says the fruit is for Dadi Jan.",
+      "steps": [
+        {
+          "type": "choice",
+          "prompt": "Help to the door?",
+          "options": [
+            {
+              "text": "Carry it to neighbour_door",
+              "action": "help_up",
+              "target": "Aunty Amina",
+              "points": {
+                "helping": 3
+              },
+              "next": "end_kind"
+            },
+            {
+              "text": "Wave goodbye",
+              "action": "wave",
+              "target": "Aunty Amina",
+              "next": "end_quiet"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "endings": [
+    {
+      "id": "end_kind",
+      "title": "Light bags",
+      "text": "Aunty Amina thanks you. Helping feels strong."
+    },
+    {
+      "id": "end_quiet",
+      "title": "Almost",
+      "text": "You helped a little. She still walks slowly."
+    }
+  ],
+  "reflection_question": "How does helping someone make a street feel kinder?",
+  "parent_note": "Today Yusuf practised helping.",
+  "variables": {
+    "trust": 0,
+    "friendship": 0,
+    "courage": 0
+  }
+}

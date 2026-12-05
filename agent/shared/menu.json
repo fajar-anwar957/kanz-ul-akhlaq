@@ -1,61 +1,274 @@
 {
   "version": 1,
   "heroes": [
-    {"id": "Yusuf", "best_friend": "Bilal"},
-    {"id": "Mariyam", "best_friend": "Hiba"}
+    {
+      "id": "Yusuf",
+      "best_friend": "Bilal"
+    },
+    {
+      "id": "Mariyam",
+      "best_friend": "Hiba"
+    }
   ],
   "characters": [
-    {"id": "Ammi", "age": 35, "role": "mother", "personality": "warm and patient"},
-    {"id": "Abbu", "age": 38, "role": "father", "personality": "kind and steady"},
-    {"id": "Hamza", "age": 6, "role": "little_brother", "personality": "playful"},
-    {"id": "Dada Jan", "age": 70, "role": "grandfather", "personality": "gentle and wise"},
-    {"id": "Dadi Jan", "age": 68, "role": "grandmother", "personality": "caring"},
-    {"id": "Uncle Saeed", "age": 45, "role": "neighbour", "personality": "friendly"},
-    {"id": "Aunty Amina", "age": 42, "role": "neighbour", "personality": "helpful"},
-    {"id": "Shamma", "age": 10, "role": "classmate", "personality": "cheerful"},
-    {"id": "Bilal", "age": 10, "role": "best_friend", "personality": "loyal"},
-    {"id": "Hiba", "age": 10, "role": "best_friend", "personality": "kind"},
-    {"id": "Zara", "age": 9, "role": "friend", "personality": "sensitive"},
-    {"id": "Uncle Jameel", "age": 50, "role": "shopkeeper", "personality": "honest"},
-    {"id": "Ahmed Bhai", "age": 20, "role": "helper", "personality": "respectful"},
-    {"id": "Dogi", "age": 3, "role": "dog", "personality": "friendly"},
-    {"id": "Billu", "age": 1, "role": "kitten", "personality": "curious"}
+    {
+      "id": "Ammi",
+      "age": 35,
+      "role": "mother",
+      "personality": "warm and patient"
+    },
+    {
+      "id": "Abbu",
+      "age": 38,
+      "role": "father",
+      "personality": "kind and steady"
+    },
+    {
+      "id": "Hamza",
+      "age": 6,
+      "role": "little_brother",
+      "personality": "playful"
+    },
+    {
+      "id": "Dada Jan",
+      "age": 70,
+      "role": "grandfather",
+      "personality": "gentle and wise"
+    },
+    {
+      "id": "Dadi Jan",
+      "age": 68,
+      "role": "grandmother",
+      "personality": "caring"
+    },
+    {
+      "id": "Uncle Saeed",
+      "age": 45,
+      "role": "neighbour",
+      "personality": "friendly"
+    },
+    {
+      "id": "Aunty Amina",
+      "age": 42,
+      "role": "neighbour",
+      "personality": "helpful"
+    },
+    {
+      "id": "Shamma",
+      "age": 10,
+      "role": "classmate",
+      "personality": "cheerful"
+    },
+    {
+      "id": "Bilal",
+      "age": 10,
+      "role": "best_friend",
+      "personality": "loyal"
+    },
+    {
+      "id": "Hiba",
+      "age": 10,
+      "role": "best_friend",
+      "personality": "kind"
+    },
+    {
+      "id": "Zara",
+      "age": 9,
+      "role": "friend",
+      "personality": "sensitive"
+    },
+    {
+      "id": "Uncle Jameel",
+      "age": 50,
+      "role": "shopkeeper",
+      "personality": "honest"
+    },
+    {
+      "id": "Ahmed Bhai",
+      "age": 20,
+      "role": "helper",
+      "personality": "respectful"
+    },
+    {
+      "id": "Dogi",
+      "age": 3,
+      "role": "dog",
+      "personality": "friendly"
+    },
+    {
+      "id": "Billu",
+      "age": 1,
+      "role": "kitten",
+      "personality": "curious"
+    }
   ],
   "places": [
-    {"id": "home_inside", "ready": true},
-    {"id": "kitchen", "ready": true},
-    {"id": "home_outside", "ready": true},
-    {"id": "school", "ready": true},
-    {"id": "masjid_inside", "ready": false},
-    {"id": "masjid_outside", "ready": true},
-    {"id": "park", "ready": true},
-    {"id": "baqala", "ready": true},
-    {"id": "street", "ready": true},
-    {"id": "hotel", "ready": false},
-    {"id": "hospital", "ready": false}
+    {
+      "id": "outdoor",
+      "name": "Sunny Yard",
+      "ready": true
+    },
+    {
+      "id": "home",
+      "name": "Home",
+      "ready": true
+    },
+    {
+      "id": "kitchen",
+      "name": "Warm Kitchen",
+      "ready": true
+    },
+    {
+      "id": "school",
+      "name": "School Yard",
+      "ready": true
+    },
+    {
+      "id": "mosque",
+      "name": "Mosque",
+      "ready": true
+    },
+    {
+      "id": "city",
+      "name": "City Street",
+      "ready": true
+    },
+    {
+      "id": "bedroom",
+      "name": "Kids Bedroom",
+      "ready": true
+    },
+    {
+      "id": "modern_room",
+      "name": "Cosy Room",
+      "ready": true
+    }
   ],
   "spots": {
-    "home_outside": ["garden_corner", "home_door", "water_tap"],
-    "kitchen": ["kitchen_table", "sink", "fridge"],
-    "home_inside": ["sofa", "shoe_rack", "window"],
-    "park": ["park_bench", "swing", "bin"],
-    "school": ["school_gate", "classroom_door", "playground"],
-    "masjid_outside": ["masjid_gate", "shoe_area", "steps"],
-    "baqala": ["counter", "fruit_shelf", "door"],
-    "street": ["sidewalk", "corner", "neighbour_door"]
+    "outdoor": [
+      "door",
+      "path",
+      "tree"
+    ],
+    "home": [
+      "table",
+      "door",
+      "sofa",
+      "courtyard"
+    ],
+    "kitchen": [
+      "table",
+      "counter",
+      "door"
+    ],
+    "school": [
+      "gate",
+      "bench",
+      "door"
+    ],
+    "mosque": [
+      "entrance",
+      "courtyard",
+      "prayer_mat",
+      "mihrab"
+    ],
+    "city": [
+      "street",
+      "market",
+      "park"
+    ],
+    "bedroom": [
+      "bed",
+      "desk",
+      "door"
+    ],
+    "modern_room": [
+      "table",
+      "door",
+      "sofa"
+    ]
+  },
+  "place_aliases": {
+    "home_outside": "home",
+    "home_exterior": "home",
+    "home_inside": "home",
+    "home_interior": "home",
+    "park": "city",
+    "street": "city",
+    "baqala": "city",
+    "market": "city",
+    "masjid": "mosque",
+    "masjid_outside": "mosque",
+    "masjid_inside": "mosque"
+  },
+  "spot_aliases": {
+    "school_gate": "gate",
+    "classroom_door": "door",
+    "kitchen_table": "table",
+    "park_bench": "park",
+    "neighbour_door": "street",
+    "garden_corner": "courtyard",
+    "swing": "park",
+    "home_door": "door",
+    "water_tap": "path",
+    "sink": "counter",
+    "fridge": "counter",
+    "shoe_rack": "door",
+    "window": "sofa",
+    "bin": "park",
+    "playground": "bench",
+    "masjid_gate": "entrance",
+    "shoe_area": "courtyard",
+    "steps": "entrance",
+    "fruit_shelf": "market",
+    "sidewalk": "street",
+    "corner": "street"
   },
   "actions": [
-    {"id": "walk_to", "animation": "Walk"},
-    {"id": "talk", "animation": "Talking"},
-    {"id": "give_item", "animation": "Idle"},
-    {"id": "pick_up", "animation": "Idle"},
-    {"id": "put_down", "animation": "Idle"},
-    {"id": "wave", "animation": "Wave"},
-    {"id": "sit", "animation": "Idle"},
-    {"id": "help_up", "animation": "Idle"},
-    {"id": "clean", "animation": "Idle"},
-    {"id": "pray", "animation": "Idle"},
-    {"id": "choose", "animation": "Idle"}
+    {
+      "id": "walk_to",
+      "animation": "Walk"
+    },
+    {
+      "id": "talk",
+      "animation": "Talking"
+    },
+    {
+      "id": "give_item",
+      "animation": "Idle"
+    },
+    {
+      "id": "pick_up",
+      "animation": "Idle"
+    },
+    {
+      "id": "put_down",
+      "animation": "Idle"
+    },
+    {
+      "id": "wave",
+      "animation": "Wave"
+    },
+    {
+      "id": "sit",
+      "animation": "Idle"
+    },
+    {
+      "id": "help_up",
+      "animation": "Idle"
+    },
+    {
+      "id": "clean",
+      "animation": "Idle"
+    },
+    {
+      "id": "pray",
+      "animation": "Idle"
+    },
+    {
+      "id": "choose",
+      "animation": "Idle"
+    }
   ],
   "items": [
     "roti",

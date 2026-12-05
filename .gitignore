@@ -9,3 +9,22 @@ public/models/_backup
 *.tmp.glb
 tmp/
 /worlds/
+
+# Secrets
+.env
+.env.local
+agent/.env
+agent/memory_report_agent/.env
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+agent/**/__pycache__/
+
+# Agent runtime output
+agent/logs/
+agent/output/
+agent/eval/output/

@@ -7,56 +7,7 @@ import type {
   StepType,
 } from './types'
 import { isSceneRecipe } from './types'
-
-/** Map agent place names → game place / area ids. */
-const PLACE_MAP: Record<string, string> = {
-  home: 'home',
-  home_outside: 'home',
-  home_exterior: 'home',
-  home_inside: 'home_interior',
-  home_interior: 'home_interior',
-  kitchen: 'kitchen',
-  school: 'school',
-  city: 'city',
-  street: 'city',
-  park: 'city',
-  baqala: 'city',
-  market: 'city',
-  mosque: 'mosque',
-  masjid: 'mosque',
-  outdoor: 'outdoor',
-  bedroom: 'bedroom',
-  modern_room: 'modern_room',
-}
-
-/** Spot names used by agents → preferred spot labels in the game. */
-const SPOT_MAP: Record<string, string> = {
-  school_gate: 'gate',
-  classroom_door: 'door',
-  kitchen_table: 'table',
-  park_bench: 'park',
-  neighbour_door: 'street',
-  garden_corner: 'courtyard',
-  swing: 'park',
-  home_door: 'door',
-  counter: 'counter',
-  sofa: 'sofa',
-  gate: 'gate',
-  table: 'table',
-  door: 'door',
-  bench: 'bench',
-  street: 'street',
-  park: 'park',
-  market: 'market',
-  courtyard: 'courtyard',
-  entrance: 'entrance',
-  prayer_mat: 'prayer_mat',
-  mihrab: 'mihrab',
-  path: 'path',
-  tree: 'tree',
-  bed: 'bed',
-  desk: 'desk',
-}
+import { placeAliasMap, spotAliasMap } from './sharedContract'
 
 const SUPPORTED_STEPS = new Set<string>([
   'go_to',
@@ -71,12 +22,14 @@ const SUPPORTED_STEPS = new Set<string>([
 
 export function mapPlaceId(place: string): string {
   const key = place.trim().toLowerCase().replace(/\s+/g, '_')
-  return PLACE_MAP[key] ?? key
+  const aliases = placeAliasMap()
+  return aliases[key] ?? key
 }
 
 export function mapSpotName(spot: string): string {
   const key = spot.trim().toLowerCase().replace(/\s+/g, '_')
-  return SPOT_MAP[key] ?? key
+  const aliases = spotAliasMap()
+  return aliases[key] ?? key
 }
 
 function sumPoints(points: unknown): number {

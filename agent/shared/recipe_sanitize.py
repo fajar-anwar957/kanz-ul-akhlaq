@@ -5,12 +5,54 @@ from __future__ import annotations
 from copy import deepcopy
 from typing import Any
 
-from shared.recipe_validate import STEP_TYPES, load_menu, menu_sets
+from shared.recipe_validate import (  # noqa: E402
+    STEP_TYPES,
+    load_menu,
+    menu_sets,
+    resolve_place,
+    resolve_spot,
+)
+
+# Common invented roles → menu character ids
+_ROLE_MAP = {
+    "shopkeeper": "Uncle Jameel",
+    "storekeeper": "Uncle Jameel",
+    "merchant": "Uncle Jameel",
+    "teacher": "Shamma",
+    "friend": "Bilal",
+    "neighbour": "Uncle Saeed",
+    "neighbor": "Uncle Saeed",
+    "mother": "Ammi",
+    "father": "Abbu",
+    "brother": "Hamza",
+    "sister": "Hiba",
+    "grandfather": "Dada Jan",
+    "grandmother": "Dadi Jan",
+    "cat": "Billu",
+    "kitten": "Billu",
+    "dog": "Dogi",
+}
+
+
+def _map_character_name(name: str, sets: dict[str, set[str]]) -> str:
+    if name in sets["characters"] | sets["heroes"] | {"hero", "Hero", "Friend"}:
+        return name
+    lowered = str(name).lower().strip()
+    for cid in sets["characters"]:
+        if cid.lower() == lowered or cid.lower().replace(" ", "") == lowered.replace(" ", ""):
+            return cid
+    if lowered in _ROLE_MAP:
+        return _ROLE_MAP[lowered]
+    for role, cid in _ROLE_MAP.items():
+        if role in lowered:
+            return cid
+    return "Hamza"
 
 
 def sanitize_recipe(recipe: dict[str, Any]) -> dict[str, Any]:
     menu = load_menu()
     sets = menu_sets(menu)
+    real_places = {p["id"] for p in menu.get("places", [])}
     out = deepcopy(recipe)
     out.setdefault("version", 2 if out.get("endings") else 1)
     if out.get("hero") not in ("Yusuf", "Mariyam"):
@@ -18,10 +60,14 @@ def sanitize_recipe(recipe: dict[str, Any]) -> dict[str, Any]:
     if out.get("value") not in sets["values"]:
         out["value"] = "kindness"
     ready = [p["id"] for p in menu.get("places", []) if p.get("ready")]
-    if out.get("place") not in sets["places"]:
-        out["place"] = ready[0] if ready else "home_outside"
+    resolved = resolve_place(out.get("place"), menu)
+    if resolved in real_places:
+        out["place"] = resolved
+    elif out.get("place") not in sets["places"]:
+        out["place"] = ready[0] if ready else "home"
 
-    out.setdefault("variables", {"trust": 0, "friendship": 0, "courage": 0})
+    if not isinstance(out.get("variables"), dict):
+        out["variables"] = {"trust": 0, "friendship": 0, "courage": 0}
     if not isinstance(out.get("twist"), dict):
         out["twist"] = {"scene_id": "s2", "description": "Someone shares a small secret."}
     elif not out["twist"].get("description"):
@@ -34,7 +80,10 @@ def sanitize_recipe(recipe: dict[str, Any]) -> dict[str, Any]:
             continue
         scene = deepcopy(scene)
         scene.setdefault("id", f"s{i+1}")
-        if scene.get("place") not in sets["places"]:
+        scene_place = resolve_place(scene.get("place"), menu)
+        if scene_place in real_places:
+            scene["place"] = scene_place
+        elif scene.get("place") not in sets["places"]:
             scene["place"] = out["place"]
         scene.setdefault("narration", out.get("intro_text") or "What will you do?")
         scene.setdefault("characters", [])
@@ -42,22 +91,17 @@ def sanitize_recipe(recipe: dict[str, Any]) -> dict[str, Any]:
         for ch in scene.get("characters") or []:
             if not isinstance(ch, dict):
                 continue
-            name = ch.get("name") or "Hamza"
-            if name not in sets["characters"] | sets["heroes"] | {"hero", "Hero"}:
-                # map common mistakes
-                lowered = str(name).lower()
-                mapped = None
-                for cid in sets["characters"]:
-                    if cid.lower() == lowered or cid.lower().replace(" ", "") == lowered.replace(" ", ""):
-                        mapped = cid
-                        break
-                name = mapped or "Hamza"
+            name = _map_character_name(ch.get("name") or "Hamza", sets)
             ch = dict(ch)
             ch["name"] = name
-            spot = ch.get("spot")
+            spot = resolve_spot(ch.get("spot"), menu) or ch.get("spot")
             place_spots = (menu.get("spots") or {}).get(scene["place"], [])
             if spot not in sets["spots"] | {"centre", "left", "right", "front", "back"}:
                 ch["spot"] = place_spots[0] if place_spots else "centre"
+            else:
+                ch["spot"] = spot if spot in place_spots or spot in {"centre", "left", "right", "front", "back"} else (
+                    place_spots[0] if place_spots else spot
+                )
             chars.append(ch)
         scene["characters"] = chars
         scene["steps"] = [_fix_step(s, sets, scene["place"], menu) for s in (scene.get("steps") or [])]
@@ -80,6 +124,16 @@ def sanitize_recipe(recipe: dict[str, Any]) -> dict[str, Any]:
         ]
     out["scenes"] = fixed_scenes[:8]
 
+    cast_fixed = []
+    for ch in out.get("cast") or []:
+        if not isinstance(ch, dict):
+            continue
+        entry = dict(ch)
+        entry["name"] = _map_character_name(entry.get("name") or "Hamza", sets)
+        cast_fixed.append(entry)
+    if cast_fixed:
+        out["cast"] = cast_fixed
+
     endings = out.get("endings")
     if not isinstance(endings, list) or len(endings) < 2:
         out["endings"] = [
@@ -88,8 +142,14 @@ def sanitize_recipe(recipe: dict[str, Any]) -> dict[str, Any]:
         ]
     if not out.get("main_mechanic"):
         out["main_mechanic"] = _infer_mechanic(out)
-    out.setdefault("reflection_question", "What kind choice did you make?")
-    out.setdefault("parent_note", f"Today {out['hero']} practised {out.get('value')}.")
+    if not out.get("reflection_question"):
+        out["reflection_question"] = "What kind choice did you make?"
+    if not out.get("parent_note"):
+        out["parent_note"] = f"Today {out['hero']} practised {str(out.get('value') or 'akhlaq').replace('_', ' ')}."
+    if not out.get("intro_text"):
+        out["intro_text"] = out.get("title") or "A small moment to choose kindly."
+    if not out.get("title"):
+        out["title"] = "Today's adventure"
     if out.get("version") == 2 and len(out["scenes"]) < 2:
         # duplicate a soft second scene for schema
         extra = deepcopy(out["scenes"][0])
@@ -151,9 +211,11 @@ def _fix_step(step: Any, sets: dict[str, set[str]], place: str, menu: dict[str, 
         }
 
     if s.get("type") == "go_to":
-        spot = s.get("spot")
+        spot = resolve_spot(s.get("spot"), menu) or s.get("spot")
         if spot not in sets["spots"] | {"centre", "left", "right", "front", "back"}:
             s["spot"] = default_spot
+        else:
+            s["spot"] = spot if spot in place_spots or spot in {"centre", "left", "right", "front", "back"} else default_spot
     if s.get("type") == "collect":
         items = [i for i in (s.get("items") or []) if i in sets["items"]]
         s["items"] = items or ["flower"]
@@ -164,13 +226,21 @@ def _fix_step(step: Any, sets: dict[str, set[str]], place: str, menu: dict[str, 
         for pair in s.get("pairs") or []:
             if not isinstance(pair, dict):
                 continue
-            if pair.get("item") in sets["items"] and pair.get("spot") in sets["spots"]:
-                pairs.append(pair)
-        s["pairs"] = pairs or [{"item": "trash", "spot": "bin"}]
+            item_ok = pair.get("item") in sets["items"]
+            spot_r = resolve_spot(pair.get("spot"), menu) or pair.get("spot")
+            if item_ok and spot_r in sets["spots"]:
+                pairs.append({**pair, "spot": spot_r})
+        # Prefer a real spot in this place; "bin" may only exist via alias → park
+        fallback_spot = "park" if "park" in place_spots else default_spot
+        s["pairs"] = pairs or [{"item": "trash", "spot": fallback_spot}]
     if s.get("type") == "follow":
         if s.get("target") not in sets["characters"]:
             s["target"] = "Billu"
-        path = [p for p in (s.get("path") or []) if p in sets["spots"]]
+        path = []
+        for p in s.get("path") or []:
+            pr = resolve_spot(p, menu) or p
+            if pr in sets["spots"]:
+                path.append(pr)
         s["path"] = path or [default_spot]
     if s.get("item") and s["item"] not in sets["items"]:
         s["item"] = "flower"
@@ -186,8 +256,9 @@ def _fix_step(step: Any, sets: dict[str, set[str]], place: str, menu: dict[str, 
             o = dict(opt)
             if o.get("item") and o["item"] not in sets["items"]:
                 o["item"] = "roti"
-            if o.get("spot") and o["spot"] not in sets["spots"]:
-                o["spot"] = default_spot
+            if o.get("spot"):
+                spot_r = resolve_spot(o["spot"], menu) or o["spot"]
+                o["spot"] = spot_r if spot_r in sets["spots"] else default_spot
             if o.get("target") and o["target"] not in sets["characters"] | sets["heroes"] | sets["items"] | {"hero"}:
                 o["target"] = "Hamza"
             if o.get("action") and o["action"] not in sets["actions"] | {"choose"}:

@@ -9,14 +9,14 @@
   "intro_text": "At the school gate, a friend looks quiet.",
   "twist": {
     "scene_id": "s2",
-    "description": "Zara lost her pencil case, not her friends."
+    "description": "Zara lost her book, not her friends."
   },
   "cast": [
     {
       "name": "Zara",
       "goal": "find help",
       "feeling": "sad",
-      "secret": "lost pencil case"
+      "secret": "lost book"
     }
   ],
   "scenes": [
@@ -74,7 +74,7 @@
           "state": "worried"
         }
       ],
-      "narration": "She lost her pencil case near the playground.",
+      "narration": "She lost her book near the playground.",
       "steps": [
         {
           "type": "collect",

@@ -45,7 +45,7 @@ SESSIONS_DIR = OUTPUT_DIR / "sessions"
 PROFILES_DIR = OUTPUT_DIR / "profiles"
 LATEST_RECIPE_PATH = OUTPUT_DIR / "latest_recipe.json"
 
-PIPELINE_BUDGET_SECONDS = 20.0
+PIPELINE_BUDGET_SECONDS = 45.0
 MAX_GROQ_CALLS = 7
 
 
@@ -298,9 +298,10 @@ def build_today_recipe(child_id: str, hero: str) -> dict[str, Any]:
             recipe = sanitize_recipe(recipe)
 
         recipe = sanitize_recipe(best_recipe or recipe)
+        # Second sanitize pass catches null/wrong-type fields LLMs leave behind
+        recipe = sanitize_recipe(recipe)
         problems = validate_recipe(recipe, menu)
         if problems:
-            # one more sanitize pass already done; fallback only if still broken
             raise RuntimeError(f"validation failed: {problems[:5]}")
 
         recipe["fallback_used"] = False

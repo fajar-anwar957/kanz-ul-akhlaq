@@ -1,5 +1,5 @@
 /**
- * Scene recipe format for the game engine (Gamist session/start + agent_contract).
+ * Scene recipe format for the game engine (Gamist session/start + agent/shared schema).
  */
 
 export type HeroId = 'yusuf' | 'mariyam'

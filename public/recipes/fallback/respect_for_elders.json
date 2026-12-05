@@ -1,0 +1,110 @@
+{
+  "version": 2,
+  "recipe_id": "fallback-respect_for_elders",
+  "hero": "Yusuf",
+  "value": "respect_for_elders",
+  "title": "Dada Jan at the door",
+  "place": "home_outside",
+  "main_mechanic": "timed",
+  "intro_text": "Dada Jan is at the door with a small bag.",
+  "twist": {
+    "scene_id": "s2",
+    "description": "The bag has dates for the whole family."
+  },
+  "cast": [
+    {
+      "name": "Dada Jan",
+      "goal": "come inside",
+      "feeling": "tired",
+      "secret": "brought dates"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "s1",
+      "place": "home_outside",
+      "characters": [
+        {
+          "name": "Dada Jan",
+          "spot": "home_door",
+          "state": "tired"
+        }
+      ],
+      "narration": "Dada Jan waits politely.",
+      "steps": [
+        {
+          "type": "timed",
+          "goal": "Open the door and greet Dada Jan",
+          "action": "wave",
+          "target": "Dada Jan",
+          "time_limit_seconds": 25,
+          "on_success": {
+            "next": "s2",
+            "set": {
+              "respect": 1
+            }
+          },
+          "on_fail": {
+            "next": "s2",
+            "set": {}
+          }
+        }
+      ]
+    },
+    {
+      "id": "s2",
+      "place": "home_inside",
+      "is_twist": true,
+      "characters": [
+        {
+          "name": "Dada Jan",
+          "spot": "sofa",
+          "state": "happy"
+        }
+      ],
+      "narration": "He opens the bag — sweet dates for everyone.",
+      "steps": [
+        {
+          "type": "choice",
+          "prompt": "What will you do?",
+          "options": [
+            {
+              "text": "Say shukriya and offer a seat",
+              "action": "talk",
+              "target": "Dada Jan",
+              "points": {
+                "respect_for_elders": 3
+              },
+              "next": "end_kind"
+            },
+            {
+              "text": "Take a date and run to play",
+              "action": "walk_to",
+              "spot": "window",
+              "next": "end_quiet"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "endings": [
+    {
+      "id": "end_kind",
+      "title": "Warm sofa",
+      "text": "Dada Jan rests. The house feels calm."
+    },
+    {
+      "id": "end_quiet",
+      "title": "Busy feet",
+      "text": "Dada Jan sits alone for a moment."
+    }
+  ],
+  "reflection_question": "How can we show respect to elders every day?",
+  "parent_note": "Today Yusuf practised respect for elders.",
+  "variables": {
+    "trust": 0,
+    "friendship": 0,
+    "courage": 0
+  }
+}

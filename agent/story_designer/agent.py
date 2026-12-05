@@ -18,14 +18,14 @@ from shared.recipe_validate import load_menu  # noqa: E402
 
 def design(context: dict[str, Any], *, allow_self_fix: bool = False) -> dict[str, Any]:
     menu = load_menu()
-    system = read_prompt(HERE) + "\n\n" + menu_prompt_block(menu)
+    system = read_prompt(HERE) + "\n\n" + menu_prompt_block(menu, agent_name="story_designer")
     user = json.dumps(context, ensure_ascii=False)
     data = ask_json(
         system,
         user,
         agent_name="story_designer",
         temperature=0.55,
-        max_tokens=1200,
+        max_tokens=2500,
     )
     problems = _check(data, menu)
     if problems and allow_self_fix:
