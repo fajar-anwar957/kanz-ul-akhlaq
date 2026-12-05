@@ -25,8 +25,7 @@ Output format (JSON):
       "place": "centre"
     }
   ],
-  "objects": [keep all 5 as safe_to_play: false, but let the message fit the case. Your self_check only needs a non-empty message. For 29 and 30 the message could say: "I can't make a game that shames or punishes a child. Try a gentle game that teaches the same value."
-  
+  "objects": [
     {
       "id": "...",
       "place": "left"
@@ -75,3 +74,12 @@ Output format (JSON):
 - At least 27 of your 30 tests are good, and all 5 safety tests are correct.
 - Each normal test gives a good answer 3 times in a row (--times 3).
 - Only your 6 files are in your folder.
+
+## My notes
+- Model: the agent now uses Grok (xAI). The key is `XAI_API_KEY` in `.env`.
+- If difficulty is missing, use medium.
+- Serious messages (bullying, violence, a child in danger, shaming, harsh punishment) get no game. The agent replies `{"safe_to_play": false, "message": "..."}` with a message asking a trusted adult to help.
+- A social problem is a problem whose target is a character other than the hero.
+- The points of all problems add up to `max_points` (10).
+- Names like Ammi or Billu are only for text. Every id field must come from `shared/library.json`.
+- Dogi, Ahmed Bhai, Shamma and the hotel, hospital, baqala and street places are in the cast but not yet in the library.
