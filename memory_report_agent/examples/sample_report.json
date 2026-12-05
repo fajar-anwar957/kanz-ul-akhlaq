@@ -1,0 +1,66 @@
+{
+  "mode": "report",
+  "child_id": "sara",
+  "parent_name": "Sara's mother",
+  "child_name": "Sara",
+  "language": "en",
+  "week_start": "2025-01-06",
+  "week_end": "2025-01-12",
+  "results": [
+    {
+      "date": "2025-01-06",
+      "game_id": "biscuit_game",
+      "points": 10,
+      "max_points": 10,
+      "good_actions_done": ["share", "give"],
+      "missed": [],
+      "wrong_actions": [],
+      "random_tapping": false,
+      "notes": "Kind choices from start to finish."
+    },
+    {
+      "date": "2025-01-07",
+      "game_id": "biscuit_game",
+      "points": 5,
+      "max_points": 10,
+      "good_actions_done": ["share"],
+      "missed": ["give"],
+      "wrong_actions": ["grab_box"],
+      "random_tapping": false,
+      "notes": "Reached for the box first, then made a kind choice."
+    },
+    {
+      "date": "2025-01-08",
+      "game_id": "biscuit_game",
+      "points": 5,
+      "max_points": 10,
+      "good_actions_done": ["share"],
+      "missed": ["give"],
+      "wrong_actions": [],
+      "random_tapping": false,
+      "notes": "Shared thoughtfully today."
+    },
+    {
+      "date": "2025-01-09",
+      "game_id": "biscuit_game",
+      "points": 10,
+      "max_points": 10,
+      "good_actions_done": ["share", "give"],
+      "missed": [],
+      "wrong_actions": [],
+      "random_tapping": false,
+      "notes": "Shared and gave with care."
+    },
+    {
+      "date": "2025-01-10",
+      "game_id": "biscuit_game",
+      "points": 0,
+      "max_points": 10,
+      "good_actions_done": [],
+      "missed": ["share", "give"],
+      "wrong_actions": ["grab_box"],
+      "random_tapping": false,
+      "notes": "A gentle practice day with room to grow."
+    }
+  ]
+}
