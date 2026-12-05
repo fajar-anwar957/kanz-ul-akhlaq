@@ -1,0 +1,188 @@
+{
+  "areas": [
+    {
+      "id": "outdoor",
+      "name": "Outside",
+      "kind": "placeholder",
+      "model": null,
+      "spawn": {
+        "x": 0,
+        "y": 0,
+        "z": 6
+      },
+      "camera": {
+        "mode": "follow",
+        "distance": 8,
+        "height": 5,
+        "lookAtHeight": 1.2
+      },
+      "map": {
+        "label": "Sunny Yard",
+        "color": "#81C784",
+        "unlocked": true,
+        "isPlaceholder": true
+      }
+    },
+    {
+      "id": "home",
+      "name": "Cosy Room",
+      "kind": "glb",
+      "model": "/worlds/cosy_room.glb",
+      "spawn": {
+        "x": 0,
+        "y": 0,
+        "z": 2.5
+      },
+      "camera": {
+        "mode": "follow",
+        "distance": 5,
+        "height": 3.2,
+        "lookAtHeight": 1.1
+      },
+      "map": {
+        "label": "Cosy Room",
+        "color": "#4FC3F7",
+        "unlocked": true,
+        "isPlaceholder": false
+      }
+    },
+    {
+      "id": "modern_room",
+      "name": "Cosy Room",
+      "kind": "glb",
+      "model": "/worlds/cosy_room.glb",
+      "spawn": {
+        "x": 0,
+        "y": 0,
+        "z": 2.5
+      },
+      "camera": {
+        "mode": "follow",
+        "distance": 5,
+        "height": 3.2,
+        "lookAtHeight": 1.1
+      },
+      "map": {
+        "label": "Cosy Room",
+        "color": "#4FC3F7",
+        "unlocked": true,
+        "isPlaceholder": false
+      }
+    },
+    {
+      "id": "kitchen",
+      "name": "Warm Kitchen",
+      "kind": "glb",
+      "model": "/worlds/kitchen/interior.glb",
+      "spawn": {
+        "x": -1.8,
+        "y": 0,
+        "z": 9.2
+      },
+      "camera": {
+        "mode": "follow",
+        "distance": 6.5,
+        "height": 3.8,
+        "lookAtHeight": 1.2
+      },
+      "map": {
+        "label": "Kitchen",
+        "color": "#FFB74D",
+        "unlocked": true,
+        "isPlaceholder": false
+      }
+    },
+    {
+      "id": "school",
+      "name": "School Yard",
+      "kind": "placeholder",
+      "model": null,
+      "spawn": {
+        "x": 0,
+        "y": 0,
+        "z": 5
+      },
+      "camera": {
+        "mode": "follow",
+        "distance": 8,
+        "height": 5,
+        "lookAtHeight": 1.2
+      },
+      "map": {
+        "label": "School",
+        "color": "#64B5F6",
+        "unlocked": true,
+        "isPlaceholder": true
+      }
+    },
+    {
+      "id": "mosque",
+      "name": "Mosque",
+      "kind": "glb",
+      "model": "/worlds/mosque/exterior.glb",
+      "spawn": {
+        "x": 0,
+        "y": 0,
+        "z": 15.5
+      },
+      "camera": {
+        "mode": "follow",
+        "distance": 14,
+        "height": 7,
+        "lookAtHeight": 1.4
+      },
+      "map": {
+        "label": "Mosque",
+        "color": "#80CBC4",
+        "unlocked": true,
+        "isPlaceholder": false
+      }
+    },
+    {
+      "id": "city",
+      "name": "City Street",
+      "kind": "glb",
+      "model": "/worlds/city.glb",
+      "spawn": {
+        "x": 0,
+        "y": 0,
+        "z": 8
+      },
+      "camera": {
+        "mode": "follow",
+        "distance": 10,
+        "height": 6,
+        "lookAtHeight": 1.2
+      },
+      "map": {
+        "label": "City",
+        "color": "#90CAF9",
+        "unlocked": true,
+        "isPlaceholder": false
+      }
+    },
+    {
+      "id": "bedroom",
+      "name": "Kids Bedroom",
+      "kind": "placeholder",
+      "model": null,
+      "spawn": {
+        "x": 0,
+        "y": 0,
+        "z": 2.5
+      },
+      "camera": {
+        "mode": "follow",
+        "distance": 5,
+        "height": 3.2,
+        "lookAtHeight": 1.1
+      },
+      "map": {
+        "label": "Bedroom",
+        "color": "#F48FB1",
+        "unlocked": true,
+        "isPlaceholder": true
+      }
+    }
+  ]
+}

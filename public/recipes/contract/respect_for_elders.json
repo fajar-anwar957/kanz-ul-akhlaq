@@ -1,0 +1,51 @@
+{
+  "recipe_id": "fallback-respect_for_elders",
+  "value": "respect_for_elders",
+  "title": "Dada Jan at the door",
+  "place": "home_outside",
+  "intro_text": "Dada Jan is at the door with a small bag.",
+  "scenes": [
+    {
+      "id": "s1",
+      "place": "home_outside",
+      "characters": [
+        {
+          "name": "Dada Jan",
+          "spot": "home_door",
+          "state": "tired"
+        }
+      ],
+      "narration": "Dada Jan looks tired and waits by the door.",
+      "steps": [
+        {
+          "type": "go_to",
+          "spot": "home_door"
+        },
+        {
+          "type": "choice",
+          "prompt": "How will you help?",
+          "options": [
+            {
+              "text": "Open the door and say salaam",
+              "action": "wave",
+              "target": "Dada Jan",
+              "points": {
+                "respect_for_elders": 3
+              },
+              "next": "end_good"
+            },
+            {
+              "text": "Keep playing",
+              "action": "walk_to",
+              "spot": "garden_corner",
+              "points": {},
+              "next": "end_neutral"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "reflection_question": "How can we show respect to elders every day?",
+  "parent_note": "Today {hero} practised respect for elders."
+}

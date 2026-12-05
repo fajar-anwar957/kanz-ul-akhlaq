@@ -1,0 +1,723 @@
+import { gameState } from '../state/gameState'
+import { sound } from '../audio/sound'
+import { gameSettings, DEFAULT_SETTINGS } from '../game/gameSettings'
+import type { AreaDef, ChoiceDef, DialogueLine, HeroId } from '../types/data'
+
+export interface UICallbacks {
+  onPlay: () => void
+  onOpenSettings: () => void
+  onCloseSettings: () => void
+  onSettingsChanged?: () => void
+  onSkipIntro: () => void
+  onIntroPlay: () => void
+  onSelectHero: (hero: HeroId) => void
+  onEnterArea: (areaId: string) => void
+  onPause: () => void
+  onResume: () => void
+  onBackToMap: () => void
+  onBackToMenu: () => void
+  onHint: () => void
+  onDialogueNext: () => void
+  onChoice: (choice: ChoiceDef) => void
+  onRewardContinue: () => void
+  onToggleSound: (enabled: boolean) => void
+}
+
+export interface IntroScreenOptions {
+  videoSrc: string
+  titleFadeDuration: number
+}
+
+export interface UIController {
+  root: HTMLElement
+  setLoadingProgress(p: number): void
+  showLoading(hint?: string): void
+  hideLoading(): void
+  fadeOut(ms?: number): Promise<void>
+  fadeIn(ms?: number): Promise<void>
+  showIntro(opts: IntroScreenOptions): void
+  revealIntroTitle(): void
+  revealIntroPlay(): void
+  resumeIntroVideo(): void
+  stopIntroMedia(): void
+  showMenu(): void
+  showSettings(from: 'menu' | 'pause'): void
+  showHeroSelect(): void
+  showMap(areas: AreaDef[]): void
+  showHud(): void
+  hideHud(): void
+  setTask(text: string): void
+  setStars(n: number, pop?: boolean): void
+  showHint(text: string): void
+  showDialogue(line: DialogueLine): void
+  hideDialogue(): void
+  showChoices(prompt: string, choices: ChoiceDef[]): void
+  hideChoices(): void
+  showPause(): void
+  showReward(stars: number, value: string, headline: string, message: string): void
+  hideAllScreens(): void
+  bindMobilePad(handlers: {
+    setAxis: (x: number, z: number) => void
+  }): void
+  setAgentStatus(status: 'live' | 'offline' | 'unknown' | 'hidden'): void
+}
+
+export function createUI(host: HTMLElement, cb: UICallbacks): UIController {
+  host.innerHTML = buildMarkup()
+  wire(host, cb)
+
+  const $ = <T extends HTMLElement>(sel: string) => host.querySelector<T>(sel)!
+
+  function hideAllScreens(): void {
+    host.querySelectorAll('.screen, .overlay-panel').forEach((el) => el.classList.add('hidden'))
+    hideDialogue()
+    hideChoices()
+    hideHud()
+  }
+
+  function show(id: string): void {
+    hideAllScreens()
+    $(id).classList.remove('hidden')
+  }
+
+  function setLoadingProgress(p: number): void {
+    const bar = host.querySelector<HTMLElement>('#loading-fill')
+    if (bar) bar.style.width = `${Math.round(p * 100)}%`
+  }
+
+  function showLoading(hint?: string): void {
+    const hintEl = host.querySelector<HTMLElement>('.loading-hint')
+    if (hintEl && hint) hintEl.textContent = hint
+    show('#screen-loading')
+  }
+
+  function hideLoading(): void {
+    $('#screen-loading').classList.add('hidden')
+  }
+
+  function fadeOut(ms = 420): Promise<void> {
+    const el = $('#screen-fade')
+    el.classList.remove('hidden')
+    el.style.transition = `opacity ${ms}ms ease`
+    // Force reflow so the transition runs from 0
+    void el.offsetWidth
+    el.style.opacity = '1'
+    return wait(ms)
+  }
+
+  function fadeIn(ms = 420): Promise<void> {
+    const el = $('#screen-fade')
+    el.style.transition = `opacity ${ms}ms ease`
+    el.style.opacity = '0'
+    return wait(ms).then(() => {
+      el.classList.add('hidden')
+    })
+  }
+
+  function showIntro(opts: IntroScreenOptions): void {
+    show('#screen-intro')
+    const title = $('#intro-title')
+    title.classList.remove('show')
+    title.style.setProperty('--intro-title-fade', `${opts.titleFadeDuration}s`)
+    $('#intro-actions').classList.remove('show')
+
+    const video = host.querySelector<HTMLVideoElement>('#intro-video')
+    if (video) {
+      const tryPlay = () => {
+        void video.play().catch(() => {
+          /* autoplay can wait for a gesture; first tap also unlocks audio */
+        })
+      }
+
+      video.muted = true
+      video.loop = true
+      video.playsInline = true
+      video.setAttribute('playsinline', '')
+      video.setAttribute('webkit-playsinline', '')
+
+      // If OneDrive / sync empties intro.mp4, fall back to the backup copy
+      video.onerror = () => {
+        const backup = '/intro/intro.backup.mp4'
+        if (!video.src.includes('intro.backup.mp4')) {
+          console.warn('Intro video failed; trying backup.', video.error)
+          video.src = backup
+          video.load()
+          tryPlay()
+        }
+      }
+
+      video.onloadeddata = () => tryPlay()
+      video.src = `${opts.videoSrc}?t=${Date.now()}`
+      video.load()
+      tryPlay()
+    }
+  }
+
+  function revealIntroTitle(): void {
+    $('#intro-title').classList.add('show')
+  }
+
+  function revealIntroPlay(): void {
+    $('#intro-actions').classList.add('show')
+  }
+
+  function resumeIntroVideo(): void {
+    const video = host.querySelector<HTMLVideoElement>('#intro-video')
+    if (!video) return
+    if (video.paused) void video.play().catch(() => undefined)
+  }
+
+  function stopIntroMedia(): void {
+    const video = host.querySelector<HTMLVideoElement>('#intro-video')
+    if (!video) return
+    video.pause()
+    video.removeAttribute('src')
+    video.load()
+  }
+
+  function showMenu(): void {
+    show('#screen-menu')
+  }
+
+  function showSettings(from: 'menu' | 'pause'): void {
+    hideAllScreens()
+    if (from === 'pause') $('#screen-pause').classList.remove('hidden')
+    else $('#screen-menu').classList.remove('hidden')
+    $('#screen-settings').classList.remove('hidden')
+    syncSoundToggle()
+    syncSettingsForm()
+  }
+
+  function syncSettingsForm(): void {
+    const s = gameSettings.get()
+    const set = (id: string, v: number | boolean) => {
+      const el = host.querySelector<HTMLInputElement>(id)
+      if (!el) return
+      if (el.type === 'checkbox') el.checked = Boolean(v)
+      else el.value = String(v)
+    }
+    set('#set-walk', s.walkSpeedMult)
+    set('#set-run', s.runSpeedMult)
+    set('#set-cam-dist', s.cameraDistance)
+    set('#set-look-sens', s.lookSensitivity)
+    set('#set-invert-y', s.invertY)
+    set('#set-sfx', s.sfxVolume)
+    updateSettingLabels()
+  }
+
+  function updateSettingLabels(): void {
+    const s = gameSettings.get()
+    const label = (id: string, text: string) => {
+      const el = host.querySelector<HTMLElement>(id)
+      if (el) el.textContent = text
+    }
+    label('#set-walk-val', `${s.walkSpeedMult.toFixed(1)}x`)
+    label('#set-run-val', `${s.runSpeedMult.toFixed(1)}x`)
+    label('#set-cam-dist-val', s.cameraDistance < 0.34 ? 'Near' : s.cameraDistance > 0.66 ? 'Far' : 'Medium')
+    label('#set-look-sens-val', s.lookSensitivity < 0.4 ? 'Slow' : s.lookSensitivity > 0.9 ? 'Fast' : 'Medium')
+    label('#set-sfx-val', `${Math.round(s.sfxVolume * 100)}%`)
+  }
+
+  function showHeroSelect(): void {
+    show('#screen-hero')
+  }
+
+  function showMap(areas: AreaDef[]): void {
+    show('#screen-map')
+    const grid = $('#map-grid')
+    grid.innerHTML = ''
+    for (const area of areas) {
+      if (!area.map.unlocked) continue
+      const btn = document.createElement('button')
+      btn.className = 'map-area'
+      btn.style.background = `linear-gradient(160deg, ${area.map.color}, ${shade(area.map.color, -25)})`
+      btn.innerHTML = `
+        <h3>${area.map.label}</h3>
+        <p>${area.name}</p>
+        <span class="tag">${area.map.isPlaceholder ? 'Playground' : 'Real room'}</span>
+      `
+      btn.addEventListener('click', () => {
+        sound.play('click')
+        cb.onEnterArea(area.id)
+      })
+      grid.appendChild(btn)
+    }
+  }
+
+  function showHud(): void {
+    $('#hud').classList.remove('hidden')
+  }
+
+  function hideHud(): void {
+    $('#hud').classList.add('hidden')
+  }
+
+  function setTask(text: string): void {
+    $('#hud-task').textContent = text
+  }
+
+  function setStars(n: number, pop = false): void {
+    const el = $('#hud-stars')
+    $('#hud-star-count').textContent = String(n)
+    if (pop) {
+      el.classList.remove('pop')
+      void el.offsetWidth
+      el.classList.add('pop')
+    }
+  }
+
+  function showHint(text: string): void {
+    const el = $('#hud-hint')
+    el.textContent = text
+    el.classList.add('show')
+    window.setTimeout(() => el.classList.remove('show'), 3200)
+  }
+
+  function showDialogue(line: DialogueLine): void {
+    const box = $('#dialogue')
+    box.classList.remove('hidden')
+    $('#dialogue-name').textContent = line.speaker
+    $('#dialogue-text').textContent = line.text
+    $('#dialogue-portrait').textContent = portraitEmoji(line.portrait)
+    sound.play('chime', 0.4)
+  }
+
+  function hideDialogue(): void {
+    $('#dialogue').classList.add('hidden')
+  }
+
+  function showChoices(prompt: string, choices: ChoiceDef[]): void {
+    const box = $('#choice-popup')
+    box.classList.remove('hidden')
+    $('#choice-prompt').textContent = prompt
+    const list = $('#choice-list')
+    list.innerHTML = ''
+    sound.play('pop', 0.45)
+    choices.forEach((choice, i) => {
+      const btn = document.createElement('button')
+      btn.className = 'btn'
+      if (i === 1) btn.classList.add('btn-secondary')
+      if (i === 2) btn.classList.add('btn-danger-soft')
+      btn.textContent = choice.label
+      btn.addEventListener('click', () => {
+        sound.play('click')
+        cb.onChoice(choice)
+      })
+      list.appendChild(btn)
+    })
+  }
+
+  function hideChoices(): void {
+    $('#choice-popup').classList.add('hidden')
+  }
+
+  function showPause(): void {
+    hideAllScreens()
+    showHud()
+    $('#screen-pause').classList.remove('hidden')
+  }
+
+  function showReward(stars: number, value: string, headline: string, message: string): void {
+    show('#screen-reward')
+    const starRow = $('#reward-stars')
+    starRow.innerHTML = ''
+    const count = Math.max(1, Math.min(5, stars || 1))
+    for (let i = 0; i < count; i++) {
+      const s = document.createElement('span')
+      s.textContent = '⭐'
+      starRow.appendChild(s)
+    }
+    $('#reward-value').textContent = value
+    $('#reward-headline').textContent = headline
+    $('#reward-msg').textContent = message
+    spawnConfetti($('#confetti'))
+    sound.play('level_complete', 0.6)
+  }
+
+  function syncSoundToggle(): void {
+    const t = $('#sound-toggle')
+    t.classList.toggle('on', gameState.soundEnabled)
+    t.setAttribute('aria-pressed', String(gameState.soundEnabled))
+  }
+
+  function setAgentStatus(status: 'live' | 'offline' | 'unknown' | 'hidden'): void {
+    const el = host.querySelector<HTMLElement>('#agent-status')
+    if (!el) return
+    if (status === 'hidden') {
+      el.classList.add('hidden')
+      return
+    }
+    el.classList.remove('hidden', 'live', 'offline', 'unknown')
+    if (status === 'live') {
+      el.classList.add('live')
+      el.textContent = 'Agent: live'
+    } else if (status === 'offline') {
+      el.classList.add('offline')
+      el.textContent = 'Agent: offline (backup story)'
+    } else {
+      el.classList.add('unknown')
+      el.textContent = 'Agent: …'
+    }
+  }
+
+  function bindMobilePad(handlers: { setAxis: (x: number, z: number) => void }): void {
+    const base = host.querySelector<HTMLElement>('#joy-base')
+    const knob = host.querySelector<HTMLElement>('#joy-knob')
+    if (!base || !knob) return
+
+    let active = false
+    let pid: number | null = null
+    const max = 48
+
+    const setFromEvent = (e: PointerEvent) => {
+      const rect = base.getBoundingClientRect()
+      const cx = rect.left + rect.width / 2
+      const cy = rect.top + rect.height / 2
+      let dx = e.clientX - cx
+      let dy = e.clientY - cy
+      const len = Math.hypot(dx, dy)
+      if (len > max) {
+        dx = (dx / len) * max
+        dy = (dy / len) * max
+      }
+      knob.style.transform = `translate(${dx}px, ${dy}px)`
+      // Screen: up = forward (-z), right = +x
+      handlers.setAxis(dx / max, dy / max)
+    }
+
+    const clear = () => {
+      active = false
+      pid = null
+      knob.style.transform = 'translate(0px, 0px)'
+      handlers.setAxis(0, 0)
+    }
+
+    base.addEventListener('pointerdown', (e) => {
+      e.preventDefault()
+      active = true
+      pid = e.pointerId
+      base.setPointerCapture(e.pointerId)
+      setFromEvent(e)
+    })
+    base.addEventListener('pointermove', (e) => {
+      if (!active || e.pointerId !== pid) return
+      e.preventDefault()
+      setFromEvent(e)
+    })
+    base.addEventListener('pointerup', clear)
+    base.addEventListener('pointercancel', clear)
+    base.addEventListener('pointerleave', (e) => {
+      if (e.pointerId === pid) clear()
+    })
+  }
+
+  return {
+    root: host,
+    setLoadingProgress,
+    showLoading,
+    hideLoading,
+    fadeOut,
+    fadeIn,
+    showIntro,
+    revealIntroTitle,
+    revealIntroPlay,
+    resumeIntroVideo,
+    stopIntroMedia,
+    showMenu,
+    showSettings,
+    showHeroSelect,
+    showMap,
+    showHud,
+    hideHud,
+    setTask,
+    setStars,
+    showHint,
+    showDialogue,
+    hideDialogue,
+    showChoices,
+    hideChoices,
+    showPause,
+    showReward,
+    hideAllScreens,
+    bindMobilePad,
+    setAgentStatus,
+  }
+}
+
+function wait(ms: number): Promise<void> {
+  return new Promise((r) => setTimeout(r, ms))
+}
+
+function wire(host: HTMLElement, cb: UICallbacks): void {
+  const click = (sel: string, fn: () => void) => {
+    host.querySelector(sel)?.addEventListener('click', () => {
+      sound.play('click')
+      fn()
+    })
+  }
+
+  click('#btn-intro-play', () => cb.onIntroPlay())
+  click('#btn-intro-skip', () => cb.onSkipIntro())
+  click('#btn-menu-play', () => cb.onPlay())
+  click('#btn-menu-settings', () => cb.onOpenSettings())
+  click('#btn-settings-back', () => cb.onCloseSettings())
+  click('#btn-hero-yusuf', () => cb.onSelectHero('yusuf'))
+  click('#btn-hero-mariyam', () => cb.onSelectHero('mariyam'))
+  click('#btn-pause', () => cb.onPause())
+  click('#btn-hint', () => cb.onHint())
+  click('#btn-back-map', () => cb.onBackToMap())
+  click('#btn-resume', () => cb.onResume())
+  click('#btn-pause-settings', () => cb.onOpenSettings())
+  click('#btn-back-menu', () => cb.onBackToMenu())
+  click('#btn-dialogue-next', () => cb.onDialogueNext())
+  click('#btn-reward-continue', () => cb.onRewardContinue())
+  click('#btn-settings-reset', () => {
+    gameSettings.reset()
+    const walk = host.querySelector<HTMLInputElement>('#set-walk')
+    const run = host.querySelector<HTMLInputElement>('#set-run')
+    const cam = host.querySelector<HTMLInputElement>('#set-cam-dist')
+    const sens = host.querySelector<HTMLInputElement>('#set-look-sens')
+    const inv = host.querySelector<HTMLInputElement>('#set-invert-y')
+    const sfx = host.querySelector<HTMLInputElement>('#set-sfx')
+    const d = DEFAULT_SETTINGS
+    if (walk) walk.value = String(d.walkSpeedMult)
+    if (run) run.value = String(d.runSpeedMult)
+    if (cam) cam.value = String(d.cameraDistance)
+    if (sens) sens.value = String(d.lookSensitivity)
+    if (inv) inv.checked = d.invertY
+    if (sfx) sfx.value = String(d.sfxVolume)
+    cb.onSettingsChanged?.()
+  })
+
+  const bindRange = (id: string, key: 'walkSpeedMult' | 'runSpeedMult' | 'cameraDistance' | 'lookSensitivity' | 'sfxVolume') => {
+    const el = host.querySelector<HTMLInputElement>(id)
+    el?.addEventListener('input', () => {
+      gameSettings.set({ [key]: Number(el.value) })
+      cb.onSettingsChanged?.()
+    })
+  }
+  bindRange('#set-walk', 'walkSpeedMult')
+  bindRange('#set-run', 'runSpeedMult')
+  bindRange('#set-cam-dist', 'cameraDistance')
+  bindRange('#set-look-sens', 'lookSensitivity')
+  bindRange('#set-sfx', 'sfxVolume')
+
+  host.querySelector('#set-invert-y')?.addEventListener('change', (e) => {
+    const checked = (e.target as HTMLInputElement).checked
+    gameSettings.set({ invertY: checked })
+    cb.onSettingsChanged?.()
+  })
+
+  gameSettings.subscribe(() => {
+    const s = gameSettings.get()
+    const label = (id: string, text: string) => {
+      const el = host.querySelector<HTMLElement>(id)
+      if (el) el.textContent = text
+    }
+    label('#set-walk-val', `${s.walkSpeedMult.toFixed(1)}x`)
+    label('#set-run-val', `${s.runSpeedMult.toFixed(1)}x`)
+    label('#set-cam-dist-val', s.cameraDistance < 0.34 ? 'Near' : s.cameraDistance > 0.66 ? 'Far' : 'Medium')
+    label('#set-look-sens-val', s.lookSensitivity < 0.4 ? 'Slow' : s.lookSensitivity > 0.9 ? 'Fast' : 'Medium')
+    label('#set-sfx-val', `${Math.round(s.sfxVolume * 100)}%`)
+  })
+
+  host.querySelector('#sound-toggle')?.addEventListener('click', () => {
+    sound.play('click')
+    cb.onToggleSound(!gameState.soundEnabled)
+    const t = host.querySelector('#sound-toggle')!
+    t.classList.toggle('on', gameState.soundEnabled)
+  })
+}
+
+function buildMarkup(): string {
+  return `
+  <div id="agent-status" class="agent-status hidden" aria-live="polite"></div>
+
+  <div id="screen-loading" class="screen">
+    <div class="loading-title-ar">كنز الأخلاق</div>
+    <h1 class="loading-title">Kanz ul Akhlaq</h1>
+    <div class="loading-bar"><span id="loading-fill"></span></div>
+    <p class="loading-hint">Getting your adventure ready…</p>
+  </div>
+
+  <div id="screen-fade" class="screen-fade hidden" aria-hidden="true"></div>
+
+  <div id="screen-intro" class="screen hidden">
+    <video
+      id="intro-video"
+      class="intro-video"
+      muted
+      loop
+      playsinline
+      preload="auto"
+      aria-hidden="true"
+    ></video>
+    <div class="intro-video-shade" aria-hidden="true"></div>
+    <button id="btn-intro-skip" class="btn btn-ghost btn-skip">Skip</button>
+    <div class="intro-foreground">
+      <div id="intro-title" class="intro-title-wrap">
+        <img src="/assets/title.svg" alt="Kanz ul Akhlaq — كنز الأخلاق" />
+      </div>
+      <div id="intro-actions" class="intro-actions">
+        <button id="btn-intro-play" class="btn btn-play">Play</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="screen-menu" class="screen hidden">
+    <div class="menu-title">
+      <img src="/assets/title.svg" alt="Kanz ul Akhlaq" />
+    </div>
+    <div class="menu-actions">
+      <button id="btn-menu-play" class="btn btn-play">Play</button>
+      <button id="btn-menu-settings" class="btn btn-secondary">Settings</button>
+    </div>
+  </div>
+
+  <div id="screen-hero" class="screen hidden">
+    <h2 class="screen-heading">Who will you play as?</h2>
+    <p class="screen-sub">Pick your hero for this adventure.</p>
+    <div class="hero-cards">
+      <button id="btn-hero-yusuf" class="hero-card yusuf">
+        <div class="hero-avatar">👦</div>
+        <h3>Yusuf</h3>
+        <p>Brave and cheerful</p>
+      </button>
+      <button id="btn-hero-mariyam" class="hero-card mariyam">
+        <div class="hero-avatar">👧</div>
+        <h3>Mariyam</h3>
+        <p>Kind and curious</p>
+      </button>
+    </div>
+  </div>
+
+  <div id="screen-map" class="screen hidden">
+    <h2 class="screen-heading">Where to go?</h2>
+    <p class="screen-sub">Tap a place to begin.</p>
+    <div id="map-grid" class="map-grid"></div>
+  </div>
+
+  <div id="hud" class="hud hidden">
+    <div class="hud-left">
+      <button id="btn-back-map" class="btn-back-map" type="button" aria-label="Back to places">
+        <span aria-hidden="true">←</span>
+      </button>
+      <div class="hud-stars" id="hud-stars">
+        <span class="star-icon">⭐</span>
+        <span id="hud-star-count">0</span>
+      </div>
+    </div>
+    <div class="hud-top" id="hud-task">Explore and be kind!</div>
+    <div class="hud-actions">
+      <button id="btn-hint" class="btn btn-ghost">Hint</button>
+      <button id="btn-pause" class="btn btn-secondary">Pause</button>
+    </div>
+    <div id="hud-hint" class="hud-hint"></div>
+    <div class="mobile-pad" aria-label="Move">
+      <div id="joy-base" class="joy-base">
+        <div id="joy-knob" class="joy-knob"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="dialogue" class="dialogue hidden">
+    <div id="dialogue-portrait" class="dialogue-portrait">✨</div>
+    <div class="dialogue-body">
+      <p id="dialogue-name" class="dialogue-name">Friend</p>
+      <p id="dialogue-text" class="dialogue-text"></p>
+    </div>
+    <button id="btn-dialogue-next" class="btn">Next</button>
+  </div>
+
+  <div id="choice-popup" class="choice-popup hidden">
+    <h2 id="choice-prompt">What will you do?</h2>
+    <div id="choice-list"></div>
+  </div>
+
+  <div id="screen-pause" class="overlay-panel hidden">
+    <div class="panel-card">
+      <h2>Paused</h2>
+      <div class="stack">
+        <button id="btn-resume" class="btn btn-play">Resume</button>
+        <button id="btn-pause-settings" class="btn btn-secondary">Settings</button>
+        <button id="btn-back-menu" class="btn btn-ghost">Back to menu</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="screen-settings" class="overlay-panel hidden">
+    <div class="panel-card settings-card">
+      <h2>Settings</h2>
+      <div class="toggle-row">
+        <span>Sound</span>
+        <button id="sound-toggle" class="toggle on" aria-pressed="true" aria-label="Toggle sound"></button>
+      </div>
+      <label class="setting-row">
+        <span>Walk speed <em id="set-walk-val">1.0x</em></span>
+        <input id="set-walk" type="range" min="0.5" max="2" step="0.1" value="1" />
+      </label>
+      <label class="setting-row">
+        <span>Run speed <em id="set-run-val">1.0x</em></span>
+        <input id="set-run" type="range" min="0.5" max="2" step="0.1" value="1" />
+      </label>
+      <label class="setting-row">
+        <span>Camera distance <em id="set-cam-dist-val">Medium</em></span>
+        <input id="set-cam-dist" type="range" min="0" max="1" step="0.05" value="0.55" />
+      </label>
+      <label class="setting-row">
+        <span>Look sensitivity <em id="set-look-sens-val">Medium</em></span>
+        <input id="set-look-sens" type="range" min="0.15" max="1.5" step="0.05" value="0.55" />
+      </label>
+      <label class="setting-row setting-check">
+        <span>Invert vertical look</span>
+        <input id="set-invert-y" type="checkbox" />
+      </label>
+      <label class="setting-row">
+        <span>Sound effects <em id="set-sfx-val">80%</em></span>
+        <input id="set-sfx" type="range" min="0" max="1" step="0.05" value="0.8" />
+      </label>
+      <div class="stack">
+        <button id="btn-settings-reset" class="btn btn-secondary" type="button">Reset to default</button>
+        <button id="btn-settings-back" class="btn">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="screen-reward" class="screen hidden">
+    <div id="confetti" class="confetti"></div>
+    <div id="reward-stars" class="reward-stars"></div>
+    <p id="reward-value" class="reward-value"></p>
+    <h2 id="reward-headline" class="reward-headline"></h2>
+    <p id="reward-msg" class="reward-msg"></p>
+    <button id="btn-reward-continue" class="btn btn-play">Continue</button>
+  </div>
+  `
+}
+
+function portraitEmoji(id: string): string {
+  if (id === 'najmi') return '🌟'
+  if (id === 'yusuf') return '👦'
+  if (id === 'mariyam') return '👧'
+  return '💬'
+}
+
+function shade(hex: string, percent: number): string {
+  const n = parseInt(hex.replace('#', ''), 16)
+  const r = Math.min(255, Math.max(0, ((n >> 16) & 0xff) + percent))
+  const g = Math.min(255, Math.max(0, ((n >> 8) & 0xff) + percent))
+  const b = Math.min(255, Math.max(0, (n & 0xff) + percent))
+  return `#${((r << 16) | (g << 8) | b).toString(16).padStart(6, '0')}`
+}
+
+function spawnConfetti(host: HTMLElement): void {
+  host.innerHTML = ''
+  const colors = ['#FFD54F', '#4FC3F7', '#F48FB1', '#81C784', '#FF8A65', '#CE93D8']
+  for (let i = 0; i < 40; i++) {
+    const bit = document.createElement('i')
+    bit.style.left = `${Math.random() * 100}%`
+    bit.style.background = colors[i % colors.length]
+    bit.style.animationDuration = `${2.2 + Math.random() * 2.2}s`
+    bit.style.animationDelay = `${Math.random() * 0.6}s`
+    host.appendChild(bit)
+  }
+}

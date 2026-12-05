@@ -1,0 +1,51 @@
+{
+  "recipe_id": "fallback-kindness",
+  "value": "kindness",
+  "title": "Zara looks sad",
+  "place": "school",
+  "intro_text": "At the school gate, a friend looks quiet.",
+  "scenes": [
+    {
+      "id": "s1",
+      "place": "school",
+      "characters": [
+        {
+          "name": "Zara",
+          "spot": "school_gate",
+          "state": "sad"
+        }
+      ],
+      "narration": "Zara stands alone near the gate.",
+      "steps": [
+        {
+          "type": "go_to",
+          "spot": "school_gate"
+        },
+        {
+          "type": "choice",
+          "prompt": "What will you do?",
+          "options": [
+            {
+              "text": "Ask if she is okay",
+              "action": "talk",
+              "target": "Zara",
+              "points": {
+                "kindness": 3
+              },
+              "next": "end_good"
+            },
+            {
+              "text": "Walk inside quickly",
+              "action": "walk_to",
+              "spot": "classroom_door",
+              "points": {},
+              "next": "end_neutral"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "reflection_question": "How did kindness change Zara's day?",
+  "parent_note": "Today {hero} practised kindness."
+}

@@ -1,0 +1,164 @@
+{
+  "places": [
+    {
+      "place": "outdoor",
+      "name": "Sunny Yard",
+      "world": "outdoor_yard",
+      "built": true,
+      "spawn": { "x": 0, "y": 0, "z": 6 },
+      "camera": { "mode": "follow", "distance": 3, "height": 1.8, "lookAtHeight": 1.1 },
+      "spots": {
+        "door": { "x": 0, "y": 0, "z": -3.2 },
+        "path": { "x": 0, "y": 0, "z": 2 },
+        "tree": { "x": -6, "y": 0, "z": 4 }
+      },
+      "map": { "label": "Sunny Yard", "color": "#81C784", "unlocked": true }
+    },
+    {
+      "place": "home",
+      "name": "Home",
+      "exterior": "home/exterior.glb",
+      "interior": "home/interior.glb",
+      "scale": 0.45,
+      "interiorScale": 1.15,
+      "lighting": "warm_day",
+      "interiorLighting": "warm_indoor",
+      "spawn": { "x": 0, "y": 0, "z": 14 },
+      "spawnFacing": { "x": 0, "z": -1 },
+      "camera": { "mode": "follow", "distance": 3, "height": 1.8, "lookAtHeight": 1.1 },
+      "interiorSpawn": { "x": 1.2, "y": 0, "z": 1.6 },
+      "interiorSpawnFacing": { "x": 0, "z": -1 },
+      "interiorCamera": { "mode": "follow", "distance": 2.2, "height": 1.5, "lookAtHeight": 1.05 },
+      "door": {
+        "center": { "x": 0, "y": 1.2, "z": 3 },
+        "size": { "x": 2.4, "y": 2.6, "z": 1.6 }
+      },
+      "exit": {
+        "center": { "x": 0, "y": 1.2, "z": 3.6 },
+        "size": { "x": 2.2, "y": 2.4, "z": 1.4 }
+      },
+      "spots": {
+        "table": { "x": 1.8, "y": 0, "z": 0.2 },
+        "door": { "x": 0, "y": 0, "z": 2.8 },
+        "sofa": { "x": 0, "y": 0, "z": -2.4 },
+        "courtyard": { "x": 0, "y": 0, "z": 6 }
+      },
+      "map": { "label": "Home", "color": "#4FC3F7", "unlocked": true }
+    },
+    {
+      "place": "kitchen",
+      "name": "Warm Kitchen",
+      "interior": "kitchen/interior.glb",
+      "scale": 0.58,
+      "lighting": "warm_indoor",
+      "spawn": { "x": -1.8, "y": 0, "z": 6.5 },
+      "spawnFacing": { "x": 0, "z": -1 },
+      "camera": { "mode": "follow", "distance": 2.0, "height": 1.45, "lookAtHeight": 1.05 },
+      "spots": {
+        "table": { "x": -1.8, "y": 0, "z": 6 },
+        "counter": { "x": 2.5, "y": 0, "z": 7.5 },
+        "door": { "x": -1.8, "y": 0, "z": 12 }
+      },
+      "map": { "label": "Kitchen", "color": "#FFB74D", "unlocked": true }
+    },
+    {
+      "place": "school",
+      "name": "School Yard",
+      "exterior": "school/exterior.glb",
+      "scale": 1,
+      "lighting": "warm_day",
+      "spawn": { "x": 0, "y": 0, "z": 5 },
+      "spawnFacing": { "x": 0, "z": -1 },
+      "camera": { "mode": "follow", "distance": 3, "height": 1.8, "lookAtHeight": 1.1 },
+      "spots": {
+        "gate": { "x": 0, "y": 0, "z": 6 },
+        "bench": { "x": -3, "y": 0, "z": 1 },
+        "door": { "x": 0, "y": 0, "z": -4 }
+      },
+      "map": { "label": "School", "color": "#64B5F6", "unlocked": true }
+    },
+    {
+      "place": "mosque",
+      "name": "Mosque",
+      "exterior": "mosque/exterior.glb",
+      "interior": "mosque/interior.glb",
+      "scale": 1,
+      "lighting": "warm_day",
+      "interiorLighting": "indoor_soft",
+      "spawn": { "x": 0, "y": 0, "z": 13.8 },
+      "spawnFacing": { "x": 0, "z": -1 },
+      "camera": {
+        "mode": "follow",
+        "distance": 3.5,
+        "height": 2.0,
+        "lookAtHeight": 1.2
+      },
+      "interiorSpawn": { "x": 5.3, "y": 0, "z": 6.0 },
+      "interiorSpawnFacing": { "x": 0, "z": -1 },
+      "interiorCamera": {
+        "mode": "follow",
+        "distance": 2.2,
+        "height": 1.5,
+        "lookAtHeight": 1.1
+      },
+      "door": {
+        "center": { "x": 0, "y": 1.4, "z": 11.6 },
+        "size": { "x": 4, "y": 3.2, "z": 2.4 }
+      },
+      "exit": {
+        "center": { "x": 5.3, "y": 1.4, "z": 13.2 },
+        "size": { "x": 3.5, "y": 3, "z": 2.2 }
+      },
+      "spots": {
+        "entrance": { "x": 0, "y": 0, "z": 11.6 },
+        "courtyard": { "x": 0, "y": 0, "z": 13.8 },
+        "prayer_mat": { "x": 5.3, "y": 0, "z": 6 },
+        "mihrab": { "x": 5.3, "y": 0, "z": 0 }
+      },
+      "map": { "label": "Mosque", "color": "#80CBC4", "unlocked": true }
+    },
+    {
+      "place": "city",
+      "name": "City Street",
+      "exterior": "city/exterior.glb",
+      "scale": 1,
+      "lighting": "warm_day",
+      "spawn": { "x": 0, "y": 0, "z": 8 },
+      "spawnFacing": { "x": 0, "z": -1 },
+      "camera": { "mode": "follow", "distance": 3.2, "height": 1.9, "lookAtHeight": 1.1 },
+      "spots": {
+        "street": { "x": 0, "y": 0, "z": 4 },
+        "market": { "x": 6, "y": 0, "z": 2 },
+        "park": { "x": -6, "y": 0, "z": 2 }
+      },
+      "map": { "label": "City", "color": "#90CAF9", "unlocked": true }
+    },
+    {
+      "place": "bedroom",
+      "name": "Kids Bedroom",
+      "world": "bedroom_built",
+      "built": true,
+      "spawn": { "x": 0, "y": 0, "z": 2.5 },
+      "camera": { "mode": "follow", "distance": 2.2, "height": 1.5, "lookAtHeight": 1.05 },
+      "spots": {
+        "bed": { "x": 2, "y": 0, "z": -1.5 },
+        "desk": { "x": -2, "y": 0, "z": 1 },
+        "door": { "x": 0, "y": 0, "z": 3 }
+      },
+      "map": { "label": "Bedroom", "color": "#F48FB1", "unlocked": true }
+    },
+    {
+      "place": "modern_room",
+      "name": "Cosy Room",
+      "world": "cosy_room",
+      "spawn": { "x": 0, "y": 0, "z": 2.5 },
+      "camera": { "mode": "follow", "distance": 2.2, "height": 1.5, "lookAtHeight": 1.05 },
+      "spots": {
+        "table": { "x": 1.8, "y": 0, "z": 0.2 },
+        "door": { "x": 0, "y": 0, "z": 2.8 },
+        "sofa": { "x": 0, "y": 0, "z": -2.4 }
+      },
+      "map": { "label": "Cosy Room", "color": "#4FC3F7", "unlocked": true }
+    }
+  ]
+}

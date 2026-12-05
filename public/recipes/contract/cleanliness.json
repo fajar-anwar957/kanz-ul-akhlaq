@@ -1,0 +1,56 @@
+{
+  "recipe_id": "fallback-cleanliness",
+  "value": "cleanliness",
+  "title": "Trash by the park bench",
+  "place": "park",
+  "intro_text": "The park looks mostly clean, but something is wrong near the bench.",
+  "scenes": [
+    {
+      "id": "s1",
+      "place": "park",
+      "characters": [
+        {
+          "name": "Zara",
+          "spot": "park_bench",
+          "state": "idle"
+        }
+      ],
+      "narration": "A wrapper sits by the park bench.",
+      "steps": [
+        {
+          "type": "go_to",
+          "spot": "park_bench"
+        },
+        {
+          "type": "spot_the_problem",
+          "target": "trash",
+          "hint": "What does not belong here?"
+        },
+        {
+          "type": "choice",
+          "prompt": "What will you do?",
+          "options": [
+            {
+              "text": "Pick it up and use the bin",
+              "action": "clean",
+              "item": "trash",
+              "points": {
+                "cleanliness": 3
+              },
+              "next": "end_good"
+            },
+            {
+              "text": "Leave it and play",
+              "action": "walk_to",
+              "spot": "swing",
+              "points": {},
+              "next": "end_neutral"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "reflection_question": "Why does a clean park feel nicer for everyone?",
+  "parent_note": "Today {hero} practised cleanliness."
+}

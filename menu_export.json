@@ -1,0 +1,123 @@
+{
+  "exported_at": "2026-05-02",
+  "note": "Copy into Gamist shared/menu.json. Only these IDs exist in this game build.",
+  "places": [
+    {
+      "id": "home",
+      "name": "Home",
+      "ready": true,
+      "views": ["exterior", "interior"],
+      "area_ids": ["home", "home_interior"],
+      "spots": ["table", "door", "sofa", "courtyard"]
+    },
+    {
+      "id": "kitchen",
+      "name": "Warm Kitchen",
+      "ready": true,
+      "views": ["interior"],
+      "area_ids": ["kitchen"],
+      "spots": ["table", "counter", "door"]
+    },
+    {
+      "id": "school",
+      "name": "School Yard",
+      "ready": true,
+      "views": ["exterior"],
+      "area_ids": ["school"],
+      "spots": ["gate", "bench", "door"]
+    },
+    {
+      "id": "city",
+      "name": "City Street",
+      "ready": true,
+      "views": ["exterior"],
+      "area_ids": ["city"],
+      "spots": ["street", "market", "park"],
+      "aliases": ["street", "park", "baqala", "market"]
+    },
+    {
+      "id": "mosque",
+      "name": "Mosque",
+      "ready": true,
+      "views": ["exterior", "interior"],
+      "area_ids": ["mosque", "mosque_interior"],
+      "spots": ["entrance", "courtyard", "prayer_mat", "mihrab"],
+      "aliases": ["masjid"]
+    },
+    {
+      "id": "outdoor",
+      "name": "Sunny Yard",
+      "ready": true,
+      "views": ["exterior"],
+      "area_ids": ["outdoor"],
+      "spots": ["door", "path", "tree"]
+    },
+    {
+      "id": "bedroom",
+      "name": "Kids Bedroom",
+      "ready": true,
+      "views": ["interior"],
+      "area_ids": ["bedroom"],
+      "spots": ["bed", "desk", "door"]
+    },
+    {
+      "id": "modern_room",
+      "name": "Cosy Room",
+      "ready": true,
+      "views": ["interior"],
+      "area_ids": ["modern_room"],
+      "spots": ["table", "door", "sofa"]
+    }
+  ],
+  "place_aliases": {
+    "home_outside": "home",
+    "home_inside": "home_interior",
+    "park": "city",
+    "street": "city",
+    "baqala": "city",
+    "market": "city",
+    "masjid": "mosque"
+  },
+  "spot_aliases": {
+    "school_gate": "gate",
+    "classroom_door": "door",
+    "kitchen_table": "table",
+    "park_bench": "park",
+    "neighbour_door": "street",
+    "garden_corner": "courtyard",
+    "swing": "park",
+    "home_door": "door"
+  },
+  "characters_in_game": [
+    "yusuf",
+    "mariyam",
+    "najmi"
+  ],
+  "characters_placeholder_ok": [
+    "Any name string is accepted — the game spawns a simple NPC placeholder"
+  ],
+  "heroes": ["yusuf", "mariyam"],
+  "animations": ["Idle", "Talking", "Wave", "idle", "sad", "hopeful", "worried", "walk", "run"],
+  "actions_supported": [
+    "go_to",
+    "talk",
+    "spot_the_problem",
+    "choice",
+    "give_item",
+    "pick_up",
+    "clean",
+    "narrate"
+  ],
+  "api": {
+    "base_env": "VITE_AGENT_URL",
+    "default": "http://localhost:8000",
+    "timeout_ms": 6000,
+    "endpoints": [
+      "GET /health",
+      "POST /session/start",
+      "POST /session/events",
+      "POST /session/end",
+      "GET /parent/report/{child_id}"
+    ]
+  }
+}

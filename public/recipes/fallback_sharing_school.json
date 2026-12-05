@@ -1,0 +1,46 @@
+{
+  "recipe_id": "fallback_sharing_school",
+  "activity_type": "action",
+  "value": "sharing",
+  "value_arabic": "المشاركة",
+  "place": "school",
+  "summary": "A new student sits alone. Sharing a smile and a seat makes school feel friendly.",
+  "situation_text": "A new student looks lonely by the gate. What will you do?",
+  "max_points": 10,
+  "characters": [
+    { "id": "new_student", "spot": "gate", "animation": "Idle" }
+  ],
+  "scenes": [
+    {
+      "id": "start",
+      "narration": "You are in the school yard. Walk to the gate and say hello.",
+      "steps": [
+        { "type": "go_to", "spot": "gate" },
+        {
+          "type": "talk",
+          "character": "new_student",
+          "text": "Hi… I do not know anyone here yet."
+        },
+        {
+          "type": "choice",
+          "options": [
+            {
+              "id": "invite",
+              "label": "Invite them to play",
+              "points": 10,
+              "next": "end",
+              "response": "They smile! Sharing friendship is a lovely gift."
+            },
+            {
+              "id": "walk_away",
+              "label": "Walk away quietly",
+              "points": 0,
+              "next": "end",
+              "response": "They look a bit sad. A hello would have helped."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

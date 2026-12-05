@@ -1,0 +1,11 @@
+node_modules
+dist
+.DS_Store
+*.local
+.vscode/*
+!.vscode/extensions.json
+public/worlds/_backup
+public/models/_backup
+*.tmp.glb
+tmp/
+/worlds/

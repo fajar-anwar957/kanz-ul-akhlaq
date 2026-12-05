@@ -1,0 +1,88 @@
+{
+  "id": "kindness_at_table",
+  "title": "A Kind Choice",
+  "value": "Kindness",
+  "valueArabic": "اللطف",
+  "task": "Someone left toys on the table. What will you do?",
+  "starsOnComplete": 3,
+  "areaId": "home",
+  "triggerSpotId": "table",
+  "objects": [
+    {
+      "id": "toy_car",
+      "spotId": "table",
+      "label": "Toy car",
+      "color": "#EF5350",
+      "offset": {
+        "x": -0.25,
+        "y": 0.55,
+        "z": 0.1
+      }
+    },
+    {
+      "id": "picture_book",
+      "spotId": "table",
+      "label": "Picture book",
+      "color": "#42A5F5",
+      "offset": {
+        "x": 0.2,
+        "y": 0.52,
+        "z": -0.05
+      }
+    },
+    {
+      "id": "cup",
+      "spotId": "desk",
+      "label": "Cup",
+      "color": "#FFCA28",
+      "offset": {
+        "x": 0,
+        "y": 0.55,
+        "z": 0
+      }
+    }
+  ],
+  "dialogue": [
+    {
+      "speaker": "Najmi",
+      "portrait": "najmi",
+      "text": "Look! Toys are all over the table. Your little cousin might trip."
+    },
+    {
+      "speaker": "Najmi",
+      "portrait": "najmi",
+      "text": "What would a kind friend do?"
+    }
+  ],
+  "choices": [
+    {
+      "id": "tidy",
+      "label": "Tidy the toys away",
+      "correct": true,
+      "stars": 3,
+      "response": "Wonderful! Tidying up keeps everyone safe. That is kindness.",
+      "sound": "reward"
+    },
+    {
+      "id": "play_first",
+      "label": "Play with them first",
+      "correct": false,
+      "stars": 0,
+      "response": "Playing is fun, but someone could get hurt. Let's tidy first!",
+      "sound": "wrong_soft"
+    },
+    {
+      "id": "ignore",
+      "label": "Leave them there",
+      "correct": false,
+      "stars": 0,
+      "response": "Hmm… leaving a mess is not kind. Try again!",
+      "sound": "wrong_soft"
+    }
+  ],
+  "reward": {
+    "headline": "You learned Kindness!",
+    "message": "Kind friends help keep places safe and tidy for others.",
+    "value": "Kindness"
+  }
+}

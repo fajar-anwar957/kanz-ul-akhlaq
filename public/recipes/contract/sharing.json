@@ -1,0 +1,52 @@
+{
+  "recipe_id": "fallback-sharing",
+  "value": "sharing",
+  "title": "One snack left",
+  "place": "kitchen",
+  "intro_text": "There is one snack left on the kitchen table.",
+  "scenes": [
+    {
+      "id": "s1",
+      "place": "kitchen",
+      "characters": [
+        {
+          "name": "Hamza",
+          "spot": "kitchen_table",
+          "state": "hopeful"
+        }
+      ],
+      "narration": "Hamza looks at the last snack and waits quietly.",
+      "steps": [
+        {
+          "type": "go_to",
+          "spot": "kitchen_table"
+        },
+        {
+          "type": "choice",
+          "prompt": "What will you do with the snack?",
+          "options": [
+            {
+              "text": "Share it with Hamza",
+              "action": "give_item",
+              "item": "roti",
+              "target": "Hamza",
+              "points": {
+                "sharing": 3
+              },
+              "next": "end_good"
+            },
+            {
+              "text": "Eat it all",
+              "action": "pick_up",
+              "item": "roti",
+              "points": {},
+              "next": "end_neutral"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "reflection_question": "Why does sharing make two people happy?",
+  "parent_note": "Today {hero} practised sharing."
+}

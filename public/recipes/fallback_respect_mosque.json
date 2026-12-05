@@ -1,0 +1,46 @@
+{
+  "recipe_id": "fallback_respect_mosque",
+  "activity_type": "quest",
+  "value": "respect",
+  "value_arabic": "الاحترام",
+  "place": "mosque",
+  "summary": "At the mosque entrance, shoes should be tidy and voices gentle.",
+  "situation_text": "Walk to the entrance and show respect.",
+  "max_points": 10,
+  "characters": [
+    { "id": "elderly_neighbour", "spot": "courtyard", "animation": "Wave" }
+  ],
+  "scenes": [
+    {
+      "id": "start",
+      "narration": "You arrive at the mosque. Walk to the entrance.",
+      "steps": [
+        { "type": "go_to", "spot": "entrance" },
+        {
+          "type": "talk",
+          "character": "elderly_neighbour",
+          "text": "Assalamu alaikum. Please keep your voice soft here."
+        },
+        {
+          "type": "choice",
+          "options": [
+            {
+              "id": "soft",
+              "label": "Speak softly and smile",
+              "points": 10,
+              "next": "end",
+              "response": "Beautiful. Respect makes this place feel peaceful."
+            },
+            {
+              "id": "loud",
+              "label": "Call out loudly",
+              "points": 0,
+              "next": "end",
+              "response": "That was a bit loud. Soft voices show respect."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

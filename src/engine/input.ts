@@ -1,0 +1,268 @@
+import { gameSettings } from '../game/gameSettings'
+
+export interface InputState {
+  forward: boolean
+  back: boolean
+  left: boolean
+  right: boolean
+  interact: boolean
+  /** Hold Shift (or gamepad sprint) to run */
+  run: boolean
+  /** Analog stick: -1..1 (x right, z back / screen-down) */
+  axisX: number
+  axisZ: number
+}
+
+export interface LookInput {
+  /** Yaw delta this frame (radians, already sensitivity-scaled). */
+  deltaYaw: number
+  /** Pitch delta this frame. */
+  deltaPitch: number
+  /** Zoom delta this frame (positive = zoom out). */
+  zoomDelta: number
+}
+
+export interface InputController {
+  state: InputState
+  setAxis(x: number, z: number): void
+  consumeInteract(): boolean
+  /** Drain look/zoom deltas accumulated since last call. */
+  consumeLook(): LookInput
+  /** Bind look/zoom to the game canvas (drag outside joystick, scroll, pinch). */
+  bindLookCanvas(canvas: HTMLElement, isJoystickTarget: (el: EventTarget | null) => boolean): void
+  dispose(): void
+}
+
+export function createInput(): InputController {
+  const state: InputState = {
+    forward: false,
+    back: false,
+    left: false,
+    right: false,
+    interact: false,
+    run: false,
+    axisX: 0,
+    axisZ: 0,
+  }
+
+  let interactPressed = false
+  let joystickActive = false
+
+  let lookYaw = 0
+  let lookPitch = 0
+  let zoomDelta = 0
+
+  let dragging = false
+  let dragPointerId: number | null = null
+  let lastX = 0
+  let lastY = 0
+
+  // Pinch
+  const pinches = new Map<number, { x: number; y: number }>()
+  let lastPinchDist = 0
+
+  const syncAxisFromKeys = (): void => {
+    if (joystickActive) return
+    let dx = 0
+    let dz = 0
+    if (state.forward) dz -= 1
+    if (state.back) dz += 1
+    if (state.left) dx -= 1
+    if (state.right) dx += 1
+    const len = Math.hypot(dx, dz)
+    if (len > 0) {
+      state.axisX = dx / len
+      state.axisZ = dz / len
+    } else {
+      state.axisX = 0
+      state.axisZ = 0
+    }
+  }
+
+  const down = (e: KeyboardEvent): void => {
+    switch (e.code) {
+      case 'KeyW':
+      case 'ArrowUp':
+        state.forward = true
+        break
+      case 'KeyS':
+      case 'ArrowDown':
+        state.back = true
+        break
+      case 'KeyA':
+      case 'ArrowLeft':
+        state.left = true
+        break
+      case 'KeyD':
+      case 'ArrowRight':
+        state.right = true
+        break
+      case 'KeyE':
+      case 'Space':
+        if (!e.repeat) {
+          state.interact = true
+          interactPressed = true
+        }
+        break
+      case 'ShiftLeft':
+      case 'ShiftRight':
+        state.run = true
+        break
+    }
+    syncAxisFromKeys()
+  }
+
+  const up = (e: KeyboardEvent): void => {
+    switch (e.code) {
+      case 'KeyW':
+      case 'ArrowUp':
+        state.forward = false
+        break
+      case 'KeyS':
+      case 'ArrowDown':
+        state.back = false
+        break
+      case 'KeyA':
+      case 'ArrowLeft':
+        state.left = false
+        break
+      case 'KeyD':
+      case 'ArrowRight':
+        state.right = false
+        break
+      case 'KeyE':
+      case 'Space':
+        state.interact = false
+        break
+      case 'ShiftLeft':
+      case 'ShiftRight':
+        state.run = false
+        break
+    }
+    syncAxisFromKeys()
+  }
+
+  window.addEventListener('keydown', down)
+  window.addEventListener('keyup', up)
+
+  let canvasEl: HTMLElement | null = null
+  let joyCheck: ((el: EventTarget | null) => boolean) | null = null
+
+  const sens = () => 0.0045 * gameSettings.get().lookSensitivity
+
+  const onPointerDown = (e: PointerEvent): void => {
+    if (!canvasEl) return
+    if (joyCheck?.(e.target)) return
+    // Left button or touch
+    if (e.pointerType === 'mouse' && e.button !== 0) return
+
+    pinches.set(e.pointerId, { x: e.clientX, y: e.clientY })
+    if (pinches.size === 2) {
+      const pts = [...pinches.values()]
+      lastPinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y)
+      dragging = false
+      return
+    }
+
+    dragging = true
+    dragPointerId = e.pointerId
+    lastX = e.clientX
+    lastY = e.clientY
+    try {
+      canvasEl.setPointerCapture(e.pointerId)
+    } catch {
+      /* ignore */
+    }
+  }
+
+  const onPointerMove = (e: PointerEvent): void => {
+    if (pinches.has(e.pointerId)) {
+      pinches.set(e.pointerId, { x: e.clientX, y: e.clientY })
+    }
+
+    if (pinches.size === 2) {
+      const pts = [...pinches.values()]
+      const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y)
+      if (lastPinchDist > 0) {
+        zoomDelta += (lastPinchDist - dist) * 0.02
+      }
+      lastPinchDist = dist
+      return
+    }
+
+    if (!dragging || e.pointerId !== dragPointerId) return
+    const dx = e.clientX - lastX
+    const dy = e.clientY - lastY
+    lastX = e.clientX
+    lastY = e.clientY
+    const s = sens()
+    lookYaw += dx * s
+    lookPitch += dy * s
+  }
+
+  const onPointerUp = (e: PointerEvent): void => {
+    pinches.delete(e.pointerId)
+    if (pinches.size < 2) lastPinchDist = 0
+    if (e.pointerId === dragPointerId) {
+      dragging = false
+      dragPointerId = null
+    }
+  }
+
+  const onWheel = (e: WheelEvent): void => {
+    e.preventDefault()
+    zoomDelta += e.deltaY * 0.004
+  }
+
+  return {
+    state,
+    setAxis(x: number, z: number): void {
+      const len = Math.hypot(x, z)
+      if (len < 0.08) {
+        state.axisX = 0
+        state.axisZ = 0
+        joystickActive = false
+        syncAxisFromKeys()
+        return
+      }
+      joystickActive = true
+      const clamped = Math.min(1, len)
+      state.axisX = (x / len) * clamped
+      state.axisZ = (z / len) * clamped
+    },
+    consumeInteract(): boolean {
+      if (interactPressed) {
+        interactPressed = false
+        return true
+      }
+      return false
+    },
+    consumeLook(): LookInput {
+      const out = { deltaYaw: lookYaw, deltaPitch: lookPitch, zoomDelta }
+      lookYaw = 0
+      lookPitch = 0
+      zoomDelta = 0
+      return out
+    },
+    bindLookCanvas(canvas: HTMLElement, isJoystickTarget): void {
+      canvasEl = canvas
+      joyCheck = isJoystickTarget
+      canvas.addEventListener('pointerdown', onPointerDown)
+      canvas.addEventListener('pointermove', onPointerMove)
+      canvas.addEventListener('pointerup', onPointerUp)
+      canvas.addEventListener('pointercancel', onPointerUp)
+      canvas.addEventListener('wheel', onWheel, { passive: false })
+    },
+    dispose(): void {
+      window.removeEventListener('keydown', down)
+      window.removeEventListener('keyup', up)
+      if (canvasEl) {
+        canvasEl.removeEventListener('pointerdown', onPointerDown)
+        canvasEl.removeEventListener('pointermove', onPointerMove)
+        canvasEl.removeEventListener('pointerup', onPointerUp)
+        canvasEl.removeEventListener('pointercancel', onPointerUp)
+        canvasEl.removeEventListener('wheel', onWheel)
+      }
+    },
+  }
+}

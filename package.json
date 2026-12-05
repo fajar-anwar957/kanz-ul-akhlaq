@@ -1,0 +1,31 @@
+{
+  "name": "kanz-ul-akhlaq",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "preview": "vite preview",
+    "sort-worlds": "node scripts/sort-worlds.mjs",
+    "compress-worlds": "node scripts/compress-worlds.mjs"
+  },
+  "dependencies": {
+    "@dimforge/rapier3d-compat": "^0.14.0",
+    "three": "^0.172.0"
+  },
+  "devDependencies": {
+    "@gltf-transform/cli": "^4.5.1",
+    "@types/three": "^0.172.0",
+    "meshoptimizer": "^0.22.0",
+    "obj2gltf": "^3.2.0",
+    "sharp": "^0.34.5",
+    "typescript": "~5.7.2",
+    "vite": "^6.0.7"
+  },
+  "allowScripts": {
+    "esbuild@0.25.12": true,
+    "sharp@0.35.6": true,
+    "sharp@0.34.5": true
+  }
+}
