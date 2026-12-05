@@ -8,22 +8,23 @@ Rules for this file:
 - Your API key is read from the .env file in the Gamist folder. Never write it here.
 
 Libraries you will need (already in requirements.txt):
-  json, os, re, time, pathlib.Path, dotenv.load_dotenv, google.genai, google.genai.types
+  json, os, re, time, pathlib.Path, dotenv.load_dotenv
+  (Grok/xAI is called with the Python standard library urllib)
 
 Your folder is the folder this file is in. The Gamist folder is one level up.
 """
 
 # STEP 0: imports, and find your folder (HERE) and the Gamist folder (ROOT).
-#         Load the .env file from ROOT so GEMINI_API_KEY is available.
+#         Load the .env file from ROOT so XAI_API_KEY is available.
 #         Test: python -c "import aneeqa_spot.agent"   (no error = done)
 import json
 import os
 import time
+import urllib.error
+import urllib.request
 from pathlib import Path
 
 from dotenv import load_dotenv
-from google import genai
-from google.genai import types
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
@@ -71,7 +72,7 @@ def library_names(library):
 
 
 def build_instructions(training, library):
-    """STEP 3: Turn training.json (and the library) into ONE text for Gemini.
+    """STEP 3: Turn training.json (and the library) into ONE text for Grok.
 
     Put these parts in order, each with a heading:
       WHO YOU ARE, YOUR JOB, RULES, SELF-CHECK, OUTPUT FORMAT, LIBRARY, EXAMPLES.
@@ -151,33 +152,52 @@ def build_instructions(training, library):
 
 
 def call_gemini(instructions, message, model):
-    """STEP 4: Send the instructions and the message to Gemini. Return Gemini's text.
+    """STEP 4: Send the instructions and the message to Grok (xAI). Return Grok's text.
 
-    Use the instructions as the system instruction, and ask for JSON output
-    (response_mime_type "application/json").
+    Keeps the scaffold name call_gemini. Uses XAI_API_KEY and the xAI chat API.
+    Instructions are the system message; message is the user content. Asks for JSON.
     If you get a 429 (too many requests), wait a few seconds and try again.
     Test: call it with a tiny instruction like "Reply with {\"ok\": true}".
     """
-    key = os.environ.get("GEMINI_API_KEY")
+    key = os.environ.get("XAI_API_KEY")
     if not key:
-        raise RuntimeError("GEMINI_API_KEY not found in .env")
+        raise RuntimeError("XAI_API_KEY not found in .env")
 
-    client = genai.Client(api_key=key)
+    payload = {
+        "model": model,
+        "messages": [
+            {"role": "system", "content": instructions},
+            {"role": "user", "content": message},
+        ],
+        "response_format": {"type": "json_object"},
+    }
+    body = json.dumps(payload).encode("utf-8")
     last_error = None
     for attempt in range(3):
         try:
-            reply = client.models.generate_content(
-                model=model,
-                contents=message,
-                config=types.GenerateContentConfig(
-                    system_instruction=instructions,
-                    response_mime_type="application/json",
-                ),
+            req = urllib.request.Request(
+                "https://api.x.ai/v1/chat/completions",
+                data=body,
+                headers={
+                    "Content-Type": "application/json",
+                    "Authorization": "Bearer " + key,
+                },
+                method="POST",
             )
-            return reply.text
+            with urllib.request.urlopen(req, timeout=120) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+            choices = data.get("choices") or []
+            if not choices:
+                raise RuntimeError("Grok returned no choices")
+            content = choices[0].get("message", {}).get("content")
+            if not content:
+                raise RuntimeError("Grok returned empty content")
+            return content
         except Exception as e:
             last_error = e
-            code = getattr(e, "code", None) or getattr(e, "status_code", None)
+            code = getattr(e, "code", None)
+            if isinstance(e, urllib.error.HTTPError):
+                code = e.code
             if code == 429 or "429" in str(e):
                 time.sleep(3)
                 continue
@@ -186,7 +206,7 @@ def call_gemini(instructions, message, model):
 
 
 def parse_json(text):
-    """STEP 5: Turn Gemini's text into a Python dict.
+    """STEP 5: Turn Grok's text into a Python dict.
 
     Sometimes the text is wrapped in ```json ... ```. Remove that first.
     Test: parse_json('{"world": "home"}') must give {'world': 'home'}.
@@ -220,7 +240,7 @@ def parse_json(text):
             pass
 
     raise ValueError(
-        "Gemini did not return valid JSON: " + text[:200]
+        "Grok did not return valid JSON: " + text[:200]
     )
 
 
@@ -416,10 +436,10 @@ def self_check(output, training, library):
 def run(message):
     """STEP 7: The agent itself. Do NOT rename this function.
 
-    1. load training and library   2. build instructions   3. call Gemini
+    1. load training and library   2. build instructions   3. call Grok
     4. parse JSON                   5. self-check
     6. If there are problems, send the message again PLUS the list of problems,
-       and ask Gemini to fix them. Try at most 2 times in total.
+       and ask Grok to fix them. Try at most 2 times in total.
     7. Return the answer as a dict. If it is still wrong, add the problems under
        "_self_check_problems" so the tester can see them.
     This retry is what makes your helper an AGENT: it checks and fixes its own work.
@@ -427,7 +447,7 @@ def run(message):
     training = load_training()
     library = load_library()
     instructions = build_instructions(training, library)
-    model = training.get("model", "gemini-4-hydrogen")
+    model = training.get("model", "grok-4.7")
 
     answer = None
     errors = []
@@ -435,6 +455,8 @@ def run(message):
 
     def _is_busy(exc):
         code = getattr(exc, "code", None) or getattr(exc, "status_code", None)
+        if isinstance(exc, urllib.error.HTTPError):
+            code = exc.code
         text = str(exc).upper()
         return code == 429 or "429" in text or "RESOURCE_EXHAUSTED" in text
 
@@ -454,7 +476,7 @@ def run(message):
             text = call_gemini(instructions, current_message, model)
         except Exception as e:
             if _is_busy(e):
-                return {"_self_check_problems": ["Gemini is busy, try again later"]}
+                return {"_self_check_problems": ["Grok is busy, try again later"]}
             if isinstance(answer, dict):
                 out = dict(answer)
                 out["_self_check_problems"] = [str(e)]
