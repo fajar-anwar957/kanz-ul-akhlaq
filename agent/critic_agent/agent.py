@@ -74,7 +74,7 @@ def critique(recipe: dict[str, Any], memory_brief: dict[str, Any] | None = None)
         ensure_ascii=False,
     )
     try:
-        data = ask_json(system, user, agent_name="critic", temperature=0.2, max_tokens=2000)
+        data = ask_json(system, user, agent_name="critic", temperature=0.2)
     except (LLMError, json.JSONDecodeError, ValueError, RuntimeError) as e:
         all_problems = menu_problems + world_problems
         total = 4.0 if all_problems else 8.0

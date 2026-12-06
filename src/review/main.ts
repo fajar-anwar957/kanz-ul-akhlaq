@@ -692,7 +692,7 @@ function render(): void {
                       <h3>${escapeHtml(r.title || r.recipe_id)}</h3>
                       <div class="meta">
                         <span class="badge ${escapeHtml(r.status || 'new')}">${escapeHtml(r.status || 'new')}</span>
-                        ${r.fallback_used ? '<span class="badge fallback">fallback</span>' : ''}
+                        ${r.fallback_used ? '<span class="badge fallback">FALLBACK</span>' : '<span class="badge ok">AGENT</span>'}
                         <span>${escapeHtml((r.value || '').replace(/_/g, ' ') || '—')}</span>
                         <span>★ ${scoreLabel(r.critic_score)}</span>
                         <span>${escapeHtml(r.date || '')}</span>
@@ -798,7 +798,15 @@ function renderDetail(record: ReviewRecord): string {
     <h1 class="detail-title">${escapeHtml(record.title || recipe.title || record.recipe_id)}</h1>
     <div class="meta">
       <span class="badge ${escapeHtml(record.status || 'new')}">${escapeHtml(record.status || 'new')}</span>
-      ${record.fallback_used ? '<span class="badge fallback">fallback</span>' : ''}
+      ${
+        record.fallback_used
+          ? `<span class="badge fallback">FALLBACK</span>${
+              (record as { fallback_kind?: string }).fallback_kind
+                ? ` <span class="meta">(${escapeHtml(String((record as { fallback_kind?: string }).fallback_kind))})</span>`
+                : ''
+            }`
+          : '<span class="badge ok">AGENT</span>'
+      }
       <span>${escapeHtml((record.value || '').replace(/_/g, ' '))}</span>
       · ${escapeHtml(record.hero || '')}
       · ${escapeHtml(fmtDate(record.created_at || record.date))}

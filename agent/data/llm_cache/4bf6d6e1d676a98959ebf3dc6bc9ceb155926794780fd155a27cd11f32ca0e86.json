@@ -1,0 +1,9 @@
+{
+  "text": "{\"child_id\":\"c002\",\"value_focus\":\"honesty\",\"activity_type\":\"spot\",\"difficulty\":\"medium\",\"agents_to_call\":[\"story\",\"spot\"],\"used_parent_advice\":false,\"tell_parent\":false,\"reason\":\"Omar will practice honesty with a spot activity today, offering a balanced challenge.\"}",
+  "provider": "groq",
+  "model": "openai/gpt-oss-120b",
+  "prompt_tokens": 802,
+  "completion_tokens": 463,
+  "total_tokens": 1265,
+  "agent": "fajar_coach"
+}

@@ -98,6 +98,9 @@
     },
     {
       "id": "Doggi",
+      "also": [
+        "Dogi"
+      ],
       "age": 3,
       "role": "dog",
       "personality": "playful and loyal"

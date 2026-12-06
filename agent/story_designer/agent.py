@@ -20,23 +20,22 @@ def design(context: dict[str, Any], *, allow_self_fix: bool = False) -> dict[str
     menu = load_menu()
     system = read_prompt(HERE) + "\n\n" + menu_prompt_block(menu, agent_name="story_designer")
     user = json.dumps(context, ensure_ascii=False)
+    # Merge self-check into one call when fixes are likely (saves a second LLM round).
+    user_merged = user
+    if allow_self_fix:
+        user_merged = (
+            user
+            + "\n\nBefore answering, self-check: value from menu, title+dilemma present, "
+            "twist.description present, ≥2 endings, cast names from menu only. "
+            "Reply once with valid JSON."
+        )
     data = ask_json(
         system,
-        user,
+        user_merged,
         agent_name="story_designer",
         temperature=0.55,
-        max_tokens=2500,
     )
     problems = _check(data, menu)
-    if problems and allow_self_fix:
-        data = ask_json(
-            system,
-            user
-            + "\n\nFix these problems and reply with JSON only:\n"
-            + "\n".join(f"- {p}" for p in problems),
-            agent_name="story_designer_fix",
-            temperature=0.2,
-        )
     data["_self_check_problems"] = problems
     return data
 

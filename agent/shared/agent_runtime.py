@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from shared.llm import LLMError, ask_llm  # noqa: E402
+from shared.llm import LLMError, ask_llm, default_max_tokens  # noqa: E402
 from shared.recipe_validate import load_menu  # noqa: E402
 
 # Which menu slices each agent needs (keeps prompts short / cheaper).
@@ -128,7 +128,7 @@ def ask_json(
     *,
     agent_name: str,
     temperature: float = 0.4,
-    max_tokens: int = 3500,
+    max_tokens: int | None = None,
 ) -> dict[str, Any]:
     text = ask_llm(
         system,
@@ -136,7 +136,7 @@ def ask_json(
         json_mode=True,
         agent_name=agent_name,
         temperature=temperature,
-        max_tokens=max_tokens,
+        max_tokens=default_max_tokens(agent_name, max_tokens),
     )
     data = json.loads(text)
     if not isinstance(data, dict):

@@ -95,7 +95,7 @@ def direct(recipe: dict[str, Any], events: list[Any], use_llm: bool = True) -> d
     system = read_prompt(HERE) + "\n\n" + menu_prompt_block(agent_name="live_director")
     user = json.dumps({"recipe": recipe, "events": events[-12:]}, ensure_ascii=False)
     try:
-        data = ask_json(system, user, agent_name="live_director", temperature=0.3, max_tokens=1500)
+        data = ask_json(system, user, agent_name="live_director", temperature=0.3)
     except (LLMError, json.JSONDecodeError, ValueError):
         return local or {"action": "none", "reason": "no change", "insert_steps": [], "insert_scene": None}
     data.setdefault("insert_steps", [])

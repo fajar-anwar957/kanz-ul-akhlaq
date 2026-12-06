@@ -11,10 +11,10 @@ export interface InspectorController {
   close(): void
   toggle(): void
   isOpen(): boolean
-  setSource(source: 'AGENT' | 'BACKUP', reason: string, cause?: FallbackCause): void
+  setSource(source: 'AGENT' | 'BACKUP' | 'FALLBACK', reason: string, cause?: FallbackCause): void
   setRecipe(
     recipe: SceneRecipe,
-    meta: { source: 'AGENT' | 'BACKUP'; reason: string; cause?: FallbackCause },
+    meta: { source: 'AGENT' | 'BACKUP' | 'FALLBACK'; reason: string; cause?: FallbackCause },
   ): void
   setZone(zoneId: string | null, hint?: string): void
   setSteps(steps: StepRow[]): void
@@ -47,7 +47,7 @@ const TEAM_LABELS: Array<{ key: string; label: string }> = [
 
 export function createAgentInspector(): InspectorController {
   let openState = false
-  let source: 'AGENT' | 'BACKUP' = 'BACKUP'
+  let source: 'AGENT' | 'BACKUP' | 'FALLBACK' = 'BACKUP'
   let reason = ''
   let cause: FallbackCause | undefined
   let recipe: SceneRecipe | null = null
@@ -82,6 +82,7 @@ export function createAgentInspector(): InspectorController {
       .agent-inspector .badge { display:inline-block; padding:2px 8px; border-radius:999px; font-weight:700; }
       .agent-inspector .badge.agent { background:#2e7d32; }
       .agent-inspector .badge.backup { background:#ef6c00; }
+      .agent-inspector .badge.fallback { background:#c62828; }
       .agent-inspector ul { margin:4px 0 0; padding-left:18px; }
       .agent-inspector li.done { color:#a5d6a7; }
       .agent-inspector .muted { color:#90caf9; }
@@ -119,7 +120,9 @@ export function createAgentInspector(): InspectorController {
     if (!body) return
     const critic = (recipe as { critic_score?: number } | null)?.critic_score
     body.innerHTML = `
-      <p><span class="badge ${source === 'AGENT' ? 'agent' : 'backup'}">${source}</span>
+      <p><span class="badge ${
+        source === 'AGENT' ? 'agent' : source === 'FALLBACK' ? 'fallback' : 'backup'
+      }">${source}</span>
       <span class="muted"> ${esc(reason || '')}${cause ? ` · ${esc(cause)}` : ''}</span></p>
       <h3>Story</h3>
       <p><strong>${esc(recipe?.title || '—')}</strong><br/>

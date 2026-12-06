@@ -54,9 +54,15 @@ from shared.recipe_store import (  # noqa: E402
 from shared.recipe_validate import load_menu, validate_recipe  # noqa: E402
 from shared.validate_world import validate_world  # noqa: E402
 from shared.assemble_from_students import assemble_recipe  # noqa: E402
+from shared.llm import (  # noqa: E402
+    episode_token_totals,
+    print_token_table,
+    reset_episode_usage,
+)
 from shared.world_context import (  # noqa: E402
     attribute_world_error,
     episode_requirement_problems,
+    short_child_profile,
     world_slice,
 )
 from story_designer.agent import design as design_story  # noqa: E402
@@ -287,6 +293,7 @@ def load_fallback_recipe(
     recipe["parent_note"] = str(note).replace("{hero}", hero).replace("Yusuf", hero).replace("Mariyam", hero)
     recipe = sanitize_recipe(recipe)
     recipe["fallback_used"] = True
+    recipe["fallback_kind"] = "static_backup"
     recipe["fallback_reason"] = reason
     recipe["agents_ran"] = []
     recipe["timings_ms"] = {}
@@ -348,6 +355,7 @@ def build_today_recipe(
     """Full multi-agent pipeline with student specialists + fallback."""
     _ensure_dirs()
     started = time.time()
+    reset_episode_usage()
     menu = load_menu()
     hero = _normalize_hero(hero)
     memory = load_memory(child_id, hero)
@@ -460,9 +468,14 @@ def build_today_recipe(
             "child_id": child_id,
             "hero": hero,
             "value": value_hint,
-            "memory_brief": brief,
-            "child_profile": profile,
-            "test_profile": test_profile,
+            # Short profile only — never dump whole memory files into prompts
+            "child_profile": short_child_profile(profile if isinstance(profile, dict) else None),
+            "test_profile": short_child_profile(test_profile),
+            "memory_brief": {
+                k: brief.get(k)
+                for k in ("weak_values", "parent_goals", "recent_values", "recent_titles", "last_mechanic")
+                if brief.get(k) not in (None, "", [], {})
+            },
         }
 
         # 1) Coach — value, difficulty, why
@@ -840,6 +853,7 @@ def build_today_recipe(
                 )
 
         recipe["fallback_used"] = False
+        recipe["fallback_kind"] = None
         recipe["agents_ran"] = budget.agents_ran
         recipe["timings_ms"] = budget.timings_ms
         recipe["groq_calls"] = budget.used
@@ -847,6 +861,8 @@ def build_today_recipe(
         recipe["agent_outputs"] = agent_outputs
         recipe["team_credit"] = team_credit
         recipe["validator_passed"] = True
+        token_stats = print_token_table(f"Episode tokens ({hero}/{value_hint})")
+        recipe["token_usage"] = token_stats
         if critic_notes:
             recipe["critic_score"] = float(critic_notes.get("total") or best_score)
             recipe["critic_notes"] = {
@@ -936,7 +952,12 @@ def build_today_recipe(
                 )
                 agent_outputs["mechanics"] = deepcopy(recipe)
                 budget.agents_ran.append("assemble_recovery")
-                recipe["fallback_used"] = False
+                # Rule-based assemble — mark clearly as FALLBACK (not live AI)
+                recipe["fallback_used"] = True
+                recipe["fallback_kind"] = "rule_based"
+                recipe["fallback_reason"] = (
+                    f"All LLM providers failed; rule-based assemble. {str(exc)[:160]}"
+                )
                 recipe["agents_ran"] = budget.agents_ran
                 recipe["timings_ms"] = budget.timings_ms
                 recipe["groq_calls"] = budget.used
@@ -949,9 +970,11 @@ def build_today_recipe(
                     "pass": True,
                     "total": 8.5,
                     "fixes": [],
-                    "note": f"assembled after pipeline error: {str(exc)[:120]}",
+                    "note": f"FALLBACK rule-based assemble: {str(exc)[:120]}",
                 }
                 recipe["_recovery_from"] = str(exc)[:240]
+                recipe["token_usage"] = episode_token_totals()
+                print_token_table(f"FALLBACK episode tokens ({hero}/{value_hint})")
                 record_game(memory, recipe=recipe, critic_score=8.5, points=0)
                 return _persist(recipe)
             finally:
@@ -961,6 +984,7 @@ def build_today_recipe(
                     os.environ["STUDENT_DETERMINISTIC"] = prev_det
         except Exception:
             recipe = load_fallback_recipe(value_hint, hero, reason=str(exc)[:240])
+            recipe["fallback_kind"] = "static_backup"
             recipe["agents_ran"] = budget.agents_ran
             recipe["timings_ms"] = budget.timings_ms
             recipe["groq_calls"] = budget.used
@@ -968,6 +992,8 @@ def build_today_recipe(
             recipe["agent_outputs"] = agent_outputs
             recipe["team_credit"] = team_credit
             recipe["validator_passed"] = False
+            recipe["token_usage"] = episode_token_totals()
+            print_token_table(f"STATIC FALLBACK tokens ({hero}/{value_hint})")
             record_game(memory, recipe=recipe, critic_score=None, points=0)
             return _persist(recipe)
 

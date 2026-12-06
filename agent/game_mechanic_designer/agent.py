@@ -53,7 +53,7 @@ def design(context: dict[str, Any], *, allow_self_fix: bool = False) -> dict[str
         user,
         agent_name="game_mechanic_designer",
         temperature=0.45,
-        max_tokens=4500,
+        max_tokens=None,
     )
     data = _normalize(data, context)
     problems = validate_recipe(data, menu)
@@ -69,7 +69,7 @@ def design(context: dict[str, Any], *, allow_self_fix: bool = False) -> dict[str
             + "\n".join(f"- {p}" for p in problems[:12]),
             agent_name="game_mechanic_designer_fix",
             temperature=0.2,
-            max_tokens=4500,
+            max_tokens=None,
         )
         data = _normalize(fix, context)
         problems = validate_recipe(data, menu)
@@ -89,7 +89,7 @@ def revise(recipe: dict[str, Any], fixes: list[str], context: dict[str, Any]) ->
         {"recipe": recipe, "fixes": fixes, "context": context, "task": "Apply fixes; return full recipe JSON"},
         ensure_ascii=False,
     )
-    data = ask_json(system, user, agent_name="game_mechanic_revise", temperature=0.25, max_tokens=4500)
+    data = ask_json(system, user, agent_name="game_mechanic_revise", temperature=0.25)
     return _normalize(data, context)
 
 

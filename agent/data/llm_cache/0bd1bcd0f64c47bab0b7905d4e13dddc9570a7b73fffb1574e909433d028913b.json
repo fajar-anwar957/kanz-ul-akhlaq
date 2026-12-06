@@ -1,0 +1,9 @@
+{
+  "text": "{\"child_id\":\"c003\",\"value_focus\":\"respect\",\"activity_type\":\"action\",\"difficulty\":\"easy\",\"agents_to_call\":[\"story\",\"action\"],\"used_parent_advice\":true,\"tell_parent\":true,\"reason\":\"Today we’ll practice respect with an easy action game, as you requested.\"}",
+  "provider": "groq",
+  "model": "openai/gpt-oss-120b",
+  "prompt_tokens": 822,
+  "completion_tokens": 362,
+  "total_tokens": 1184,
+  "agent": "fajar_coach"
+}

@@ -80,7 +80,8 @@ def _problems(reply_text: str) -> list[str]:
     return []
 
 
-def run_folder_tests(folder: str, *, limit: int | None = None) -> dict:
+def run_folder_tests(folder: str, *, limit: int | None = 5) -> dict:
+    """Run student tests. Default sample of 5 (pass limit=None for full --all)."""
     respond = importlib.import_module(f"{folder}.adapter").respond
     tests = json.loads((ROOT / folder / "tests.json").read_text(encoding="utf-8"))
     if limit is not None:

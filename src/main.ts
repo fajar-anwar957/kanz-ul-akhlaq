@@ -94,10 +94,11 @@ async function main(): Promise<void> {
     adventureFromAgent = !fromFallback
     if (fromFallback) {
       ui.setAgentStatus('backup', r)
+      inspector.setSource('FALLBACK', r, cause)
     } else {
       ui.setAgentStatus('agent', r || 'Agent story ready')
+      inspector.setSource('AGENT', r, cause)
     }
-    inspector.setSource(fromFallback ? 'BACKUP' : 'AGENT', r, cause)
   }
 
   function startAgentRetryLoop(): void {
@@ -1178,7 +1179,7 @@ async function main(): Promise<void> {
     })
     recipePlayer.setStoryNpcHook((n) => livingWorld.setStoryNpcCount(n))
     inspector.setRecipe(recipe, {
-      source: fromFallback ? 'BACKUP' : 'AGENT',
+      source: fromFallback ? 'FALLBACK' : 'AGENT',
       reason: statusReason,
       cause,
     })

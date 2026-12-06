@@ -18,7 +18,8 @@ def _fallbacks() -> list[Path]:
 
 
 def test_ten_fallbacks_exist():
-    assert len(_fallbacks()) == 10
+    # Core value pack is ≥10; extra story variants (e.g. honesty_doggi) are allowed.
+    assert len(_fallbacks()) >= 10
 
 
 @pytest.mark.parametrize("path", _fallbacks(), ids=lambda p: p.stem)

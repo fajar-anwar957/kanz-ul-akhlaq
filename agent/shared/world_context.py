@@ -40,8 +40,34 @@ def characters_for_place(place: str | None, bible: dict[str, Any] | None = None)
     return out
 
 
-def world_slice(place: str | None) -> dict[str, Any]:
-    """Compact bible for prompts: one place's spots, objects, actions + who may be there."""
+def short_child_profile(profile: dict[str, Any] | None) -> dict[str, Any]:
+    """Tiny child card for prompts — never dump the whole memory file."""
+    if not isinstance(profile, dict):
+        return {}
+    return {
+        k: profile.get(k)
+        for k in (
+            "name",
+            "age",
+            "hero",
+            "value",
+            "weak_values",
+            "strong_values",
+            "goals",
+            "recent_choices",
+            "interests",
+        )
+        if profile.get(k) not in (None, "", [], {})
+    }
+
+
+def world_slice(
+    place: str | None,
+    *,
+    zone_id: str | None = None,
+    max_objects: int = 12,
+) -> dict[str, Any]:
+    """Compact bible for prompts: one place (optionally one zone) — never the whole index."""
     index = load_world_index()
     entry = place_entry(place, index)
     resolved = resolve_place(place) or place
@@ -49,56 +75,77 @@ def world_slice(place: str | None) -> dict[str, Any]:
     if not entry:
         return {
             "place": resolved,
-            "spots": {},
+            "spots": [],
             "objects": [],
-            "type_actions": index.get("type_actions") or {},
-            "characters": [
-                {
-                    "id": c.get("id"),
-                    "normally_in": c.get("normally_in"),
-                    "may_visit": c.get("may_visit"),
-                }
-                for c in chars
-            ],
+            "characters": [{"id": c.get("id")} for c in chars[:8]],
             "note": "Place not found in world_index — use only menu-ready places.",
         }
+
+    zones = [z for z in (entry.get("activity_zones") or []) if isinstance(z, dict)]
+    zone = None
+    if zone_id:
+        zone = next((z for z in zones if z.get("id") == zone_id), None)
+    if zone is None and zones:
+        zone = zones[0]
+
+    zone_spots = set((zone or {}).get("spots") or [])
+    zone_objs = set((zone or {}).get("object_ids") or [])
+    type_actions = index.get("type_actions") or {}
+
     objects = []
     for o in entry.get("objects") or []:
-        if not isinstance(o, dict):
+        if not isinstance(o, dict) or not o.get("id"):
             continue
+        oid = str(o["id"])
+        if zone_objs and oid not in zone_objs:
+            # Keep a few extras only if zone list is tiny
+            if len(zone_objs) >= 4:
+                continue
+        actions = o.get("actions") or type_actions.get(o.get("type") or "", [])
+        # Drop look-only clutter
+        actions = [a for a in actions if a and a != "look"][:4]
         objects.append(
             {
-                "id": o.get("id"),
+                "id": oid,
                 "type": o.get("type"),
-                "spot": o.get("spot") or o.get("place"),
-                "actions": o.get("actions")
-                or (index.get("type_actions") or {}).get(o.get("type") or "", []),
+                "spot": o.get("spot"),
+                "actions": actions,
             }
         )
+        if len(objects) >= max_objects:
+            break
+
+    spots = list(zone_spots) if zone_spots else list((entry.get("spots") or {}).keys())[:10]
     return {
         "place": entry.get("id"),
         "name": entry.get("name"),
-        "spots": list((entry.get("spots") or {}).keys()),
+        "activity_zone": {
+            "id": (zone or {}).get("id"),
+            "label": (zone or {}).get("label"),
+            "radius": (zone or {}).get("radius"),
+            "hint": (zone or {}).get("hint"),
+        }
+        if zone
+        else None,
+        "spots": spots,
         "objects": objects,
-        "type_actions": index.get("type_actions") or {},
         "characters": [
             {
                 "id": c.get("id"),
-                "role": c.get("role"),
                 "normally_in": c.get("normally_in"),
                 "may_visit": c.get("may_visit"),
-                "never_in": c.get("never_in"),
             }
-            for c in chars
+            for c in chars[:8]
         ],
     }
 
 
-def world_slice_text(place: str | None) -> str:
-    data = world_slice(place)
+def world_slice_text(place: str | None, *, zone_id: str | None = None) -> str:
+    data = world_slice(place, zone_id=zone_id)
+    # Compact JSON (no indent) — fewer prompt tokens
     return (
-        "REAL WORLD (use ONLY these places, spots, objects, actions, characters):\n"
-        + json.dumps(data, ensure_ascii=False, indent=2)
+        "REAL WORLD (use ONLY these spots/objects/actions/characters; stay in the zone):\n"
+        + json.dumps(data, ensure_ascii=False, separators=(",", ":"))
     )
 
 

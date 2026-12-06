@@ -1,0 +1,9 @@
+{
+  "text": "{\n  \"difficulty\": \"easy\",\n  \"world\": \"school\",\n  \"summary\": \"Zara is sitting all alone at school and a lunchbox is left out. Yusuf can keep Zara company and put the lunchbox away safely. Leaving the lunchbox out makes Aunty Amina look a little sad.\",\n  \"situation_text\": \"You are at school. Zara is sitting alone. A lunchbox is near the schoolbag. Aunty Amina is nearby.\",\n  \"characters\": [\n    {\n      \"id\": \"hero_yusuf\",\n      \"mood\": \"idle\",\n      \"place\": \"centre\"\n    },\n    {\n      \"id\": \"zara\",\n      \"mood\": \"lonely\",\n      \"place\": \"left\"\n    },\n    {\n      \"id\": \"aunty_amina\",\n      \"mood\": \"idle\",\n      \"place\": \"right\"\n    }\n  ],\n  \"objects\": [\n    {\n      \"id\": \"lunchbox\",\n      \"place\": \"front\"\n    },\n    {\n      \"id\": \"schoolbag\",\n      \"place\": \"front\"\n    }\n  ],\n  \"good_actions\": [\n    {\n      \"action\": \"sit_with\",\n      \"target\": \"zara\",\n      \"points\": 5\n    },\n    {\n      \"action\": \"put_away\",\n      \"target\": \"lunchbox\",\n      \"points\": 5\n    }\n  ],\n  \"tempting_wrong_actions\": [\n    {\n      \"action\": \"ignore\",\n      \"target\": \"lunchbox\",\n      \"consequence\": \"aunty_amina looks a little sad.\"\n    }\n  ],\n  \"max_points\": 10\n}",
+  "provider": "gemini",
+  "model": "gemini-3.1-flash-lite",
+  "prompt_tokens": 3465,
+  "completion_tokens": 404,
+  "total_tokens": 3869,
+  "agent": "areeba_action"
+}

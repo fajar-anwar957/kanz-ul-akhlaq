@@ -18,7 +18,7 @@ from shared.llm import LLMError  # noqa: E402
 def write(recipe: dict[str, Any], extra: dict[str, Any] | None = None) -> dict[str, Any]:
     system = read_prompt(HERE) + "\n\n" + menu_prompt_block(agent_name="dialogue_writer")
     user = json.dumps({"recipe": recipe, "notes": extra or {}}, ensure_ascii=False)
-    data = ask_json(system, user, agent_name="dialogue_writer", temperature=0.5, max_tokens=3500)
+    data = ask_json(system, user, agent_name="dialogue_writer", temperature=0.5)
     # Prefer returned recipe; if model wrapped it, unwrap
     if "scenes" not in data and isinstance(data.get("recipe"), dict):
         data = data["recipe"]

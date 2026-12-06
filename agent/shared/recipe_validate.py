@@ -81,6 +81,26 @@ def menu_sets(menu: dict[str, Any] | None = None) -> dict[str, set[str]]:
         if target:
             spots.add(target)
     characters = {c["id"] for c in menu.get("characters", [])}
+    # Accept "also" aliases from menu + characters.json (e.g. Dogi → Doggi)
+    for c in menu.get("characters", []) or []:
+        if isinstance(c, dict):
+            for alias in c.get("also") or []:
+                if alias:
+                    characters.add(str(alias))
+    try:
+        from shared.validate_world import load_characters
+
+        bible = load_characters()
+        for c in bible.get("characters") or []:
+            if not isinstance(c, dict):
+                continue
+            if c.get("id"):
+                characters.add(str(c["id"]))
+            for alias in c.get("also") or []:
+                if alias:
+                    characters.add(str(alias))
+    except Exception:
+        pass
     heroes = {h["id"] for h in menu.get("heroes", [])}
     items = set(menu.get("items") or [])
     actions = {a["id"] for a in menu.get("actions", [])}

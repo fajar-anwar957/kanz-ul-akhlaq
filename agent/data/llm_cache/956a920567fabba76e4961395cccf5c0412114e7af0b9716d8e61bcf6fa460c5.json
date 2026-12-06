@@ -1,0 +1,9 @@
+{
+  "text": "{\n  \"difficulty\": \"medium\",\n  \"world\": \"masjid\",\n  \"summary\": \"At the masjid, Yusuf can help tidy up the shoes, open the door for Dada Jan, and help Bilal organize his own shoes. Helping others keeps the masjid neat and makes everyone happy.\",\n  \"situation_text\": \"You are at the masjid. Shoes are scattered near the door. Dada Jan is waiting to enter. Bilal is nearby.\",\n  \"characters\": [\n    {\n      \"id\": \"hero_yusuf\",\n      \"mood\": \"idle\",\n      \"place\": \"centre\"\n    },\n    {\n      \"id\": \"dada_jan\",\n      \"mood\": \"tired\",\n      \"place\": \"left\"\n    },\n    {\n      \"id\": \"bilal\",\n      \"mood\": \"idle\",\n      \"place\": \"right\"\n    }\n  ],\n  \"objects\": [\n    {\n      \"id\": \"shoes\",\n      \"place\": \"front\"\n    },\n    {\n      \"id\": \"door\",\n      \"place\": \"back\"\n    }\n  ],\n  \"good_actions\": [\n    {\n      \"action\": \"tidy\",\n      \"target\": \"shoes\",\n      \"points\": 4\n    },\n    {\n      \"action\": \"open\",\n      \"target\": \"door\",\n      \"points\": 3\n    },\n    {\n      \"action\": \"help\",\n      \"target\": \"bilal\",\n      \"points\": 3\n    }\n  ],\n  \"tempting_wrong_actions\": [\n    {\n      \"action\": \"ignore\",\n      \"target\": \"shoes\",\n      \"consequence\": \"dada_jan looks a little sad because the path is blocked.\"\n    },\n    {\n      \"action\": \"play\",\n      \"target\": \"door\",\n      \"consequence\": \"bilal looks a little sad because he wanted to go inside.\"\n    }\n  ],\n  \"max_points\": 10\n}",
+  "provider": "gemini",
+  "model": "gemini-3.1-flash-lite",
+  "prompt_tokens": 3459,
+  "completion_tokens": 465,
+  "total_tokens": 3924,
+  "agent": "areeba_action"
+}
