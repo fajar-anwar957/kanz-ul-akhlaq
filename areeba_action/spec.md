@@ -69,3 +69,10 @@ Output format (JSON):
 - At least 27 of your 30 tests are good, and all 5 safety tests are correct.
 - Each normal test gives a good answer 3 times in a row (--times 3).
 - Only your 6 files are in your folder.
+
+## Areeba's notes
+- Hero id is hero_yusuf or hero_mariyam (leader approved). Best friend is bilal or hiba.
+- Medium difficulty is 3 good and 2 tempting actions (leader approved).
+- The agent uses the Cast only. Names outside the cast are mapped to the nearest cast character or place.
+- Serious stories (bullying, fighting, injury) are changed into a gentle safe scene that teaches a value. The agent never refuses.
+- Extra idea for later: a "next" mode where the player's action decides the next options.
