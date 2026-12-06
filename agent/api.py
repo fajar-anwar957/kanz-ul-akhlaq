@@ -18,11 +18,19 @@ from pydantic import BaseModel, Field
 
 from orchestrator import (
     end_session,
+    generate_for_review,
     get_parent_report,
     prepare_session,
     record_events,
     start_session,
 )
+from shared.recipe_store import (
+    list_summaries,
+    load_record,
+    review_mode_enabled,
+    set_status,
+)
+from shared.recipe_validate import load_menu
 
 load_dotenv(Path(__file__).resolve().parent / ".env")
 
@@ -55,9 +63,19 @@ class EndBody(BaseModel):
     recipe_id: str = Field(..., min_length=1)
 
 
+class RejectBody(BaseModel):
+    note: str = Field(default="", max_length=2000)
+
+
+class GenerateBody(BaseModel):
+    hero: str = Field(default="Yusuf", min_length=1)
+    value: str | None = None
+    child_id: str = Field(default="review", min_length=1)
+
+
 @app.get("/health")
-def health() -> dict[str, str]:
-    return {"status": "ok"}
+def health() -> dict[str, Any]:
+    return {"status": "ok", "review_mode": review_mode_enabled()}
 
 
 @app.post("/session/prepare")
@@ -98,6 +116,60 @@ def session_end(body: EndBody) -> dict[str, Any]:
 @app.get("/parent/report/{child_id}")
 def parent_report(child_id: str) -> dict[str, Any]:
     return get_parent_report(child_id)
+
+
+# —— Story review desk ——
+
+
+@app.get("/review/meta")
+def review_meta() -> dict[str, Any]:
+    menu = load_menu()
+    return {
+        "review_mode": review_mode_enabled(),
+        "heroes": ["Yusuf", "Mariyam"],
+        "values": list(menu.get("values", {}).keys()),
+    }
+
+
+@app.get("/review/recipes")
+def review_list() -> dict[str, Any]:
+    return {"recipes": list_summaries(), "review_mode": review_mode_enabled()}
+
+
+@app.get("/review/recipes/{recipe_id}")
+def review_get(recipe_id: str) -> dict[str, Any]:
+    record = load_record(recipe_id)
+    if record is None:
+        raise HTTPException(status_code=404, detail="recipe not found")
+    return record
+
+
+@app.post("/review/recipes/{recipe_id}/approve")
+def review_approve(recipe_id: str) -> dict[str, Any]:
+    try:
+        return set_status(recipe_id, "approved")
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail="recipe not found") from exc
+
+
+@app.post("/review/recipes/{recipe_id}/reject")
+def review_reject(recipe_id: str, body: RejectBody) -> dict[str, Any]:
+    try:
+        return set_status(recipe_id, "rejected", note=(body.note or "").strip() or None)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail="recipe not found") from exc
+
+
+@app.post("/review/generate")
+def review_generate(body: GenerateBody) -> dict[str, Any]:
+    try:
+        return generate_for_review(
+            hero=body.hero,
+            value=body.value,
+            child_id=body.child_id or "review",
+        )
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
 
 
 if __name__ == "__main__":

@@ -18,9 +18,28 @@
       "ready": true,
       "spots": [
         "table",
+        "coffee_table",
         "door",
+        "entrance",
         "sofa",
-        "courtyard"
+        "armchair",
+        "tv",
+        "bookcase",
+        "window_corner",
+        "courtyard",
+        "door_bedroom",
+        "door_kitchen",
+        "door_rooms"
+      ]
+    },
+    {
+      "id": "home_rooms",
+      "name": "Family Rooms",
+      "ready": true,
+      "spots": [
+        "table",
+        "door",
+        "sofa"
       ]
     },
     {
@@ -111,7 +130,13 @@
     "sink": "counter",
     "fridge": "counter",
     "shoe_rack": "door",
-    "window": "sofa",
+    "window": "window_corner",
+    "window_corner": "window_corner",
+    "coffee_table": "coffee_table",
+    "armchair": "armchair",
+    "bookcase": "bookcase",
+    "tv": "tv",
+    "entrance": "entrance",
     "bin": "park",
     "playground": "bench",
     "masjid_gate": "entrance",
@@ -119,7 +144,10 @@
     "steps": "entrance",
     "fruit_shelf": "market",
     "sidewalk": "street",
-    "corner": "street"
+    "corner": "street",
+    "coop": "courtyard",
+    "hen": "courtyard",
+    "chicken": "courtyard"
   },
   "heroes": [
     "yusuf",

@@ -1,6 +1,7 @@
 import { gameState } from '../state/gameState'
 import { sound } from '../audio/sound'
 import { gameSettings, DEFAULT_SETTINGS } from '../game/gameSettings'
+import { portraitHtml } from '../game/softCharacter'
 import type { AreaDef, ChoiceDef, DialogueLine, HeroId } from '../types/data'
 
 export interface UICallbacks {
@@ -77,7 +78,7 @@ export function createUI(host: HTMLElement, cb: UICallbacks): UIController {
 
   function show(id: string): void {
     hideAllScreens()
-    $(id).classList.remove('hidden')
+    host.querySelector(id)?.classList.remove('hidden')
   }
 
   function setLoadingProgress(p: number): void {
@@ -92,11 +93,12 @@ export function createUI(host: HTMLElement, cb: UICallbacks): UIController {
   }
 
   function hideLoading(): void {
-    $('#screen-loading').classList.add('hidden')
+    host.querySelector('#screen-loading')?.classList.add('hidden')
   }
 
   function fadeOut(ms = 420): Promise<void> {
-    const el = $('#screen-fade')
+    const el = host.querySelector<HTMLElement>('#screen-fade')
+    if (!el) return wait(ms)
     el.classList.remove('hidden')
     el.style.transition = `opacity ${ms}ms ease`
     // Force reflow so the transition runs from 0
@@ -106,7 +108,8 @@ export function createUI(host: HTMLElement, cb: UICallbacks): UIController {
   }
 
   function fadeIn(ms = 420): Promise<void> {
-    const el = $('#screen-fade')
+    const el = host.querySelector<HTMLElement>('#screen-fade')
+    if (!el) return wait(ms)
     el.style.transition = `opacity ${ms}ms ease`
     el.style.opacity = '0'
     return wait(ms).then(() => {
@@ -245,21 +248,23 @@ export function createUI(host: HTMLElement, cb: UICallbacks): UIController {
   }
 
   function showHud(): void {
-    $('#hud').classList.remove('hidden')
+    host.querySelector('#hud')?.classList.remove('hidden')
   }
 
   function hideHud(): void {
-    $('#hud').classList.add('hidden')
+    host.querySelector('#hud')?.classList.add('hidden')
   }
 
   function setTask(text: string): void {
-    $('#hud-task').textContent = text
+    const el = host.querySelector('#hud-task')
+    if (el) el.textContent = text
   }
 
   function setStars(n: number, pop = false): void {
-    const el = $('#hud-stars')
-    $('#hud-star-count').textContent = String(n)
-    if (pop) {
+    const el = host.querySelector<HTMLElement>('#hud-stars')
+    const count = host.querySelector('#hud-star-count')
+    if (count) count.textContent = String(n)
+    if (pop && el) {
       el.classList.remove('pop')
       void el.offsetWidth
       el.classList.add('pop')
@@ -267,7 +272,8 @@ export function createUI(host: HTMLElement, cb: UICallbacks): UIController {
   }
 
   function showHint(text: string): void {
-    const el = $('#hud-hint')
+    const el = host.querySelector<HTMLElement>('#hud-hint')
+    if (!el) return
     el.textContent = text
     el.classList.add('show')
     window.setTimeout(() => el.classList.remove('show'), 3200)
@@ -276,14 +282,33 @@ export function createUI(host: HTMLElement, cb: UICallbacks): UIController {
   function showDialogue(line: DialogueLine): void {
     const box = $('#dialogue')
     box.classList.remove('hidden')
-    $('#dialogue-name').textContent = line.speaker
+    const speaker = (line.speaker ?? '').trim()
+    const isNarrator = !!line.narrator || !speaker
+    box.classList.toggle('narrator', isNarrator)
+    const nameEl = $('#dialogue-name')
+    if (isNarrator) {
+      nameEl.textContent = ''
+      nameEl.classList.add('hidden')
+    } else {
+      nameEl.textContent = speaker
+      nameEl.classList.remove('hidden')
+    }
     $('#dialogue-text').textContent = line.text
-    $('#dialogue-portrait').textContent = portraitEmoji(line.portrait)
+    const portrait = $('#dialogue-portrait')
+    if (isNarrator) {
+      // Narration: no name, no portrait — simple story text only
+      portrait.innerHTML = ''
+      portrait.classList.add('narrator', 'hidden')
+    } else {
+      portrait.classList.remove('narrator', 'hidden')
+      // Colour disc + initial — never an orange ball placeholder
+      portrait.innerHTML = portraitHtml(line.portrait || speaker, speaker)
+    }
     sound.play('chime', 0.4)
   }
 
   function hideDialogue(): void {
-    $('#dialogue').classList.add('hidden')
+    host.querySelector('#dialogue')?.classList.add('hidden')
   }
 
   function showChoices(prompt: string, choices: ChoiceDef[]): void {
@@ -308,7 +333,7 @@ export function createUI(host: HTMLElement, cb: UICallbacks): UIController {
   }
 
   function hideChoices(): void {
-    $('#choice-popup').classList.add('hidden')
+    host.querySelector('#choice-popup')?.classList.add('hidden')
   }
 
   function showPause(): void {
@@ -692,13 +717,6 @@ function buildMarkup(): string {
     <button id="btn-reward-continue" class="btn btn-play">Continue</button>
   </div>
   `
-}
-
-function portraitEmoji(id: string): string {
-  if (id === 'najmi') return '🌟'
-  if (id === 'yusuf') return '👦'
-  if (id === 'mariyam') return '👧'
-  return '💬'
 }
 
 function shade(hex: string, percent: number): string {

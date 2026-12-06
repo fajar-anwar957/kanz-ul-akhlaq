@@ -3,15 +3,21 @@
   "recipe_id": "fallback-kindness",
   "hero": "Yusuf",
   "value": "kindness",
-  "title": "Zara looks sad",
+  "title": "Bilal and Zara",
   "place": "school",
   "main_mechanic": "talk",
-  "intro_text": "At the school gate, a friend looks quiet.",
+  "intro_text": "At school, Bilal waves you over — Zara looks quiet by the gate.",
   "twist": {
     "scene_id": "s2",
     "description": "Zara lost her book, not her friends."
   },
   "cast": [
+    {
+      "name": "Bilal",
+      "goal": "help his friend",
+      "feeling": "cheerful",
+      "secret": "already looked near the swings"
+    },
     {
       "name": "Zara",
       "goal": "find help",
@@ -25,39 +31,54 @@
       "place": "school",
       "characters": [
         {
+          "name": "Bilal",
+          "spot": "gate",
+          "state": "wave",
+          "animation": "Wave"
+        },
+        {
           "name": "Zara",
-          "spot": "school_gate",
+          "spot": "bench",
           "state": "sad"
         }
       ],
-      "narration": "Zara stands alone.",
+      "narration": "Bilal stands by the gate and waves. Zara sits alone on the bench.",
       "steps": [
         {
           "type": "go_to",
-          "spot": "school_gate"
+          "spot": "gate"
         },
         {
           "type": "talk",
-          "turns": [
+          "character": "Bilal",
+          "speaker": "Bilal",
+          "text": "Yusuf! Zara looks sad. Will you come with me to talk to her?"
+        },
+        {
+          "type": "follow",
+          "character": "Bilal",
+          "spot": "bench"
+        },
+        {
+          "type": "talk",
+          "character": "Zara",
+          "speaker": "Zara",
+          "text": "I don't want to go in yet."
+        },
+        {
+          "type": "choice",
+          "prompt": "What do you say?",
+          "options": [
             {
-              "speaker": "Zara",
-              "line": "I don't want to go in yet."
+              "id": "kind",
+              "text": "Are you okay? We can help.",
+              "points": { "kindness": 3 },
+              "next": "s2"
             },
             {
-              "speaker": "hero",
-              "choices": [
-                {
-                  "text": "Are you okay?",
-                  "set": {
-                    "friendship": 1
-                  },
-                  "next": "s2"
-                },
-                {
-                  "text": "See you later.",
-                  "next": "end_quiet"
-                }
-              ]
+              "id": "leave",
+              "text": "See you later.",
+              "next": "end_quiet"
             }
           ]
         }
@@ -69,29 +90,46 @@
       "is_twist": true,
       "characters": [
         {
+          "name": "Bilal",
+          "spot": "bench",
+          "state": "happy",
+          "animation": "Idle"
+        },
+        {
           "name": "Zara",
-          "spot": "playground",
+          "spot": "door",
           "state": "worried"
         }
       ],
-      "narration": "She lost her book near the playground.",
+      "narration": "Bilal points toward the door — she lost her book near the playground.",
       "steps": [
         {
-          "type": "collect",
-          "items": [
-            "book"
-          ],
-          "count": 1,
-          "time_limit_seconds": 30,
-          "on_success": {
-            "next": "end_kind",
-            "set": {
-              "friendship": 2
+          "type": "talk",
+          "character": "Bilal",
+          "speaker": "Bilal",
+          "text": "I think her book is by the door. Let's look together!"
+        },
+        {
+          "type": "follow",
+          "character": "Bilal",
+          "spot": "door"
+        },
+        {
+          "type": "choice",
+          "prompt": "What now?",
+          "options": [
+            {
+              "id": "return_book",
+              "text": "Give the book back kindly",
+              "points": { "kindness": 3 },
+              "next": "end_kind"
+            },
+            {
+              "id": "rush",
+              "text": "Toss it and run to class",
+              "next": "end_quiet"
             }
-          },
-          "on_fail": {
-            "next": "end_quiet"
-          }
+          ]
         }
       ]
     }
@@ -100,16 +138,16 @@
     {
       "id": "end_kind",
       "title": "Found",
-      "text": "Zara smiles. Kind words opened the door."
+      "text": "Zara smiles. Bilal cheers. Kind words — and a kind friend — opened the door."
     },
     {
       "id": "end_quiet",
       "title": "Later",
-      "text": "Zara stays quiet. Maybe tomorrow."
+      "text": "Zara stays quiet. Bilal waves softly. Maybe tomorrow."
     }
   ],
-  "reflection_question": "How did kindness change Zara's day?",
-  "parent_note": "Today Yusuf practised kindness.",
+  "reflection_question": "How did kindness — and Bilal — change Zara's day?",
+  "parent_note": "Today Yusuf practised kindness with his best friend Bilal.",
   "variables": {
     "trust": 0,
     "friendship": 0,

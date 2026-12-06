@@ -83,9 +83,12 @@ export interface RecipeObject {
 }
 
 export interface DialogueLine {
-  speaker: string
-  portrait: string
+  /** Empty / omitted → narrator style (no name plate). */
+  speaker?: string
+  portrait?: string
   text: string
+  /** When true, force narrator presentation even if speaker is set. */
+  narrator?: boolean
 }
 
 export interface ChoiceDef {

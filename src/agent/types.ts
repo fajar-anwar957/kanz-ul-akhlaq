@@ -13,6 +13,7 @@ export type StepType =
   | 'pick_up'
   | 'clean'
   | 'narrate'
+  | 'follow'
 
 export interface RecipeCharacter {
   id: string

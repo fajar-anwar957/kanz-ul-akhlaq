@@ -6,6 +6,7 @@ dist
 !.vscode/extensions.json
 public/worlds/_backup
 public/models/_backup
+worlds/originals/
 *.tmp.glb
 tmp/
 /worlds/

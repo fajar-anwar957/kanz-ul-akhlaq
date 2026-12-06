@@ -71,7 +71,8 @@ export function createFollowCamera(): CameraRig {
   const floorProbe = new THREE.Vector3()
 
   function zoomRange(): { min: number; max: number } {
-    return indoor ? { min: 1.5, max: 3.5 } : { min: 2, max: 6 }
+    // Indoors: stay close under a ~2.8 m ceiling
+    return indoor ? { min: 1.35, max: 2.8 } : { min: 2, max: 6 }
   }
 
   function syncDistanceFromSettings(): void {
@@ -131,8 +132,14 @@ export function createFollowCamera(): CameraRig {
     if (!hit) return
 
     const { min } = zoomRange()
-    const allowed = Math.max(min * 0.85, hit.distance - WALL_SKIN)
+    const allowed = Math.max(min * 0.9, hit.distance - WALL_SKIN)
     to.copy(from).addScaledVector(dir, allowed)
+    // Never sit inside the hero (orange head / soft capsule)
+    const away = new THREE.Vector3().subVectors(to, from)
+    if (away.length() < min * 0.85) {
+      away.setLength(min * 0.85)
+      to.copy(from).add(away)
+    }
     // Keep a slight behind/side offset — never sit directly above the head
     if (to.y > from.y + 0.85) {
       to.y = from.y + 0.85
@@ -142,7 +149,8 @@ export function createFollowCamera(): CameraRig {
   /** Keep camera above the walkable floor — never push it onto a ceiling. */
   function clampAboveFloor(pos: THREE.Vector3, feetY: number): void {
     const minY = feetY + 0.35
-    const maxY = feetY + (indoor ? 2.4 : 3.8)
+    // Living rooms are ~2.8 m — keep the lens under the ceiling plane
+    const maxY = feetY + (indoor ? 2.15 : 3.8)
     if (!collisionTargets.length) {
       pos.y = THREE.MathUtils.clamp(pos.y, minY, maxY)
       return

@@ -35,6 +35,11 @@ from game_memory.agent import (  # noqa: E402
 )
 from live_director.agent import direct as live_direct  # noqa: E402
 from shared.recipe_sanitize import local_critic_score, sanitize_recipe  # noqa: E402
+from shared.recipe_store import (  # noqa: E402
+    pick_approved,
+    review_mode_enabled,
+    save_generated_recipe,
+)
 from shared.recipe_validate import load_menu, validate_recipe  # noqa: E402
 from story_designer.agent import design as design_story  # noqa: E402
 
@@ -190,22 +195,49 @@ class _CallBudget:
         return result
 
 
-def build_today_recipe(child_id: str, hero: str) -> dict[str, Any]:
-    """Full multi-agent pipeline with fallback."""
+def build_today_recipe(
+    child_id: str,
+    hero: str,
+    *,
+    value: str | None = None,
+    persist: bool = True,
+) -> dict[str, Any]:
+    """Full multi-agent pipeline with fallback. Always persists a review record when persist=True."""
     _ensure_dirs()
     started = time.time()
     menu = load_menu()
     hero = _normalize_hero(hero)
     memory = load_memory(child_id, hero)
     brief = brief_for_designers(memory)
-    value_hint = _pick_value(memory, menu)
+    values = list(menu.get("values", {}).keys())
+    value_hint = value if value in values else _pick_value(memory, menu)
     budget = _CallBudget()
     best_recipe: dict[str, Any] | None = None
     best_score = -1.0
     critic_notes: dict[str, Any] | None = None
+    agent_outputs: dict[str, Any] = {
+        "story": None,
+        "mechanics": None,
+        "dialogue": None,
+    }
+    story: dict[str, Any] | None = None
 
     def timed_out() -> bool:
         return (time.time() - started) >= PIPELINE_BUDGET_SECONDS
+
+    def _persist(recipe: dict[str, Any]) -> dict[str, Any]:
+        if not persist:
+            return recipe
+        try:
+            save_generated_recipe(
+                recipe,
+                child_id=child_id,
+                hero=hero,
+                agent_outputs=agent_outputs,
+            )
+        except Exception as exc:  # never break gameplay on disk errors
+            print(f"[recipe_store] save failed: {exc}")
+        return recipe
 
     try:
         if timed_out():
@@ -223,6 +255,7 @@ def build_today_recipe(child_id: str, hero: str) -> dict[str, Any]:
                 allow_self_fix=False,
             ),
         )
+        agent_outputs["story"] = deepcopy(story)
         if story.get("_error"):
             raise RuntimeError(story["_error"])
 
@@ -242,6 +275,7 @@ def build_today_recipe(child_id: str, hero: str) -> dict[str, Any]:
                 allow_self_fix=False,
             ),
         )
+        agent_outputs["mechanics"] = deepcopy(recipe)
         if recipe.get("_error"):
             raise RuntimeError(recipe["_error"])
 
@@ -256,6 +290,7 @@ def build_today_recipe(child_id: str, hero: str) -> dict[str, Any]:
                 lambda: write_dialogue(recipe, {"hero": hero}),
             )
             if not polished.get("_error"):
+                agent_outputs["dialogue"] = deepcopy(polished)
                 recipe = polished
 
         recipe = sanitize_recipe(recipe)
@@ -309,6 +344,7 @@ def build_today_recipe(child_id: str, hero: str) -> dict[str, Any]:
         recipe["timings_ms"] = budget.timings_ms
         recipe["groq_calls"] = budget.used
         recipe["pipeline_ms"] = int((time.time() - started) * 1000)
+        recipe["agent_outputs"] = agent_outputs
         if critic_notes:
             recipe["critic_score"] = float(critic_notes.get("total") or best_score)
             recipe["critic_notes"] = {
@@ -323,20 +359,60 @@ def build_today_recipe(child_id: str, hero: str) -> dict[str, Any]:
             critic_score=recipe.get("critic_score"),
             points=0,
         )
-        return recipe
+        return _persist(recipe)
     except Exception as exc:
         recipe = load_fallback_recipe(value_hint, hero, reason=str(exc)[:240])
         recipe["agents_ran"] = budget.agents_ran
         recipe["timings_ms"] = budget.timings_ms
         recipe["groq_calls"] = budget.used
         recipe["pipeline_ms"] = int((time.time() - started) * 1000)
+        recipe["agent_outputs"] = agent_outputs
         record_game(memory, recipe=recipe, critic_score=None, points=0)
-        return recipe
+        return _persist(recipe)
 
 
 def start_session(child_id: str, hero: str) -> dict[str, Any]:
     hero = _normalize_hero(hero)
     memory = load_memory(child_id, hero)
+
+    # Review mode: children only receive human-approved recipes (else fallback).
+    if review_mode_enabled():
+        approved = pick_approved(hero=hero)
+        if approved is None:
+            menu = load_menu()
+            value_hint = _pick_value(memory, menu)
+            recipe = load_fallback_recipe(
+                value_hint,
+                hero,
+                reason="REVIEW_MODE=true and no approved recipes",
+            )
+            recipe["review_mode"] = True
+            recipe["from_approved"] = False
+        else:
+            recipe = deepcopy(approved)
+            recipe["hero"] = hero
+            recipe["review_mode"] = True
+            recipe["from_approved"] = True
+            # Fresh session id so play logs do not collide with the review record
+            base = str(recipe.get("recipe_id") or "approved")
+            recipe["recipe_id"] = f"{base}-play-{uuid.uuid4().hex[:6]}"
+        session = {
+            "recipe_id": recipe["recipe_id"],
+            "child_id": child_id,
+            "hero": recipe.get("hero") or hero,
+            "value": recipe.get("value"),
+            "recipe": recipe,
+            "events": [],
+            "started_at": time.time(),
+            "ended": False,
+            "points": 0,
+            "reflection_text": None,
+            "live_inserts": [],
+        }
+        save_session(session)
+        _write_latest(recipe)
+        return recipe
+
     prepared = take_prepared(memory)
     if isinstance(prepared, dict) and prepared.get("recipe_id"):
         recipe = prepared
@@ -365,6 +441,16 @@ def start_session(child_id: str, hero: str) -> dict[str, Any]:
 def prepare_session(child_id: str, hero: str) -> dict[str, Any]:
     """Build tomorrow/next game early and cache it on the child memory."""
     hero = _normalize_hero(hero)
+    if review_mode_enabled():
+        approved = pick_approved(hero=hero)
+        return {
+            "ok": True,
+            "recipe_id": (approved or {}).get("recipe_id"),
+            "title": (approved or {}).get("title"),
+            "fallback_used": approved is None,
+            "prepared": False,
+            "review_mode": True,
+        }
     recipe = build_today_recipe(child_id, hero)
     memory = load_memory(child_id, hero)
     set_prepared(memory, recipe)
@@ -376,6 +462,26 @@ def prepare_session(child_id: str, hero: str) -> dict[str, Any]:
         "fallback_used": bool(recipe.get("fallback_used")),
         "prepared": True,
     }
+
+
+def generate_for_review(
+    *,
+    hero: str,
+    value: str | None = None,
+    child_id: str = "review",
+) -> dict[str, Any]:
+    """Run the pipeline and return the saved review record."""
+    from shared.recipe_store import load_record
+
+    hero = _normalize_hero(hero)
+    recipe = build_today_recipe(child_id, hero, value=value, persist=True)
+    record = load_record(str(recipe.get("recipe_id")))
+    if record is None:
+        # Extremely defensive — rebuild a record wrapper
+        from shared.recipe_store import build_record, save_record
+
+        record = save_record(build_record(recipe, child_id=child_id, hero=hero))
+    return record
 
 
 def record_events(recipe_id: str, events: list[Any]) -> dict[str, Any]:

@@ -42,21 +42,30 @@ export function box(
   return mesh
 }
 
-export function tree(x: number, z: number): THREE.Group {
+export function tree(x: number, z: number, physics?: RAPIER.World): THREE.Group {
   const g = new THREE.Group()
+  g.name = 'tree'
   const trunk = new THREE.Mesh(
     new THREE.CylinderGeometry(0.14, 0.2, 1.1, 8),
     new THREE.MeshStandardMaterial({ color: '#6D4C41' }),
   )
+  trunk.name = 'tree_trunk'
   trunk.position.y = 0.55
   trunk.castShadow = true
   const leaves = new THREE.Mesh(
     new THREE.SphereGeometry(1.05, 12, 10),
     new THREE.MeshStandardMaterial({ color: '#43A047', roughness: 0.85 }),
   )
+  leaves.name = 'tree_leaves'
   leaves.position.y = 1.85
   leaves.castShadow = true
   g.add(trunk, leaves)
   g.position.set(x, 0, z)
+  if (physics) {
+    // Trunk capsule only — leaves stay walkable under the canopy
+    physics.createCollider(
+      RAPIER.ColliderDesc.cuboid(0.22, 0.55, 0.22).setTranslation(x, 0.55, z),
+    )
+  }
   return g
 }

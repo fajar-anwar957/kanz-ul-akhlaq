@@ -28,8 +28,15 @@ export interface InputController {
   consumeInteract(): boolean
   /** Drain look/zoom deltas accumulated since last call. */
   consumeLook(): LookInput
-  /** Bind look/zoom to the game canvas (drag outside joystick, scroll, pinch). */
-  bindLookCanvas(canvas: HTMLElement, isJoystickTarget: (el: EventTarget | null) => boolean): void
+  /**
+   * Bind look/zoom to the game canvas (drag outside joystick, scroll, pinch).
+   * Optional onTap fires for short clicks/taps (click-to-walk).
+   */
+  bindLookCanvas(
+    canvas: HTMLElement,
+    isJoystickTarget: (el: EventTarget | null) => boolean,
+    onTap?: (clientX: number, clientY: number) => void,
+  ): void
   dispose(): void
 }
 
@@ -147,6 +154,10 @@ export function createInput(): InputController {
 
   let canvasEl: HTMLElement | null = null
   let joyCheck: ((el: EventTarget | null) => boolean) | null = null
+  let tapHandler: ((clientX: number, clientY: number) => void) | null = null
+  let dragDist = 0
+  let downX = 0
+  let downY = 0
 
   const sens = () => 0.0045 * gameSettings.get().lookSensitivity
 
@@ -168,6 +179,9 @@ export function createInput(): InputController {
     dragPointerId = e.pointerId
     lastX = e.clientX
     lastY = e.clientY
+    downX = e.clientX
+    downY = e.clientY
+    dragDist = 0
     try {
       canvasEl.setPointerCapture(e.pointerId)
     } catch {
@@ -195,6 +209,7 @@ export function createInput(): InputController {
     const dy = e.clientY - lastY
     lastX = e.clientX
     lastY = e.clientY
+    dragDist += Math.hypot(dx, dy)
     const s = sens()
     lookYaw += dx * s
     lookPitch += dy * s
@@ -204,8 +219,10 @@ export function createInput(): InputController {
     pinches.delete(e.pointerId)
     if (pinches.size < 2) lastPinchDist = 0
     if (e.pointerId === dragPointerId) {
+      const wasTap = dragDist < 10
       dragging = false
       dragPointerId = null
+      if (wasTap) tapHandler?.(downX, downY)
     }
   }
 
@@ -244,9 +261,10 @@ export function createInput(): InputController {
       zoomDelta = 0
       return out
     },
-    bindLookCanvas(canvas: HTMLElement, isJoystickTarget): void {
+    bindLookCanvas(canvas, isJoystickTarget, onTap): void {
       canvasEl = canvas
       joyCheck = isJoystickTarget
+      tapHandler = onTap ?? null
       canvas.addEventListener('pointerdown', onPointerDown)
       canvas.addEventListener('pointermove', onPointerMove)
       canvas.addEventListener('pointerup', onPointerUp)

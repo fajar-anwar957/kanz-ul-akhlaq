@@ -43,7 +43,7 @@ export function buildOutdoor(physics: RAPIER.World): THREE.Group {
     [-6, 9],
     [6, 10],
   ]) {
-    root.add(tree(tx, tz))
+    root.add(tree(tx, tz, physics))
   }
 
   return root

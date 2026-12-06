@@ -176,7 +176,7 @@ export class Character {
     }
   }
 
-  private playAnim(name: string, fade = 0.25): void {
+  private playAnim(name: string, fade = 0.2): void {
     const next = this.actions.get(name)
     if (!next) return
     if (this.currentAction === name) return
@@ -262,6 +262,9 @@ function normalizeAnimName(name: string): string {
   if (n.includes('idle') || n.includes('stand')) return 'idle'
   if (n.includes('run') || n.includes('sprint')) return 'run'
   if (n.includes('walk') || n.includes('loco')) return 'walk'
+  if (n.includes('talk') || n.includes('speak')) return 'talk'
+  if (n.includes('wave') || n.includes('greet')) return 'wave'
+  if (n.includes('sit')) return 'sit'
   return n
 }
 

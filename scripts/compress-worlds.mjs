@@ -1,9 +1,9 @@
 /**
- * Compress every world/character .glb with gltf-transform:
- * meshopt, textures ≤1024 WebP, prune unused, join/instance.
- * Originals are copied to public/worlds/_backup (and public/models/_backup).
+ * Compress every world .glb with gltf-transform:
+ * meshopt + resized textures (max 2048, 1024 for small props).
+ * Originals are kept in /worlds/originals/ (gitignored).
  *
- * Run once: npm run compress-worlds
+ * Run: npm run compress-worlds
  */
 import { mkdirSync, copyFileSync, existsSync, readdirSync, statSync, unlinkSync } from 'fs'
 import { dirname, join, relative } from 'path'
@@ -11,15 +11,15 @@ import { fileURLToPath } from 'url'
 import { spawnSync } from 'child_process'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
-// Worlds only — skinned character GLBs break under meshopt/simplify bounds.
-const targets = [
-  join(root, 'public', 'worlds'),
-]
+const worldsDir = join(root, 'public', 'worlds')
+const originalsDir = join(root, 'worlds', 'originals')
+// Legacy backup location (migrated into worlds/originals on first run)
+const legacyBackup = join(worldsDir, '_backup')
 
 function listGlbs(dir, out = []) {
   if (!existsSync(dir)) return out
   for (const name of readdirSync(dir)) {
-    if (name === '_backup') continue
+    if (name === '_backup' || name === 'originals') continue
     const full = join(dir, name)
     const st = statSync(full)
     if (st.isDirectory()) listGlbs(full, out)
@@ -28,28 +28,43 @@ function listGlbs(dir, out = []) {
   return out
 }
 
-function backupPath(file, base) {
-  const rel = relative(base, file)
-  return join(base, '_backup', rel)
+function originalPath(file) {
+  const rel = relative(worldsDir, file)
+  return join(originalsDir, rel)
+}
+
+function ensureOriginal(file) {
+  const dest = originalPath(file)
+  mkdirSync(dirname(dest), { recursive: true })
+  if (existsSync(dest)) return dest
+
+  const legacy = join(legacyBackup, relative(worldsDir, file))
+  if (existsSync(legacy)) {
+    copyFileSync(legacy, dest)
+    return dest
+  }
+  // First time: current public file is the original
+  copyFileSync(file, dest)
+  return dest
 }
 
 const gltf = join(root, 'node_modules', '@gltf-transform', 'cli', 'bin', 'cli.js')
+const files = listGlbs(worldsDir)
+console.log(`Compressing ${files.length} world glb files…`)
+console.log(`Originals → ${relative(root, originalsDir)}`)
 
-const files = targets.flatMap((dir) => listGlbs(dir).map((f) => ({ file: f, base: dir })))
-console.log(`Compressing ${files.length} glb files…`)
+const report = []
 
-for (const { file, base } of files) {
-  const bak = backupPath(file, base)
-  mkdirSync(dirname(bak), { recursive: true })
-  if (!existsSync(bak)) {
-    copyFileSync(file, bak)
-    console.log('backed up', relative(root, file))
-  } else {
-    // Restore from backup before re-compressing so we don't double-compress
-    copyFileSync(bak, file)
-  }
+for (const file of files) {
+  const original = ensureOriginal(file)
+  // Always re-compress from the original so we never double-compress
+  copyFileSync(original, file)
 
   const tmp = file + '.tmp.glb'
+  const sizeHint = statSync(original).size
+  // Smaller source props get tighter texture caps
+  const texSize = sizeHint < 2_500_000 ? '1024' : '2048'
+
   const args = [
     gltf,
     'optimize',
@@ -60,9 +75,7 @@ for (const { file, base } of files) {
     '--texture-compress',
     'webp',
     '--texture-size',
-    '1024',
-    // Mild simplify keeps looks but cuts heavy interiors; join=false so
-    // frustum culling still works (joined blobs hurt FPS more than they help).
+    texSize,
     '--simplify',
     'true',
     '--simplify-ratio',
@@ -79,17 +92,26 @@ for (const { file, base } of files) {
   if (result.status !== 0) {
     console.error('FAILED', relative(root, file))
     if (existsSync(tmp)) unlinkSync(tmp)
+    // Restore original into public on failure
+    copyFileSync(original, file)
     continue
   }
 
   copyFileSync(tmp, file)
   unlinkSync(tmp)
 
-  const before = statSync(bak).size
+  const before = statSync(original).size
   const after = statSync(file).size
-  console.log(
-    `${relative(root, file)}: ${(before / 1e6).toFixed(2)} MB → ${(after / 1e6).toFixed(2)} MB (${Math.round((after / before) * 100)}%)`,
-  )
+  const line = `${relative(root, file)}: ${(before / 1e6).toFixed(2)} MB → ${(after / 1e6).toFixed(2)} MB (${Math.round((after / before) * 100)}%) [tex≤${texSize}]`
+  console.log(line)
+  report.push({ file: relative(root, file), before, after, texSize })
 }
 
-console.log('Done. Originals are in */_backup/')
+console.log('Done. Originals are in worlds/originals/')
+console.log(
+  'TOTAL',
+  (report.reduce((s, r) => s + r.before, 0) / 1e6).toFixed(2),
+  'MB →',
+  (report.reduce((s, r) => s + r.after, 0) / 1e6).toFixed(2),
+  'MB',
+)

@@ -55,8 +55,9 @@ body,
 
 .agent-status {
   position: absolute;
-  top: 10px;
-  right: 12px;
+  /* Above the mobile joystick; never over Pause (top-right) */
+  bottom: 158px;
+  left: 14px;
   z-index: 40;
   pointer-events: none;
   font-size: 0.78rem;
@@ -670,10 +671,42 @@ body,
   width: 88px;
   height: 88px;
   border-radius: 20px;
-  background: linear-gradient(160deg, #ffe082, #26c6da);
+  background: linear-gradient(160deg, #e3f2fd, #b2ebf2);
   display: grid;
   place-items: center;
   font-size: 2.4rem;
+  overflow: hidden;
+}
+
+.dialogue-portrait.narrator {
+  background: linear-gradient(160deg, #eceff1, #cfd8dc);
+  font-size: 1.6rem;
+  color: #546e7a;
+}
+
+.portrait-disc {
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  color: #fff;
+  font-weight: 800;
+  font-size: 1.8rem;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+}
+
+.portrait-narrator {
+  opacity: 0.85;
+}
+
+.dialogue.narrator {
+  grid-template-columns: 1fr auto;
+}
+
+.dialogue.narrator .dialogue-portrait,
+.dialogue-portrait.hidden {
+  display: none !important;
 }
 
 .dialogue-body {
@@ -685,6 +718,15 @@ body,
   color: var(--teal-deep);
   margin: 0 0 4px;
   font-size: 1.15rem;
+}
+
+.dialogue-name.hidden {
+  display: none !important;
+}
+
+.dialogue.narrator .dialogue-text {
+  font-style: italic;
+  color: #37474f;
 }
 
 .dialogue-text {

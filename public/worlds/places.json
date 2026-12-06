@@ -18,32 +18,97 @@
       "place": "home",
       "name": "Home",
       "exterior": "home/exterior.glb",
-      "interior": "home/interior.glb",
+      "interior": "home/living_room.glb",
       "scale": 0.45,
-      "interiorScale": 1.15,
+      "interiorScale": 1,
       "lighting": "warm_day",
       "interiorLighting": "warm_indoor",
       "spawn": { "x": 0, "y": 0, "z": 14 },
       "spawnFacing": { "x": 0, "z": -1 },
       "camera": { "mode": "follow", "distance": 3, "height": 1.8, "lookAtHeight": 1.1 },
-      "interiorSpawn": { "x": 1.2, "y": 0, "z": 1.6 },
+      "interiorSpawn": { "x": 1.9, "y": 0, "z": 2.05 },
       "interiorSpawnFacing": { "x": 0, "z": -1 },
-      "interiorCamera": { "mode": "follow", "distance": 2.2, "height": 1.5, "lookAtHeight": 1.05 },
+      "interiorCamera": { "mode": "follow", "distance": 1.9, "height": 1.35, "lookAtHeight": 1.0 },
       "door": {
         "center": { "x": 0, "y": 1.2, "z": 3 },
         "size": { "x": 2.4, "y": 2.6, "z": 1.6 }
       },
       "exit": {
-        "center": { "x": 0, "y": 1.2, "z": 3.6 },
-        "size": { "x": 2.2, "y": 2.4, "z": 1.4 }
+        "center": { "x": 1.9, "y": 1.2, "z": 2.55 },
+        "size": { "x": 1.6, "y": 2.4, "z": 1.1 }
       },
+      "links": [
+        {
+          "id": "lr_to_bedroom",
+          "to": "bedroom",
+          "entrySpot": "door",
+          "label": "Mariyam's Bedroom",
+          "center": { "x": -2.95, "y": 1.1, "z": 1.35 },
+          "size": { "x": 0.9, "y": 2.2, "z": 1.4 },
+          "facing": "left"
+        },
+        {
+          "id": "lr_to_kitchen",
+          "to": "kitchen",
+          "entrySpot": "door",
+          "label": "Kitchen",
+          "center": { "x": 2.95, "y": 1.1, "z": 0.9 },
+          "size": { "x": 0.9, "y": 2.2, "z": 1.4 },
+          "facing": "right"
+        },
+        {
+          "id": "lr_to_rooms",
+          "to": "home_rooms",
+          "entrySpot": "door",
+          "label": "Family Rooms",
+          "center": { "x": 2.95, "y": 1.1, "z": 2.05 },
+          "size": { "x": 0.9, "y": 2.2, "z": 1.2 },
+          "facing": "right"
+        }
+      ],
+      "spots": {
+        "table": { "x": 0, "y": 0, "z": -1.05 },
+        "coffee_table": { "x": 0, "y": 0, "z": -1.05 },
+        "door": { "x": 1.9, "y": 0, "z": 2.5 },
+        "entrance": { "x": 1.9, "y": 0, "z": 2.05 },
+        "sofa": { "x": 0, "y": 0, "z": 0.35 },
+        "armchair": { "x": -2.55, "y": 0, "z": 0.25 },
+        "tv": { "x": 0, "y": 0, "z": -2.0 },
+        "bookcase": { "x": -1.6, "y": 0, "z": -2.1 },
+        "window_corner": { "x": 2.4, "y": 0, "z": 1.8 },
+        "courtyard": { "x": 0, "y": 0, "z": 6 },
+        "door_bedroom": { "x": -2.4, "y": 0, "z": 1.35 },
+        "door_kitchen": { "x": 2.4, "y": 0, "z": 0.9 },
+        "door_rooms": { "x": 2.4, "y": 0, "z": 2.05 }
+      },
+      "map": { "label": "Home", "color": "#4FC3F7", "unlocked": true }
+    },
+    {
+      "place": "home_rooms",
+      "name": "Family Rooms",
+      "interior": "home/interior.glb",
+      "scale": 1.15,
+      "lighting": "warm_indoor",
+      "spawn": { "x": 1.2, "y": 0, "z": 1.6 },
+      "spawnFacing": { "x": 0, "z": -1 },
+      "camera": { "mode": "follow", "distance": 2.2, "height": 1.5, "lookAtHeight": 1.05 },
+      "links": [
+        {
+          "id": "rooms_to_living",
+          "to": "home_interior",
+          "entrySpot": "door_rooms",
+          "label": "Living Room",
+          "center": { "x": 0, "y": 1.2, "z": 3.4 },
+          "size": { "x": 2.0, "y": 2.4, "z": 1.3 },
+          "facing": "front"
+        }
+      ],
       "spots": {
         "table": { "x": 1.8, "y": 0, "z": 0.2 },
         "door": { "x": 0, "y": 0, "z": 2.8 },
-        "sofa": { "x": 0, "y": 0, "z": -2.4 },
-        "courtyard": { "x": 0, "y": 0, "z": 6 }
+        "sofa": { "x": 0, "y": 0, "z": -2.4 }
       },
-      "map": { "label": "Home", "color": "#4FC3F7", "unlocked": true }
+      "map": { "label": "Family Rooms", "color": "#81D4FA", "unlocked": true }
     },
     {
       "place": "kitchen",
@@ -54,6 +119,17 @@
       "spawn": { "x": -1.8, "y": 0, "z": 6.5 },
       "spawnFacing": { "x": 0, "z": -1 },
       "camera": { "mode": "follow", "distance": 2.0, "height": 1.45, "lookAtHeight": 1.05 },
+      "links": [
+        {
+          "id": "kitchen_to_living",
+          "to": "home_interior",
+          "entrySpot": "door_kitchen",
+          "label": "Living Room",
+          "center": { "x": -1.8, "y": 1.2, "z": 12 },
+          "size": { "x": 2.0, "y": 2.4, "z": 1.4 },
+          "facing": "front"
+        }
+      ],
       "spots": {
         "table": { "x": -1.8, "y": 0, "z": 6 },
         "counter": { "x": 2.5, "y": 0, "z": 7.5 },
@@ -140,6 +216,17 @@
       "built": true,
       "spawn": { "x": 0, "y": 0, "z": 2.5 },
       "camera": { "mode": "follow", "distance": 2.2, "height": 1.5, "lookAtHeight": 1.05 },
+      "links": [
+        {
+          "id": "bedroom_to_living",
+          "to": "home_interior",
+          "entrySpot": "door_bedroom",
+          "label": "Living Room",
+          "center": { "x": 0, "y": 1.1, "z": 4.0 },
+          "size": { "x": 1.6, "y": 2.2, "z": 1.2 },
+          "facing": "front"
+        }
+      ],
       "spots": {
         "bed": { "x": 2, "y": 0, "z": -1.5 },
         "desk": { "x": -2, "y": 0, "z": 1 },

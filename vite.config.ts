@@ -1,9 +1,10 @@
+import { resolve } from 'path'
 import { defineConfig } from 'vite'
 
 export default defineConfig({
   server: {
     port: 5173,
-    open: true,
+    open: false,
     watch: {
       // OneDrive can lock new media files and crash Vite's native watcher (EBUSY)
       usePolling: true,
@@ -11,4 +12,12 @@ export default defineConfig({
     },
   },
   publicDir: 'public',
+  build: {
+    rollupOptions: {
+      input: {
+        main: resolve(__dirname, 'index.html'),
+        review: resolve(__dirname, 'review.html'),
+      },
+    },
+  },
 })

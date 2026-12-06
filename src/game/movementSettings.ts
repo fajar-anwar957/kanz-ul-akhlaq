@@ -23,7 +23,7 @@ export const movementSettings = {
   /** Gravity acceleration (m/s²) */
   gravity: 9.81,
   /** Snap-to-ground distance (m) */
-  snapToGround: 0.4,
+  snapToGround: 0.3,
   /** Character controller contact offset (m) */
   controllerOffset: 0.02,
   /** Soft floor under world if mesh collision fails (m below spawn) */

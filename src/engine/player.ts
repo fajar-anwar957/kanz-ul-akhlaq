@@ -20,13 +20,38 @@ export interface PlayerController {
   character: Character
   body: RAPIER.RigidBody
   collider: RAPIER.Collider
+  /**
+   * Fixed-step physics tick (call at 60 Hz). Does not write the visible mesh —
+   * call `syncVisual(alpha)` after the accumulator loop.
+   */
+  fixedUpdate(
+    dt: number,
+    input: InputState,
+    world: RAPIER.World,
+    opts: PlayerUpdateOpts,
+  ): boolean
+  /** Interpolate the visible hero between the previous and current physics pose. */
+  syncVisual(alpha: number, renderDt?: number): void
+  /** Legacy combined update (fixed step + snap visual). Prefer fixedUpdate + syncVisual. */
   update(dt: number, input: InputState, world: RAPIER.World, opts: PlayerUpdateOpts): boolean
   setPosition(x: number, y: number, z: number): void
   setGroundY(y: number): void
   getGroundY(): number
   getPosition(): THREE.Vector3
+  /** Walk toward a ground point (click-to-walk). */
+  setNavigateTarget(x: number, y: number, z: number): void
+  clearNavigateTarget(): void
   /** Mark current feet position as a safe standing spot. */
   markSafe(): void
+  /** Last desired / corrected movement (debug). */
+  getMoveDebug(): {
+    desired: { x: number; y: number; z: number }
+    corrected: { x: number; y: number; z: number }
+    grounded: boolean
+    speed: number
+  }
+  /** Push to nearest free space (walk-test / stuck recovery). */
+  unstick(world: RAPIER.World): boolean
   dispose(world: RAPIER.World): void
 }
 
@@ -71,8 +96,9 @@ export function createPlayer(
 
   const controller = physicsWorld.createCharacterController(controllerOffset)
   controller.setSlideEnabled(true)
-  controller.setApplyImpulsesToDynamicBodies(true)
-  controller.enableAutostep(maxStepHeight, 0.2, true)
+  controller.setApplyImpulsesToDynamicBodies(false)
+  // autostep: height, min width, include dynamic bodies = false
+  controller.enableAutostep(maxStepHeight, 0.25, false)
   controller.enableSnapToGround(snapToGround)
   controller.setMaxSlopeClimbAngle((maxSlopeDeg * Math.PI) / 180)
   controller.setMinSlopeSlideAngle((maxSlopeDeg * Math.PI) / 180)
@@ -82,13 +108,93 @@ export function createPlayer(
   let verticalVel = 0
   let facingYaw = character.root.rotation.y
   let recovering = false
+  let stuckTime = 0
+  let lastPosXZ = { x: spawn.x, z: spawn.z }
+  let lastDesired = { x: 0, y: 0, z: 0 }
+  let lastCorrected = { x: 0, y: 0, z: 0 }
+  let lastGrounded = false
+  let lastSpeed = 0
+  let navigate: { x: number; y: number; z: number } | null = null
+  let wantRunVisual = false
+  let baseWalkVisual = walkSpeed
+  let baseRunVisual = runSpeed
 
-  function update(
+  // Interpolation buffers (feet position)
+  let prevFeet = { x: spawn.x, y: spawn.y, z: spawn.z }
+  let currFeet = { x: spawn.x, y: spawn.y, z: spawn.z }
+  let prevYaw = facingYaw
+  let currYaw = facingYaw
+
+  function setNavigateTarget(x: number, y: number, z: number): void {
+    navigate = { x, y, z }
+  }
+
+  function clearNavigateTarget(): void {
+    navigate = null
+  }
+
+  function capsuleBlocked(world: RAPIER.World, x: number, y: number, z: number): boolean {
+    const shape = new RAPIER.Capsule(halfH, capsuleRadius * 0.92)
+    let hit = false
+    world.intersectionsWithShape(
+      { x, y: y + centerOff, z },
+      { x: 0, y: 0, z: 0, w: 1 },
+      shape,
+      (col) => {
+        const parent = col.parent()
+        if (
+          parent &&
+          (parent.bodyType() === RAPIER.RigidBodyType.KinematicPositionBased ||
+            parent.bodyType() === RAPIER.RigidBodyType.KinematicVelocityBased ||
+            parent.bodyType() === RAPIER.RigidBodyType.Dynamic)
+        ) {
+          return true
+        }
+        hit = true
+        return false
+      },
+    )
+    return hit
+  }
+
+  function findFreeNear(
+    world: RAPIER.World,
+    origin: { x: number; y: number; z: number },
+  ): { x: number; y: number; z: number } | null {
+    if (!capsuleBlocked(world, origin.x, origin.y, origin.z)) return origin
+    for (let r = 0.4; r <= 5; r += 0.4) {
+      for (let a = 0; a < Math.PI * 2; a += Math.PI / 8) {
+        const x = origin.x + Math.cos(a) * r
+        const z = origin.z + Math.sin(a) * r
+        for (const lift of [0, 0.15, 0.35, 0.6]) {
+          const y = origin.y + lift
+          if (!capsuleBlocked(world, x, y, z)) return { x, y, z }
+        }
+      }
+    }
+    return null
+  }
+
+  function unstick(world: RAPIER.World): boolean {
+    const p = getPosition()
+    const free = findFreeNear(world, { x: p.x, y: p.y, z: p.z })
+    if (!free) return false
+    setPosition(free.x, free.y, free.z)
+    markSafe()
+    clearNavigateTarget()
+    stuckTime = 0
+    return true
+  }
+
+  function fixedUpdate(
     dt: number,
     input: InputState,
-    _world: RAPIER.World,
+    world: RAPIER.World,
     opts: PlayerUpdateOpts,
   ): boolean {
+    prevFeet = { ...currFeet }
+    prevYaw = currYaw
+
     let dx = 0
     let dz = 0
     if (typeof input.axisX === 'number' && typeof input.axisZ === 'number') {
@@ -101,6 +207,27 @@ export function createPlayer(
       if (input.right) dx += 1
     }
 
+    const stickLen = Math.hypot(dx, dz)
+    if (stickLen > 0.08) clearNavigateTarget()
+
+    if (navigate && stickLen <= 0.08) {
+      const pos = body.translation()
+      const tx = navigate.x - pos.x
+      const tz = navigate.z - pos.z
+      const dist = Math.hypot(tx, tz)
+      if (dist < 0.35) {
+        clearNavigateTarget()
+      } else {
+        const yaw = opts.moveYaw
+        const cos = Math.cos(yaw)
+        const sin = Math.sin(yaw)
+        const worldXn = tx / dist
+        const worldZn = tz / dist
+        dx = worldXn * cos - worldZn * sin
+        dz = worldXn * sin + worldZn * cos
+      }
+    }
+
     const len = Math.hypot(dx, dz)
     const movingInput = len > 0.08
     if (movingInput) {
@@ -111,11 +238,9 @@ export function createPlayer(
       dz = 0
     }
 
-    // Camera-relative: up = away from camera, left/right = screen left/right
     const yaw = opts.moveYaw
     const sin = Math.sin(yaw)
     const cos = Math.cos(yaw)
-    // Screen: +x right, +z down (toward camera). Forward (-z screen) → camera forward.
     const worldX = dx * cos + dz * sin
     const worldZ = -dx * sin + dz * cos
 
@@ -123,6 +248,9 @@ export function createPlayer(
     const wantRun = !!(input.run && movingInput)
     const baseWalk = walkSpeed * settings.walkSpeedMult
     const baseRun = runSpeed * settings.runSpeedMult
+    wantRunVisual = wantRun
+    baseWalkVisual = baseWalk
+    baseRunVisual = baseRun
     const targetSpeed = movingInput
       ? (wantRun ? baseRun : baseWalk) * Math.min(1, len)
       : 0
@@ -141,7 +269,6 @@ export function createPlayer(
       while (deltaYaw < -Math.PI) deltaYaw += Math.PI * 2
       const turnT = 1 - Math.exp((-1 / Math.max(turnSpeed, 0.01)) * dt)
       facingYaw += deltaYaw * turnT
-      character.root.rotation.y = facingYaw
     }
 
     verticalVel -= gravity * dt
@@ -152,9 +279,50 @@ export function createPlayer(
       z: vel.z * dt,
     }
 
+    // Desired movement → Rapier character controller → corrected slide
     controller.computeColliderMovement(collider, desired)
-    const corrected = controller.computedMovement()
-    const grounded = controller.computedGrounded()
+    let corrected = controller.computedMovement()
+    let grounded = controller.computedGrounded()
+
+    const pos0 = body.translation()
+    const movedXZ = Math.hypot(pos0.x - lastPosXZ.x, pos0.z - lastPosXZ.z)
+    const wantHoriz = Math.hypot(desired.x, desired.z)
+    if (movingInput && wantHoriz > 0.001 && movedXZ < 0.008) {
+      stuckTime += dt
+    } else {
+      stuckTime = 0
+      lastPosXZ = { x: pos0.x, z: pos0.z }
+    }
+
+    if (stuckTime >= 1.2) {
+      const feet = { x: pos0.x, y: pos0.y - centerOff, z: pos0.z }
+      const free = findFreeNear(world, feet)
+      if (free) {
+        body.setTranslation({ x: free.x, y: free.y + centerOff, z: free.z }, true)
+        lastSafe = { ...free }
+        floorLevel = free.y
+        vel.x = 0
+        vel.z = 0
+        verticalVel = 0
+        stuckTime = 0
+        lastPosXZ = { x: free.x, z: free.z }
+        controller.computeColliderMovement(collider, {
+          x: desired.x,
+          y: -0.2,
+          z: desired.z,
+        })
+        corrected = controller.computedMovement()
+        grounded = controller.computedGrounded()
+      } else {
+        stuckTime = 0.5
+      }
+    }
+
+    lastDesired = { ...desired }
+    lastCorrected = { x: corrected.x, y: corrected.y, z: corrected.z }
+    lastGrounded = grounded
+    lastSpeed = speedNow
+
     if (grounded) {
       verticalVel = 0
       groundedFrames++
@@ -166,16 +334,13 @@ export function createPlayer(
     let nextX = pos.x + corrected.x
     let nextY = pos.y + corrected.y
     let nextZ = pos.z + corrected.z
-
     const feetY = nextY - centerOff
 
-    // Track last safe standing position while stably grounded
     if (grounded && groundedFrames > 4 && speedNow < baseRun * 1.2 && !recovering) {
       lastSafe = { x: nextX, y: feetY, z: nextZ }
       floorLevel = Math.max(floorLevel, feetY)
     }
 
-    // Safety net: more than 3 m below known floor → restore last safe spot
     if (!recovering && feetY < floorLevel - 3) {
       recovering = true
       nextX = lastSafe.x
@@ -190,14 +355,43 @@ export function createPlayer(
       }, 400)
     }
 
+    // Apply corrected movement only — never teleport from raw input
     body.setNextKinematicTranslation({ x: nextX, y: nextY, z: nextZ })
 
     const finalFeet = nextY - centerOff
     groundY = finalFeet
-    character.setPosition(nextX, finalFeet, nextZ)
-    character.update(dt, speedNow, wantRun, baseWalk, baseRun)
+    currFeet = { x: nextX, y: finalFeet, z: nextZ }
+    currYaw = facingYaw
 
     return speedNow > 0.08
+  }
+
+  function syncVisual(alpha: number, renderDt = 1 / 60): void {
+    const a = Math.min(1, Math.max(0, alpha))
+    const x = prevFeet.x + (currFeet.x - prevFeet.x) * a
+    const y = prevFeet.y + (currFeet.y - prevFeet.y) * a
+    const z = prevFeet.z + (currFeet.z - prevFeet.z) * a
+    let dy = currYaw - prevYaw
+    while (dy > Math.PI) dy -= Math.PI * 2
+    while (dy < -Math.PI) dy += Math.PI * 2
+    const yaw = prevYaw + dy * a
+    character.setPosition(x, y, z)
+    character.root.rotation.y = yaw
+    character.update(renderDt, lastSpeed, wantRunVisual, baseWalkVisual, baseRunVisual)
+  }
+
+  function update(
+    dt: number,
+    input: InputState,
+    world: RAPIER.World,
+    opts: PlayerUpdateOpts,
+  ): boolean {
+    const moving = fixedUpdate(dt, input, world, opts)
+    // Snap visual (walk-test / legacy)
+    prevFeet = { ...currFeet }
+    prevYaw = currYaw
+    syncVisual(1)
+    return moving
   }
 
   function setGroundY(y: number): void {
@@ -213,6 +407,8 @@ export function createPlayer(
     groundY = y
     floorLevel = y
     lastSafe = { x, y, z }
+    lastPosXZ = { x, z }
+    stuckTime = 0
     body.setNextKinematicTranslation({ x, y: y + centerOff, z })
     body.setTranslation({ x, y: y + centerOff, z }, true)
     verticalVel = 0
@@ -220,6 +416,10 @@ export function createPlayer(
     vel.z = 0
     recovering = false
     groundedFrames = 0
+    prevFeet = { x, y, z }
+    currFeet = { x, y, z }
+    prevYaw = facingYaw
+    currYaw = facingYaw
     character.setPosition(x, y, z)
   }
 
@@ -230,8 +430,16 @@ export function createPlayer(
   }
 
   function getPosition(): THREE.Vector3 {
-    const t = body.translation()
-    return tmp.set(t.x, t.y - centerOff, t.z)
+    return tmp.set(currFeet.x, currFeet.y, currFeet.z)
+  }
+
+  function getMoveDebug() {
+    return {
+      desired: { ...lastDesired },
+      corrected: { ...lastCorrected },
+      grounded: lastGrounded,
+      speed: lastSpeed,
+    }
   }
 
   function dispose(world: RAPIER.World): void {
@@ -243,12 +451,18 @@ export function createPlayer(
     character,
     body,
     collider,
+    fixedUpdate,
+    syncVisual,
     update,
     setPosition,
     setGroundY,
     getGroundY,
     getPosition,
+    setNavigateTarget,
+    clearNavigateTarget,
     markSafe,
+    getMoveDebug,
+    unstick,
     dispose,
   }
 }

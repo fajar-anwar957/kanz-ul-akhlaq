@@ -55,6 +55,16 @@ export interface PlaceEntry {
   door?: PlaceDoorDef
   /** Interior exit zone → loads exterior */
   exit?: PlaceDoorDef
+  /** Extra door links to other places (living-room side doors, returns). */
+  links?: Array<{
+    id: string
+    to: string
+    entrySpot?: string
+    label?: string
+    center: Vec3
+    size?: Vec3
+    facing?: 'left' | 'right' | 'front' | 'back'
+  }>
   spots: Record<string, Vec3>
   map: { label: string; color: string; unlocked: boolean }
 }
@@ -240,6 +250,7 @@ export class WorldLoader {
     const spawn = scaleVec(rawSpawn, scale)
     const worldColliders = createWorldColliders(physics, root, {
       preferFloorY: spawn.y,
+      preferSpawn: spawn,
     })
     const id = view === 'interior' ? `${place.place}_interior` : place.place
 

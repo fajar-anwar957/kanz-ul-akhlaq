@@ -25,6 +25,14 @@ import { applyLightingPreset } from './lighting'
 import { disposeObjectDeep } from './sceneOptimize'
 import type { GameScene } from '../engine/scene'
 import { createHorizonGround, sampleGroundColor } from './sky'
+import {
+  capsuleCenterOffset,
+  capsuleHalfHeight,
+  movementSettings,
+} from '../game/movementSettings'
+import { createLinkDoors, type InteractiveDoorSet } from './interactiveDoors'
+import { createChickenFlock, type ChickenFlock } from '../game/chickenFlock'
+import { loadGltf } from './gltfLoader'
 
 export interface WorldDataBundle {
   world: WorldDef
@@ -48,6 +56,9 @@ export class WorldManager {
   private debugColliders = false
   private debugRoot: THREE.Group | null = null
   private horizonGround: THREE.Mesh | null = null
+  private linkDoors: InteractiveDoorSet | null = null
+  private chickens: ChickenFlock | null = null
+  private yardCow: THREE.Object3D | null = null
   /** Last known floor Y for the active place (safety net). */
   floorY = 0
 
@@ -85,8 +96,16 @@ export class WorldManager {
     return this.data.spots.filter((s) => s.areaId === areaId || s.areaId === base)
   }
 
-  findSpot(id: string): SpotDef | undefined {
-    return this.data.spots.find((s) => s.id === id)
+  findSpot(id: string, areaId?: string): SpotDef | undefined {
+    const direct = this.data.spots.find((s) => s.id === id)
+    if (direct) return direct
+    if (areaId) {
+      const prefixed = this.data.spots.find((s) => s.id === `${areaId}_${id}`)
+      if (prefixed) return prefixed
+      const byLabel = this.spotsForArea(areaId).find((s) => s.label === id || s.id.endsWith(`_${id}`))
+      if (byLabel) return byLabel
+    }
+    return this.data.spots.find((s) => s.label === id)
   }
 
   async enterArea(
@@ -115,6 +134,14 @@ export class WorldManager {
       this.horizonGround.geometry.dispose()
       ;(this.horizonGround.material as THREE.Material).dispose()
       this.horizonGround = null
+    }
+    this.linkDoors?.dispose()
+    this.linkDoors = null
+    this.chickens?.dispose()
+    this.chickens = null
+    if (this.yardCow) {
+      this.yardCow.parent?.remove(this.yardCow)
+      this.yardCow = null
     }
     if (this.current) {
       this.scene.remove(this.current.root)
@@ -213,9 +240,13 @@ export class WorldManager {
     camera.setIndoor(indoor)
     // Only large meshes for camera collision — tiny props cause the camera
     // to slam into the player or clip inside furniture.
+    const CAM_SKIP =
+      /tree|palm|pine|oak|bush|shrub|plant|hedge|foliage|leaf|leaves|ivy|fern|grass|flower|npc-|ceil|ceiling|rug|carpet|mat\b/i
     camera.setCollisionTargets(
       floorTargets.filter((o) => {
         if (!(o instanceof THREE.Mesh) || !o.geometry) return false
+        const name = `${o.name} ${o.parent?.name ?? ''}`
+        if (CAM_SKIP.test(name)) return false
         if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere()
         const r = o.geometry.boundingSphere?.radius ?? 0
         // Include place root scale so scaled interiors still collide the camera
@@ -228,7 +259,7 @@ export class WorldManager {
     // Background-preload the connected interior/exterior behind the door
     this.preloadNeighbour(areaId)
 
-    const spot = entrySpotId ? this.findSpot(entrySpotId) : null
+    const spot = entrySpotId ? this.findSpot(entrySpotId, areaId) : null
     const viewScale =
       this.current && this.loader.getPlace(this.current.placeId)
         ? this.loader.placeScale(
@@ -260,14 +291,50 @@ export class WorldManager {
       this.floorY = stand.y
     }
 
-    // Sit a hair above the probed floor so feet are not buried in the mesh
-    stand = { ...stand, y: stand.y + 0.04 }
+    // Sit above the probed floor so the capsule is not buried in slabs
+    stand = { ...stand, y: stand.y + 0.08 }
+    stand = clearSpawn(this.physics, stand, this.current?.worldColliders?.bounds)
     player.setGroundY(stand.y)
     player.setPosition(stand.x, stand.y, stand.z)
+    player.markSafe()
 
     const facing = spot ? spot.rotationY : facingYaw(spawnFacing.x, spawnFacing.z)
     player.character.root.rotation.y = facing
     camera.snapTo(player.character.root)
+
+    // Interactive door panels for place links (living room side doors, returns)
+    const placeEntry = this.loader.getPlace(this.current?.placeId ?? areaId)
+    if (placeEntry?.links?.length) {
+      const interiorOnly = !!(placeEntry.interior && !placeEntry.exterior)
+      const onInterior = this.current?.view === 'interior' || interiorOnly
+      if (onInterior) {
+        const doorScale = interiorOnly
+          ? (placeEntry.scale ?? 1)
+          : (placeEntry.interiorScale ?? placeEntry.scale ?? 1)
+        this.linkDoors = createLinkDoors(placeEntry, doorScale)
+        if (this.linkDoors) this.scene.add(this.linkDoors.root)
+      }
+    }
+
+    // Chickens (+ cow) in the home yard
+    if (this.current?.placeId === 'home' && this.current.view === 'exterior') {
+      const yard = {
+        x: -3.2,
+        y: this.floorY,
+        z: 7.5,
+      }
+      const [flock, cow] = await Promise.all([
+        createChickenFlock(this.scene, yard, 3, this.physics),
+        spawnYardCow(this.scene, { x: yard.x - 2.2, y: this.floorY, z: yard.z + 0.6 }),
+      ])
+      if (this.current?.placeId === 'home' && this.current.view === 'exterior') {
+        this.chickens = flock
+        this.yardCow = cow
+      } else {
+        flock.dispose()
+        cow?.parent?.remove(cow)
+      }
+    }
 
     const recipeArea = this.data.recipe.areaId
     const baseId = areaId.endsWith('_interior')
@@ -337,6 +404,26 @@ export class WorldManager {
     return this.debugColliders
   }
 
+  setColliderDebug(on: boolean): boolean {
+    this.debugColliders = on
+    if (this.debugRoot) this.debugRoot.visible = on
+    return this.debugColliders
+  }
+
+  /** Animate interactive doors + yard chickens each frame. */
+  updateLivingProps(dt: number, heroPos: THREE.Vector3, heroSpeed: number): void {
+    this.linkDoors?.update(heroPos, dt)
+    this.chickens?.update(dt, heroPos, heroSpeed)
+  }
+
+  livingPropsDebug(): { doors: number; chickens: number; cow: boolean } {
+    return {
+      doors: this.linkDoors ? this.linkDoors.root.children.length : 0,
+      chickens: this.chickens ? this.chickens.root.children.length : 0,
+      cow: !!this.yardCow,
+    }
+  }
+
   /** Preload the place on the other side of the current door. */
   preloadNeighbour(areaId: string): void {
     const resolved = this.loader.resolveView(areaId)
@@ -390,6 +477,7 @@ function placesToAreas(places: PlaceEntry[]): AreaDef[] {
     if (seen.has(p.place)) continue
     seen.add(p.place)
     const hasFolder = !!(p.exterior || p.interior)
+    // Interior-only places (e.g. home_rooms) still appear as their place id
     areas.push({
       id: p.place,
       name: p.name,
@@ -403,8 +491,8 @@ function placesToAreas(places: PlaceEntry[]): AreaDef[] {
         : p.built
           ? null
           : `/worlds/${p.world}.glb`,
-      spawn: p.spawn,
-      camera: p.camera,
+      spawn: p.interior && !p.exterior ? (p.interiorSpawn ?? p.spawn) : p.spawn,
+      camera: p.interior && !p.exterior ? (p.interiorCamera ?? p.camera) : p.camera,
       map: {
         label: p.map.label,
         color: p.map.color,
@@ -420,7 +508,7 @@ function placesToAreas(places: PlaceEntry[]): AreaDef[] {
         seen.add(interiorId)
         areas.push({
           id: interiorId,
-          name: `${p.name} Interior`,
+          name: `${p.name} Living Room`,
           kind: 'glb',
           model: `/worlds/${p.interior}`,
           spawn: p.interiorSpawn ?? p.spawn,
@@ -442,16 +530,22 @@ function mergeSpots(existing: SpotDef[], places: PlaceEntry[]): SpotDef[] {
   const out = [...existing]
   for (const p of places) {
     // Keep spots in model space; scale is applied in enterArea for the active view
-    for (const [name, pos] of Object.entries(p.spots)) {
-      const id = `${p.place}_${name}`
-      if (out.some((s) => s.id === id)) continue
-      out.push({
-        id,
-        areaId: p.place,
-        label: name,
-        position: { ...pos },
-        rotationY: 0,
-      })
+    const areaIds =
+      p.exterior && p.interior ? [p.place, `${p.place}_interior`] : [p.place]
+    for (const areaId of areaIds) {
+      for (const [name, pos] of Object.entries(p.spots)) {
+        const id = `${areaId}_${name}`
+        if (out.some((s) => s.id === id)) continue
+        // Courtyard / outdoor-only spots stay on the exterior area
+        if (areaId.endsWith('_interior') && /courtyard/i.test(name)) continue
+        out.push({
+          id,
+          areaId,
+          label: name,
+          position: { ...pos },
+          rotationY: 0,
+        })
+      }
     }
   }
   return out
@@ -478,7 +572,7 @@ function scaleExistingZones(existing: ZoneDef[], places: PlaceEntry[]): ZoneDef[
   })
 }
 
-/** Door / exit zones derived from places.json so new folders need no code changes. */
+/** Door / exit / link zones derived from places.json so new folders need no code changes. */
 function mergeDoorZones(existing: ZoneDef[], places: PlaceEntry[]): ZoneDef[] {
   const out = [...existing]
   for (const p of places) {
@@ -497,7 +591,7 @@ function mergeDoorZones(existing: ZoneDef[], places: PlaceEntry[]): ZoneDef[] {
           action: {
             type: 'load_area',
             areaId: `${p.place}_interior`,
-            entrySpot: undefined,
+            entrySpot: 'entrance',
           },
         })
       }
@@ -520,12 +614,142 @@ function mergeDoorZones(existing: ZoneDef[], places: PlaceEntry[]): ZoneDef[] {
         })
       }
     }
+
+    // Side doors / return doors (living room → bedroom/kitchen/rooms, etc.)
+    for (const link of p.links ?? []) {
+      if (out.some((z) => z.id === link.id)) continue
+      const areaId =
+        p.exterior && p.interior
+          ? `${p.place}_interior`
+          : p.interior && !p.exterior
+            ? p.place
+            : p.place
+      const linkScale =
+        p.exterior && p.interior ? intScale : p.scale ?? 1
+      const size = link.size ?? { x: 1.2, y: 2.2, z: 1.2 }
+      out.push({
+        id: link.id,
+        areaId,
+        label: link.label ?? `To ${link.to}`,
+        shape: 'box',
+        center: scaleVec(link.center, linkScale),
+        size: scaleVec(size, linkScale),
+        action: {
+          type: 'load_area',
+          areaId: link.to,
+          entrySpot: link.entrySpot,
+        },
+      })
+    }
   }
   return out
 }
 
 function disposeObject(root: THREE.Object3D): void {
   disposeObjectDeep(root)
+}
+
+/**
+ * Lift / spiral-search until the hero capsule is not intersecting solids.
+ * Fixes "walk anim in place" when spawn sits inside a bad AABB collider.
+ */
+function clearSpawn(
+  physics: RAPIER.World,
+  stand: { x: number; y: number; z: number },
+  bounds?: { minX: number; maxX: number; minZ: number; maxZ: number } | null,
+): { x: number; y: number; z: number } {
+  const halfH = capsuleHalfHeight()
+  const radius = movementSettings.capsuleRadius
+  const shape = new RAPIER.Capsule(halfH, radius)
+  const centerOff = capsuleCenterOffset()
+
+  const blocked = (x: number, y: number, z: number): boolean => {
+    let hit = false
+    physics.intersectionsWithShape(
+      { x, y: y + centerOff, z },
+      { x: 0, y: 0, z: 0, w: 1 },
+      shape,
+      (collider) => {
+        // Ignore the hero's own kinematic capsule
+        const body = collider.parent()
+        if (
+          body &&
+          (body.bodyType() === RAPIER.RigidBodyType.KinematicPositionBased ||
+            body.bodyType() === RAPIER.RigidBodyType.KinematicVelocityBased ||
+            body.bodyType() === RAPIER.RigidBodyType.Dynamic)
+        ) {
+          return true
+        }
+        // Thin floor / ceiling slabs under feet or above head are not "stuck"
+        const t = collider.translation()
+        const sh = collider.shape as { halfExtents?: { x: number; y: number; z: number } } | null
+        const he = sh?.halfExtents
+        if (he && he.y <= 0.35) {
+          const top = t.y + he.y
+          const bottom = t.y - he.y
+          if (top <= y + 0.15) return true
+          if (bottom >= y + 1.45) return true
+        }
+        hit = true
+        return false
+      },
+    )
+    return hit
+  }
+
+  if (!blocked(stand.x, stand.y, stand.z)) return stand
+
+  // Lift straight up first
+  for (let lift = 0.1; lift <= 2.5; lift += 0.1) {
+    const y = stand.y + lift
+    if (!blocked(stand.x, y, stand.z)) return { x: stand.x, y, z: stand.z }
+  }
+
+  // Spiral in XZ while slightly elevated
+  for (let r = 0.4; r <= 6; r += 0.4) {
+    for (let a = 0; a < Math.PI * 2; a += Math.PI / 6) {
+      const x = stand.x + Math.cos(a) * r
+      const z = stand.z + Math.sin(a) * r
+      if (bounds) {
+        if (x < bounds.minX + 0.5 || x > bounds.maxX - 0.5) continue
+        if (z < bounds.minZ + 0.5 || z > bounds.maxZ - 0.5) continue
+      }
+      for (const lift of [0.15, 0.4, 0.8, 1.2]) {
+        const y = stand.y + lift
+        if (!blocked(x, y, z)) return { x, y, z }
+      }
+    }
+  }
+
+  return { x: stand.x, y: stand.y + 1.2, z: stand.z }
+}
+
+async function spawnYardCow(
+  scene: THREE.Scene,
+  pos: { x: number; y: number; z: number },
+): Promise<THREE.Object3D | null> {
+  try {
+    const gltf = await loadGltf('/models/cow.glb')
+    const cow = gltf.scene
+    cow.name = 'yard-cow'
+    cow.updateMatrixWorld(true)
+    const box = new THREE.Box3().setFromObject(cow)
+    const size = box.getSize(new THREE.Vector3())
+    const h = Math.max(size.y, 0.01)
+    cow.scale.multiplyScalar(1.1 / h)
+    cow.updateMatrixWorld(true)
+    const fitted = new THREE.Box3().setFromObject(cow)
+    if (Number.isFinite(fitted.min.y)) cow.position.y -= fitted.min.y
+    cow.position.x += pos.x
+    cow.position.y += pos.y
+    cow.position.z += pos.z
+    cow.rotation.y = Math.PI * 0.35
+    scene.add(cow)
+    return cow
+  } catch (err) {
+    console.warn('[WorldManager] cow.glb missing', err)
+    return null
+  }
 }
 
 export async function loadAllData(): Promise<WorldDataBundle> {

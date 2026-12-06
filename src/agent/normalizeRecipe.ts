@@ -18,6 +18,7 @@ const SUPPORTED_STEPS = new Set<string>([
   'pick_up',
   'clean',
   'narrate',
+  'follow',
 ])
 
 export function mapPlaceId(place: string): string {
@@ -62,7 +63,36 @@ function normalizeChoiceOption(raw: Record<string, unknown>, index: number): Rec
 }
 
 function normalizeStep(raw: Record<string, unknown>): RecipeStep | null {
-  const type = String(raw.type ?? '').toLowerCase() as StepType
+  let type = String(raw.type ?? '').toLowerCase() as StepType
+
+  // Agent v2 "talk" with turns → flatten to a playable talk step
+  if (type === 'talk' && Array.isArray(raw.turns) && !SUPPORTED_STEPS.has('talk_turns')) {
+    const turns = raw.turns as Array<Record<string, unknown>>
+    const npcLine = turns.find(
+      (t) => t && typeof t.line === 'string' && String(t.speaker ?? '') !== 'hero',
+    )
+    const heroChoice = turns.find((t) => Array.isArray(t?.choices))
+    if (heroChoice && Array.isArray(heroChoice.choices)) {
+      // Promote embedded choices to a choice step after talk
+      type = 'talk'
+      const step: RecipeStep = {
+        type: 'talk',
+        character: String(npcLine?.speaker ?? raw.target ?? 'friend'),
+        speaker: String(npcLine?.speaker ?? ''),
+        text: String(npcLine?.line ?? 'Hello, friend!'),
+      }
+      return step
+    }
+    if (npcLine) {
+      return {
+        type: 'talk',
+        character: String(npcLine.speaker ?? raw.target ?? 'friend'),
+        speaker: String(npcLine.speaker ?? ''),
+        text: String(npcLine.line),
+      }
+    }
+  }
+
   if (!SUPPORTED_STEPS.has(type)) {
     console.warn(`[normalizeRecipe] unsupported step type "${raw.type}" — skipping`)
     return null
@@ -72,8 +102,8 @@ function normalizeStep(raw: Record<string, unknown>): RecipeStep | null {
   if (typeof raw.spot === 'string') step.spot = mapSpotName(raw.spot)
   if (typeof raw.target === 'string') {
     step.target = raw.target
-    // talk steps in the contract use target for the character name
-    if (type === 'talk') step.character = raw.target
+    // talk / follow steps in the contract use target for the character name
+    if (type === 'talk' || type === 'follow') step.character = raw.target
   }
   if (typeof raw.character === 'string') step.character = raw.character
   if (typeof raw.item === 'string') step.item = raw.item
@@ -88,6 +118,20 @@ function normalizeStep(raw: Record<string, unknown>): RecipeStep | null {
     step.options = raw.options.map((o, i) =>
       normalizeChoiceOption((o ?? {}) as Record<string, unknown>, i),
     )
+  }
+
+  // Pull first NPC line from v2 talk turns when text is missing
+  if (type === 'talk' && !step.text && Array.isArray(raw.turns)) {
+    for (const t of raw.turns as Array<Record<string, unknown>>) {
+      if (t && typeof t.line === 'string') {
+        step.text = t.line
+        if (typeof t.speaker === 'string' && t.speaker !== 'hero') {
+          step.character = t.speaker
+          step.speaker = t.speaker
+        }
+        break
+      }
+    }
   }
 
   return step

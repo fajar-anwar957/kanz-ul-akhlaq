@@ -16,6 +16,8 @@ import { configureGltfLoader } from './world/gltfLoader'
 import { createAgentClient } from './agent/AgentClient'
 import { createRecipePlayer, type RecipePlayer } from './agent/RecipePlayer'
 import { gameSettings } from './game/gameSettings'
+import { runWalkTest, type WalkTestReport } from './game/walkTest'
+import { createLivingWorld } from './game/livingWorld'
 import type { ChoiceDef, HeroId } from './types/data'
 
 async function main(): Promise<void> {
@@ -36,19 +38,49 @@ async function main(): Promise<void> {
   let ui!: UIController
   let playing = false
   let sceneStarted = false
+  /** When true, door/zone transitions are paused (walk-test harness). */
+  let zonesPaused = false
   let awaitingResponse = false
   let pendingReward = false
   let settingsFrom: 'menu' | 'pause' = 'menu'
   /** Ignore load_area zone triggers briefly after entering a place (spawn-in-door). */
   let zoneLoadCooldownUntil = 0
   let recipePlayer: RecipePlayer | null = null
+  const livingWorld = createLivingWorld(gameScene.scene)
   const agent = createAgentClient()
 
   const input = createInput()
-  input.bindLookCanvas(canvas, (el) => {
-    if (!(el instanceof Element)) return false
-    return !!el.closest('#joy-base, .mobile-pad, .btn, .overlay-panel, .screen, .dialogue, .choice-popup, #btn-talk-prompt')
-  })
+  const groundRay = new THREE.Raycaster()
+  const groundNdc = new THREE.Vector2()
+  input.bindLookCanvas(
+    canvas,
+    (el) => {
+      if (!(el instanceof Element)) return false
+      return !!el.closest(
+        '#joy-base, .mobile-pad, .btn, .overlay-panel, .screen, .dialogue, .choice-popup, #btn-talk-prompt',
+      )
+    },
+    (clientX, clientY) => {
+      // Click / tap ground → walk there (not during choice popup or pause)
+      if (!player || !worldManager?.current) return
+      if (gameState.phase === 'choice' || gameState.phase === 'paused') return
+      if (!playing) return
+      const rect = canvas.getBoundingClientRect()
+      groundNdc.x = ((clientX - rect.left) / rect.width) * 2 - 1
+      groundNdc.y = -((clientY - rect.top) / rect.height) * 2 + 1
+      groundRay.setFromCamera(groundNdc, camera.camera)
+      const targets = worldManager.current.floorTargets
+      if (!targets.length) return
+      const hits = groundRay.intersectObjects(targets, true)
+      const hit = hits.find((h) => {
+        if (!h.face) return h.point.y < player!.getPosition().y + 1.5
+        const n = h.face.normal.clone().transformDirection(h.object.matrixWorld)
+        return n.y > 0.4
+      })
+      if (!hit) return
+      player.setNavigateTarget(hit.point.x, hit.point.y, hit.point.z)
+    },
+  )
 
   ui = createUI(uiRoot, {
     onPlay: () => {
@@ -161,6 +193,7 @@ async function main(): Promise<void> {
   ui.setLoadingProgress(0.7)
 
   physics = new RAPIER.World({ x: 0, y: -9.81, z: 0 })
+  livingWorld.setPhysics(physics)
   worldManager = new WorldManager(gameScene.scene, physics, data)
   worldManager.attachGameScene(gameScene)
   await worldManager.initPlaces()
@@ -183,7 +216,13 @@ async function main(): Promise<void> {
         ui.showHint(`World: ${id}`)
       })
     }
-    if (e.code === 'KeyC' && worldManager && gameState.phase === 'playing') {
+    if (
+      e.code === 'KeyC' &&
+      worldManager &&
+      playing &&
+      gameState.phase !== 'choice' &&
+      gameState.phase !== 'paused'
+    ) {
       const on = worldManager.toggleColliderDebug()
       ui.showHint(on ? 'Colliders: ON' : 'Colliders: OFF')
     }
@@ -198,12 +237,31 @@ async function main(): Promise<void> {
     }
   })
 
+  ;(window as unknown as { __debugSetColliders?: (on: boolean) => void }).__debugSetColliders = (
+    on,
+  ) => {
+    worldManager?.setColliderDebug(on)
+  }
+
   // Debug helper for agents / QA: window.__debugEnterPlace('mosque' | 'mosque_interior')
   const debugApi = window as unknown as {
     __debugEnterPlace?: (id: string) => Promise<void>
     __debugState?: () => Record<string, unknown>
+    __debugForceMove?: (seconds?: number) => Promise<Record<string, unknown>>
     __debugForceChoice?: (index?: number) => void
     __debugSnapNearNpc?: () => void
+    __debugSetPos?: (x: number, y: number, z: number) => unknown
+    __debugOverlaps?: () => unknown
+    __debugSolidAabbs?: () => Array<{
+      name: string
+      cx: number
+      cy: number
+      cz: number
+      sx: number
+      sy: number
+      sz: number
+    }>
+    __walkTest?: (trials?: number) => Promise<WalkTestReport>
   }
   debugApi.__debugEnterPlace = async (id: string) => {
     if (!worldManager || !physics) return
@@ -253,6 +311,7 @@ async function main(): Promise<void> {
   }
   debugApi.__debugState = () => ({
     phase: gameState.phase,
+    playing,
     areaId: gameState.currentAreaId,
     placeId: worldManager?.current?.placeId ?? null,
     view: worldManager?.current?.view ?? null,
@@ -271,6 +330,11 @@ async function main(): Promise<void> {
       y: +camera.camera.position.y.toFixed(2),
       z: +camera.camera.position.z.toFixed(2),
     },
+    input: {
+      axisX: input.state.axisX,
+      axisZ: input.state.axisZ,
+      forward: input.state.forward,
+    },
     resolved: worldManager?.loader.resolveView(gameState.currentAreaId ?? 'home'),
     places: worldManager?.loader.getPlaces().map((p) => p.place) ?? [],
     meshCount: (() => {
@@ -280,7 +344,213 @@ async function main(): Promise<void> {
       })
       return n
     })(),
+    colliderCount: worldManager?.current?.worldColliders?.colliders.length ?? null,
+    living: worldManager?.livingPropsDebug?.() ?? null,
   })
+  debugApi.__debugSetPos = (x: number, y: number, z: number) => {
+    player?.setPosition(x, y, z)
+    player?.markSafe()
+    return player?.getPosition() ?? null
+  }
+  debugApi.__debugOverlaps = () => {
+    if (!player || !physics) return { count: 0, hits: [] as unknown[] }
+    const halfH = 0.45
+    const radius = 0.25
+    const centerOff = 0.7
+    const p = player.getPosition()
+    const cap = new RAPIER.Capsule(halfH, radius)
+    const hits: Array<{
+      x: number
+      y: number
+      z: number
+      hx: number
+      hy: number
+      hz: number
+      shape: string
+    }> = []
+    physics.intersectionsWithShape(
+      { x: p.x, y: p.y + centerOff, z: p.z },
+      { x: 0, y: 0, z: 0, w: 1 },
+      cap,
+      (col) => {
+        const body = col.parent()
+        if (
+          body &&
+          (body.bodyType() === RAPIER.RigidBodyType.KinematicPositionBased ||
+            body.bodyType() === RAPIER.RigidBodyType.KinematicVelocityBased ||
+            body.bodyType() === RAPIER.RigidBodyType.Dynamic)
+        ) {
+          return true
+        }
+        const t = col.translation()
+        const sh = col.shape as unknown as {
+          halfExtents?: { x: number; y: number; z: number }
+        } | null
+        const he = sh?.halfExtents ?? { x: 0, y: 0, z: 0 }
+        // Rapier Collider.computeAabb() for trimesh (no halfExtents)
+        const aabb =
+          typeof (col as unknown as { computeAabb?: () => { min: { x: number; y: number; z: number }; max: { x: number; y: number; z: number } } }).computeAabb ===
+          'function'
+            ? (col as unknown as { computeAabb: () => { min: { x: number; y: number; z: number }; max: { x: number; y: number; z: number } } }).computeAabb()
+            : null
+        const hx = he.x || (aabb ? Math.max(0.05, (aabb.max.x - aabb.min.x) / 2) : 0.05)
+        const hy = he.y || (aabb ? Math.max(0.05, (aabb.max.y - aabb.min.y) / 2) : 0.05)
+        const hz = he.z || (aabb ? Math.max(0.05, (aabb.max.z - aabb.min.z) / 2) : 0.05)
+        const cx = he.x ? t.x : aabb ? (aabb.min.x + aabb.max.x) / 2 : t.x
+        const cy = he.y ? t.y : aabb ? (aabb.min.y + aabb.max.y) / 2 : t.y
+        const cz = he.z ? t.z : aabb ? (aabb.min.z + aabb.max.z) / 2 : t.z
+        hits.push({
+          x: +cx.toFixed(2),
+          y: +cy.toFixed(2),
+          z: +cz.toFixed(2),
+          hx: +hx.toFixed(2),
+          hy: +hy.toFixed(2),
+          hz: +hz.toFixed(2),
+          shape: String(col.shapeType()),
+        })
+        return true
+      },
+    )
+    return { count: hits.length, hits, pos: { x: p.x, y: p.y, z: p.z } }
+  }
+  debugApi.__debugSolidAabbs = () => {
+    const root = worldManager?.current?.root
+    if (!root) return []
+    const out: Array<{
+      name: string
+      cx: number
+      cy: number
+      cz: number
+      sx: number
+      sy: number
+      sz: number
+    }> = []
+    const box = new THREE.Box3()
+    const size = new THREE.Vector3()
+    const center = new THREE.Vector3()
+    root.updateMatrixWorld(true)
+    root.traverse((obj) => {
+      if (!(obj instanceof THREE.Mesh) || !obj.geometry) return
+      const name = `${obj.name} ${obj.parent?.name ?? ''}`
+      if (/rug|carpet|mat\b|leaf|decal|poster|painting|glass|pane|sky/i.test(name)) return
+      box.setFromObject(obj)
+      if (box.isEmpty()) return
+      box.getSize(size)
+      box.getCenter(center)
+      if (Math.max(size.x, size.y, size.z) < 0.45) return
+      // Skip flat floor slabs
+      if (size.y < 0.25 && Math.max(size.x, size.z) > 2) return
+      out.push({
+        name: name.trim().slice(0, 40),
+        cx: +center.x.toFixed(2),
+        cy: +center.y.toFixed(2),
+        cz: +center.z.toFixed(2),
+        sx: +size.x.toFixed(2),
+        sy: +size.y.toFixed(2),
+        sz: +size.z.toFixed(2),
+      })
+    })
+    // Prefer larger solids first
+    out.sort((a, b) => b.sx * b.sy * b.sz - a.sx * a.sy * a.sz)
+    return out.slice(0, 40)
+  }
+  debugApi.__walkTest = async (trials = 30) => {
+    ui.showHint('Walk test running…')
+    zonesPaused = true
+    let report: WalkTestReport
+    try {
+      report = await runWalkTest({
+        enterPlace: async (id) => {
+          await debugApi.__debugEnterPlace?.(id)
+        },
+        getPlayer: () => player,
+        getWorld: () => worldManager,
+        getPhysics: () => physics,
+        setRun: (on) => {
+          input.state.run = on
+        },
+        stepMovement: (dt) => {
+          if (!player || !physics || !playing) return
+          player.update(dt, input.state, physics, {
+            moveYaw: camera.getMoveYaw(),
+          })
+          physics.step()
+        },
+        trials,
+        threshold: 28,
+      })
+    } finally {
+      zonesPaused = false
+    }
+    ui.showHint(
+      report.passed
+        ? `Walk test PASS (≥${report.threshold}/30)`
+        : `Walk test needs fixes (<${report.threshold}/30)`,
+    )
+    return report
+  }
+  debugApi.__debugForceMove = async (seconds = 0.6) => {
+    const before = player?.getPosition().clone() ?? null
+    // Self-drive fixed steps so headless/rAF throttling cannot starve movement
+    input.setAxis(0, -1)
+    const steps = Math.max(1, Math.round(seconds * 60))
+    const prevPaused = zonesPaused
+    zonesPaused = true
+    try {
+      if (player && physics) {
+        for (let i = 0; i < steps; i++) {
+          player.fixedUpdate(1 / 60, input.state, physics, {
+            moveYaw: camera.getMoveYaw(),
+          })
+          physics.step()
+        }
+        player.syncVisual(1, 1 / 60)
+      }
+    } finally {
+      zonesPaused = prevPaused
+      input.setAxis(0, 0)
+    }
+    const after = player?.getPosition().clone() ?? null
+    return {
+      before: before ? { x: +before.x.toFixed(3), y: +before.y.toFixed(3), z: +before.z.toFixed(3) } : null,
+      after: after ? { x: +after.x.toFixed(3), y: +after.y.toFixed(3), z: +after.z.toFixed(3) } : null,
+      moved:
+        before && after
+          ? +Math.hypot(after.x - before.x, after.z - before.z).toFixed(3)
+          : null,
+      moveDebug: player?.getMoveDebug() ?? null,
+      phase: gameState.phase,
+      playing,
+    }
+  }
+  ;(window as unknown as {
+    __debugNavigate?: (x: number, y: number, z: number, seconds?: number) => Promise<unknown>
+  }).__debugNavigate = async (x, y, z, seconds = 1.5) => {
+    if (!player || !physics) return null
+    player.setNavigateTarget(x, y, z)
+    const before = player.getPosition().clone()
+    const steps = Math.max(1, Math.round(seconds * 60))
+    const prevPaused = zonesPaused
+    zonesPaused = true
+    try {
+      for (let i = 0; i < steps; i++) {
+        player.fixedUpdate(1 / 60, input.state, physics, {
+          moveYaw: camera.getMoveYaw(),
+        })
+        physics.step()
+      }
+      player.syncVisual(1, 1 / 60)
+    } finally {
+      zonesPaused = prevPaused
+    }
+    const after = player.getPosition().clone()
+    return {
+      before: { x: before.x, y: before.y, z: before.z },
+      after: { x: after.x, y: after.y, z: after.z },
+      moved: Math.hypot(after.x - before.x, after.z - before.z),
+      distToTarget: Math.hypot(after.x - x, after.z - z),
+    }
+  }
 
   ui.setLoadingProgress(0.9)
 
@@ -342,10 +612,28 @@ async function main(): Promise<void> {
     player = createPlayer(character, physics, worldManager.data.world.spawn)
 
     // Agent-driven start: Preparing today's adventure → load recipe place
+    // Optional: ?recipe=<id> plays an exact reviewed adventure from the desk.
     ui.showLoading("Preparing today's adventure…")
     ui.setLoadingProgress(0.25)
     if (import.meta.env.DEV) ui.setAgentStatus('unknown')
-    const { recipe, fromFallback } = await agent.startSession(hero)
+    const forcedId = new URLSearchParams(window.location.search).get('recipe')
+    let recipe: Awaited<ReturnType<typeof agent.startSession>>['recipe'] | null = null
+    let fromFallback = false
+    if (forcedId) {
+      const forced = await agent.fetchReviewedRecipe(forcedId)
+      if (forced) {
+        recipe = forced
+        fromFallback = Boolean(forced.recipe_id?.startsWith('fallback'))
+        console.info(`[kanz] Playing reviewed recipe ${forcedId}`)
+      } else {
+        console.warn(`[kanz] ?recipe=${forcedId} not found — falling back to session/start`)
+      }
+    }
+    if (!recipe) {
+      const started = await agent.startSession(hero)
+      recipe = started.recipe
+      fromFallback = started.fromFallback
+    }
     ui.setLoadingProgress(0.6)
     if (import.meta.env.DEV) {
       ui.setAgentStatus(fromFallback ? 'offline' : 'live')
@@ -364,6 +652,7 @@ async function main(): Promise<void> {
       scene: gameScene.scene,
       goToArea,
     })
+    recipePlayer.setStoryNpcHook((n) => livingWorld.setStoryNpcCount(n))
     ui.setLoadingProgress(0.8)
     await recipePlayer.start(recipe)
   }
@@ -374,8 +663,9 @@ async function main(): Promise<void> {
     playing = false
     const resolved = worldManager.loader.resolveView(areaId)
     const placeName = resolved?.place.name ?? areaId
+    const quick = zonesPaused // walk-test: skip long fades
 
-    await ui.fadeOut(380)
+    if (!quick) await ui.fadeOut(380)
     ui.showLoading(`Loading ${placeName}…`)
     ui.setLoadingProgress(0.2)
 
@@ -387,7 +677,7 @@ async function main(): Promise<void> {
     gameState.currentAreaId = areaId
     gameState.setPhase('playing')
     playing = true
-    zoneLoadCooldownUntil = performance.now() + 1200
+    zoneLoadCooldownUntil = performance.now() + (quick ? 0 : 1200)
     worldManager.zones.clearInside()
     gameState.currentTask =
       areaId === worldManager.data.recipe.areaId ||
@@ -398,13 +688,26 @@ async function main(): Promise<void> {
           : areaId === 'mosque'
             ? 'Walk to the arched door to go inside.'
             : 'Explore the yard. Find the door to the Cosy Room!'
-    ui.hideAllScreens()
-    ui.hideLoading()
-    ui.showHud()
-    ui.setTask(gameState.currentTask)
-    ui.setStars(gameState.stars)
-    sound.startAmbient()
-    await ui.fadeIn(420)
+    try {
+      ui.hideAllScreens()
+      ui.hideLoading()
+      ui.showHud()
+      ui.setTask(gameState.currentTask)
+      ui.setStars(gameState.stars)
+    } catch (err) {
+      console.warn('[goToArea] UI update skipped', err)
+    }
+    if (!quick)     sound.startAmbient()
+    // Fill the place with a few background people + soft ambient bed
+    if (!quick && player) {
+      const stand = player.getPosition()
+      void livingWorld.setPlace(areaId, worldManager.floorY, {
+        x: stand.x,
+        y: worldManager.floorY,
+        z: stand.z,
+      })
+    }
+    await ui.fadeIn(quick ? 80 : 800)
   }
 
   function returnToMap(): void {
@@ -430,6 +733,7 @@ async function main(): Promise<void> {
     sceneStarted = false
     recipePlayer?.dispose()
     recipePlayer = null
+    livingWorld.clear()
     sound.stopAmbient()
     gameState.setPhase('menu')
     ui.hideHud()
@@ -498,9 +802,8 @@ async function main(): Promise<void> {
       awaitingResponse = false
       gameState.setPhase('dialogue')
       ui.showDialogue({
-        speaker: 'Najmi',
-        portrait: 'najmi',
         text: choice.response,
+        narrator: true,
       })
     } else {
       awaitingResponse = true
@@ -508,9 +811,8 @@ async function main(): Promise<void> {
       gameState.pendingChoiceResponse = choice.response
       gameState.setPhase('dialogue')
       ui.showDialogue({
-        speaker: 'Najmi',
-        portrait: 'najmi',
         text: choice.response,
+        narrator: true,
       })
     }
   }
@@ -534,8 +836,9 @@ async function main(): Promise<void> {
 
   // —— Zone handling ——
   function processZones(): void {
-    if (!worldManager || !player || !playing) return
-    if (gameState.phase !== 'playing') return
+    if (!worldManager || !player || !playing || zonesPaused) return
+    // Doors / zones while walking — blocked only by choice popup or pause
+    if (gameState.phase === 'choice' || gameState.phase === 'paused') return
 
     const areaId = gameState.currentAreaId
     if (!areaId) return
@@ -550,7 +853,7 @@ async function main(): Promise<void> {
       const { zone, justEntered } = hit
       const action = zone.action
 
-      if (action.type === 'camera_view') {
+      if (action.type === 'camera_view' && gameState.phase === 'playing') {
         cameraViewActive = true
         const view = worldManager.zones.getView(action.viewId)
         if (view) camera.setView(view)
@@ -564,7 +867,7 @@ async function main(): Promise<void> {
         }
       }
 
-      if (action.type === 'start_scene' && justEntered) {
+      if (action.type === 'start_scene' && justEntered && gameState.phase === 'playing') {
         startRecipeScene()
         return
       }
@@ -578,6 +881,10 @@ async function main(): Promise<void> {
       camera.setView(null)
     }
   }
+
+  // Fixed 60 Hz physics; render interpolates between steps
+  const FIXED_DT = 1 / 60
+  let physicsAccum = 0
 
   // —— Loop ——
   function frame(): void {
@@ -596,26 +903,60 @@ async function main(): Promise<void> {
       (gameState.phase === 'playing' ||
         gameState.phase === 'paused' ||
         gameState.phase === 'dialogue' ||
-        gameState.phase === 'choice')
+        gameState.phase === 'choice' ||
+        gameState.phase === 'reward')
     ) {
       const look = input.consumeLook()
       if (look.deltaYaw || look.deltaPitch) camera.applyLook(look.deltaYaw, look.deltaPitch)
       if (look.zoomDelta) camera.applyZoom(look.zoomDelta)
     }
 
-    if (physics && playing && (gameState.phase === 'playing' || gameState.phase === 'dialogue' || gameState.phase === 'choice')) {
-      if (gameState.phase === 'playing' && player) {
-        player.update(dt, input.state, physics, {
+    // Only choice popup and pause menu lock walking
+    const movementLocked =
+      gameState.phase === 'choice' || gameState.phase === 'paused'
+
+    if (physics && playing && player) {
+      if (!zonesPaused && !movementLocked) {
+        physicsAccum += dt
+        // Cap spiral (long frames)
+        if (physicsAccum > 0.25) physicsAccum = 0.25
+        const moveOpts = {
           moveYaw: camera.getMoveYaw(),
           onFell: () => {
             void ui.fadeOut(120).then(() => ui.fadeIn(220))
           },
-        })
-        if (recipePlayer?.isActive()) recipePlayer.update(dt)
-        else processZones()
+        }
+        while (physicsAccum >= FIXED_DT) {
+          player.fixedUpdate(FIXED_DT, input.state, physics, moveOpts)
+          physics.step()
+          physicsAccum -= FIXED_DT
+        }
+        player.syncVisual(physicsAccum / FIXED_DT, dt)
+        if (recipePlayer?.isActive()) {
+          recipePlayer.update(dt)
+        }
+        livingWorld.update(dt, player.getPosition(), camera.camera.position)
+        worldManager?.updateLivingProps(
+          dt,
+          player.getPosition(),
+          player.getMoveDebug().speed,
+        )
+        processZones()
+      } else if (!zonesPaused && movementLocked) {
+        // Still step physics so static world stays consistent; no hero input
+        physicsAccum = 0
+        physics.step()
+        player.syncVisual(1, dt)
       }
-      physics.step()
-      if (player) camera.follow(player.character.root, dt)
+      camera.follow(player.character.root, dt)
+      if (worldManager?.current) {
+        fadeCameraOccluders(
+          gameScene.scene,
+          camera.camera.position,
+          player.character.root.position,
+          worldManager.current.root,
+        )
+      }
     } else if (player && gameState.phase === 'paused') {
       camera.follow(player.character.root, dt)
     }
@@ -630,6 +971,78 @@ async function main(): Promise<void> {
 
 function wait(ms: number): Promise<void> {
   return new Promise((r) => setTimeout(r, ms))
+}
+
+const OCCLUDE_NAME =
+  /tree|palm|pine|oak|bush|shrub|plant|hedge|foliage|leaf|leaves|ivy|fern/i
+const occludePrev = new WeakMap<THREE.Material, { transparent: boolean; opacity: number; depthWrite: boolean }>()
+const occludeActive = new Set<THREE.Material>()
+const occludeRay = new THREE.Raycaster()
+const occludeDir = new THREE.Vector3()
+const occludeLook = new THREE.Vector3()
+let occludeTick = 0
+
+/** Fade vegetation that blocks the view of the hero (camera still ignores it for collision). */
+function fadeCameraOccluders(
+  _scene: THREE.Scene,
+  camPos: THREE.Vector3,
+  heroPos: THREE.Vector3,
+  worldRoot: THREE.Object3D,
+): void {
+  // Every other frame is enough — keeps interiors near 60fps
+  occludeTick++
+  if (occludeTick % 2 === 1) return
+
+  occludeLook.copy(heroPos)
+  occludeLook.y += 1.05
+  occludeDir.subVectors(occludeLook, camPos)
+  const dist = occludeDir.length()
+  if (dist < 0.2) return
+  occludeDir.multiplyScalar(1 / dist)
+  occludeRay.set(camPos, occludeDir)
+  occludeRay.near = 0.15
+  occludeRay.far = Math.max(0.2, dist - 0.35)
+  const hits = occludeRay.intersectObject(worldRoot, true)
+
+  const keep = new Set<THREE.Material>()
+  for (const hit of hits) {
+    const obj = hit.object
+    if (!(obj instanceof THREE.Mesh)) continue
+    const name = `${obj.name} ${obj.parent?.name ?? ''}`
+    if (!OCCLUDE_NAME.test(name)) continue
+    const mats = Array.isArray(obj.material) ? obj.material : [obj.material]
+    for (const m of mats) {
+      if (!m) continue
+      keep.add(m)
+      if (!occludePrev.has(m)) {
+        occludePrev.set(m, {
+          transparent: m.transparent,
+          opacity: m.opacity,
+          depthWrite: m.depthWrite,
+        })
+        m.transparent = true
+        m.opacity = 0.3
+        m.depthWrite = false
+        m.needsUpdate = true
+        occludeActive.add(m)
+      } else if (m.opacity !== 0.3) {
+        m.opacity = 0.3
+      }
+    }
+  }
+
+  for (const m of [...occludeActive]) {
+    if (keep.has(m)) continue
+    const prev = occludePrev.get(m)
+    if (prev) {
+      m.transparent = prev.transparent
+      m.opacity = prev.opacity
+      m.depthWrite = prev.depthWrite
+      m.needsUpdate = true
+      occludePrev.delete(m)
+    }
+    occludeActive.delete(m)
+  }
 }
 
 main().catch((err) => {

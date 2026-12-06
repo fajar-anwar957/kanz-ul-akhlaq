@@ -15,6 +15,8 @@ export interface AgentClient {
   getStatus(): AgentStatus
   health(): Promise<boolean>
   startSession(hero: HeroId, childId?: string): Promise<{ recipe: SceneRecipe; fromFallback: boolean }>
+  /** Load an exact reviewed recipe by id (from /review/recipes/{id}). */
+  fetchReviewedRecipe(recipeId: string): Promise<SceneRecipe | null>
   sendEvents(recipeId: string, events: PlayEvent[]): Promise<void>
   endSession(recipeId: string): Promise<SessionEndResponse>
   getParentReport(childId?: string): Promise<unknown>
@@ -80,13 +82,14 @@ function builtInFallback(): SceneRecipe {
     scenes: [
       {
         id: 'start',
-        narration: 'Walk to the table and talk to Najmi.',
-        characters: [{ id: 'najmi', spot: 'sofa', animation: 'Wave' }],
+        narration: 'Walk to the table. Toys are all over it.',
+        characters: [{ id: 'Bilal', spot: 'sofa', animation: 'Wave' }],
         steps: [
           { type: 'go_to', spot: 'table' },
           {
             type: 'talk',
-            character: 'najmi',
+            character: 'Bilal',
+            speaker: 'Bilal',
             text: 'Look at the toys on the table. What would a kind friend do?',
           },
           {
@@ -151,12 +154,35 @@ export function createAgentClient(baseUrl = AGENT_API_BASE): AgentClient {
         const recipe = normalizeRecipe(data.recipe ?? data)
         if (!recipe) throw new Error('session/start: unexpected recipe shape')
         lastStatus = 'live'
-        return { recipe, fromFallback: false }
+        const fromFallback = Boolean(
+          (data as { fallback_used?: boolean }).fallback_used ||
+            String(recipe.recipe_id || '').startsWith('fallback'),
+        )
+        return { recipe, fromFallback }
       } catch (err) {
         console.warn('[AgentClient] API unavailable — using fallback recipe.', err)
         lastStatus = 'offline'
         const recipe = await loadFallbackRecipe()
         return { recipe, fromFallback: true }
+      }
+    },
+
+    async fetchReviewedRecipe(recipeId: string): Promise<SceneRecipe | null> {
+      try {
+        const res = await fetchWithTimeout(
+          `${root}/review/recipes/${encodeURIComponent(recipeId)}`,
+          { method: 'GET' },
+          AGENT_TIMEOUT_MS,
+        )
+        if (!res.ok) throw new Error(`review/recipes ${res.status}`)
+        const data = (await res.json()) as { recipe?: unknown }
+        const recipe = normalizeRecipe(data.recipe ?? data)
+        if (!recipe) return null
+        lastStatus = 'live'
+        return recipe
+      } catch (err) {
+        console.warn('[AgentClient] fetchReviewedRecipe failed.', err)
+        return null
       }
     },
 

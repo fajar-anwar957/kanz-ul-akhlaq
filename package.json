@@ -12,7 +12,8 @@
     "build": "tsc && vite build",
     "preview": "vite preview",
     "sort-worlds": "node scripts/sort-worlds.mjs",
-    "compress-worlds": "node scripts/compress-worlds.mjs"
+    "compress-worlds": "node scripts/compress-worlds.mjs",
+    "walk-test": "node scripts/walk-test.mjs"
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "^0.14.0",
@@ -23,6 +24,7 @@
     "@types/three": "^0.172.0",
     "meshoptimizer": "^0.22.0",
     "obj2gltf": "^3.2.0",
+    "playwright": "^1.65.2",
     "sharp": "^0.34.5",
     "typescript": "~5.7.2",
     "vite": "^6.0.7"

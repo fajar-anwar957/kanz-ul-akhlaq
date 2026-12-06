@@ -63,7 +63,8 @@
       "id": "Bilal",
       "age": 10,
       "role": "best_friend",
-      "personality": "loyal"
+      "personality": "cheerful and playful",
+      "notes": "Yusuf's best friend. Use bilal.glb animations: Idle, Walk, Talking, Wave."
     },
     {
       "id": "Hiba",
@@ -100,6 +101,37 @@
       "age": 1,
       "role": "kitten",
       "personality": "curious"
+    },
+    {
+      "id": "Hen",
+      "age": 1,
+      "role": "hen",
+      "personality": "gentle",
+      "notes": "Yard hen (chicken.glb). Kindness to animals: feeding grain, collecting eggs gently, closing the coop gate."
+    }
+  ],
+  "animals": [
+    {
+      "id": "Hen",
+      "kind": "hen",
+      "model": "chicken.glb",
+      "place": "home",
+      "spot": "courtyard",
+      "stories": [
+        "feeding grain",
+        "collecting eggs gently",
+        "closing the coop gate"
+      ]
+    },
+    {
+      "id": "Dogi",
+      "kind": "dog",
+      "place": "home"
+    },
+    {
+      "id": "Billu",
+      "kind": "kitten",
+      "place": "home"
     }
   ],
   "places": [
@@ -111,6 +143,11 @@
     {
       "id": "home",
       "name": "Home",
+      "ready": true
+    },
+    {
+      "id": "home_rooms",
+      "name": "Family Rooms",
       "ready": true
     },
     {
@@ -152,9 +189,23 @@
     ],
     "home": [
       "table",
+      "coffee_table",
       "door",
+      "entrance",
       "sofa",
-      "courtyard"
+      "armchair",
+      "tv",
+      "bookcase",
+      "window_corner",
+      "courtyard",
+      "door_bedroom",
+      "door_kitchen",
+      "door_rooms"
+    ],
+    "home_rooms": [
+      "table",
+      "door",
+      "sofa"
     ],
     "kitchen": [
       "table",
@@ -215,6 +266,12 @@
     "fridge": "counter",
     "shoe_rack": "door",
     "window": "sofa",
+    "window_corner": "window_corner",
+    "coffee_table": "coffee_table",
+    "armchair": "armchair",
+    "bookcase": "bookcase",
+    "tv": "tv",
+    "entrance": "entrance",
     "bin": "park",
     "playground": "bench",
     "masjid_gate": "entrance",
@@ -222,7 +279,10 @@
     "steps": "entrance",
     "fruit_shelf": "market",
     "sidewalk": "street",
-    "corner": "street"
+    "corner": "street",
+    "coop": "courtyard",
+    "hen": "courtyard",
+    "chicken": "courtyard"
   },
   "actions": [
     {
