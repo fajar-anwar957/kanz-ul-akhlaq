@@ -19,9 +19,13 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
 from orchestrator import (
+    TEAM_AGENTS_META,
+    build_play_timeline,
     end_session,
     generate_for_review,
     get_parent_report,
+    list_play_sessions,
+    load_session,
     prepare_session,
     record_events,
     start_session,
@@ -181,7 +185,23 @@ def review_meta() -> dict[str, Any]:
         "review_mode": review_mode_enabled(),
         "heroes": ["Yusuf", "Mariyam"],
         "values": list(menu.get("values", {}).keys()),
+        "team_agents": TEAM_AGENTS_META,
     }
+
+
+@app.get("/review/team-agents")
+def review_team_agents() -> dict[str, Any]:
+    """Team credit desk: each student agent, owner, job, tests, sample output."""
+    from tools.team_agents_status import load_status
+
+    status = load_status()
+    # Ensure meta rows exist even before the first status build
+    by_id = {a.get("id"): a for a in status.get("agents") or []}
+    agents = []
+    for meta in TEAM_AGENTS_META:
+        row = {**meta, **(by_id.get(meta["id"]) or {})}
+        agents.append(row)
+    return {"updated_at": status.get("updated_at"), "agents": agents}
 
 
 @app.get("/review/recipes")
@@ -194,7 +214,23 @@ def review_get(recipe_id: str) -> dict[str, Any]:
     record = load_record(recipe_id)
     if record is None:
         raise HTTPException(status_code=404, detail="recipe not found")
+    session = load_session(recipe_id)
+    if session:
+        record = {**record, "play_timeline": build_play_timeline(session)}
     return record
+
+
+@app.get("/review/play-sessions")
+def review_play_sessions(limit: int = 40) -> dict[str, Any]:
+    return {"sessions": list_play_sessions(limit=limit)}
+
+
+@app.get("/review/play-sessions/{recipe_id}")
+def review_play_session(recipe_id: str) -> dict[str, Any]:
+    session = load_session(recipe_id)
+    if session is None:
+        raise HTTPException(status_code=404, detail="session not found")
+    return build_play_timeline(session)
 
 
 @app.post("/review/recipes/{recipe_id}/approve")
@@ -687,6 +723,10 @@ def parent_delete_photo(photo_id: str, parent_id: str | None = None) -> dict[str
 
 
 if __name__ == "__main__":
+    import os
+
     import uvicorn
 
-    uvicorn.run("api:app", host="0.0.0.0", port=8000, reload=False)
+    # Tests must use PORT=8001 — never steal/kill the main agent on 8000.
+    port = int(os.getenv("PORT") or os.getenv("AGENT_PORT") or "8000")
+    uvicorn.run("api:app", host="0.0.0.0", port=port, reload=False)

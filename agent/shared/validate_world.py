@@ -159,6 +159,33 @@ def validate_world(
         spots = _spot_set(entry)
         objs = _object_by_id(entry)
         by_type = _objects_by_type(entry)
+        zones = [
+            z for z in (entry.get("activity_zones") or []) if isinstance(z, dict) and z.get("id")
+        ]
+        zone_by_id = {z["id"]: z for z in zones}
+        zone_id = scene.get("activity_zone")
+        if isinstance(zone_id, dict):
+            zone_id = zone_id.get("id")
+        active_zone = zone_by_id.get(zone_id) if zone_id else (zones[0] if zones else None)
+        if zones and not active_zone:
+            problems.append(
+                f"scene {sid}: activity_zone '{zone_id}' not found in {place} "
+                f"(have: {sorted(zone_by_id)})"
+            )
+        elif not zones:
+            problems.append(f"scene {sid}: place '{place}' has no activity_zones in world_index")
+
+        def _in_zone(pos: dict[str, Any] | None, zone: dict[str, Any]) -> bool:
+            if not pos or not zone:
+                return True
+            c = zone.get("centre") or {}
+            r = float(zone.get("radius") or 6)
+            dx = float(pos.get("x") or 0) - float(c.get("x") or 0)
+            dz = float(pos.get("z") or 0) - float(c.get("z") or 0)
+            return (dx * dx + dz * dz) ** 0.5 <= r + 0.75
+
+        zone_spots = set((active_zone or {}).get("spots") or [])
+        zone_objs = set((active_zone or {}).get("object_ids") or [])
 
         # Characters must belong in this place
         for ch in scene.get("characters") or []:
@@ -171,6 +198,14 @@ def validate_world(
                 if spot not in by_type and not any(spot.endswith(s) or s.endswith(spot) for s in spots):
                     problems.append(
                         f"scene {sid}: character '{name}' spot '{spot}' does not exist in {place}"
+                    )
+            if active_zone and spot and zone_spots and spot not in zone_spots:
+                # Soft: only reject when spot coords are clearly outside the zone
+                spot_pos = (entry.get("spots") or {}).get(spot)
+                if isinstance(spot_pos, dict) and not _in_zone(spot_pos, active_zone):
+                    problems.append(
+                        f"scene {sid}: character '{name}' spot '{spot}' is outside "
+                        f"activity_zone '{active_zone.get('id')}'"
                     )
             rule = char_map.get(name)
             if rule:
@@ -250,6 +285,20 @@ def validate_world(
                 problems.append(
                     f"scene {sid}: step uses object '{obj_id}' which is not in {place}"
                 )
+            elif obj_id and active_zone and zone_objs and obj_id not in zone_objs:
+                opos = (objs.get(obj_id) or {}).get("position")
+                if isinstance(opos, dict) and not _in_zone(opos, active_zone):
+                    problems.append(
+                        f"scene {sid}: object '{obj_id}' is outside activity_zone "
+                        f"'{active_zone.get('id')}'"
+                    )
+            if active_zone and spot and zone_spots and spot not in zone_spots and not refs_character:
+                spot_pos = (entry.get("spots") or {}).get(spot)
+                if isinstance(spot_pos, dict) and not _in_zone(spot_pos, active_zone):
+                    problems.append(
+                        f"scene {sid}: step {stype} spot '{spot}' is outside "
+                        f"activity_zone '{active_zone.get('id')}'"
+                    )
 
             if action and obj_id and obj_id in objs:
                 allowed = set(objs[obj_id].get("actions") or [])

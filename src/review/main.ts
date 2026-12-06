@@ -41,11 +41,18 @@ type ReasoningCard = {
     recent_choices?: string[]
   }
   agents?: {
+    coach?: string
+    ayesha_story?: string
+    fatima_quest?: string
+    areeba_action?: string
+    aneeqa_spot?: string
+    khadija_memory?: string
     story_designer?: string
     mechanic_designer?: string
     dialogue_writer?: string
     critic?: string
   }
+  team_credit?: Array<string | { credit?: string; owner?: string; sample?: string; agent?: string }>
 }
 
 type ReviewRecord = Summary & {
@@ -59,12 +66,39 @@ type ReviewRecord = Summary & {
   }
   reasoning?: ReasoningCard
   agent_outputs?: {
+    coach?: unknown
+    ayesha?: unknown
     story?: unknown
+    quest?: unknown
+    action?: unknown
+    spot?: unknown
     mechanics?: unknown
     dialogue?: unknown
+    memory?: unknown
   }
+  team_credit?: ReasoningCard['team_credit']
+  validator_passed?: boolean
   review_note?: string | null
   recipe?: Recipe
+  play_timeline?: PlayTimeline
+}
+
+type PlayTimelineEvent = {
+  t?: number
+  type?: string
+  detail?: string
+  planned?: string
+  actual?: string
+}
+
+type PlayTimeline = {
+  recipe_id?: string
+  child_id?: string
+  hero?: string
+  ended?: boolean
+  planned_steps?: Array<{ type?: string; spot?: string; character?: string; text?: string }>
+  events?: PlayTimelineEvent[]
+  points?: number
 }
 
 type TestLabProfile = {
@@ -129,10 +163,24 @@ const root: HTMLElement = rootEl
 
 const API = String(AGENT_API_BASE).replace(/\/$/, '')
 
+type TeamAgentRow = {
+  id: string
+  owner: string
+  job: string
+  credit?: string
+  tests_status?: string
+  tests_passed?: number | null
+  tests_flagged?: number | null
+  test_count?: number
+  sample_output?: unknown
+  error?: string
+}
+
 let meta = { heroes: ['Yusuf', 'Mariyam'], values: [] as string[], review_mode: false }
 let list: Summary[] = []
 let selectedId: string | null = null
 let selected: ReviewRecord | null = null
+let teamAgents: TeamAgentRow[] = []
 let generating = false
 let showRaw = false
 let rejectNote = ''
@@ -345,6 +393,71 @@ function describeStep(step: Step): string {
   }
 }
 
+function renderTeamAgents(): string {
+  const rows = teamAgents.length
+    ? teamAgents
+    : [
+        {
+          id: 'fajar_coach',
+          owner: 'Fajar',
+          job: 'Plans today value and difficulty',
+          tests_status: 'unknown',
+        },
+        {
+          id: 'ayesha_story',
+          owner: 'Ayesha',
+          job: 'Parent listener and story needs',
+          tests_status: 'unknown',
+        },
+        {
+          id: 'fatima_quest',
+          owner: 'Fatima',
+          job: 'Quest steps and moral choice',
+          tests_status: 'unknown',
+        },
+        {
+          id: 'areeba_action',
+          owner: 'Areeba',
+          job: 'Hands-on activities',
+          tests_status: 'unknown',
+        },
+        {
+          id: 'aneeqa_spot',
+          owner: 'Aneeqa',
+          job: 'Spot the problem',
+          tests_status: 'unknown',
+        },
+        {
+          id: 'khadija_memory',
+          owner: 'Khadija',
+          job: 'Memory and parent reports',
+          tests_status: 'unknown',
+        },
+      ]
+  return `<div class="team-agents">${rows
+    .map((a) => {
+      const status = a.tests_status || 'unknown'
+      const counts =
+        typeof a.tests_passed === 'number'
+          ? `${a.tests_passed} passed` +
+            (a.tests_flagged ? `, ${a.tests_flagged} flagged` : '') +
+            (a.test_count ? ` / ${a.test_count}` : '')
+          : a.test_count
+            ? `${a.test_count} tests in folder`
+            : '—'
+      const sample = a.sample_output ? pretty(a.sample_output) : a.error || '(run team status to capture sample)'
+      return `<article class="team-card">
+        <h3>${escapeHtml(a.owner)} · ${escapeHtml(a.id)}</h3>
+        <p>${escapeHtml(a.job)}</p>
+        <p class="meta">Tests: <span class="badge ${status === 'pass' ? 'approved' : status === 'fail' ? 'rejected' : 'new'}">${escapeHtml(
+          status,
+        )}</span> · ${escapeHtml(counts)}</p>
+        <pre>${escapeHtml(sample.slice(0, 900))}</pre>
+      </article>`
+    })
+    .join('')}</div>`
+}
+
 function renderReasoning(card: ReasoningCard | undefined): string {
   if (!card || (!card.prose && !card.why_value)) {
     return '<p class="empty">No reasoning card on this recipe yet.</p>'
@@ -374,13 +487,32 @@ function renderReasoning(card: ReasoningCard | undefined): string {
         </ul>
       </div>
     </div>
-    <h4>What each agent did</h4>
+    <h4>Team credit (student agents)</h4>
+    <ul class="agent-why">
+      <li>${escapeHtml(agents.coach || "Plan by Fajar's Coach Agent")}</li>
+      <li>${escapeHtml(agents.ayesha_story || "Story needs by Ayesha's Story Agent")}</li>
+      <li>${escapeHtml(agents.fatima_quest || "Quest by Fatima's Quest Agent")}</li>
+      <li>${escapeHtml(agents.areeba_action || "Activities by Areeba's Action Agent")}</li>
+      <li>${escapeHtml(agents.aneeqa_spot || "Spot the problem by Aneeqa's Spot Agent")}</li>
+      <li>${escapeHtml(agents.khadija_memory || "Memory & report by Khadija's Memory Agent")}</li>
+    </ul>
+    <h4>What each designer did</h4>
     <ul class="agent-why">
       <li><strong>Story Designer:</strong> ${escapeHtml(agents.story_designer || '—')}</li>
       <li><strong>Mechanic Designer:</strong> ${escapeHtml(agents.mechanic_designer || '—')}</li>
       <li><strong>Dialogue Writer:</strong> ${escapeHtml(agents.dialogue_writer || '—')}</li>
       <li><strong>Critic:</strong> ${escapeHtml(agents.critic || '—')}</li>
     </ul>
+    ${
+      (card.team_credit || []).length
+        ? `<p><strong>Credits:</strong> ${escapeHtml(
+            (card.team_credit || [])
+              .map((c) => (typeof c === 'string' ? c : c.credit || ''))
+              .filter(Boolean)
+              .join(' · '),
+          )}</p>`
+        : ''
+    }
     ${
       (card.critic_fixes || []).length
         ? `<p><strong>Critic fixes:</strong> ${escapeHtml((card.critic_fixes || []).join('; '))}</p>`
@@ -393,9 +525,15 @@ function renderTrail(record: ReviewRecord): string {
   const timings = record.timings_ms || {}
   const outputs = record.agent_outputs || {}
   const agents = [
+    { key: 'fajar_coach', title: "Fajar's Coach", data: outputs.coach },
+    { key: 'ayesha_story', title: "Ayesha's Story", data: outputs.ayesha },
     { key: 'story_designer', title: 'Story Designer', data: outputs.story },
-    { key: 'game_mechanic_designer', title: 'Game Mechanic Designer', data: outputs.mechanics },
+    { key: 'fatima_quest', title: "Fatima's Quest", data: outputs.quest },
+    { key: 'areeba_action', title: "Areeba's Action", data: outputs.action },
+    { key: 'aneeqa_spot', title: "Aneeqa's Spot", data: outputs.spot },
+    { key: 'game_mechanic_designer', title: 'Mechanic Designer', data: outputs.mechanics },
     { key: 'dialogue_writer', title: 'Dialogue Writer', data: outputs.dialogue },
+    { key: 'khadija_memory', title: "Khadija's Memory", data: outputs.memory },
   ]
   const ran = record.agents_ran || []
   const criticMs = Object.entries(timings)
@@ -482,6 +620,7 @@ function render(): void {
           ${generating ? 'Generating…' : 'Generate new'}
         </button>
         <button class="rv-btn secondary" id="btn-toggle-lab">${showTestLab ? 'Hide Test Lab' : 'Test Lab'}</button>
+        <button class="rv-btn" id="btn-play-test" ${generating ? 'disabled' : ''}>Play test episode</button>
         <button class="rv-btn ghost" id="btn-refresh">Refresh</button>
         <a class="rv-btn ghost" href="/">Open game</a>
       </div>
@@ -573,6 +712,12 @@ function render(): void {
         </div>
       </section>
     </div>
+
+    <section class="panel team-agents-panel">
+      <div class="panel-head"><span>Team agents</span><span>${teamAgents.length || 6}</span></div>
+      <p class="lab-help">Each specialist, its owner, job, test results and a sample output (for the judges).</p>
+      ${renderTeamAgents()}
+    </section>
   `
 
   root.querySelector('#btn-refresh')?.addEventListener('click', () => void boot())
@@ -631,7 +776,9 @@ function render(): void {
   })
   root.querySelector('#btn-approve')?.addEventListener('click', () => void onApprove())
   root.querySelector('#btn-reject')?.addEventListener('click', () => void onReject())
-  root.querySelector('#btn-play')?.addEventListener('click', () => onPlay())
+  root.querySelector('#btn-play')?.addEventListener('click', () => onPlay(false))
+  root.querySelector('#btn-play-inspector')?.addEventListener('click', () => onPlay(true))
+  root.querySelector('#btn-play-test')?.addEventListener('click', () => void onPlayTestEpisode())
   root.querySelector('#btn-raw')?.addEventListener('click', () => {
     showRaw = !showRaw
     render()
@@ -667,12 +814,18 @@ function renderDetail(record: ReviewRecord): string {
         <button class="rv-btn danger" id="btn-reject">Reject</button>
       </div>
       <button class="rv-btn secondary" id="btn-play">Play this in the game</button>
+      <button class="rv-btn secondary" id="btn-play-inspector">Play with Inspector</button>
       <button class="rv-btn ghost" id="btn-raw">${showRaw ? 'Hide raw JSON' : 'Show raw JSON'}</button>
     </div>
 
     <div class="section">
       <h2>Why this story</h2>
       ${renderReasoning(record.reasoning)}
+    </div>
+
+    <div class="section">
+      <h2>Replay timeline</h2>
+      ${renderReplay(record.play_timeline)}
     </div>
 
     <div class="section">
@@ -716,6 +869,12 @@ async function boot(): Promise<void> {
   } catch {
     meta = { heroes: ['Yusuf', 'Mariyam'], values: [], review_mode: false }
     toast('Agent API offline — start agent/api.py')
+  }
+  try {
+    const team = await api<{ agents: TeamAgentRow[] }>('/review/team-agents')
+    teamAgents = team.agents || []
+  } catch {
+    teamAgents = []
   }
   try {
     const data = await api<{ recipes: Summary[]; review_mode?: boolean }>('/review/recipes')
@@ -779,10 +938,114 @@ async function onReject(): Promise<void> {
   }
 }
 
-function onPlay(): void {
+function onPlay(withInspector = false): void {
   if (!selectedId) return
-  const url = `/?recipe=${encodeURIComponent(selectedId)}`
-  window.open(url, '_blank')
+  const qs = new URLSearchParams({ recipe: selectedId })
+  if (withInspector) qs.set('inspector', '1')
+  window.open(`/?${qs.toString()}`, '_blank')
+}
+
+function renderReplay(timeline?: PlayTimeline): string {
+  if (!timeline || (!(timeline.events || []).length && !(timeline.planned_steps || []).length)) {
+    return '<p class="empty">No play session yet. Play this recipe in the game to record a replay.</p>'
+  }
+  const planned = (timeline.planned_steps || [])
+    .map(
+      (p, i) =>
+        `<li><strong>${i + 1}. ${escapeHtml(String(p.type || 'step'))}</strong> ${escapeHtml(
+          [p.spot, p.character, p.text].filter(Boolean).join(' · '),
+        )}</li>`,
+    )
+    .join('')
+  const events = (timeline.events || [])
+    .map(
+      (e) =>
+        `<li><span class="meta">t=${escapeHtml(String(e.t ?? '—'))}</span> · <strong>${escapeHtml(
+          String(e.type || 'event'),
+        )}</strong> ${escapeHtml(String(e.detail || ''))}${
+          e.planned ? ` <span class="meta">(planned: ${escapeHtml(String(e.planned))})</span>` : ''
+        }</li>`,
+    )
+    .join('')
+  return `
+    <p class="meta">Child ${escapeHtml(String(timeline.child_id || '—'))} · hero ${escapeHtml(
+      String(timeline.hero || '—'),
+    )} · points ${escapeHtml(String(timeline.points ?? '—'))}${
+      timeline.ended ? ' · ended' : ''
+    }</p>
+    <div class="replay-cols">
+      <div><h3>Agent planned</h3><ol>${planned || '<li class="empty">—</li>'}</ol></div>
+      <div><h3>Child did</h3><ol>${events || '<li class="empty">—</li>'}</ol></div>
+    </div>
+  `
+}
+
+async function onPlayTestEpisode(): Promise<void> {
+  if (generating) return
+  generating = true
+  showTestLab = true
+  genLog = [
+    { label: "Fajar's Coach", state: 'active' },
+    { label: "Ayesha's Story", state: 'pending' },
+    { label: 'Story Designer', state: 'pending' },
+    { label: "Fatima's Quest", state: 'pending' },
+    { label: "Areeba's Action", state: 'pending' },
+    { label: "Aneeqa's Spot", state: 'pending' },
+    { label: 'Mechanic Designer', state: 'pending' },
+    { label: 'Dialogue Writer', state: 'pending' },
+    { label: 'Critic', state: 'pending' },
+  ]
+  render()
+  toast('Generating a test episode…')
+  try {
+    const body = {
+      name: testLab.name,
+      age: testLab.age,
+      hero: testLab.hero,
+      value: testLab.value || undefined,
+      weak_values: testLab.weak_values
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean),
+      strong_values: testLab.strong_values
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean),
+      goals: testLab.goals
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean),
+      recent_choices: testLab.recent_choices
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean),
+      interests: testLab.interests
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean),
+      child_id: `play_test_${Date.now()}`,
+    }
+    const record = await api<ReviewRecord>('/review/test-lab/generate', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    })
+    selectedId = record.recipe_id
+    selected = record
+    fillGenLogFromRecord(record)
+    toast('Opening game with Inspector…')
+    const qs = new URLSearchParams({
+      recipe: String(record.recipe_id),
+      inspector: '1',
+    })
+    window.open(`/?${qs.toString()}`, '_blank')
+    await boot()
+  } catch (err) {
+    toast(String(err))
+    genLog = genLog.map((g) => ({ ...g, state: g.state === 'active' ? 'done' : g.state }))
+  } finally {
+    generating = false
+    render()
+  }
 }
 
 function fillGenLogFromRecord(record: ReviewRecord): void {
@@ -790,30 +1053,36 @@ function fillGenLogFromRecord(record: ReviewRecord): void {
   const story = outs.story as { title?: string; premise?: string } | null
   const mech = outs.mechanics as { place?: string; title?: string } | null
   const reason = record.reasoning
+  const agents = reason?.agents || {}
   genLog = [
+    { label: "Fajar's Coach", state: 'done', detail: agents.coach },
+    { label: "Ayesha's Story", state: 'done', detail: agents.ayesha_story },
     {
       label: 'Story Designer',
       state: 'done',
       detail: story?.title
         ? `${story.title}${story.premise ? ` — ${String(story.premise).slice(0, 120)}` : ''}`
-        : reason?.agents?.story_designer,
+        : agents.story_designer,
     },
+    { label: "Fatima's Quest", state: 'done', detail: agents.fatima_quest },
+    { label: "Areeba's Action", state: 'done', detail: agents.areeba_action },
+    { label: "Aneeqa's Spot", state: 'done', detail: agents.aneeqa_spot },
     {
-      label: 'Game Mechanic Designer',
+      label: 'Mechanic Designer',
       state: 'done',
       detail: mech?.place
         ? `Place: ${mech.place}${mech.title ? ` · ${mech.title}` : ''}`
-        : reason?.agents?.mechanic_designer,
+        : agents.mechanic_designer,
     },
     {
       label: 'Dialogue Writer',
       state: 'done',
-      detail: reason?.agents?.dialogue_writer || (outs.dialogue ? 'Dialogue polished' : 'Skipped'),
+      detail: agents.dialogue_writer || (outs.dialogue ? 'Dialogue polished' : 'Skipped'),
     },
     {
       label: 'Critic',
       state: 'done',
-      detail: reason?.agents?.critic || `Score ${scoreLabel(record.critic_score)}`,
+      detail: agents.critic || `Score ${scoreLabel(record.critic_score)}`,
     },
     {
       label: 'Reasoning card saved',
@@ -827,8 +1096,13 @@ async function runGenerate(body: Record<string, unknown>, path = '/review/genera
   if (generating) return
   generating = true
   genLog = [
-    { label: 'Story Designer', state: 'active', detail: 'Reading child profile & world…' },
-    { label: 'Game Mechanic Designer', state: 'pending' },
+    { label: "Fajar's Coach", state: 'active', detail: 'Planning value & difficulty…' },
+    { label: "Ayesha's Story", state: 'pending' },
+    { label: 'Story Designer', state: 'pending' },
+    { label: "Fatima's Quest", state: 'pending' },
+    { label: "Areeba's Action", state: 'pending' },
+    { label: "Aneeqa's Spot", state: 'pending' },
+    { label: 'Mechanic Designer', state: 'pending' },
     { label: 'Dialogue Writer', state: 'pending' },
     { label: 'Critic', state: 'pending' },
     { label: 'Reasoning card', state: 'pending' },

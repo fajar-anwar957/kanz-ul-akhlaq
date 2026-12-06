@@ -7,10 +7,14 @@ import type { InputController } from '../engine/input'
 import { sound } from '../audio/sound'
 import { gameState } from '../state/gameState'
 import type { PlayEvent, RecipeScene, RecipeStep, SceneRecipe } from './types'
+// RecipeScene used for activity_zone resolution
 import type { AgentClient } from './AgentClient'
 import { mapSpotName, resolvePlayablePlace } from './normalizeRecipe'
 import { createNpcActor, type NpcActor, isChildCharacter } from '../game/npcActor'
 import type { HeroActions, HeroActionEvent } from '../game/heroActions'
+import type { ActionFeedback } from '../game/actionFeedback'
+import type { InspectorController } from '../game/agentInspector'
+import type { ActivityZoneRef } from './types'
 
 export interface RecipePlayerDeps {
   worldManager: WorldManager
@@ -22,6 +26,8 @@ export interface RecipePlayerDeps {
   scene: THREE.Scene
   goToArea: (areaId: string, entrySpot?: string) => Promise<void>
   heroActions: HeroActions
+  actionFeedback?: ActionFeedback
+  inspector?: InspectorController
 }
 
 export interface RecipePlayer {
@@ -79,11 +85,102 @@ export function createRecipePlayer(deps: RecipePlayerDeps): RecipePlayer {
   let unfinishedFields: string[] = []
   let awaitingHeroAction: RecipeStep | null = null
   let heroActionUnsub: (() => void) | null = null
+  let zoneRing: THREE.Mesh | null = null
+  let zoneGuide: THREE.ArrowHelper | null = null
+  let activeZone: {
+    id: string
+    label: string
+    centre: THREE.Vector3
+    radius: number
+    hint: string
+  } | null = null
+  let outsideZoneHintAt = 0
+  let stepDoneCount = 0
+  let worldIndexZones: Record<string, ActivityZoneRef[]> | null = null
+
+  async function loadWorldZones(): Promise<void> {
+    if (worldIndexZones) return
+    try {
+      const res = await fetch('/worlds/world_index.json')
+      const data = (await res.json()) as {
+        places?: Array<{ id: string; activity_zones?: ActivityZoneRef[] }>
+      }
+      const map: Record<string, ActivityZoneRef[]> = {}
+      for (const p of data.places || []) {
+        map[p.id] = (p.activity_zones || []) as ActivityZoneRef[]
+      }
+      worldIndexZones = map
+    } catch {
+      worldIndexZones = {}
+    }
+  }
+
+  function clearZoneVisuals(): void {
+    if (zoneRing) {
+      deps.scene.remove(zoneRing)
+      zoneRing.geometry.dispose()
+      ;(zoneRing.material as THREE.Material).dispose()
+      zoneRing = null
+    }
+    if (zoneGuide) {
+      deps.scene.remove(zoneGuide)
+      zoneGuide.dispose()
+      zoneGuide = null
+    }
+  }
+
+  function resolveZone(
+    placeId: string,
+    scene: RecipeScene,
+  ): { id: string; label: string; centre: THREE.Vector3; radius: number; hint: string } | null {
+    const zones = worldIndexZones?.[placeId] || worldIndexZones?.[placeId.replace(/_interior$/, '')] || []
+    const ref = scene.activity_zone
+    let hit: ActivityZoneRef | undefined
+    if (typeof ref === 'string') {
+      hit = zones.find((z) => z.id === ref) || { id: ref }
+    } else if (ref && typeof ref === 'object') {
+      hit = ref
+    } else {
+      hit = zones[0]
+    }
+    if (!hit) return null
+    const full = zones.find((z) => z.id === hit!.id) || hit
+    const c = full.centre || { x: 0, y: 0, z: 0 }
+    return {
+      id: String(full.id),
+      label: String(full.label || full.id),
+      centre: new THREE.Vector3(c.x || 0, c.y || 0.02, c.z || 0),
+      radius: Math.min(8, Math.max(4, Number(full.radius) || 5.5)),
+      hint: String(full.hint || `${full.label || full.id} is waiting for you!`),
+    }
+  }
+
+  function showZone(zone: NonNullable<typeof activeZone>): void {
+    clearZoneVisuals()
+    activeZone = zone
+    const geo = new THREE.RingGeometry(Math.max(0.4, zone.radius - 0.25), zone.radius, 64)
+    const mat = new THREE.MeshBasicMaterial({
+      color: 0x4fc3f7,
+      transparent: true,
+      opacity: 0.28,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+    })
+    zoneRing = new THREE.Mesh(geo, mat)
+    zoneRing.rotation.x = -Math.PI / 2
+    zoneRing.position.copy(zone.centre)
+    zoneRing.position.y = 0.04
+    deps.scene.add(zoneRing)
+    deps.inspector?.setZone(zone.id, zone.hint)
+  }
 
   function matchesStepAction(step: RecipeStep, ev: HeroActionEvent): boolean {
     if (step.type !== ev.type) {
       if (step.type === 'give_item' && ev.type === 'give') return true
       if (step.type === 'pick_up' && ev.type === 'pick_up') return true
+      if (step.type === 'put_down' && (ev.type === 'put_down' || ev.type === 'pick_up' || ev.type === 'give'))
+        return true
+      if (step.type === 'help_up' && (ev.type === 'talk' || ev.type === 'give')) return true
       return false
     }
     if (step.spot && ev.spot && mapSpotName(step.spot) !== mapSpotName(ev.spot)) return false
@@ -106,6 +203,19 @@ export function createRecipePlayer(deps: RecipePlayerDeps): RecipePlayer {
     deps.heroActions.setInteractFilter(null)
     sound.play('chime', 0.4)
     points += step.points ?? 3
+    const player = deps.getPlayer()
+    if (player && deps.actionFeedback) {
+      if (ev.type === 'pick_up') {
+        deps.actionFeedback.attachCarried(ev.item || ev.objectId || 'item', player.character.root)
+      }
+      if (ev.type === 'give' || ev.type === 'put_down' || step.type === 'put_down') {
+        deps.actionFeedback.clearCarried()
+        deps.actionFeedback.celebratePlace(player.getPosition())
+      } else {
+        deps.actionFeedback.sparkleAt(player.getPosition().clone().add(new THREE.Vector3(0, 0.2, 0)))
+      }
+    }
+    deps.inspector?.pushEvent(`${ev.type}${ev.item ? ` ${ev.item}` : ''}${ev.characterId ? ` → ${ev.characterId}` : ''}`)
     completeStep(step)
   }
 
@@ -287,6 +397,19 @@ export function createRecipePlayer(deps: RecipePlayerDeps): RecipePlayer {
         let x = spot.x
         let y = Number.isFinite(spot.y) ? spot.y : floorY
         let z = spot.z
+
+        // Keep characters inside the active activity zone
+        if (activeZone) {
+          const dx = x - activeZone.centre.x
+          const dz = z - activeZone.centre.z
+          const dist = Math.hypot(dx, dz)
+          const maxR = Math.max(1.2, activeZone.radius * 0.75)
+          if (dist > maxR) {
+            const scale = maxR / (dist || 1)
+            x = activeZone.centre.x + dx * scale
+            z = activeZone.centre.z + dz * scale
+          }
+        }
 
         // Keep NPCs ≥2 m from the hero and off the camera→hero line
         if (hero) {
@@ -490,6 +613,7 @@ export function createRecipePlayer(deps: RecipePlayerDeps): RecipePlayer {
       return
     }
 
+    await loadWorldZones()
     const cast = scene.characters?.length ? scene.characters : recipe.characters
     const sceneSpots = [
       ...(cast || []).map((c) => c.spot),
@@ -506,6 +630,30 @@ export function createRecipePlayer(deps: RecipePlayerDeps): RecipePlayer {
       } catch (err) {
         console.warn(`[RecipePlayer] scene place "${playable}" failed`, err)
       }
+    }
+
+    // Soft activity zone: ring + hero starts at the edge facing the centre
+    const placeId = deps.worldManager.current?.placeId || playable || 'home'
+    const zone = resolveZone(placeId, scene)
+    if (zone) {
+      showZone(zone)
+      const hero = deps.getPlayer()
+      if (hero) {
+        const edge = zone.centre.clone()
+        edge.x += zone.radius * 0.85
+        edge.y = hero.getPosition().y
+        hero.setPosition(edge.x, edge.y, edge.z)
+        // Face the zone centre without blocking movement
+        try {
+          hero.character.faceDirection(zone.centre.x - edge.x, zone.centre.z - edge.z)
+        } catch {
+          /* ignore */
+        }
+      }
+    } else {
+      clearZoneVisuals()
+      activeZone = null
+      deps.inspector?.setZone(null)
     }
 
     spawnCharacters(cast)
@@ -739,6 +887,31 @@ export function createRecipePlayer(deps: RecipePlayerDeps): RecipePlayer {
         }
         break
       }
+      case 'put_down': {
+        const spot = step.spot || step.target
+          ? resolveSpotName(placeId, step.spot || step.target || 'table')
+          : null
+        if (spot) showMarkerAt(spot)
+        deps.ui.setTask(step.hint ?? 'Put it down here (E)')
+        awaitingHeroAction = step
+        deps.heroActions.setInteractFilter({
+          action: deps.heroActions.getCarriedItem() ? 'put_down' : 'pick_up',
+          spot: step.spot || step.target,
+        })
+        break
+      }
+      case 'help_up': {
+        const spot = step.spot ? resolveSpotName(placeId, step.spot) : null
+        if (spot) showMarkerAt(spot)
+        deps.ui.setTask(step.hint ?? `Help ${step.character || 'them'} up (E)`)
+        awaitingHeroAction = step
+        deps.heroActions.setInteractFilter({
+          action: 'talk',
+          characterId: step.character ?? step.target,
+          spot: step.spot,
+        })
+        break
+      }
       case 'sit':
       case 'stand_up':
       case 'wave':
@@ -862,7 +1035,27 @@ export function createRecipePlayer(deps: RecipePlayerDeps): RecipePlayer {
     deps.heroActions.setInteractFilter(null)
     sound.play('star', 0.55)
     sound.play('correct', 0.35)
+    const player = deps.getPlayer()
+    if (player && deps.actionFeedback) {
+      const p = player.getPosition().clone()
+      // Sparkle at the object/spot — slightly in front of hero, never on the head
+      p.y += 0.15
+      deps.actionFeedback.sparkleAt(p)
+    }
     deps.ui.showGoalComplete()
+    deps.inspector?.markStepDone(stepDoneCount)
+    deps.inspector?.pushEvent(`step_done ${step.type}`)
+    stepDoneCount += 1
+    // Refresh HUD goal text
+    const scene = recipe?.scenes[sceneIndex]
+    if (scene?.goal) {
+      deps.ui.setTaskPanel({
+        title: recipe?.title ?? recipe?.summary,
+        goal: `${scene.goal} ✓`,
+        step: sceneIndex + 1,
+        total: Math.max(1, recipe?.scenes?.length ?? 1),
+      })
+    }
     stepIndex += 1
     void runCurrentStep()
   }
@@ -904,8 +1097,42 @@ export function createRecipePlayer(deps: RecipePlayerDeps): RecipePlayer {
     if (!active || !recipe) return
     const player = deps.getPlayer()
     if (!player) return
+    deps.actionFeedback?.update(dt)
 
     const pos = player.getPosition()
+    // Soft zone guidance — never block, only hint + arrow
+    if (activeZone) {
+      const dx = pos.x - activeZone.centre.x
+      const dz = pos.z - activeZone.centre.z
+      const dist = Math.hypot(dx, dz)
+      if (dist > activeZone.radius + 0.35) {
+        const now = performance.now()
+        if (now - outsideZoneHintAt > 4000) {
+          outsideZoneHintAt = now
+          deps.ui.setTask(activeZone.hint)
+          deps.inspector?.pushEvent(`zone_exit ${activeZone.id}`)
+        }
+        if (!zoneGuide) {
+          const dir = activeZone.centre.clone().sub(pos)
+          dir.y = 0
+          if (dir.lengthSq() > 0.01) dir.normalize()
+          else dir.set(0, 0, -1)
+          zoneGuide = new THREE.ArrowHelper(dir, pos.clone().add(new THREE.Vector3(0, 1.2, 0)), 1.4, 0xffc107, 0.35, 0.25)
+          deps.scene.add(zoneGuide)
+        } else {
+          const dir = activeZone.centre.clone().sub(pos)
+          dir.y = 0
+          if (dir.lengthSq() > 0.01) dir.normalize()
+          zoneGuide.position.copy(pos).add(new THREE.Vector3(0, 1.2, 0))
+          zoneGuide.setDirection(dir)
+        }
+      } else if (zoneGuide) {
+        deps.scene.remove(zoneGuide)
+        zoneGuide.dispose()
+        zoneGuide = null
+      }
+    }
+
     const cam = deps.camera.camera.position
     const budget = { used: 0, max: 4 }
 
@@ -1082,6 +1309,19 @@ export function createRecipePlayer(deps: RecipePlayerDeps): RecipePlayer {
         next.situation_text ?? next.intro_text ?? next.summary ?? 'Explore and be kind!',
       )
       deps.ui.setStars(gameState.stars)
+      stepDoneCount = 0
+      const flatSteps = []
+      for (const sc of next.scenes || []) {
+        for (const st of sc.steps || []) {
+          flatSteps.push({
+            id: `${sc.id}:${st.type}`,
+            type: st.type,
+            label: st.spot || st.character || st.text || st.prompt || st.type,
+            done: false,
+          })
+        }
+      }
+      deps.inspector?.setSteps(flatSteps)
       log('adventure_start', { detail: next.recipe_id })
       await beginScene(0)
     },
@@ -1096,9 +1336,12 @@ export function createRecipePlayer(deps: RecipePlayerDeps): RecipePlayer {
     dispose(): void {
       active = false
       clearMarker()
+      clearZoneVisuals()
+      activeZone = null
       clearNpcs()
       awaitingHeroAction = null
       deps.heroActions.setInteractFilter(null)
+      deps.actionFeedback?.clearCarried()
       heroActionUnsub?.()
       heroActionUnsub = null
     },

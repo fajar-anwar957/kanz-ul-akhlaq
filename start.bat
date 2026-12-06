@@ -1,19 +1,64 @@
 @echo off
-setlocal
+setlocal EnableExtensions
 cd /d "%~dp0"
 
-echo Starting Kanz ul Akhlaq...
+echo ========================================
+echo   Kanz ul Akhlaq — start agent + game
+echo ========================================
 echo.
 
-start "Kanz Agent" cmd /k "cd /d "%~dp0agent" && python api.py"
-start "Kanz Game" cmd /k "cd /d "%~dp0" && npm run dev"
+REM Do not kill an agent already on 8000 (tests use 8001).
+set "AGENT_PORT=8000"
+set "GAME_URL=http://localhost:5173"
+set "HEALTH_URL=http://localhost:%AGENT_PORT%/health"
 
-REM Give Vite a moment to bind, then open the browser
-timeout /t 4 /nobreak >nul
-start "" "http://localhost:5173"
+REM Start agent if /health is not already answering
+curl -s -m 2 "%HEALTH_URL%" >nul 2>&1
+if errorlevel 1 (
+  echo Starting agent on port %AGENT_PORT% ...
+  start "Kanz Agent" cmd /k "cd /d "%~dp0agent" && set PORT=%AGENT_PORT% && python api.py"
+) else (
+  echo Agent already answering on port %AGENT_PORT%.
+)
 
-echo Agent:  http://localhost:8000
-echo Game:   http://localhost:5173
+REM Start Vite game if needed
+curl -s -m 2 "%GAME_URL%" >nul 2>&1
+if errorlevel 1 (
+  echo Starting game ^(Vite^) ...
+  start "Kanz Game" cmd /k "cd /d "%~dp0" && npm run dev"
+) else (
+  echo Game already running at %GAME_URL%.
+)
+
 echo.
-echo Close the two terminal windows to stop.
+echo Waiting for agent /health ...
+set /a tries=0
+:wait_health
+set /a tries+=1
+curl -s -m 2 "%HEALTH_URL%" 2>nul | findstr /i "ok" >nul
+if not errorlevel 1 goto health_ok
+if %tries% GEQ 60 (
+  echo.
+  echo WARNING: Agent did not answer /health in time.
+  echo Open agent window and check python api.py / GROQ_API_KEY.
+  goto open_browser
+)
+timeout /t 1 /nobreak >nul
+goto wait_health
+
+:health_ok
+echo Agent is ready.
+
+:open_browser
+REM Brief wait for Vite
+timeout /t 2 /nobreak >nul
+start "" "%GAME_URL%"
+
+echo.
+echo Agent:  %HEALTH_URL%
+echo Game:   %GAME_URL%
+echo Review: %GAME_URL%/review.html
+echo.
+echo Tip: tests must use port 8001 — never stop the agent on %AGENT_PORT%.
+echo Close the Agent / Game windows to stop.
 endlocal

@@ -77,7 +77,10 @@ export interface UIController {
   bindMobilePad(handlers: {
     setAxis: (x: number, z: number) => void
   }): void
-  setAgentStatus(status: 'live' | 'offline' | 'unknown' | 'hidden'): void
+  setAgentStatus(
+    status: 'live' | 'offline' | 'unknown' | 'hidden' | 'agent' | 'backup',
+    reason?: string,
+  ): void
 }
 
 export function createUI(host: HTMLElement, cb: UICallbacks): UIController {
@@ -484,23 +487,28 @@ export function createUI(host: HTMLElement, cb: UICallbacks): UIController {
     t.setAttribute('aria-pressed', String(gameState.soundEnabled))
   }
 
-  function setAgentStatus(status: 'live' | 'offline' | 'unknown' | 'hidden'): void {
+  function setAgentStatus(
+    status: 'live' | 'offline' | 'unknown' | 'hidden' | 'agent' | 'backup',
+    reason?: string,
+  ): void {
     const el = host.querySelector<HTMLElement>('#agent-status')
     if (!el) return
     if (status === 'hidden') {
       el.classList.add('hidden')
       return
     }
-    el.classList.remove('hidden', 'live', 'offline', 'unknown')
-    if (status === 'live') {
-      el.classList.add('live')
-      el.textContent = 'Agent: live'
-    } else if (status === 'offline') {
-      el.classList.add('offline')
-      el.textContent = 'Agent: offline (backup story)'
+    el.classList.remove('hidden', 'live', 'offline', 'unknown', 'agent', 'backup')
+    if (status === 'live' || status === 'agent') {
+      el.classList.add('live', 'agent')
+      el.textContent = reason ? `Agent: AGENT — ${reason}` : 'Agent: AGENT'
+    } else if (status === 'offline' || status === 'backup') {
+      el.classList.add('offline', 'backup')
+      el.textContent = reason
+        ? `Agent: BACKUP — ${reason}`
+        : 'Agent: BACKUP — using backup story'
     } else {
       el.classList.add('unknown')
-      el.textContent = 'Agent: …'
+      el.textContent = reason || 'Agent: Preparing…'
     }
   }
 

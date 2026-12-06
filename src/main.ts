@@ -13,7 +13,10 @@ import { loadAllData, WorldManager } from './world/WorldManager'
 import { createIntro, type IntroController } from './game/intro'
 import { createDebugOverlay } from './game/debugOverlay'
 import { configureGltfLoader, loadGltf } from './world/gltfLoader'
-import { createAgentClient } from './agent/AgentClient'
+import { createAgentClient, type FallbackCause } from './agent/AgentClient'
+import { AGENT_LOADING_WAIT_MS, AGENT_RETRY_MS, DEFAULT_CHILD_ID } from './game/agentConfig'
+import { createAgentInspector } from './game/agentInspector'
+import { createActionFeedback } from './game/actionFeedback'
 import { createRecipePlayer, type RecipePlayer } from './agent/RecipePlayer'
 import { gameSettings } from './game/gameSettings'
 import { movementSettings } from './game/movementSettings'
@@ -32,6 +35,7 @@ import { createTutorial, type TutorialController } from './game/tutorial'
 import { clearTutorialDone, isTutorialDone } from './game/childProgress'
 import type { ChoiceDef, HeroId } from './types/data'
 import type { SceneRecipe } from './agent/types'
+import { buildActionTestRecipe } from './agent/actionTestRecipes'
 
 async function main(): Promise<void> {
   const canvas = document.querySelector<HTMLCanvasElement>('#game-canvas')
@@ -73,6 +77,47 @@ async function main(): Promise<void> {
   let mapOpenedFlag = false
   const livingWorld = createLivingWorld(gameScene.scene)
   const agent = createAgentClient()
+  const actionFeedback = createActionFeedback(gameScene.scene)
+  const inspector = createAgentInspector()
+  let agentRetryTimer: number | null = null
+  let lastAdventureHero: HeroId | null = null
+  /** True while the current adventure was built by the agent (not a backup JSON). */
+  let adventureFromAgent = false
+
+  function applyAgentStatus(
+    fromFallback: boolean,
+    cause: FallbackCause = 'unknown',
+    reason?: string,
+  ): void {
+    const detail = agent.getStatusDetail()
+    const r = reason || detail.reason
+    adventureFromAgent = !fromFallback
+    if (fromFallback) {
+      ui.setAgentStatus('backup', r)
+    } else {
+      ui.setAgentStatus('agent', r || 'Agent story ready')
+    }
+    inspector.setSource(fromFallback ? 'BACKUP' : 'AGENT', r, cause)
+  }
+
+  function startAgentRetryLoop(): void {
+    if (agentRetryTimer != null) return
+    agentRetryTimer = window.setInterval(() => {
+      void agent.health().then((ok) => {
+        if (!ok) {
+          // Quiet retry — never clobber an AGENT badge for a live agent episode
+          if (!adventureFromAgent && !recipePlayer?.isActive()) {
+            const d = agent.getStatusDetail()
+            ui.setAgentStatus('backup', d.reason)
+          }
+          return
+        }
+        // Quietly prepare next story so later adventures start instantly
+        const hero = lastAdventureHero || gameSettings.getSavedHero() || 'yusuf'
+        void agent.prepareSession(hero as HeroId, DEFAULT_CHILD_ID)
+      })
+    }, AGENT_RETRY_MS)
+  }
 
   const input = createInput()
   const heroActions = createHeroActions({
@@ -878,12 +923,30 @@ async function main(): Promise<void> {
 
   ui.setLoadingProgress(0.9)
 
-  // Dev-only agent badge + quick health probe (never blocks boot)
-  if (import.meta.env.DEV) {
-    ui.setAgentStatus('unknown')
-    void agent.health().then((ok) => {
-      ui.setAgentStatus(ok ? 'live' : 'offline')
-    })
+  // Agent badge + quiet retry (never blocks boot)
+  ui.setAgentStatus('unknown', 'Checking the agent…')
+  void agent.health().then((ok) => {
+    const d = agent.getStatusDetail()
+    // Don't overwrite a status already set by beginAdventure(?recipe=)
+    if (!adventureFromAgent && !recipePlayer?.isActive()) {
+      ui.setAgentStatus(ok ? 'agent' : 'backup', d.reason)
+    }
+    if (ok) {
+      const hero = gameSettings.getSavedHero() || 'yusuf'
+      void agent.prepareSession(hero as HeroId, DEFAULT_CHILD_ID)
+    }
+    startAgentRetryLoop()
+  })
+  // I = Agent Inspector
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'i' || e.key === 'I') {
+      if ((e.target as HTMLElement)?.closest?.('input, textarea')) return
+      inspector.toggle()
+    }
+  })
+  // Open inspector when Review "Play test" asks for it
+  if (new URLSearchParams(window.location.search).get('inspector') === '1') {
+    inspector.open()
   }
 
   // Dev character gallery: ?characters=1
@@ -923,9 +986,9 @@ async function main(): Promise<void> {
     intro?.dispose()
     intro = null
     sound.stopIntroTheme()
-    // Review desk ?recipe= — skip menu and start that adventure
-    const forced = new URLSearchParams(window.location.search).get('recipe')
-    if (forced) {
+    // Review desk ?recipe= / ?actiontest= — skip menu and start that adventure
+    const params = new URLSearchParams(window.location.search)
+    if (params.get('recipe') || params.get('actiontest')) {
       const hero = gameSettings.getSavedHero() ?? 'yusuf'
       void beginAdventure(hero)
       return
@@ -1036,17 +1099,43 @@ async function main(): Promise<void> {
     await character.loadModel()
     player = createPlayer(character, physics, worldManager.data.world.spawn)
 
+    lastAdventureHero = hero
     ui.showLoading("Preparing today's adventure…")
-    ui.setLoadingProgress(0.25)
-    if (import.meta.env.DEV) ui.setAgentStatus('unknown')
+    ui.setLoadingProgress(0.15)
+    ui.setAgentStatus('unknown', "Preparing today's adventure…")
     const forcedId = new URLSearchParams(window.location.search).get('recipe')
     let recipe: SceneRecipe | null = null
     let fromFallback = false
-    if (forcedId) {
+    let cause: FallbackCause = 'unknown'
+    let statusReason = ''
+    const loadStarted = performance.now()
+
+    // Keep the friendly loading scene visible while the agent builds (up to 20s minimum feel)
+    const loadingPulse = window.setInterval(() => {
+      const t = (performance.now() - loadStarted) / AGENT_LOADING_WAIT_MS
+      ui.setLoadingProgress(Math.min(0.85, 0.15 + t * 0.7))
+    }, 400)
+
+    const actionTestId = new URLSearchParams(window.location.search).get('actiontest')
+    if (actionTestId) {
+      const testRecipe = buildActionTestRecipe(actionTestId)
+      if (testRecipe) {
+        recipe = testRecipe
+        fromFallback = false
+        cause = 'ok'
+        statusReason = `Action test: ${actionTestId}`
+        console.info(`[kanz] Action test scene: ${actionTestId}`)
+      } else {
+        console.warn(`[kanz] Unknown actiontest=${actionTestId}`)
+      }
+    }
+    if (forcedId && !recipe) {
       const forced = await agent.fetchReviewedRecipe(forcedId)
       if (forced) {
         recipe = forced
         fromFallback = Boolean(forced.recipe_id?.startsWith('fallback'))
+        cause = fromFallback ? 'validation' : 'ok'
+        statusReason = fromFallback ? 'Reviewed backup recipe' : 'Reviewed agent story'
         console.info(`[kanz] Playing reviewed recipe ${forcedId}`)
       } else {
         console.warn(`[kanz] ?recipe=${forcedId} not found — falling back to session/start`)
@@ -1056,13 +1145,21 @@ async function main(): Promise<void> {
       const started = await agent.startSession(hero)
       recipe = started.recipe
       fromFallback = started.fromFallback
+      cause = started.cause
+      statusReason = started.reason
     }
-    ui.setLoadingProgress(0.6)
-    if (import.meta.env.DEV) {
-      ui.setAgentStatus(fromFallback ? 'offline' : 'live')
-    }
+
+    // Hold loading a little longer if the agent returned very fast (feels rushed otherwise)
+    const elapsed = performance.now() - loadStarted
+    if (elapsed < 1200) await wait(1200 - elapsed)
+    window.clearInterval(loadingPulse)
+    ui.setLoadingProgress(0.9)
+    applyAgentStatus(fromFallback, cause, statusReason)
     if (fromFallback) {
-      console.info('[kanz] Using fallback recipe (Gamist API offline or failed).')
+      console.info(`[kanz] Backup story: ${statusReason}`)
+    } else {
+      // Prefetch tomorrow / next session in the background
+      void agent.prepareSession(hero, DEFAULT_CHILD_ID)
     }
 
     pendingRecipe = recipe
@@ -1076,12 +1173,22 @@ async function main(): Promise<void> {
       scene: gameScene.scene,
       goToArea,
       heroActions,
+      actionFeedback,
+      inspector,
     })
     recipePlayer.setStoryNpcHook((n) => livingWorld.setStoryNpcCount(n))
-    ui.setLoadingProgress(0.85)
+    inspector.setRecipe(recipe, {
+      source: fromFallback ? 'BACKUP' : 'AGENT',
+      reason: statusReason,
+      cause,
+    })
+    ui.setLoadingProgress(0.95)
 
-    // Forced ?recipe= from Review desk: play immediately (skip map/tutorial gate)
-    const forcedPlay = Boolean(new URLSearchParams(window.location.search).get('recipe'))
+    // Forced ?recipe= / ?actiontest= : play immediately (skip map/tutorial gate)
+    const forcedPlay = Boolean(
+      new URLSearchParams(window.location.search).get('recipe') ||
+        new URLSearchParams(window.location.search).get('actiontest'),
+    )
     if (forcedPlay && recipePlayer && recipe) {
       pendingRecipe = null
       ui.hideLoading()

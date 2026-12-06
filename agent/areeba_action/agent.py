@@ -14,21 +14,21 @@ Your folder is the folder this file is in. The Gamist folder is one level up.
 """
 
 # STEP 0: imports, and find your folder (HERE) and the Gamist folder (ROOT).
-#         Load the .env file from ROOT so GROQ_API_KEY is available.
+#         Load the .env file from ROOT. LLM calls go through shared.llm.ask_llm.
 #         Test: python -c "import areeba_action.agent"   (no error = done)
 import json
-import os
 import re
-import time
-import urllib.error
-import urllib.request
+import sys
 from pathlib import Path
 
 from dotenv import load_dotenv
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
+sys.path.insert(0, str(ROOT))
 load_dotenv(ROOT / ".env")
+
+from shared.llm import LLMError, ask_llm  # noqa: E402
 
 ALLOWED_MOODS = {
     "idle",
@@ -201,78 +201,19 @@ def build_instructions(training, library, story, difficulty, hero_id):
         ]
     )
 
-# Read "try again in X" from a Groq error (seconds or milliseconds).
-def _retry_wait_seconds(text):
-    match = re.search(r"try again in\s+(\d+(?:\.\d+)?)\s*(ms|s)\b", text, re.I)
-    if not match:
-        return None
-    value = float(match.group(1))
-    return value / 1000.0 if match.group(2).lower() == "ms" else value
+# Send instructions through the shared Groq brain. Never print the key.
+def call_gemini(instructions, message="Reply with JSON only."):
+    """STEP 4: Send the instructions and the message via shared.llm.ask_llm.
 
-
-# Send instructions to Groq and return the reply text. Never print the key.
-def call_gemini(instructions):
-    """STEP 4: Send the instructions and the message to Groq. Return Groq's text.
-
-    Ask for JSON output. If you get a 429 (too many requests), wait and try again.
-    Test: call it with a tiny instruction like "Reply with {\"ok\": true}".
+    Keeps the scaffold name call_gemini. Provider/model come from .env (Groq by default).
     """
-    model = load_training()["model"]
-    key = os.getenv("GROQ_API_KEY")
-    if not key:
-        raise RuntimeError("No Groq API key is set. Add GROQ_API_KEY to the Gamist .env file.")
-
-    payload = json.dumps({
-        "model": model,
-        "messages": [{"role": "user", "content": instructions}],
-        "response_format": {"type": "json_object"},
-    }).encode("utf-8")
-    last_error = None
-
-    for attempt in range(3):
-        req = urllib.request.Request(
-            "https://api.groq.com/openai/v1/chat/completions",
-            data=payload,
-            headers={
-                "Authorization": "Bearer " + key,
-                "Content-Type": "application/json",
-                "User-Agent": "areeba-action/1.0",
-            },
-            method="POST",
-        )
-        try:
-            with urllib.request.urlopen(req, timeout=120) as resp:
-                body = json.loads(resp.read().decode("utf-8"))
-            return body["choices"][0]["message"]["content"]
-        except urllib.error.HTTPError as e:
-            detail = e.read().decode("utf-8", errors="replace")
-            last_error = e
-            if e.code == 429:
-                if re.search(r"per\s*day|\bTPD\b", detail, re.I):
-                    raise RuntimeError(
-                        "Daily Groq limit is reached. Try again tomorrow."
-                    ) from e
-                if attempt >= 2:
-                    raise RuntimeError(
-                        f"Groq API error {e.code}: {detail[:300]}"
-                    ) from e
-                wait = _retry_wait_seconds(detail)
-                if wait is None:
-                    wait = 5
-                time.sleep(wait + 3)
-                continue
-            if e.code == 503 and attempt < 2:
-                time.sleep(5)
-                continue
-            raise RuntimeError(f"Groq API error {e.code}: {detail[:300]}") from e
-        except urllib.error.URLError as e:
-            last_error = e
-            if attempt < 2:
-                time.sleep(3)
-                continue
-            raise RuntimeError("Could not reach the Groq API.") from e
-
-    raise RuntimeError("Groq API is busy. Try again in a moment.") from last_error
+    return ask_llm(
+        instructions,
+        message,
+        json_mode=True,
+        agent_name="areeba_action",
+        temperature=0.3,
+    )
 
 
 # Turn Gemini text into a dict; strip ```json fences if present.
@@ -449,27 +390,28 @@ def run(message, difficulty=None, hero_id="hero_yusuf"):
     training = load_training()
     library = load_library()
     instructions = build_instructions(training, library, story, difficulty, hero_id)
-    reply = call_gemini(instructions)
     result = {}
     problems = []
 
     for fix in range(3):
         try:
+            if fix == 0:
+                reply = call_gemini(instructions, story or message)
+            else:
+                reply = call_gemini(
+                    instructions,
+                    "Problems to fix:\n- "
+                    + "\n- ".join(problems)
+                    + "\n\nReply with fixed JSON only.\n\nStory:\n"
+                    + (story or message),
+                )
             result = parse_json(reply)
             problems = self_check(result, library, difficulty, hero_id)
-        except ValueError as e:
+        except (LLMError, ValueError) as e:
             result = {}
             problems = [str(e)]
         if not problems:
             return result
-        if fix == 2:
-            break
-        reply = call_gemini(
-            "Problems to fix:\n- "
-            + "\n- ".join(problems)
-            + "\n\nReply with fixed JSON only.\n\n"
-            + instructions
-        )
 
     result["_self_check_problems"] = problems
     return result

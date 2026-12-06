@@ -11,6 +11,7 @@ export type StepType =
   | 'choice'
   | 'give_item'
   | 'pick_up'
+  | 'put_down'
   | 'clean'
   | 'narrate'
   | 'follow'
@@ -20,6 +21,7 @@ export type StepType =
   | 'jump'
   | 'open'
   | 'wash_hands'
+  | 'help_up'
 
 export interface RecipeCharacter {
   id: string
@@ -52,12 +54,22 @@ export interface RecipeStep {
   points?: number
 }
 
+export interface ActivityZoneRef {
+  id: string
+  label?: string
+  centre?: { x: number; y?: number; z: number }
+  radius?: number
+  hint?: string
+}
+
 export interface RecipeScene {
   id: string
   place?: string
   narration?: string
   /** Short child-facing goal shown at the top of the HUD. */
   goal?: string
+  /** Named area inside the place — characters/objects stay inside this zone. */
+  activity_zone?: string | ActivityZoneRef
   dialogue?: Array<{ speaker?: string; text: string; portrait?: string }>
   characters?: RecipeCharacter[]
   steps?: RecipeStep[]

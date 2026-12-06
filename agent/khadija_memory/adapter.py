@@ -983,3 +983,120 @@ def respond(message: str) -> str:
             ensure_ascii=False,
             indent=2,
         )
+
+
+def _events_to_play_log(events: list) -> list[dict]:
+    log = []
+    t = 1000
+    for e in events or []:
+        if not isinstance(e, dict):
+            continue
+        action = (
+            e.get("action")
+            or e.get("choice")
+            or e.get("option")
+            or e.get("text")
+            or e.get("type")
+        )
+        if not action:
+            continue
+        ts = e.get("timestamp_ms")
+        if isinstance(ts, (int, float)):
+            t = int(ts)
+        else:
+            t += 2500
+        log.append({"action": str(action), "timestamp_ms": t})
+    return log
+
+
+def _recipe_for_score(recipe: dict) -> dict:
+    """Map a v2 scene recipe into the scoring shape Khadija expects."""
+    good = []
+    wrong = []
+    order = []
+    for scene in recipe.get("scenes") or []:
+        if not isinstance(scene, dict):
+            continue
+        for step in scene.get("steps") or []:
+            if not isinstance(step, dict):
+                continue
+            st = step.get("type")
+            if st == "choice":
+                for opt in step.get("options") or []:
+                    if not isinstance(opt, dict):
+                        continue
+                    oid = str(opt.get("id") or opt.get("text") or "choice")
+                    pts = sum(int(v) for v in (opt.get("points") or {}).values()) if isinstance(opt.get("points"), dict) else 0
+                    if pts > 0:
+                        good.append({"id": oid, "description": opt.get("text") or oid, "points": pts or 3})
+                        order.append(oid)
+                    else:
+                        wrong.append({"id": oid, "description": opt.get("text") or oid})
+            elif st in ("pick_up", "put_down", "give_item", "clean", "spot_the_problem", "collect", "sit", "open", "wash_hands"):
+                oid = f"{st}_{step.get('spot') or step.get('target') or step.get('character') or 'item'}"
+                good.append({"id": oid, "description": oid.replace("_", " "), "points": 3})
+                order.append(oid)
+    if not good:
+        good = [{"id": "kind_choice", "description": "Made a kind choice", "points": 5}]
+        order = ["kind_choice"]
+    max_points = max(10, sum(int(g.get("points") or 0) for g in good))
+    return {
+        "max_points": max_points,
+        "good_actions": good,
+        "wrong_actions": wrong,
+        "expected_order": order,
+    }
+
+
+def contribute(context: dict, *, fix_errors: list | None = None) -> dict:
+    """Pipeline: score a finished play session and/or draft a parent report."""
+    del fix_errors  # scoring uses recipe + events, not world fix loops
+    recipe = context.get("recipe") or {}
+    events = context.get("events") or []
+    child_id = str(context.get("child_id") or "yusuf").lower()
+    if child_id not in ("yusuf", "mariyam"):
+        # Map arbitrary ids onto cast heroes for the scoring agent
+        hero = str(context.get("hero") or recipe.get("hero") or "Yusuf").lower()
+        child_id = "mariyam" if "mariyam" in hero else "yusuf"
+    child_name = ALLOWED_CHILDREN.get(child_id, "Yusuf")
+    mode = context.get("mode") or "score"
+
+    if mode == "report":
+        results = context.get("results") or []
+        request = _report(
+            child_id=child_id,
+            child_name=child_name,
+            parent_name=str(context.get("parent_name") or "Ammi"),
+            language=str(context.get("language") or "en"),
+            results=results,
+        )
+        result = handle(request)
+        result = _polish_report(result, request, f"report for {child_name}")
+    else:
+        request = _score(
+            child_id=child_id,
+            game_id=str(recipe.get("recipe_id") or "episode"),
+            recipe=_recipe_for_score(recipe),
+            play_log=_events_to_play_log(events),
+            date=str(context.get("date") or "2025-01-10"),
+            language=str(context.get("language") or "en"),
+        )
+        result = handle(request)
+        if result.get("mode") == "score":
+            result = _polish_score(result, request)
+
+    result["_pipeline"] = {
+        "agent": "khadija_memory",
+        "owner": "Khadija",
+        "role": "Memory and reports — scores play, updates values, parent report",
+    }
+    result["_recipe_hints"] = {
+        "mode": result.get("mode"),
+        "points": result.get("points"),
+        "max_points": result.get("max_points"),
+        "notes": result.get("notes"),
+        "summary": result.get("summary"),
+        "home_challenge": result.get("home_challenge"),
+        "next_focus_for_coach": result.get("next_focus_for_coach"),
+    }
+    return result

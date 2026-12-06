@@ -1,6 +1,6 @@
 """
 Plain-English reasoning card for why today's story was designed.
-Saved on every generated review record.
+Saved on every generated review record. Includes student-agent team credit.
 """
 
 from __future__ import annotations
@@ -18,6 +18,46 @@ def _listish(v: Any) -> list[str]:
     return [str(v)]
 
 
+def _student_line(outputs: dict[str, Any] | None, key: str, label: str) -> str:
+    if not outputs:
+        return f"{label}: skipped."
+    data = outputs.get(key)
+    if not isinstance(data, dict) or data.get("_error"):
+        err = (data or {}).get("_error") if isinstance(data, dict) else None
+        return f"{label}: {('failed — ' + str(err)) if err else 'unavailable.'}"
+    hints = data.get("_recipe_hints") if isinstance(data.get("_recipe_hints"), dict) else data
+    if key == "coach":
+        return (
+            f"{label}: value={hints.get('value_focus') or data.get('value_focus')}, "
+            f"difficulty={hints.get('difficulty') or data.get('difficulty')}. "
+            f"{hints.get('reason') or data.get('reason') or ''}"
+        ).strip()
+    if key == "ayesha":
+        story = hints.get("story") if isinstance(hints.get("story"), dict) else data.get("story")
+        title = (story or {}).get("title") if isinstance(story, dict) else None
+        return f"{label}: concerns={hints.get('concerns') or data.get('concerns')}; story={title or '—'}."
+    if key == "quest":
+        return (
+            f"{label}: “{hints.get('quest_title') or data.get('quest_title') or 'quest'}” "
+            f"with {len(hints.get('steps') or data.get('steps') or [])} steps."
+        )
+    if key == "action":
+        acts = hints.get("hands_on_activities") or data.get("good_actions") or []
+        bits = []
+        for a in acts[:4]:
+            if isinstance(a, dict):
+                bits.append(f"{a.get('action')} {a.get('target')}".strip())
+        return f"{label}: " + (", ".join(bits) if bits else (data.get("summary") or "activities ready"))
+    if key == "spot":
+        sp = hints.get("spot_the_problem") or {}
+        if isinstance(sp, dict) and (sp.get("what_is_wrong") or sp.get("target")):
+            return f"{label}: {sp.get('what_is_wrong') or sp.get('target')}"
+        return f"{label}: {data.get('summary') or 'spot moment ready'}"
+    if key == "memory":
+        return f"{label}: {hints.get('notes') or hints.get('summary') or 'will score after play'}"
+    return f"{label}: contributed."
+
+
 def build_reasoning_card(
     *,
     profile: dict[str, Any] | None,
@@ -30,6 +70,8 @@ def build_reasoning_card(
     critic_notes: dict[str, Any] | None,
     agents_ran: list[str] | None = None,
     test_profile: dict[str, Any] | None = None,
+    student_outputs: dict[str, Any] | None = None,
+    team_credit: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """Return a structured + prose reasoning card for the Review desk."""
     src = test_profile or profile or {}
@@ -57,6 +99,9 @@ def build_reasoning_card(
         for c in mechanics.get("characters") or []:
             if isinstance(c, dict) and c.get("id"):
                 cast.append(str(c["id"]))
+        for c in mechanics.get("cast") or []:
+            if isinstance(c, dict) and c.get("name"):
+                cast.append(str(c["name"]))
 
     title = None
     premise = None
@@ -152,6 +197,27 @@ def build_reasoning_card(
     if critic_weak:
         critic_bits.append("Weak: " + "; ".join(critic_weak[:3]))
 
+    agents = {
+        "coach": _student_line(student_outputs, "coach", "Plan by Fajar's Coach Agent"),
+        "ayesha_story": _student_line(student_outputs, "ayesha", "Story needs by Ayesha's Story Agent"),
+        "fatima_quest": _student_line(student_outputs, "quest", "Quest by Fatima's Quest Agent"),
+        "areeba_action": _student_line(student_outputs, "action", "Activities by Areeba's Action Agent"),
+        "aneeqa_spot": _student_line(student_outputs, "spot", "Spot the problem by Aneeqa's Spot Agent"),
+        "khadija_memory": _student_line(student_outputs, "memory", "Memory & report by Khadija's Memory Agent"),
+        "story_designer": " ".join(story_bits),
+        "mechanic_designer": " ".join(mech_bits),
+        "dialogue_writer": " ".join(dial_bits),
+        "critic": " ".join(critic_bits),
+    }
+
+    credit_lines = []
+    for row in team_credit or []:
+        if isinstance(row, dict) and row.get("credit"):
+            credit_lines.append(
+                f"{row['credit']}"
+                + (f" — {row.get('sample')}" if row.get("sample") else "")
+            )
+
     prose = " ".join(
         [
             f"For {name}" + (f" (age {age})" if age else "") + ",",
@@ -161,6 +227,7 @@ def build_reasoning_card(
             f"Story idea: {story_summary}",
             f"Twist: {twist_line}",
             f"Recent play context: {', '.join(recent[:4])}." if recent else "",
+            ("Team: " + "; ".join(credit_lines[:6]) + ".") if credit_lines else "",
         ]
     ).strip()
 
@@ -184,12 +251,8 @@ def build_reasoning_card(
         "value": value,
         "place": place,
         "cast": cast,
-        "agents": {
-            "story_designer": " ".join(story_bits),
-            "mechanic_designer": " ".join(mech_bits),
-            "dialogue_writer": " ".join(dial_bits),
-            "critic": " ".join(critic_bits),
-        },
+        "agents": agents,
+        "team_credit": team_credit or credit_lines,
         "critic_score": critic_score,
         "critic_pass": critic_pass,
         "critic_fixes": critic_fixes,

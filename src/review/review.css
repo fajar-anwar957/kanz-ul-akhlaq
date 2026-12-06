@@ -502,3 +502,49 @@
   border-radius: 10px;
   border: 1px solid rgba(1,87,155,0.2);
 }
+
+.team-agents-panel {
+  margin: 18px 20px 28px;
+}
+.team-agents {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 12px;
+}
+.team-card {
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(1, 87, 155, 0.12);
+  border-radius: 14px;
+  padding: 12px 14px;
+}
+.team-card h3 {
+  margin: 0 0 6px;
+  font-size: 1.05rem;
+}
+.team-card pre {
+  max-height: 160px;
+  overflow: auto;
+  font-size: 0.75rem;
+  background: rgba(1, 87, 155, 0.06);
+  border-radius: 8px;
+  padding: 8px;
+}
+
+.replay-cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+.replay-cols h3 {
+  margin: 0 0 6px;
+  font-size: 0.95rem;
+}
+.replay-cols ol {
+  margin: 0;
+  padding-left: 18px;
+}
+@media (max-width: 720px) {
+  .replay-cols {
+    grid-template-columns: 1fr;
+  }
+}

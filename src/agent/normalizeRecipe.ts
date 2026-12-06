@@ -16,6 +16,7 @@ const SUPPORTED_STEPS = new Set<string>([
   'choice',
   'give_item',
   'pick_up',
+  'put_down',
   'clean',
   'narrate',
   'follow',
@@ -25,6 +26,7 @@ const SUPPORTED_STEPS = new Set<string>([
   'jump',
   'open',
   'wash_hands',
+  'help_up',
 ])
 
 export function mapPlaceId(place: string): string {
@@ -219,11 +221,31 @@ function normalizeScene(raw: Record<string, unknown>): RecipeScene {
         .filter((x): x is NonNullable<typeof x> => Boolean(x))
     : undefined
 
+  let activity_zone: RecipeScene['activity_zone']
+  if (typeof raw.activity_zone === 'string') {
+    activity_zone = raw.activity_zone
+  } else if (raw.activity_zone && typeof raw.activity_zone === 'object') {
+    const z = raw.activity_zone as Record<string, unknown>
+    if (typeof z.id === 'string') {
+      activity_zone = {
+        id: z.id,
+        label: typeof z.label === 'string' ? z.label : undefined,
+        centre:
+          z.centre && typeof z.centre === 'object'
+            ? (z.centre as { x: number; y?: number; z: number })
+            : undefined,
+        radius: typeof z.radius === 'number' ? z.radius : undefined,
+        hint: typeof z.hint === 'string' ? z.hint : undefined,
+      }
+    }
+  }
+
   return {
     id: String(raw.id ?? 'scene'),
     place: typeof raw.place === 'string' ? mapPlaceId(raw.place) : undefined,
     narration: typeof raw.narration === 'string' ? raw.narration : undefined,
     goal: typeof raw.goal === 'string' ? raw.goal : undefined,
+    activity_zone,
     dialogue: dialogue?.length ? dialogue : undefined,
     characters,
     steps,
@@ -266,6 +288,13 @@ export function normalizeRecipe(raw: unknown): SceneRecipe | null {
     max_points: typeof r.max_points === 'number' ? r.max_points : 10,
     scenes,
   }
+
+  // Preserve inspector / review metadata (not part of the core play schema)
+  const extra = recipe as SceneRecipe & Record<string, unknown>
+  if (typeof r.critic_score === 'number') extra.critic_score = r.critic_score
+  if (r.team_credit) extra.team_credit = r.team_credit
+  if (r.agent_outputs) extra.agent_outputs = r.agent_outputs
+  if (r.reasoning) extra.reasoning = r.reasoning
 
   if (!isSceneRecipe(recipe)) return null
   return recipe

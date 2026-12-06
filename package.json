@@ -6,7 +6,7 @@
   "scripts": {
     "export-menu": "node scripts/export-menu.mjs",
     "sync-fallbacks": "node scripts/sync-fallback-recipes.mjs",
-    "world-index": "node scripts/build-world-index.mjs",
+    "world-index": "node scripts/build-world-index.mjs && node scripts/add-activity-zones.mjs",
     "predev": "npm run export-menu && npm run sync-fallbacks && npm run world-index",
     "prebuild": "npm run export-menu && npm run sync-fallbacks && npm run world-index",
     "dev": "vite",

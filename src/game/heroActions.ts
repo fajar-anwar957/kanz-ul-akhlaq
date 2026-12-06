@@ -11,6 +11,7 @@ export type HeroActionKind =
   | 'open'
   | 'wash_hands'
   | 'pick_up'
+  | 'put_down'
   | 'give'
   | 'talk'
   | 'wave'
@@ -81,6 +82,7 @@ const PROMPT_LABELS: Record<string, string> = {
   open: 'Open',
   wash_hands: 'Wash hands',
   pick_up: 'Pick up',
+  put_down: 'Put down',
   give: 'Give',
   talk: 'Talk',
 }
@@ -170,6 +172,18 @@ export function createHeroActions(deps: HeroActionsDeps): HeroActions {
     if (acts.includes('wash_hands')) return 'wash_hands'
     if (acts.includes('open')) return 'open'
     if (acts.includes('pick_up') && !carriedItem) return 'pick_up'
+    if (
+      carriedItem &&
+      (acts.includes('put_down') ||
+        acts.includes('put_item') ||
+        acts.includes('place') ||
+        acts.includes('give') ||
+        filter?.action === 'put_down')
+    ) {
+      return filter?.action === 'put_down' || acts.includes('put_down') || acts.includes('put_item')
+        ? 'put_down'
+        : 'give'
+    }
     if (acts.includes('give') && carriedItem) return 'give'
     return acts[0] ?? null
   }
@@ -258,12 +272,26 @@ export function createHeroActions(deps: HeroActionsDeps): HeroActions {
       }
     }
 
+    // Carrying + put_down filter: allow placing on the filtered spot even if
+    // the object only lists sit/look actions.
+    if (carriedItem && filter?.action === 'put_down' && filter.spot) {
+      const spot = deps.resolveSpot(placeId, mapSpotName(filter.spot))
+      if (spot) {
+        const pos = new THREE.Vector3(spot.x, spot.y, spot.z)
+        if (hero.distanceTo(pos) < INTERACT_RADIUS + 0.4) {
+          return { label: 'Put down', action: 'put_down', keyHint: 'E' }
+        }
+      }
+    }
+
     nearest = findNearestObject(placeId, hero)
     if (!nearest) return null
 
     const { obj, action } = nearest
     if (filter?.action && filter.action !== action) {
-      if (!filter.spot) return null
+      if (filter.action === 'put_down' && carriedItem && action === 'put_down') {
+        /* ok */
+      } else if (!filter.spot) return null
     }
     if (
       filter?.spot &&
@@ -493,6 +521,24 @@ export function createHeroActions(deps: HeroActionsDeps): HeroActions {
         }
       }
 
+      // Put down at filtered spot while carrying
+      if (filter?.action === 'put_down' && filter.spot && carriedItem) {
+        const spot =
+          deps.resolveSpot(currentPlaceId, mapSpotName(filter.spot)) ||
+          deps.resolveSpot(currentPlaceId.replace(/_interior$/, ''), mapSpotName(filter.spot))
+        if (spot) {
+          const pos = new THREE.Vector3(spot.x, spot.y, spot.z)
+          if (hero.distanceTo(pos) < INTERACT_RADIUS + 0.5) {
+            const item = carriedItem
+            carriedItem = null
+            detachCarryVisual()
+            sound.play('pop', 0.45)
+            emit({ type: 'put_down', spot: filter.spot, item })
+            return true
+          }
+        }
+      }
+
       // Filtered sit at a named spot even if world_index entry is missing
       if (filter?.action === 'sit' && filter.spot) {
         const placeForSit = currentPlaceId
@@ -558,13 +604,28 @@ export function createHeroActions(deps: HeroActionsDeps): HeroActions {
           emit({ type: 'wash_hands', objectId: obj.id, spot: obj.spot })
           return true
         case 'pick_up': {
-          const item = obj.kind === 'shelf' || obj.type === 'gift' ? 'gift' : 'item'
+          const item =
+            obj.kind === 'shelf' || obj.type === 'gift'
+              ? 'gift'
+              : obj.type === 'water' || String(obj.id).includes('water')
+                ? 'water_bucket'
+                : 'item'
           carriedItem = item
           attachCarryVisual(item)
           sound.playPickup(0.5)
           emit({ type: 'pick_up', objectId: obj.id, spot: obj.spot, item })
           return true
         }
+        case 'put_down':
+          if (carriedItem) {
+            const item = carriedItem
+            carriedItem = null
+            detachCarryVisual()
+            sound.play('pop', 0.45)
+            emit({ type: 'put_down', objectId: obj.id, spot: obj.spot, item })
+            return true
+          }
+          return false
         case 'give':
           if (carriedItem) {
             const item = carriedItem
