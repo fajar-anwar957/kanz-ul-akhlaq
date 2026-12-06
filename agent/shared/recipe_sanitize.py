@@ -274,39 +274,128 @@ def _fix_step(step: Any, sets: dict[str, set[str]], place: str, menu: dict[str, 
 
 
 def local_critic_score(recipe: dict[str, Any], problems: list[str], memory_brief: dict[str, Any] | None = None) -> dict[str, Any]:
-    """Fast critic without Groq."""
+    """Fast critic without Groq — enforces Prompt 3 story quality bar."""
     memory_brief = memory_brief or {}
-    score = 8.0
+    score = 8.5
     fixes: list[str] = []
     if problems:
         score -= min(3.0, 0.6 * len(problems))
         fixes.extend(problems[:6])
+
+    blob = str(recipe).lower()
+
+    named: set[str] = set()
+    for c in recipe.get("characters") or []:
+        if isinstance(c, dict):
+            n = str(c.get("id") or c.get("name") or "").strip()
+            if n:
+                named.add(n)
+    for scene in recipe.get("scenes") or []:
+        if not isinstance(scene, dict):
+            continue
+        for line in scene.get("dialogue") or []:
+            if isinstance(line, dict) and line.get("speaker"):
+                named.add(str(line["speaker"]).strip())
+        for ch in scene.get("characters") or []:
+            if isinstance(ch, dict):
+                n = str(ch.get("id") or ch.get("name") or "").strip()
+                if n:
+                    named.add(n)
+        for step in scene.get("steps") or []:
+            if isinstance(step, dict) and step.get("character"):
+                named.add(str(step["character"]).strip())
+    # Drop hero aliases / empties
+    named = {
+        n
+        for n in named
+        if n and n.lower() not in ("hero", "yusuf", "mariyam", "you", "player")
+    }
+    if len(named) < 2:
+        score -= 2.0
+        fixes.append(
+            "Use at least 2 named characters from characters.json with real roles "
+            f"(found: {', '.join(sorted(named)) or 'none'})"
+        )
+
     scenes = recipe.get("scenes") or []
     if len(scenes) < 2:
         score -= 1.5
         fixes.append("Add a second scene for branching/twist")
+
+    staged = False
+    for scene in scenes:
+        if not isinstance(scene, dict):
+            continue
+        if scene.get("doing") or scene.get("staging") or scene.get("narration"):
+            staged = True
+            break
+        for ch in scene.get("characters") or []:
+            if isinstance(ch, dict) and (ch.get("doing") or ch.get("activity") or ch.get("pose")):
+                staged = True
+                break
+    if not staged and scenes:
+        score -= 1.0
+        fixes.append("Stage characters already doing something when the hero arrives (reading, cooking, playing)")
+
     endings = recipe.get("endings") or []
     if len(endings) < 2:
         score -= 1.0
-        fixes.append("Need at least two endings")
-    twist = (recipe.get("twist") or {}).get("description")
-    if not twist:
+        fixes.append("Need at least two endings with different consequences")
+
+    # Choice branching
+    has_choice = False
+    for scene in scenes:
+        if not isinstance(scene, dict):
+            continue
+        for step in scene.get("steps") or []:
+            if isinstance(step, dict) and step.get("type") in ("choice", "decide"):
+                has_choice = True
+                opts = step.get("options") or []
+                if len(opts) < 2:
+                    score -= 1.0
+                    fixes.append(f"Choice in {scene.get('id')}: need 2–3 options with different next/endings")
+    if not has_choice:
+        score -= 1.5
+        fixes.append("Add a real moral choice step with different consequences")
+
+    twist = recipe.get("twist")
+    twist_desc = ""
+    if isinstance(twist, dict):
+        twist_desc = str(twist.get("description") or "")
+    elif isinstance(twist, str):
+        twist_desc = twist
+    if not twist_desc.strip():
         score -= 1.0
         fixes.append("Add a mid-story twist")
+
+    warm = any(
+        w in blob
+        for w in ("hug", "laugh", "smile", "shukriya", "mashaallah", "funny", "giggle", "warm")
+    )
+    if not warm:
+        score -= 0.5
+        fixes.append("Add a warm or funny moment (laugh, hug, playful line)")
+
     mech = recipe.get("main_mechanic")
     if mech and mech == memory_brief.get("last_mechanic"):
         score -= 1.5
         fixes.append(f"Change main_mechanic; repeated {mech}")
-    # preaching check
-    blob = str(recipe).lower()
-    if "you should always" in blob or "remember that" in blob and "islamic value" in blob:
+
+    if "you should always" in blob or ("remember that" in blob and "islamic value" in blob):
         score -= 1.0
         fixes.append("Remove preachy lecture lines")
+
     score = round(max(1.0, min(10.0, score)), 2)
     return {
-        "scores": {"validity": 10 - min(5, len(problems)), "local": score},
+        "scores": {
+            "validity": 10 - min(5, len(problems)),
+            "local": score,
+            "cast": 9 if len(named) >= 2 else 5,
+            "twist": 9 if twist_desc else 4,
+            "choice": 9 if has_choice else 4,
+        },
         "total": score,
-        "pass": score >= 7 and not problems,
+        "pass": score >= 8 and not problems,
         "fixes": fixes,
         "best_parts": ["local review"],
         "weak_parts": fixes[:3],

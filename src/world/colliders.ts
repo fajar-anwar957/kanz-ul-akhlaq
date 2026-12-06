@@ -1,16 +1,29 @@
 import * as THREE from 'three'
 import RAPIER from '@dimforge/rapier3d-compat'
+import { movementSettings } from '../game/movementSettings'
 
-/** Decorations that must never block walking. */
+/** Never blocking: rugs, posters, leaves, glass panes, etc. */
 const SKIP_NAME =
-  /rug|carpet|mat\b|prayer.?mat|poster|painting|picture|decal|leaf|leaves|foliage|grass_card|grass_blade|particle|vfx|sprite|billboard|flare|corona|glass|pane\b|curtain|cloth|paper|marking|sky|cloud/i
+  /rug|carpet|mat\b|prayer.?mat|poster|painting|picture|decal|leaf|leaves|foliage|grass_card|grass_blade|plant_card|particle|vfx|sprite|billboard|flare|corona|glass|pane\b|window|curtain|cloth|paper|marking|sky|cloud|skirting|baseboard|tile\b|kerb|curb|trim\b|moulding|molding|threshold|door.?frame|doorframe|door.?sill/i
 
 /** Portal openings — walkable; zone triggers load the next place. */
 const DOOR_OPEN =
   /doorway|door_frame|archway|portal|entrance_opening|exit_frame|door_spot|lr_door/i
 
+/** Explicit walkable surfaces. */
+const FLOOR_NAME = /floor|ground|terrain|road|path|pavement|yard|slab|carpet_floor/i
+
+/** Explicit blockers (walls, furniture, cars, buildings, trees, pillars, fences). */
+const BLOCK_NAME =
+  /wall|fence|hedge|pillar|column|furniture|sofa|couch|chair|cadeira|mesa|banco|table|bed|desk|cabinet|shelf|bookcase|fridge|stove|car\b|vehicle|building|house|tree|trunk|trunk_only|fence_post|gate_post|railing|counter|island|cupboard|wardrobe|tv\b|bathtub|toilet|sink_unit|board|quadro|cerca/i
+
+/** Autostep height — anything shorter never blocks walking. */
+const NON_BLOCK_HEIGHT = movementSettings.maxStepHeight
+
 /** Very heavy meshes get triangle thinning for the collider only. */
 const MAX_TRIANGLES = 4000
+
+export type ColliderKind = 'floor' | 'block'
 
 export interface WorldColliderSet {
   colliders: RAPIER.Collider[]
@@ -20,12 +33,18 @@ export interface WorldColliderSet {
   floorY: number
   /** Axis-aligned play bounds (XZ). */
   bounds: { minX: number; maxX: number; minZ: number; maxZ: number }
+  /** Rapier collider handle → source mesh name. */
+  colliderNames: Map<number, string>
+  /** Rapier collider handle → floor vs block. */
+  colliderKinds: Map<number, ColliderKind>
+  /** Lookup blocking mesh name near a world point (debug). */
+  findBlockingNameNear(x: number, y: number, z: number, radius?: number): string | null
   dispose: () => void
 }
 
 /**
- * Static world colliders from real GLB meshes (one fixed body + trimesh per solid mesh).
- * Visible meshes are never modified — only collider geometry may be thinned.
+ * Static world colliders from real GLB meshes (one fixed body).
+ * Floors are walkable slabs; solids block; low / decorative meshes are skipped.
  */
 export function createWorldColliders(
   physics: RAPIER.World,
@@ -35,12 +54,21 @@ export function createWorldColliders(
   root.updateMatrixWorld(true)
 
   const colliders: RAPIER.Collider[] = []
+  const colliderNames = new Map<number, string>()
+  const colliderKinds = new Map<number, ColliderKind>()
   const debugRoot = new THREE.Group()
   debugRoot.name = 'collider-debug'
   debugRoot.visible = false
 
-  const wireMat = new THREE.MeshBasicMaterial({
-    color: 0x00ff88,
+  const floorMat = new THREE.MeshBasicMaterial({
+    color: 0x22cc66,
+    wireframe: true,
+    transparent: true,
+    opacity: 0.4,
+    depthTest: true,
+  })
+  const blockMat = new THREE.MeshBasicMaterial({
+    color: 0xff3344,
     wireframe: true,
     transparent: true,
     opacity: 0.45,
@@ -53,60 +81,127 @@ export function createWorldColliders(
 
   const body = physics.createRigidBody(RAPIER.RigidBodyDesc.fixed().setTranslation(0, 0, 0))
 
-  let floorYSamples: number[] = []
+  const floorYSamples: number[] = []
   let meshCount = 0
+
+  function track(
+    c: RAPIER.Collider,
+    name: string,
+    kind: ColliderKind,
+  ): void {
+    colliders.push(c)
+    colliderNames.set(c.handle, name)
+    colliderKinds.set(c.handle, kind)
+  }
 
   root.traverse((obj) => {
     if (!(obj instanceof THREE.Mesh) || !obj.geometry) return
     if (obj instanceof THREE.InstancedMesh) {
-      addInstancedMesh(obj, physics, body, colliders, debugRoot, wireMat, floorYSamples, preferY)
+      addInstancedMesh(
+        obj,
+        physics,
+        body,
+        track,
+        debugRoot,
+        floorMat,
+        blockMat,
+        floorYSamples,
+        preferY,
+      )
       return
     }
 
     const box = new THREE.Box3().setFromObject(obj)
     if (box.isEmpty()) return
     const size = box.getSize(new THREE.Vector3())
-    const name = `${obj.name} ${obj.parent?.name ?? ''}`
+    const name = cleanName(`${obj.name} ${obj.parent?.name ?? ''}`)
 
-    if (!shouldCollide(name, size, box, preferY)) return
+    const role = classifyMesh(name, size, box, preferY)
+    if (role === 'skip') return
 
     const volume = size.x * size.y * size.z
     const span = Math.max(size.x, size.z)
     const minSpan = Math.min(size.x, size.z)
+
     // Huge building / room shells: floor + perimeter wall slabs (never a solid blob)
     const isShell =
-      (volume > 40 && span > 6) ||
-      (span > 10 && size.y > 2.2 && minSpan > 2.5) ||
-      (/building|house|room|interior|exterior/i.test(name) && span > 8)
+      role === 'block' &&
+      ((volume > 40 && span > 6) ||
+        (span > 10 && size.y > 2.2 && minSpan > 2.5) ||
+        (/building|house|room|interior|exterior/i.test(name) && span > 8))
     if (isShell) {
-      addShellColliders(physics, body, colliders, debugRoot, wireMat, box, size, preferY)
-      floorYSamples.push(preferY ?? box.min.y)
-      meshCount++
-      return
-    }
-
-    // Flat floors / roads → thin walkable slab (not a full solid box)
-    if (
-      (size.y < 0.55 && span >= 2) ||
-      /floor|ground|terrain|road|path|pavement|yard|slab/i.test(name)
-    ) {
-      const y = preferY !== undefined ? Math.min(box.max.y, preferY + 0.05) : box.max.y
-      const c = physics.createCollider(
+      // Floor only — never emit perimeter walls for every big mesh.
+      // Multiple shell wall sets were trapping the hero inside mosques/homes.
+      // Real wall meshes still become blockers below.
+      const floorY = preferY ?? box.min.y
+      const cx = (box.min.x + box.max.x) / 2
+      const cz = (box.min.z + box.max.z) / 2
+      const floor = physics.createCollider(
         RAPIER.ColliderDesc.cuboid(size.x / 2, 0.12, size.z / 2)
-          .setTranslation(box.getCenter(new THREE.Vector3()).x, y - 0.12, box.getCenter(new THREE.Vector3()).z)
+          .setTranslation(cx, floorY - 0.12, cz)
           .setFriction(0.95)
           .setRestitution(0),
         body,
       )
-      colliders.push(c)
+      track(floor, `${name}:shell-floor`, 'floor')
+      addDebugBox(debugRoot, floorMat, cx, floorY - 0.12, cz, size.x, 0.24, size.z, `${name}:shell-floor`)
+      floorYSamples.push(floorY)
+      meshCount++
+      return
+    }
+
+    if (role === 'floor') {
+      const y = preferY !== undefined ? Math.min(box.max.y, preferY + 0.05) : box.max.y
+      const c = physics.createCollider(
+        RAPIER.ColliderDesc.cuboid(size.x / 2, 0.12, size.z / 2)
+          .setTranslation(
+            box.getCenter(new THREE.Vector3()).x,
+            y - 0.12,
+            box.getCenter(new THREE.Vector3()).z,
+          )
+          .setFriction(0.95)
+          .setRestitution(0),
+        body,
+      )
+      track(c, name || 'floor', 'floor')
+      addDebugBox(
+        debugRoot,
+        floorMat,
+        box.getCenter(new THREE.Vector3()).x,
+        y - 0.12,
+        box.getCenter(new THREE.Vector3()).z,
+        size.x,
+        0.24,
+        size.z,
+        name || 'floor',
+      )
       floorYSamples.push(y)
       meshCount++
       return
     }
 
+    // Blocking solids — cuboid for props; for large wall-like meshes prefer thin
+    // cuboids on the AABB (hollow room volumes must NEVER become a solid trimesh blob).
+    const looksLikeWall =
+      /wall|fence|railing|pillar|column/i.test(name) ||
+      (size.y > 1.2 && Math.min(size.x, size.z) < 0.7 && Math.max(size.x, size.z) > 1.2)
+
+    if (span > 8 && size.y > 2 && minSpan > 3) {
+      // Oversized volume left after shell filter — floor only, skip solid fill
+      meshCount++
+      return
+    }
+
+    if (looksLikeWall || (span <= 6 && size.y <= 4)) {
+      addCuboidProxy(physics, body, track, debugRoot, blockMat, box, size, name || 'prop')
+      meshCount++
+      return
+    }
+
+    // Remaining large irregular meshes: trimesh surface (not a filled AABB)
     const built = meshToTrimesh(obj)
     if (!built) {
-      addCuboidProxy(physics, body, colliders, debugRoot, wireMat, box, size)
+      addCuboidProxy(physics, body, track, debugRoot, blockMat, box, size, name || 'prop')
       meshCount++
       return
     }
@@ -115,21 +210,15 @@ export function createWorldColliders(
       .setFriction(0.85)
       .setRestitution(0)
     if (!desc) {
-      addCuboidProxy(physics, body, colliders, debugRoot, wireMat, box, size)
+      addCuboidProxy(physics, body, track, debugRoot, blockMat, box, size, name || 'prop')
     } else {
       const c = physics.createCollider(desc, body)
-      colliders.push(c)
-      addDebugMesh(debugRoot, built.vertices, built.indices, wireMat)
-      // Mid-size props (furniture / cars): add a tight AABB too so thin
-      // trimesh gaps cannot be walked through
-      if (span <= 6 && size.y <= 3.5 && minSpan >= 0.2) {
-        addCuboidProxy(physics, body, colliders, debugRoot, wireMat, box, size)
-      }
+      track(c, name || 'trimesh', 'block')
+      addDebugMesh(debugRoot, built.vertices, built.indices, blockMat, name || 'trimesh')
     }
     meshCount++
   })
 
-  // Invisible play-area floor so the hero never falls forever
   let floorY =
     floorYSamples.length > 0
       ? median(floorYSamples)
@@ -137,19 +226,21 @@ export function createWorldColliders(
         ? preferY
         : worldBox.min.y
   if (preferY !== undefined && Number.isFinite(preferY)) {
-    // Prefer authored spawn height when samples drift
     if (Math.abs(floorY - preferY) > 1.5) floorY = preferY
   }
 
-  const pad = 8
+  // Tight play bounds (no huge invisible pad walls in open space)
+  const pad = 1.2
   const bounds = {
     minX: worldBox.min.x - pad,
     maxX: worldBox.max.x + pad,
     minZ: worldBox.min.z - pad,
     maxZ: worldBox.max.z + pad,
   }
-  const spanX = Math.max(20, bounds.maxX - bounds.minX)
-  const spanZ = Math.max(20, bounds.maxZ - bounds.minZ)
+  const spanX = Math.max(12, bounds.maxX - bounds.minX)
+  const spanZ = Math.max(12, bounds.maxZ - bounds.minZ)
+
+  // Soft safety floor only (never tall invisible walls)
   const floorCol = physics.createCollider(
     RAPIER.ColliderDesc.cuboid(spanX / 2, 0.15, spanZ / 2)
       .setTranslation(
@@ -161,20 +252,42 @@ export function createWorldColliders(
       .setRestitution(0),
     body,
   )
-  colliders.push(floorCol)
-
-  // Debug floor plane outline
-  const floorGeo = new THREE.BoxGeometry(spanX, 0.3, spanZ)
-  const floorDbg = new THREE.Mesh(floorGeo, wireMat.clone())
-  floorDbg.position.set(
+  track(floorCol, 'safety-floor', 'floor')
+  addDebugBox(
+    debugRoot,
+    floorMat,
     (bounds.minX + bounds.maxX) / 2,
     floorY - 0.15,
     (bounds.minZ + bounds.maxZ) / 2,
+    spanX,
+    0.3,
+    spanZ,
+    'safety-floor',
   )
-  debugRoot.add(floorDbg)
 
   if (meshCount === 0) {
-    console.warn('[colliders] no trimesh colliders built — only safety floor')
+    console.warn('[colliders] no mesh colliders built — only safety floor')
+  }
+
+  function findBlockingNameNear(
+    x: number,
+    y: number,
+    z: number,
+    radius = 0.55,
+  ): string | null {
+    let best: string | null = null
+    let bestD = radius
+    for (const c of colliders) {
+      if (colliderKinds.get(c.handle) !== 'block') continue
+      const t = c.translation()
+      const d = Math.hypot(t.x - x, t.z - z)
+      const dy = Math.abs(t.y - (y + 0.7))
+      if (d < bestD && dy < 1.6) {
+        bestD = d
+        best = colliderNames.get(c.handle) ?? null
+      }
+    }
+    return best
   }
 
   return {
@@ -183,6 +296,9 @@ export function createWorldColliders(
     debugRoot,
     floorY,
     bounds,
+    colliderNames,
+    colliderKinds,
+    findBlockingNameNear,
     dispose: () => {
       for (const c of colliders) {
         physics.removeCollider(c, true)
@@ -197,34 +313,65 @@ export function createWorldColliders(
         }
       })
       debugRoot.clear()
+      colliderNames.clear()
+      colliderKinds.clear()
     },
   }
 }
 
-function shouldCollide(
+type MeshRole = 'floor' | 'block' | 'skip'
+
+function classifyMesh(
   name: string,
   size: THREE.Vector3,
   box: THREE.Box3,
   preferY?: number,
-): boolean {
-  if (DOOR_OPEN.test(name)) return false
-  if (SKIP_NAME.test(name)) return false
+): MeshRole {
+  if (DOOR_OPEN.test(name)) return 'skip'
+  if (SKIP_NAME.test(name)) return 'skip'
 
   const extent = Math.max(size.x, size.y, size.z)
-  if (extent < 0.08) return false
-  if (extent > 200) return false
+  if (extent < 0.08) return 'skip'
+  if (extent > 200) return 'skip'
 
-  // Very thin flat items (< 3 cm) on floor or wall — walkable / non-blocking
+  // Thin flat items on floor or wall — never block
   const minDim = Math.min(size.x, size.y, size.z)
-  if (minDim < 0.03) {
+  if (minDim < 0.04) {
     const flatOnFloor =
-      size.y <= 0.03 &&
-      (preferY === undefined || box.max.y <= preferY + 0.2)
-    const flatOnWall = Math.min(size.x, size.z) <= 0.03 && size.y > 0.2
-    if (flatOnFloor || flatOnWall) return false
+      size.y <= 0.04 && (preferY === undefined || box.max.y <= preferY + 0.25)
+    const flatOnWall = Math.min(size.x, size.z) <= 0.04 && size.y > 0.2
+    if (flatOnFloor || flatOnWall) return 'skip'
   }
 
-  return true
+  // Named floors / ground
+  if (FLOOR_NAME.test(name)) return 'floor'
+
+  // Large flat slabs → walkable floor (skip upper storeys so heroes stay on ground)
+  const span = Math.max(size.x, size.z)
+  if (size.y < 0.55 && span >= 2) {
+    if (preferY !== undefined && box.min.y > preferY + 1.35) return 'skip'
+    return 'floor'
+  }
+  // Upper-floor platforms / balconies — never walkable
+  if (preferY !== undefined && box.min.y > preferY + 1.6 && size.y < 1.2) return 'skip'
+
+  // Anything shorter than autostep is never a blocker (curbs, mats, small decor)
+  if (size.y < NON_BLOCK_HEIGHT) {
+    // Exception: thin tall-ish posts already handled; short wide platforms as floor
+    if (span >= 1.5 && size.y < 0.2) return 'floor'
+    return 'skip'
+  }
+
+  // Explicit blocker names
+  if (BLOCK_NAME.test(name)) return 'block'
+
+  // Default: solid enough to block
+  if (size.y >= NON_BLOCK_HEIGHT) return 'block'
+  return 'skip'
+}
+
+function cleanName(raw: string): string {
+  return raw.replace(/\s+/g, ' ').trim()
 }
 
 /** World-space trimesh from a mesh, with optional triangle thinning. */
@@ -261,7 +408,6 @@ function meshToTrimesh(
     a.fromBufferAttribute(pos, i0).applyMatrix4(matrix)
     b.fromBufferAttribute(pos, i1).applyMatrix4(matrix)
     c.fromBufferAttribute(pos, i2).applyMatrix4(matrix)
-    // Skip degenerate triangles
     ab.subVectors(b, a)
     ac.subVectors(c, a)
     if (ab.cross(ac).lengthSq() < 1e-10) continue
@@ -289,17 +435,20 @@ function meshToTrimesh(
   }
 }
 
+type TrackFn = (c: RAPIER.Collider, name: string, kind: ColliderKind) => void
+
 function addCuboidProxy(
   physics: RAPIER.World,
   body: RAPIER.RigidBody,
-  colliders: RAPIER.Collider[],
+  track: TrackFn,
   debugRoot: THREE.Group,
   wireMat: THREE.MeshBasicMaterial,
   box: THREE.Box3,
   size: THREE.Vector3,
+  name: string,
 ): void {
   const center = box.getCenter(new THREE.Vector3())
-  // Shrink slightly so doorways / walk gaps stay open
+  // Slight shrink so doorways / walk gaps stay open
   const hx = Math.max(0.06, size.x * 0.48)
   const hy = Math.max(0.06, size.y * 0.48)
   const hz = Math.max(0.06, size.z * 0.48)
@@ -310,77 +459,22 @@ function addCuboidProxy(
       .setRestitution(0),
     body,
   )
-  colliders.push(c)
-  const dbg = new THREE.Mesh(new THREE.BoxGeometry(hx * 2, hy * 2, hz * 2), wireMat)
-  dbg.position.copy(center)
-  dbg.frustumCulled = false
-  debugRoot.add(dbg)
-}
-
-/** Floor + four thin perimeter walls for large building shells. */
-function addShellColliders(
-  physics: RAPIER.World,
-  body: RAPIER.RigidBody,
-  colliders: RAPIER.Collider[],
-  debugRoot: THREE.Group,
-  wireMat: THREE.MeshBasicMaterial,
-  box: THREE.Box3,
-  size: THREE.Vector3,
-  preferY?: number,
-): void {
-  const floorY = preferY ?? box.min.y
-  const wallH = Math.min(size.y, 3.2)
-  const thick = 0.18
-  const cx = (box.min.x + box.max.x) / 2
-  const cz = (box.min.z + box.max.z) / 2
-  const midY = floorY + wallH / 2
-
-  const floor = physics.createCollider(
-    RAPIER.ColliderDesc.cuboid(size.x / 2, 0.12, size.z / 2)
-      .setTranslation(cx, floorY - 0.12, cz)
-      .setFriction(0.95)
-      .setRestitution(0),
-    body,
-  )
-  colliders.push(floor)
-
-  const walls: Array<[number, number, number, number, number]> = [
-    // x, y, z, hx, hz
-    [box.min.x + thick / 2, midY, cz, thick / 2, size.z / 2],
-    [box.max.x - thick / 2, midY, cz, thick / 2, size.z / 2],
-    [cx, midY, box.min.z + thick / 2, size.x / 2, thick / 2],
-    [cx, midY, box.max.z - thick / 2, size.x / 2, thick / 2],
-  ]
-  for (const [x, y, z, hx, hz] of walls) {
-    const c = physics.createCollider(
-      RAPIER.ColliderDesc.cuboid(hx, wallH / 2, hz)
-        .setTranslation(x, y, z)
-        .setFriction(0.85)
-        .setRestitution(0),
-      body,
-    )
-    colliders.push(c)
-    const dbg = new THREE.Mesh(
-      new THREE.BoxGeometry(hx * 2, wallH, hz * 2),
-      wireMat,
-    )
-    dbg.position.set(x, y, z)
-    dbg.frustumCulled = false
-    debugRoot.add(dbg)
-  }
+  track(c, name, 'block')
+  addDebugBox(debugRoot, wireMat, center.x, center.y, center.z, hx * 2, hy * 2, hz * 2, name)
 }
 
 function addInstancedMesh(
   mesh: THREE.InstancedMesh,
   physics: RAPIER.World,
   body: RAPIER.RigidBody,
-  colliders: RAPIER.Collider[],
+  track: TrackFn,
   debugRoot: THREE.Group,
-  wireMat: THREE.MeshBasicMaterial,
+  floorMat: THREE.MeshBasicMaterial,
+  blockMat: THREE.MeshBasicMaterial,
   floorYSamples: number[],
   preferY?: number,
 ): void {
-  const name = `${mesh.name} ${mesh.parent?.name ?? ''}`
+  const name = cleanName(`${mesh.name} ${mesh.parent?.name ?? ''}`)
   if (SKIP_NAME.test(name) || DOOR_OPEN.test(name)) return
   const geom = mesh.geometry
   if (!geom.getAttribute('position')) return
@@ -398,30 +492,59 @@ function addInstancedMesh(
     worldMat.multiplyMatrices(mesh.matrixWorld, instMat)
     box.copy(localBox).applyMatrix4(worldMat)
     size.copy(box.getSize(new THREE.Vector3()))
-    if (!shouldCollide(name, size, box, preferY)) continue
+    const role = classifyMesh(name, size, box, preferY)
+    if (role === 'skip') continue
+    if (role === 'floor') {
+      floorYSamples.push(box.max.y)
+      continue
+    }
 
-    // Capsule/cuboid proxy for dense instances (trees etc.) — cheaper than full trimesh×N
-    const hx = Math.max(0.12, Math.min(size.x, size.z) * 0.35)
-    const hy = Math.max(0.2, size.y * 0.45)
+    // Trunk-like proxy — keep narrow so foliage cards don't become fat walls
+    const hx = Math.max(0.1, Math.min(size.x, size.z) * 0.28)
+    const hy = Math.max(0.25, size.y * 0.42)
     const desc = RAPIER.ColliderDesc.cuboid(hx, hy, hx)
-      .setTranslation(box.getCenter(new THREE.Vector3()).x, box.min.y + hy, box.getCenter(new THREE.Vector3()).z)
+      .setTranslation(
+        box.getCenter(new THREE.Vector3()).x,
+        box.min.y + hy,
+        box.getCenter(new THREE.Vector3()).z,
+      )
       .setFriction(0.85)
       .setRestitution(0)
-    colliders.push(physics.createCollider(desc, body))
+    const c = physics.createCollider(desc, body)
+    track(c, `${name}#${i}`, 'block')
     floorYSamples.push(box.min.y)
-
-    const dbg = new THREE.Mesh(
-      new THREE.BoxGeometry(hx * 2, hy * 2, hx * 2),
-      wireMat,
-    )
-    dbg.position.set(
+    addDebugBox(
+      debugRoot,
+      blockMat,
       box.getCenter(new THREE.Vector3()).x,
       box.min.y + hy,
       box.getCenter(new THREE.Vector3()).z,
+      hx * 2,
+      hy * 2,
+      hx * 2,
+      `${name}#${i}`,
     )
-    dbg.frustumCulled = false
-    debugRoot.add(dbg)
   }
+  void floorMat
+}
+
+function addDebugBox(
+  debugRoot: THREE.Group,
+  wireMat: THREE.MeshBasicMaterial,
+  x: number,
+  y: number,
+  z: number,
+  sx: number,
+  sy: number,
+  sz: number,
+  name: string,
+): void {
+  const dbg = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), wireMat)
+  dbg.position.set(x, y, z)
+  dbg.name = `dbg:${name}`
+  dbg.userData.colliderName = name
+  dbg.frustumCulled = false
+  debugRoot.add(dbg)
 }
 
 function addDebugMesh(
@@ -429,13 +552,15 @@ function addDebugMesh(
   vertices: Float32Array,
   indices: Uint32Array,
   wireMat: THREE.MeshBasicMaterial,
+  name: string,
 ): void {
-  // Cap debug complexity
   if (indices.length > 12000) return
   const geo = new THREE.BufferGeometry()
   geo.setAttribute('position', new THREE.BufferAttribute(vertices.slice(), 3))
   geo.setIndex(new THREE.BufferAttribute(indices.slice(), 1))
   const mesh = new THREE.Mesh(geo, wireMat)
+  mesh.name = `dbg:${name}`
+  mesh.userData.colliderName = name
   mesh.frustumCulled = false
   debugRoot.add(mesh)
 }
@@ -444,4 +569,56 @@ function median(values: number[]): number {
   const sorted = [...values].sort((a, b) => a - b)
   const mid = Math.floor(sorted.length / 2)
   return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2
+}
+
+/**
+ * Soft visible boundary (hedge / low fence) for outdoor places —
+ * never an invisible wall in open space.
+ */
+export function createVisibleBoundary(
+  bounds: { minX: number; maxX: number; minZ: number; maxZ: number },
+  floorY: number,
+): THREE.Group {
+  const g = new THREE.Group()
+  g.name = 'world-boundary'
+  const mat = new THREE.MeshStandardMaterial({
+    color: '#5D8A4A',
+    roughness: 0.9,
+    metalness: 0.02,
+  })
+  const postMat = new THREE.MeshStandardMaterial({
+    color: '#6D4C41',
+    roughness: 0.85,
+  })
+  const h = 0.55
+  const thick = 0.18
+  const cx = (bounds.minX + bounds.maxX) / 2
+  const cz = (bounds.minZ + bounds.maxZ) / 2
+  const sx = bounds.maxX - bounds.minX
+  const sz = bounds.maxZ - bounds.minZ
+
+  const sides: Array<[number, number, number, number, number]> = [
+    [cx, floorY + h / 2, bounds.minZ, sx, thick],
+    [cx, floorY + h / 2, bounds.maxZ, sx, thick],
+    [bounds.minX, floorY + h / 2, cz, thick, sz],
+    [bounds.maxX, floorY + h / 2, cz, thick, sz],
+  ]
+  for (const [x, y, z, w, d] of sides) {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat)
+    mesh.position.set(x, y, z)
+    mesh.castShadow = false
+    g.add(mesh)
+  }
+  // Corner posts
+  for (const [x, z] of [
+    [bounds.minX, bounds.minZ],
+    [bounds.maxX, bounds.minZ],
+    [bounds.minX, bounds.maxZ],
+    [bounds.maxX, bounds.maxZ],
+  ] as const) {
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 0.9, 8), postMat)
+    post.position.set(x, floorY + 0.45, z)
+    g.add(post)
+  }
+  return g
 }

@@ -45,6 +45,7 @@ def build_record(
     hero: str,
     agent_outputs: Optional[dict[str, Any]] = None,
     status: str = "new",
+    reasoning: Optional[dict[str, Any]] = None,
 ) -> dict[str, Any]:
     """Wrap a pipeline recipe with review metadata."""
     rid = str(recipe.get("recipe_id") or f"recipe-{int(time.time())}")
@@ -66,6 +67,7 @@ def build_record(
         "fallback_reason": recipe.get("fallback_reason"),
         "critic_score": recipe.get("critic_score"),
         "critic_notes": recipe.get("critic_notes") or {},
+        "reasoning": reasoning or recipe.get("reasoning") or {},
         "agent_outputs": agent_outputs
         or recipe.get("agent_outputs")
         or {
@@ -96,8 +98,15 @@ def save_generated_recipe(
     child_id: str,
     hero: str,
     agent_outputs: Optional[dict[str, Any]] = None,
+    reasoning: Optional[dict[str, Any]] = None,
 ) -> dict[str, Any]:
-    record = build_record(recipe, child_id=child_id, hero=hero, agent_outputs=agent_outputs)
+    record = build_record(
+        recipe,
+        child_id=child_id,
+        hero=hero,
+        agent_outputs=agent_outputs,
+        reasoning=reasoning or recipe.get("reasoning"),
+    )
     return save_record(record)
 
 
@@ -138,6 +147,7 @@ def list_summaries() -> list[dict[str, Any]]:
                 "fallback_reason": r.get("fallback_reason"),
                 "groq_calls": r.get("groq_calls"),
                 "pipeline_ms": r.get("pipeline_ms"),
+                "has_reasoning": bool(r.get("reasoning")),
             }
         )
     return out

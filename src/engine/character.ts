@@ -36,6 +36,9 @@ export class Character {
   private currentAction: string | null = null
   private hips: THREE.Object3D | null = null
   private hipsBind = new THREE.Vector3()
+  private actionMode: 'locomotion' | 'sit' | 'wave' | 'jump' | 'talk' = 'locomotion'
+  private oneShotTimer = 0
+  private sitPoseBlend = 0
 
   constructor(heroId: HeroId, heightClass?: CharacterHeightClass) {
     this.heroId = heroId
@@ -123,6 +126,70 @@ export class Character {
     this.root.rotation.y = Math.atan2(dx, dz)
   }
 
+  isSitting(): boolean {
+    return this.actionMode === 'sit'
+  }
+
+  /**
+   * Play a contextual action (sit, wave, jump, talk). Returns false if clip missing
+   * and no fallback was applied.
+   */
+  playAction(
+    action: 'sit' | 'wave' | 'jump' | 'talk' | 'idle',
+    opts?: { once?: boolean },
+  ): boolean {
+    if (action === 'idle') {
+      this.actionMode = 'locomotion'
+      this.oneShotTimer = 0
+      this.sitPoseBlend = 0
+      this.applySitPose(0)
+      this.playAnim('idle', 0.2)
+      return true
+    }
+    if (action === 'sit') {
+      this.actionMode = 'sit'
+      this.oneShotTimer = 0
+      if (this.actions.has('sit')) {
+        this.playAnim('sit', 0.25)
+        return true
+      }
+      this.sitPoseBlend = 1
+      this.applySitPose(1)
+      return true
+    }
+    if (action === 'talk') {
+      this.actionMode = 'talk'
+      if (this.actions.has('talk')) {
+        this.playAnim('talk', 0.2)
+        return true
+      }
+      this.playAnim('idle', 0.15)
+      return true
+    }
+    if (action === 'wave') {
+      this.actionMode = 'wave'
+      if (this.actions.has('wave')) {
+        const act = this.playAnim('wave', 0.15, opts?.once ?? true)
+        if (act) this.oneShotTimer = 1.4
+        return !!act
+      }
+      this.oneShotTimer = 0.85
+      this.wavePose()
+      return true
+    }
+    if (action === 'jump') {
+      this.actionMode = 'jump'
+      if (this.actions.has('jump')) {
+        const act = this.playAnim('jump', 0.08, true)
+        if (act) this.oneShotTimer = 0.55
+        return !!act
+      }
+      this.oneShotTimer = 0.45
+      return true
+    }
+    return false
+  }
+
   /**
    * @param speed horizontal speed in m/s
    * @param wantRun true only while the run key is held
@@ -134,9 +201,33 @@ export class Character {
     walkSpeed = movementSettings.walkSpeed,
     runSpeed = movementSettings.runSpeed,
   ): void {
+    if (this.oneShotTimer > 0) {
+      this.oneShotTimer -= dt
+      if (this.oneShotTimer <= 0 && this.actionMode !== 'sit' && this.actionMode !== 'talk') {
+        this.actionMode = 'locomotion'
+        if (!this.mixer) {
+          this.mesh.position.y = THREE.MathUtils.lerp(this.mesh.position.y, 0, 0.25)
+          this.mesh.rotation.z = THREE.MathUtils.lerp(this.mesh.rotation.z, 0, 0.25)
+        }
+      }
+    }
+
+    if (this.actionMode === 'sit' && !this.actions.has('sit')) {
+      this.applySitPose(this.sitPoseBlend)
+    }
+
+    if (this.actionMode === 'jump' && !this.actions.has('jump') && this.oneShotTimer > 0) {
+      const t = 1 - this.oneShotTimer / 0.45
+      this.mesh.position.y = Math.sin(t * Math.PI) * 0.35
+    }
+
     if (this.mixer) {
       let next: string
-      if (speed < 0.08) next = 'idle'
+      if (this.actionMode === 'sit') next = this.actions.has('sit') ? 'sit' : 'idle'
+      else if (this.actionMode === 'talk') next = this.actions.has('talk') ? 'talk' : 'idle'
+      else if (this.actionMode === 'wave') next = this.actions.has('wave') ? 'wave' : 'idle'
+      else if (this.actionMode === 'jump') next = this.actions.has('jump') ? 'jump' : 'idle'
+      else if (speed < 0.08) next = 'idle'
       else if (wantRun && this.actions.has('run')) next = 'run'
       else if (this.actions.has('walk')) next = 'walk'
       else if (this.actions.has('run')) next = 'run'
@@ -166,6 +257,9 @@ export class Character {
     }
 
     // Placeholder bob when no GLB animations
+    if (this.actionMode !== 'locomotion') {
+      return
+    }
     if (speed > 0.08) {
       this.bob += dt * (wantRun ? 14 : 10)
       this.mesh.position.y = Math.abs(Math.sin(this.bob)) * 0.08
@@ -176,14 +270,16 @@ export class Character {
     }
   }
 
-  private playAnim(name: string, fade = 0.2): void {
+  private playAnim(name: string, fade = 0.2, once = false): THREE.AnimationAction | null {
     const next = this.actions.get(name)
-    if (!next) return
-    if (this.currentAction === name) return
+    if (!next) return null
+    if (this.currentAction === name && !once) return next
 
     const prev = this.currentAction ? this.actions.get(this.currentAction) : null
     next.enabled = true
     next.setEffectiveWeight(1)
+    next.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, once ? 1 : Infinity)
+    next.clampWhenFinished = once
     if (prev && prev !== next) {
       next.reset().play()
       prev.crossFadeTo(next, fade, false)
@@ -191,6 +287,20 @@ export class Character {
       next.reset().fadeIn(fade).play()
     }
     this.currentAction = name
+    return next
+  }
+
+  private applySitPose(blend: number): void {
+    const t = THREE.MathUtils.clamp(blend, 0, 1)
+    this.mesh.position.y = THREE.MathUtils.lerp(0, -0.28, t)
+    this.mesh.rotation.x = THREE.MathUtils.lerp(0, 0.22, t)
+  }
+
+  private wavePose(): void {
+    this.mesh.rotation.z = 0.35
+    window.setTimeout(() => {
+      this.mesh.rotation.z = THREE.MathUtils.lerp(this.mesh.rotation.z, 0, 0.3)
+    }, 400)
   }
 
   private stopMixer(): void {
@@ -265,6 +375,7 @@ function normalizeAnimName(name: string): string {
   if (n.includes('talk') || n.includes('speak')) return 'talk'
   if (n.includes('wave') || n.includes('greet')) return 'wave'
   if (n.includes('sit')) return 'sit'
+  if (n.includes('jump')) return 'jump'
   return n
 }
 

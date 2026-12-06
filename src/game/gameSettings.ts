@@ -9,6 +9,9 @@ export interface GameSettings {
   lookSensitivity: number
   invertY: boolean
   sfxVolume: number
+  /** Spoken dialogue via agent /tts (edge-tts). Off = text only. */
+  voiceEnabled: boolean
+  voiceVolume: number
 }
 
 export const DEFAULT_SETTINGS: GameSettings = {
@@ -18,6 +21,8 @@ export const DEFAULT_SETTINGS: GameSettings = {
   lookSensitivity: 0.55,
   invertY: false,
   sfxVolume: 0.8,
+  voiceEnabled: true,
+  voiceVolume: 0.85,
 }
 
 const STORAGE_KEY = 'kanz_settings_v1'
@@ -80,6 +85,8 @@ class SettingsStore {
     s.cameraDistance = clamp(s.cameraDistance, 0, 1)
     s.lookSensitivity = clamp(s.lookSensitivity, 0.15, 1.5)
     s.sfxVolume = clamp(s.sfxVolume, 0, 1)
+    s.voiceVolume = clamp(s.voiceVolume ?? 0.85, 0, 1)
+    s.voiceEnabled = s.voiceEnabled !== false
   }
 
   private load(): void {

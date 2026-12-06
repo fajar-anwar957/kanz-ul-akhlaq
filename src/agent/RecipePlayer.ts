@@ -8,8 +8,9 @@ import { sound } from '../audio/sound'
 import { gameState } from '../state/gameState'
 import type { PlayEvent, RecipeScene, RecipeStep, SceneRecipe } from './types'
 import type { AgentClient } from './AgentClient'
-import { mapPlaceId, mapSpotName } from './normalizeRecipe'
+import { mapSpotName, resolvePlayablePlace } from './normalizeRecipe'
 import { createNpcActor, type NpcActor, isChildCharacter } from '../game/npcActor'
+import type { HeroActions, HeroActionEvent } from '../game/heroActions'
 
 export interface RecipePlayerDeps {
   worldManager: WorldManager
@@ -20,6 +21,7 @@ export interface RecipePlayerDeps {
   agent: AgentClient
   scene: THREE.Scene
   goToArea: (areaId: string, entrySpot?: string) => Promise<void>
+  heroActions: HeroActions
 }
 
 export interface RecipePlayer {
@@ -27,6 +29,7 @@ export interface RecipePlayer {
   update(dt: number): void
   isActive(): boolean
   getEvents(): PlayEvent[]
+  getNpc(id: string): NpcActor | undefined
   /** Tell the living-world system how many story NPCs are animating. */
   setStoryNpcHook(cb: ((n: number) => void) | null): void
   dispose(): void
@@ -74,6 +77,37 @@ export function createRecipePlayer(deps: RecipePlayerDeps): RecipePlayer {
   let clickTarget: string | null = null
   let onStoryNpcCount: ((n: number) => void) | null = null
   let unfinishedFields: string[] = []
+  let awaitingHeroAction: RecipeStep | null = null
+  let heroActionUnsub: (() => void) | null = null
+
+  function matchesStepAction(step: RecipeStep, ev: HeroActionEvent): boolean {
+    if (step.type !== ev.type) {
+      if (step.type === 'give_item' && ev.type === 'give') return true
+      if (step.type === 'pick_up' && ev.type === 'pick_up') return true
+      return false
+    }
+    if (step.spot && ev.spot && mapSpotName(step.spot) !== mapSpotName(ev.spot)) return false
+    if (
+      step.character &&
+      ev.characterId &&
+      String(step.character).toLowerCase() !== String(ev.characterId).toLowerCase()
+    ) {
+      return false
+    }
+  if (step.item && ev.item && step.item !== ev.item) return false
+    return true
+  }
+
+  function onHeroAction(ev: HeroActionEvent): void {
+    if (!awaitingHeroAction || !active) return
+    if (!matchesStepAction(awaitingHeroAction, ev)) return
+    const step = awaitingHeroAction
+    awaitingHeroAction = null
+    deps.heroActions.setInteractFilter(null)
+    sound.play('chime', 0.4)
+    points += step.points ?? 3
+    completeStep(step)
+  }
 
   function log(type: string, extra: Partial<PlayEvent> = {}): void {
     if (!recipe) return
@@ -158,33 +192,68 @@ export function createRecipePlayer(deps: RecipePlayerDeps): RecipePlayer {
     }
   }
 
-  function showMarkerAt(pos: { x: number; y: number; z: number }): void {
+  function showMarkerAt(pos: { x: number; y: number; z: number }, floatY = 2.15): void {
     clearMarker()
     const g = new THREE.Group()
     g.name = 'recipe-glow-marker'
-    const ringMat = new THREE.MeshBasicMaterial({
-      color: 0xffe082,
-      transparent: true,
-      opacity: 0.85,
-      depthWrite: false,
-    })
-    const ring = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.08, 32), ringMat)
-    ring.position.y = 0.05
-    const arrowMat = new THREE.MeshBasicMaterial({
-      color: 0xffca28,
+    // Floating star above the GOAL — never parented to the hero
+    const starMat = new THREE.MeshBasicMaterial({
+      color: 0xffd54f,
       transparent: true,
       opacity: 0.95,
       depthWrite: false,
+      side: THREE.DoubleSide,
     })
-    const shaft = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.08, 0.7), arrowMat)
-    shaft.position.set(0, 0.12, -0.55)
-    const head = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.35, 10), arrowMat)
-    head.rotation.x = Math.PI / 2
-    head.position.set(0, 0.12, -1.05)
-    g.add(ring, shaft, head)
+    const shape = new THREE.Shape()
+    const spikes = 5
+    for (let i = 0; i < spikes * 2; i++) {
+      const ang = (i * Math.PI) / spikes - Math.PI / 2
+      const r = i % 2 === 0 ? 0.38 : 0.16
+      const x = Math.cos(ang) * r
+      const y = Math.sin(ang) * r
+      if (i === 0) shape.moveTo(x, y)
+      else shape.lineTo(x, y)
+    }
+    shape.closePath()
+    const star = new THREE.Mesh(new THREE.ShapeGeometry(shape), starMat)
+    star.name = 'goal-star'
+    star.position.y = floatY
+    const glow = new THREE.Mesh(
+      new THREE.SphereGeometry(0.22, 12, 12),
+      new THREE.MeshBasicMaterial({
+        color: 0xfff59d,
+        transparent: true,
+        opacity: 0.45,
+        depthWrite: false,
+      }),
+    )
+    glow.name = 'goal-glow'
+    glow.position.y = floatY
+    const ring = new THREE.Mesh(
+      new THREE.RingGeometry(0.35, 0.55, 28),
+      new THREE.MeshBasicMaterial({
+        color: 0xffe082,
+        transparent: true,
+        opacity: 0.7,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+      }),
+    )
+    ring.rotation.x = -Math.PI / 2
+    ring.position.y = 0.06
+    g.add(ring, glow, star)
     g.position.set(pos.x, pos.y, pos.z)
+    g.userData.bob = 0
+    g.userData.baseFloatY = floatY
     marker = g
     deps.scene.add(marker)
+  }
+
+  function showMarkerOnCharacter(characterId: string): void {
+    const npc = getNpc(characterId)
+    if (!npc) return
+    const p = npc.root.position
+    showMarkerAt({ x: p.x, y: p.y, z: p.z }, 2.35)
   }
 
   function clearNpcs(): void {
@@ -256,8 +325,11 @@ export function createRecipePlayer(deps: RecipePlayerDeps): RecipePlayer {
         } else {
           const anim = (ch.animation ?? ch.mood ?? 'idle').toLowerCase()
           if (anim.includes('wave')) actor.play('wave')
+          else if (anim.includes('nod')) actor.play('nod')
+          else if (anim.includes('point')) actor.play('point')
           else if (anim.includes('talk')) actor.play('talk')
           else if (anim.includes('sit')) actor.setBehavior({ kind: 'sit' })
+          else if (anim.includes('stand')) actor.stand()
           else actor.setBehavior({ kind: 'idle' })
         }
 
@@ -328,6 +400,83 @@ export function createRecipePlayer(deps: RecipePlayerDeps): RecipePlayer {
     return { x, y, z }
   }
 
+  /** Two-shot conversation camera: frame hero + speaker, face each other, play talk. */
+  function frameConversation(speakerRaw: string | undefined | null): void {
+    const speakerName = String(speakerRaw ?? '').trim()
+    const hero = deps.getPlayer()
+    if (!hero) return
+    const heroPos = hero.getPosition()
+
+    let npc: NpcActor | undefined
+    if (speakerName && speakerName.toLowerCase() !== 'hero' && speakerName.toLowerCase() !== 'narrator') {
+      npc = npcs.get(speakerName)
+      if (!npc) {
+        for (const [id, a] of npcs) {
+          if (id.toLowerCase() === speakerName.toLowerCase()) {
+            npc = a
+            break
+          }
+        }
+      }
+    }
+    // Fallback: nearest story NPC
+    if (!npc) {
+      let bestD = Infinity
+      for (const a of npcs.values()) {
+        const d = a.root.position.distanceToSquared(heroPos)
+        if (d < bestD) {
+          bestD = d
+          npc = a
+        }
+      }
+    }
+    if (!npc) {
+      clearConversationCamera()
+      return
+    }
+
+    talkingCharacterId = npc.id
+    const npcPos = npc.root.position.clone()
+    // Face each other
+    npc.root.lookAt(heroPos.x, npcPos.y, heroPos.z)
+    hero.character.faceDirection(npcPos.x - heroPos.x, npcPos.z - heroPos.z)
+    const isHeroSpeaking = speakerName.toLowerCase() === 'hero'
+    if (isHeroSpeaking) {
+      hero.character.playAction('talk')
+      npc.play('idle')
+    } else {
+      npc.play('talk')
+      try {
+        hero.character.playAction('idle')
+      } catch {
+        /* ignore */
+      }
+    }
+
+    const mid = new THREE.Vector3(
+      (heroPos.x + npcPos.x) * 0.5,
+      Math.max(heroPos.y, npcPos.y) + 1.15,
+      (heroPos.z + npcPos.z) * 0.5,
+    )
+    const side = new THREE.Vector3(npcPos.x - heroPos.x, 0, npcPos.z - heroPos.z)
+    if (side.lengthSq() < 0.01) side.set(1, 0, 0)
+    side.normalize()
+    const camRight = new THREE.Vector3(-side.z, 0, side.x).multiplyScalar(2.4)
+    const camPos = mid.clone().add(camRight).add(new THREE.Vector3(0, 0.55, 0))
+    deps.camera.setWorldPose(camPos, mid)
+  }
+
+  function clearConversationCamera(): void {
+    talkingCharacterId = null
+    deps.camera.endCinematicMode()
+    const hero = deps.getPlayer()
+    try {
+      hero?.character.playAction('idle')
+    } catch {
+      /* ignore */
+    }
+  }
+
   async function beginScene(index: number): Promise<void> {
     if (!recipe) return
     sceneIndex = index
@@ -341,49 +490,90 @@ export function createRecipePlayer(deps: RecipePlayerDeps): RecipePlayer {
       return
     }
 
-    spawnCharacters(scene.characters?.length ? scene.characters : recipe.characters)
+    const cast = scene.characters?.length ? scene.characters : recipe.characters
+    const sceneSpots = [
+      ...(cast || []).map((c) => c.spot),
+      ...((scene.steps || []).map((s) => s.spot || s.target) as Array<string | undefined>),
+    ]
+    const playable = resolvePlayablePlace(scene.place || recipe.place, {
+      spots: sceneSpots,
+      characters: cast,
+    })
+    const current = deps.worldManager.current?.placeId
+    if (playable && playable !== current) {
+      try {
+        await deps.goToArea(playable)
+      } catch (err) {
+        console.warn(`[RecipePlayer] scene place "${playable}" failed`, err)
+      }
+    }
+
+    spawnCharacters(cast)
+
+    if (scene.goal) {
+      deps.ui.setTaskPanel({
+        title: recipe.title ?? recipe.summary,
+        goal: scene.goal,
+        step: index + 1,
+        total: Math.max(1, recipe.scenes?.length ?? 1),
+      })
+    } else if (recipe.intro_text && index === 0) {
+      deps.ui.setTaskPanel({
+        title: recipe.title ?? recipe.summary,
+        goal: recipe.intro_text,
+        step: 1,
+        total: Math.max(1, recipe.scenes?.length ?? 1),
+      })
+    }
+
+    const playSceneDialogueThenSteps = () => {
+      if (scene.dialogue?.length) {
+        let i = 0
+        const showNext = () => {
+          if (!scene.dialogue || i >= scene.dialogue.length) {
+            clearConversationCamera()
+            gameState.setPhase('playing')
+            deps.ui.hideDialogue()
+            void runCurrentStep()
+            return
+          }
+          const line = scene.dialogue[i++]
+          const speaker = (line.speaker ?? '').trim()
+          const isNarrator = !speaker || speaker.toLowerCase() === 'narrator'
+          if (!isNarrator) frameConversation(speaker)
+          deps.ui.showDialogue({
+            speaker: speaker && speaker.toLowerCase() !== 'hero' ? speaker : undefined,
+            portrait:
+              line.portrait ||
+              (speaker && speaker.toLowerCase() !== 'hero' ? speaker : undefined),
+            text: line.text,
+            narrator: isNarrator,
+          })
+          gameState.setPhase('dialogue')
+          waitForDialogueDismiss().then(showNext)
+        }
+        showNext()
+        return
+      }
+      void runCurrentStep()
+    }
 
     if (scene.narration) {
-      deps.ui.setTask(scene.narration)
+      if (!scene.goal) deps.ui.setTask(scene.narration)
       deps.ui.showDialogue({
         text: scene.narration,
         narrator: true,
       })
       gameState.setPhase('dialogue')
-      // Advance via existing Next button — hook once
       waitForDialogueDismiss().then(() => {
-        gameState.setPhase('playing')
+        clearConversationCamera()
         deps.ui.hideDialogue()
-        void runCurrentStep()
+        playSceneDialogueThenSteps()
       })
       return
     }
 
-    if (scene.dialogue?.length) {
-      let i = 0
-      const showNext = () => {
-        if (!scene.dialogue || i >= scene.dialogue.length) {
-          gameState.setPhase('playing')
-          deps.ui.hideDialogue()
-          void runCurrentStep()
-          return
-        }
-        const line = scene.dialogue[i++]
-        const speaker = (line.speaker ?? '').trim()
-        deps.ui.showDialogue({
-          speaker: speaker || undefined,
-          portrait: line.portrait || speaker || undefined,
-          text: line.text,
-          narrator: !speaker,
-        })
-        gameState.setPhase('dialogue')
-        waitForDialogueDismiss().then(showNext)
-      }
-      showNext()
-      return
-    }
-
-    await runCurrentStep()
+    playSceneDialogueThenSteps()
   }
 
   function waitForDialogueDismiss(): Promise<void> {
@@ -466,6 +656,11 @@ export function createRecipePlayer(deps: RecipePlayerDeps): RecipePlayer {
         if (!step.character && step.target) step.character = step.target
         deps.ui.setTask('Walk near them and press Talk / E')
         talkReady = true
+        if (step.character) showMarkerOnCharacter(step.character)
+        deps.heroActions.setInteractFilter({
+          action: 'talk',
+          characterId: step.character,
+        })
         break
       }
       case 'follow': {
@@ -522,13 +717,53 @@ export function createRecipePlayer(deps: RecipePlayerDeps): RecipePlayer {
           showMarkerAt(spot)
           deps.ui.setTask(
             step.type === 'pick_up'
-              ? 'Pick it up'
+              ? 'Pick it up (E)'
               : step.type === 'give_item'
-                ? 'Give the item'
+                ? 'Give the item (E)'
                 : 'Clean it up',
           )
+          if (step.type === 'pick_up') {
+            awaitingHeroAction = step
+            deps.heroActions.setInteractFilter({ action: 'pick_up', spot: step.spot })
+          }
+          if (step.type === 'give_item') {
+            awaitingHeroAction = step
+            deps.heroActions.setInteractFilter({
+              action: 'give',
+              characterId: step.character ?? step.target,
+              spot: step.spot,
+            })
+          }
         } else {
           completeStep(step)
+        }
+        break
+      }
+      case 'sit':
+      case 'stand_up':
+      case 'wave':
+      case 'jump':
+      case 'open':
+      case 'wash_hands': {
+        const spot = step.spot ? resolveSpotName(placeId, step.spot) : null
+        if (spot) showMarkerAt(spot)
+        const labels: Record<string, string> = {
+          sit: 'Sit on the spot (E)',
+          stand_up: 'Stand up (E)',
+          wave: 'Press Q to wave',
+          jump: 'Press Space to jump',
+          open: 'Open it (E)',
+          wash_hands: 'Wash your hands (E)',
+        }
+        deps.ui.setTask(step.hint ?? labels[step.type] ?? step.type)
+        awaitingHeroAction = step
+        if (step.type === 'wave' || step.type === 'jump') {
+          deps.heroActions.setInteractFilter(null)
+        } else {
+          deps.heroActions.setInteractFilter({
+            action: step.type,
+            spot: step.spot,
+          })
         }
         break
       }
@@ -623,6 +858,11 @@ export function createRecipePlayer(deps: RecipePlayerDeps): RecipePlayer {
     clearMarker()
     talkReady = false
     clickTarget = null
+    if (awaitingHeroAction === step) awaitingHeroAction = null
+    deps.heroActions.setInteractFilter(null)
+    sound.play('star', 0.55)
+    sound.play('correct', 0.35)
+    deps.ui.showGoalComplete()
     stepIndex += 1
     void runCurrentStep()
   }
@@ -688,15 +928,21 @@ export function createRecipePlayer(deps: RecipePlayerDeps): RecipePlayer {
 
     if (awaitingChoice) return
 
-    // Pulse marker + point arrow from hero toward the goal
+    // Pulse / bob the goal star (stays at the goal, never on the hero)
     if (marker) {
-      const pulse = 1 + Math.sin(performance.now() * 0.005) * 0.08
-      marker.scale.set(pulse, 1, pulse)
-      const dx = marker.position.x - pos.x
-      const dz = marker.position.z - pos.z
-      if (Math.hypot(dx, dz) > 0.05) {
-        marker.rotation.y = Math.atan2(dx, dz)
+      const t = performance.now() * 0.005
+      const pulse = 1 + Math.sin(t) * 0.08
+      marker.scale.setScalar(pulse)
+      marker.userData.bob = (marker.userData.bob as number) + dt
+      const baseY = (marker.userData.baseFloatY as number) || 2.15
+      const bobY = Math.sin(marker.userData.bob * 3) * 0.12
+      const star = marker.getObjectByName('goal-star')
+      const glow = marker.getObjectByName('goal-glow')
+      if (star) {
+        star.position.y = baseY + bobY
+        star.lookAt(cam.x, marker.position.y + baseY, cam.z)
       }
+      if (glow) glow.position.y = baseY + bobY
     }
 
     const scene = recipe.scenes[sceneIndex]
@@ -710,11 +956,20 @@ export function createRecipePlayer(deps: RecipePlayerDeps): RecipePlayer {
       }
     }
 
-    if ((step.type === 'pick_up' || step.type === 'give_item' || step.type === 'clean') && marker) {
+    if (step.type === 'clean' && marker) {
       if (pos.distanceTo(marker.position) < 1.2) {
         sound.play('pop', 0.45)
         points += step.points ?? 3
         completeStep(step)
+      }
+    }
+
+    if (awaitingHeroAction === step) {
+      if (step.type === 'wave' && deps.input.consumeWave()) {
+        deps.heroActions.tryWave()
+      }
+      if (step.type === 'jump' && deps.input.consumeJump()) {
+        deps.heroActions.tryJump()
       }
     }
 
@@ -743,11 +998,10 @@ export function createRecipePlayer(deps: RecipePlayerDeps): RecipePlayer {
         : marker
           ? pos.distanceTo(marker.position) < 1.8
           : false
-      const talkBtn = document.querySelector('#btn-talk-prompt') as HTMLElement | null
-      if (talkBtn) talkBtn.classList.toggle('hidden', !near)
-      if (near && (deps.input.consumeInteract() || talkBtnClicked())) {
-        talkBtn?.classList.add('hidden')
+      if (near && (deps.input.consumeInteract() || deps.heroActions.consumeActionButton())) {
+        deps.heroActions.tryInteract()
         talkingCharacterId = charId
+        deps.heroActions.setInteractFilter(null)
         if (npc) {
           npc.setBehavior({ kind: 'idle' })
           npc.play('talk')
@@ -770,29 +1024,19 @@ export function createRecipePlayer(deps: RecipePlayerDeps): RecipePlayer {
         })
       }
     }
-  }
 
-  let talkClick = false
-  function talkBtnClicked(): boolean {
-    if (talkClick) {
-      talkClick = false
-      return true
+    if (
+      awaitingHeroAction &&
+      (step.type === 'sit' ||
+        step.type === 'stand_up' ||
+        step.type === 'open' ||
+        step.type === 'wash_hands' ||
+        step.type === 'pick_up' ||
+        step.type === 'give_item') &&
+      (deps.input.consumeInteract() || deps.heroActions.consumeActionButton())
+    ) {
+      deps.heroActions.tryInteract()
     }
-    return false
-  }
-
-  function ensureTalkButton(): void {
-    let btn = document.querySelector('#btn-talk-prompt') as HTMLButtonElement | null
-    if (btn) return
-    btn = document.createElement('button')
-    btn.id = 'btn-talk-prompt'
-    btn.className = 'btn talk-prompt hidden'
-    btn.textContent = 'Talk'
-    btn.addEventListener('click', () => {
-      talkClick = true
-      sound.play('click')
-    })
-    document.querySelector('#ui-root')?.appendChild(btn)
   }
 
   return {
@@ -804,13 +1048,24 @@ export function createRecipePlayer(deps: RecipePlayerDeps): RecipePlayer {
       unfinishedFields = []
       startedAt = performance.now()
       active = true
-      ensureTalkButton()
+      heroActionUnsub?.()
+      heroActionUnsub = deps.heroActions.on(onHeroAction)
 
-      const place = mapPlaceId(next.scenes[0]?.place || next.place || 'home')
+      const first = next.scenes[0]
+      const place = resolvePlayablePlace(first?.place || next.place || 'home', {
+        spots: [
+          ...(first?.characters || []).map((c) => c.spot),
+          ...((first?.steps || []).map((s) => s.spot || s.target) as Array<string | undefined>),
+        ],
+        characters: first?.characters,
+      })
       // Warm the next scene place in the background while we load the first
-      const nextPlaceRaw = next.scenes[1]?.place
-      if (nextPlaceRaw) {
-        const nextPlace = mapPlaceId(nextPlaceRaw)
+      const nextScene = next.scenes[1]
+      if (nextScene?.place) {
+        const nextPlace = resolvePlayablePlace(nextScene.place, {
+          spots: (nextScene.characters || []).map((c) => c.spot),
+          characters: nextScene.characters,
+        })
         if (nextPlace !== place) deps.worldManager.loader.preloadPlace(nextPlace)
       }
       deps.ui.showLoading("Preparing today's adventure…")
@@ -818,8 +1073,8 @@ export function createRecipePlayer(deps: RecipePlayerDeps): RecipePlayer {
       try {
         await deps.goToArea(place)
       } catch (err) {
-        console.warn(`[RecipePlayer] place "${place}" failed — using home`, err)
-        await deps.goToArea('home')
+        console.warn(`[RecipePlayer] place "${place}" failed — using home_interior`, err)
+        await deps.goToArea('home_interior')
       }
       deps.ui.setLoadingProgress(1)
       deps.ui.hideLoading()
@@ -834,6 +1089,7 @@ export function createRecipePlayer(deps: RecipePlayerDeps): RecipePlayer {
     update,
     isActive: () => active,
     getEvents: () => [...events],
+    getNpc,
     setStoryNpcHook(cb) {
       onStoryNpcCount = cb
     },
@@ -841,7 +1097,10 @@ export function createRecipePlayer(deps: RecipePlayerDeps): RecipePlayer {
       active = false
       clearMarker()
       clearNpcs()
-      document.querySelector('#btn-talk-prompt')?.remove()
+      awaitingHeroAction = null
+      deps.heroActions.setInteractFilter(null)
+      heroActionUnsub?.()
+      heroActionUnsub = null
     },
   }
 }

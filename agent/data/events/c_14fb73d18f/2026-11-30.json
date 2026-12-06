@@ -1,0 +1,27 @@
+{
+  "child_id": "c_14fb73d18f",
+  "date": "2026-11-30",
+  "events": [
+    {
+      "type": "choice_made",
+      "choice_id": "good_choice",
+      "recipe_id": "demo-2026-11-30",
+      "received_at": "2026-11-30T00:00:00Z"
+    }
+  ],
+  "sessions": [
+    {
+      "recipe_id": "demo-2026-11-30",
+      "title": "The lost wallet",
+      "value": "honesty",
+      "finished": true,
+      "abandoned": false
+    }
+  ],
+  "real_life_tasks": [
+    {
+      "task": "Practise honesty at home",
+      "done": true
+    }
+  ]
+}

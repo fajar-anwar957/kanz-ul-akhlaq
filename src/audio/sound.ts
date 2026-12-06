@@ -84,25 +84,47 @@ class SoundManager {
 
   /** Soft hen cluck — procedural so we need no extra audio file. */
   playCluck(volume = 0.25): void {
+    this.playTone(380 + Math.random() * 120, 0.16, volume, 'triangle', 220)
+  }
+
+  /** Soft kitten meow. */
+  playMeow(volume = 0.18): void {
+    this.playTone(720 + Math.random() * 80, 0.14, volume, 'sine', 420)
+  }
+
+  /** Soft friendly bark. */
+  playBark(volume = 0.2): void {
+    this.playTone(160 + Math.random() * 40, 0.12, volume, 'square', 90)
+  }
+
+  /** Short procedural tone (animals / UI). */
+  playTone(
+    freq = 440,
+    duration = 0.12,
+    volume = 0.2,
+    type: OscillatorType = 'sine',
+    endFreq?: number,
+  ): void {
     if (!gameState.soundEnabled) return
     const ctx = this.ensureCtx()
     const osc = ctx.createOscillator()
     const gain = ctx.createGain()
-    osc.type = 'triangle'
+    osc.type = type
     const now = ctx.currentTime
-    const f0 = 380 + Math.random() * 120
-    osc.frequency.setValueAtTime(f0, now)
-    osc.frequency.exponentialRampToValueAtTime(220, now + 0.12)
+    osc.frequency.setValueAtTime(freq, now)
+    if (endFreq != null) {
+      osc.frequency.exponentialRampToValueAtTime(Math.max(1, endFreq), now + duration)
+    }
     gain.gain.setValueAtTime(0.0001, now)
     gain.gain.exponentialRampToValueAtTime(
       Math.max(0.001, volume * gameSettings.get().sfxVolume),
       now + 0.02,
     )
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.16)
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration)
     osc.connect(gain)
     gain.connect(ctx.destination)
     osc.start(now)
-    osc.stop(now + 0.18)
+    osc.stop(now + duration + 0.02)
   }
 
   async playIntroTheme(path = '/intro/intro_theme.mp3', offsetSec = 0): Promise<void> {
@@ -376,6 +398,93 @@ class SoundManager {
     } else if (gameState.phase === 'playing') {
       this.startAmbient()
     }
+  }
+
+  /** Short door creak/click — procedural. */
+  playDoor(volume = 0.4): void {
+    if (!gameState.soundEnabled) return
+    const ctx = this.ensureCtx()
+    const now = ctx.currentTime
+    const vol = volume * gameSettings.get().sfxVolume
+    const osc = ctx.createOscillator()
+    const gain = ctx.createGain()
+    osc.type = 'square'
+    osc.frequency.setValueAtTime(180, now)
+    osc.frequency.exponentialRampToValueAtTime(90, now + 0.12)
+    gain.gain.setValueAtTime(0.0001, now)
+    gain.gain.exponentialRampToValueAtTime(Math.max(0.001, vol), now + 0.02)
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.18)
+    osc.connect(gain)
+    gain.connect(ctx.destination)
+    osc.start(now)
+    osc.stop(now + 0.2)
+    this.play('click', volume * 0.35)
+  }
+
+  /** Soft cushion sit thump. */
+  playSit(volume = 0.35): void {
+    if (!gameState.soundEnabled) return
+    const ctx = this.ensureCtx()
+    const now = ctx.currentTime
+    const osc = ctx.createOscillator()
+    const gain = ctx.createGain()
+    osc.type = 'sine'
+    osc.frequency.setValueAtTime(120, now)
+    osc.frequency.exponentialRampToValueAtTime(55, now + 0.15)
+    gain.gain.setValueAtTime(0.0001, now)
+    gain.gain.exponentialRampToValueAtTime(
+      Math.max(0.001, volume * gameSettings.get().sfxVolume),
+      now + 0.02,
+    )
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.2)
+    osc.connect(gain)
+    gain.connect(ctx.destination)
+    osc.start(now)
+    osc.stop(now + 0.22)
+  }
+
+  /** Light pickup blip. */
+  playPickup(volume = 0.4): void {
+    if (!gameState.soundEnabled) return
+    const ctx = this.ensureCtx()
+    const now = ctx.currentTime
+    const osc = ctx.createOscillator()
+    const gain = ctx.createGain()
+    osc.type = 'triangle'
+    osc.frequency.setValueAtTime(520, now)
+    osc.frequency.exponentialRampToValueAtTime(880, now + 0.1)
+    gain.gain.setValueAtTime(0.0001, now)
+    gain.gain.exponentialRampToValueAtTime(
+      Math.max(0.001, volume * gameSettings.get().sfxVolume),
+      now + 0.015,
+    )
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.14)
+    osc.connect(gain)
+    gain.connect(ctx.destination)
+    osc.start(now)
+    osc.stop(now + 0.15)
+  }
+
+  /** Soft cow low — for yard animals. */
+  playMoo(volume = 0.22): void {
+    if (!gameState.soundEnabled) return
+    const ctx = this.ensureCtx()
+    const now = ctx.currentTime
+    const osc = ctx.createOscillator()
+    const gain = ctx.createGain()
+    osc.type = 'sawtooth'
+    osc.frequency.setValueAtTime(140, now)
+    osc.frequency.exponentialRampToValueAtTime(90, now + 0.35)
+    gain.gain.setValueAtTime(0.0001, now)
+    gain.gain.exponentialRampToValueAtTime(
+      Math.max(0.001, volume * gameSettings.get().sfxVolume),
+      now + 0.05,
+    )
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.4)
+    osc.connect(gain)
+    gain.connect(ctx.destination)
+    osc.start(now)
+    osc.stop(now + 0.42)
   }
 }
 

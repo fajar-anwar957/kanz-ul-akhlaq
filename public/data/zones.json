@@ -3,7 +3,7 @@
     {
       "id": "door_to_room",
       "areaId": "outdoor",
-      "label": "Door to Cosy Room",
+      "label": "Door to Living room",
       "shape": "box",
       "center": { "x": 0, "y": 1, "z": -4.5 },
       "size": { "x": 2.2, "y": 2.5, "z": 1.4 },

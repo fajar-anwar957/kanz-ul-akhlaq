@@ -6,6 +6,8 @@ export interface InputState {
   left: boolean
   right: boolean
   interact: boolean
+  jump: boolean
+  wave: boolean
   /** Hold Shift (or gamepad sprint) to run */
   run: boolean
   /** Analog stick: -1..1 (x right, z back / screen-down) */
@@ -26,6 +28,8 @@ export interface InputController {
   state: InputState
   setAxis(x: number, z: number): void
   consumeInteract(): boolean
+  consumeJump(): boolean
+  consumeWave(): boolean
   /** Drain look/zoom deltas accumulated since last call. */
   consumeLook(): LookInput
   /**
@@ -47,12 +51,16 @@ export function createInput(): InputController {
     left: false,
     right: false,
     interact: false,
+    jump: false,
+    wave: false,
     run: false,
     axisX: 0,
     axisZ: 0,
   }
 
   let interactPressed = false
+  let jumpPressed = false
+  let wavePressed = false
   let joystickActive = false
 
   let lookYaw = 0
@@ -105,10 +113,21 @@ export function createInput(): InputController {
         state.right = true
         break
       case 'KeyE':
-      case 'Space':
         if (!e.repeat) {
           state.interact = true
           interactPressed = true
+        }
+        break
+      case 'Space':
+        if (!e.repeat) {
+          state.jump = true
+          jumpPressed = true
+        }
+        break
+      case 'KeyQ':
+        if (!e.repeat) {
+          state.wave = true
+          wavePressed = true
         }
         break
       case 'ShiftLeft':
@@ -138,8 +157,13 @@ export function createInput(): InputController {
         state.right = false
         break
       case 'KeyE':
-      case 'Space':
         state.interact = false
+        break
+      case 'Space':
+        state.jump = false
+        break
+      case 'KeyQ':
+        state.wave = false
         break
       case 'ShiftLeft':
       case 'ShiftRight':
@@ -250,6 +274,20 @@ export function createInput(): InputController {
     consumeInteract(): boolean {
       if (interactPressed) {
         interactPressed = false
+        return true
+      }
+      return false
+    },
+    consumeJump(): boolean {
+      if (jumpPressed) {
+        jumpPressed = false
+        return true
+      }
+      return false
+    },
+    consumeWave(): boolean {
+      if (wavePressed) {
+        wavePressed = false
         return true
       }
       return false

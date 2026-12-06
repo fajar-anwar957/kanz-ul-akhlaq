@@ -1,0 +1,595 @@
+{
+  "version": 1,
+  "characters": [
+    {
+      "id": "Aunty Amina",
+      "age": 42,
+      "role": "class_teacher",
+      "also": "Shamma's mother",
+      "personality": "firm but kind, clear, proud of honest children",
+      "voice": {
+        "style": "Short clear teacher sentences. Warm when praising. Uses Beta and MashaAllah.",
+        "examples": [
+          "Beta, come to the gate. I need to ask you something.",
+          "Tell me the truth. I will listen.",
+          "MashaAllah. That was brave and honest."
+        ]
+      },
+      "relationships": {
+        "Shamma": "daughter",
+        "Yusuf": "student",
+        "Mariyam": "student",
+        "Bilal": "student",
+        "Professor Aslam": "colleague",
+        "Ammi": "neighbour friend when invited"
+      },
+      "normally_in": [
+        "school",
+        "mosque",
+        "city"
+      ],
+      "may_visit": [
+        "home",
+        "outdoor"
+      ],
+      "never_in": [
+        "kitchen",
+        "bedroom",
+        "home_rooms"
+      ],
+      "notes": "Class teacher at school (classroom and yard). Also mosque and city. Visit home only as invited guest. Never alone in the kitchen."
+    },
+    {
+      "id": "Professor Aslam",
+      "age": 55,
+      "role": "headmaster",
+      "also": "science teacher",
+      "personality": "wise, warm, funny, loves science questions, strict about honesty",
+      "voice": {
+        "style": "Warm teacher with a twinkle. Science metaphors. Uses Beta and MashaAllah.",
+        "examples": [
+          "Beta, what do you think will happen if we tip the jar?",
+          "Honesty is like a clear glass — we can see through it.",
+          "MashaAllah. A careful scientist tells the truth."
+        ]
+      },
+      "relationships": {
+        "Aunty Amina": "colleague",
+        "Yusuf": "student",
+        "Mariyam": "student",
+        "Bilal": "student",
+        "Shamma": "student"
+      },
+      "normally_in": [
+        "school"
+      ],
+      "may_visit": [
+        "mosque"
+      ],
+      "never_in": [
+        "home",
+        "kitchen",
+        "bedroom",
+        "outdoor",
+        "city",
+        "home_rooms"
+      ],
+      "notes": "Headmaster and science teacher. Classroom, gate, yard. Sometimes mosque. Never wandering at home or in the kitchen. Needs animated clips if only static GLB is present."
+    },
+    {
+      "id": "Ammi",
+      "age": 35,
+      "role": "mother",
+      "personality": "warm, patient, notices small kindnesses",
+      "voice": {
+        "style": "Soft home voice. Uses Beta and Shukriya. Short questions.",
+        "examples": [
+          "Beta, can you help me with this?",
+          "Shukriya. That helped a lot.",
+          "Come, wash your hands first."
+        ]
+      },
+      "relationships": {
+        "Abbu": "husband",
+        "Yusuf": "son",
+        "Mariyam": "daughter",
+        "Hamza": "son",
+        "Dada Jan": "father-in-law",
+        "Dadi Jan": "mother-in-law",
+        "Aunty Amina": "neighbour"
+      },
+      "normally_in": [
+        "home",
+        "kitchen",
+        "outdoor",
+        "home_rooms",
+        "bedroom"
+      ],
+      "may_visit": [
+        "mosque"
+      ],
+      "never_in": [
+        "city"
+      ],
+      "model_hint": "Do not use aunty_amina.glb for Ammi — use soft capsule or a dedicated Ammi model."
+    },
+    {
+      "id": "Abbu",
+      "age": 38,
+      "role": "father",
+      "personality": "kind, steady, quiet humour",
+      "voice": {
+        "style": "Calm and short. Praises effort. Uses Beta.",
+        "examples": [
+          "Assalamu alaikum, Beta. How was school?",
+          "Good thinking. What will you do next?",
+          "InshaAllah we can go together."
+        ]
+      },
+      "relationships": {
+        "Ammi": "wife",
+        "Yusuf": "son",
+        "Mariyam": "daughter",
+        "Dada Jan": "father",
+        "Dadi Jan": "mother"
+      },
+      "normally_in": [
+        "home",
+        "kitchen",
+        "outdoor",
+        "home_rooms",
+        "city",
+        "mosque"
+      ],
+      "may_visit": [],
+      "never_in": [
+        "bedroom"
+      ]
+    },
+    {
+      "id": "Dada Jan",
+      "age": 70,
+      "role": "grandfather",
+      "personality": "gentle, wise, loves stories and sitting quietly",
+      "voice": {
+        "style": "Slow soft lines. Blessings. Uses Beta and MashaAllah.",
+        "examples": [
+          "Come, Beta. Sit with me.",
+          "MashaAllah. Your manners are soft today.",
+          "Shukriya. My knees thank you."
+        ]
+      },
+      "relationships": {
+        "Dadi Jan": "wife",
+        "Abbu": "son",
+        "Ammi": "daughter-in-law",
+        "Yusuf": "grandson",
+        "Mariyam": "granddaughter"
+      },
+      "normally_in": [
+        "home",
+        "outdoor",
+        "home_rooms",
+        "mosque"
+      ],
+      "may_visit": [
+        "kitchen"
+      ],
+      "never_in": [
+        "school",
+        "city",
+        "bedroom"
+      ]
+    },
+    {
+      "id": "Dadi Jan",
+      "age": 68,
+      "role": "grandmother",
+      "personality": "caring, practical, loves sharing food",
+      "voice": {
+        "style": "Warm and a little playful. Offers food and hugs in words.",
+        "examples": [
+          "Beta, have a date. You look tired.",
+          "Come closer. Tell Dadi what happened.",
+          "Shukriya, my sweet helper."
+        ]
+      },
+      "relationships": {
+        "Dada Jan": "husband",
+        "Abbu": "son",
+        "Ammi": "daughter-in-law"
+      },
+      "normally_in": [
+        "home",
+        "kitchen",
+        "outdoor",
+        "home_rooms"
+      ],
+      "may_visit": [
+        "mosque"
+      ],
+      "never_in": [
+        "school",
+        "city",
+        "bedroom"
+      ]
+    },
+    {
+      "id": "Bilal",
+      "age": 10,
+      "role": "best_friend",
+      "personality": "cheerful, playful, sometimes rushes",
+      "voice": {
+        "style": "Kid energy. Short excited lines. Uses yaar lightly.",
+        "examples": [
+          "Yusuf! Race you to the gate!",
+          "Wait — I brought something to share.",
+          "Okay okay, you're right. Let's tell an adult."
+        ]
+      },
+      "relationships": {
+        "Yusuf": "best friend",
+        "Mariyam": "friend",
+        "Aunty Amina": "teacher",
+        "Shamma": "classmate"
+      },
+      "normally_in": [
+        "school",
+        "city",
+        "mosque",
+        "outdoor"
+      ],
+      "may_visit": [
+        "home",
+        "bedroom",
+        "kitchen"
+      ],
+      "never_in": []
+    },
+    {
+      "id": "Hiba",
+      "age": 10,
+      "role": "best_friend",
+      "personality": "kind, careful, good listener",
+      "voice": {
+        "style": "Gentle friend voice. Encouraging.",
+        "examples": [
+          "Mariyam, want to sit with me?",
+          "We can share. I don't mind.",
+          "Should we ask Ammi first?"
+        ]
+      },
+      "relationships": {
+        "Mariyam": "best friend",
+        "Aunty Amina": "teacher"
+      },
+      "normally_in": [
+        "outdoor"
+      ],
+      "may_visit": [
+        "home",
+        "bedroom",
+        "city",
+        "mosque"
+      ],
+      "never_in": [
+        "kitchen"
+      ]
+    },
+    {
+      "id": "Shamma",
+      "age": 10,
+      "role": "classmate",
+      "personality": "cheerful, talkative, a little bossy, a loyal friend",
+      "voice": {
+        "style": "Bright classmate. Mentions Ammi Amina sometimes. A little bossy but kind.",
+        "examples": [
+          "Come on, we should tell Ammi together.",
+          "Want to play near the swing after class?",
+          "I did not mean to — please forgive me."
+        ]
+      },
+      "relationships": {
+        "Aunty Amina": "mother",
+        "Mariyam": "best friend",
+        "Yusuf": "classmate",
+        "Bilal": "classmate"
+      },
+      "normally_in": [
+        "school",
+        "city"
+      ],
+      "may_visit": [
+        "outdoor",
+        "home",
+        "bedroom",
+        "mosque"
+      ],
+      "never_in": [
+        "kitchen",
+        "home_rooms"
+      ]
+    },
+    {
+      "id": "Uncle Saeed",
+      "age": 48,
+      "role": "neighbour_shopkeeper",
+      "personality": "kind, generous, loves old stories, a little forgetful",
+      "voice": {
+        "style": "Warm uncle. Soft laugh. Sometimes forgets the change count.",
+        "examples": [
+          "Assalamu alaikum, Beta! Take a date while you wait.",
+          "Did I give you five or ten? My eyes are old.",
+          "Shukriya for being honest. Come again."
+        ]
+      },
+      "relationships": {
+        "Abbu": "neighbour friend",
+        "Ammi": "neighbour",
+        "Yusuf": "neighbour child",
+        "Mariyam": "neighbour child"
+      },
+      "normally_in": [
+        "city"
+      ],
+      "may_visit": [
+        "mosque",
+        "home",
+        "outdoor"
+      ],
+      "never_in": [
+        "kitchen",
+        "bedroom",
+        "school",
+        "home_rooms"
+      ],
+      "notes": "Runs a small shop on the city street. May visit home as a guest."
+    },
+    {
+      "id": "Zara",
+      "age": 9,
+      "role": "friend",
+      "personality": "sensitive, shy, kind",
+      "voice": {
+        "style": "Soft quiet lines. Needs encouragement.",
+        "examples": [
+          "I wanted to help, but I felt shy.",
+          "Can we do it together?",
+          "Shukriya for waiting with me."
+        ]
+      },
+      "relationships": {
+        "Yusuf": "friend",
+        "Mariyam": "friend",
+        "Hiba": "friend"
+      },
+      "normally_in": [
+        "outdoor",
+        "city"
+      ],
+      "may_visit": [
+        "home"
+      ],
+      "never_in": [
+        "mosque",
+        "kitchen",
+        "bedroom"
+      ]
+    },
+    {
+      "id": "Hamza",
+      "age": 6,
+      "role": "little_brother",
+      "personality": "playful, sometimes scared to tell the truth",
+      "voice": {
+        "style": "Very short kid lines. Soft when scared.",
+        "examples": [
+          "I didn't mean to!",
+          "Can I help too?",
+          "Don't tell Ammi... okay, tell Ammi."
+        ]
+      },
+      "relationships": {
+        "Ammi": "mother",
+        "Abbu": "father",
+        "Yusuf": "big brother",
+        "Mariyam": "big sister"
+      },
+      "normally_in": [
+        "home",
+        "kitchen",
+        "outdoor",
+        "bedroom",
+        "home_rooms"
+      ],
+      "may_visit": [],
+      "never_in": [
+        "city",
+        "school",
+        "mosque"
+      ]
+    },
+    {
+      "id": "Uncle Jameel",
+      "age": 50,
+      "role": "shopkeeper",
+      "personality": "honest, watchful, kind to children",
+      "voice": {
+        "style": "Market uncle. Practical and protective.",
+        "examples": [
+          "Assalamu alaikum. Need help, Beta?",
+          "Stay where I can see you.",
+          "Good. You told an adult. Shukriya."
+        ]
+      },
+      "relationships": {
+        "Abbu": "customer friend"
+      },
+      "normally_in": [
+        "city"
+      ],
+      "may_visit": [],
+      "never_in": [
+        "home",
+        "kitchen",
+        "school",
+        "bedroom",
+        "outdoor",
+        "mosque",
+        "home_rooms"
+      ]
+    },
+    {
+      "id": "the thief",
+      "age": 30,
+      "role": "stranger_threat",
+      "personality": "sneaky, never friendly for real, only in suspense safety stories",
+      "voice": {
+        "style": "Few lines. Unsettling. Never charming for long.",
+        "examples": [
+          "Hey kid — come here a second.",
+          "I just need help with this bag.",
+          "Don't call anyone."
+        ]
+      },
+      "relationships": {},
+      "normally_in": [
+        "city"
+      ],
+      "may_visit": [],
+      "never_in": [
+        "home",
+        "kitchen",
+        "school",
+        "bedroom",
+        "outdoor",
+        "mosque",
+        "home_rooms"
+      ],
+      "notes": "Only in city, only in staying-safe / tell-an-adult suspense stories."
+    },
+    {
+      "id": "Hen",
+      "age": 1,
+      "role": "hen",
+      "personality": "gentle yard animal",
+      "voice": {
+        "style": "No speech. Soft clucks in narration only.",
+        "examples": [
+          "*soft cluck*",
+          "*pecks grain*",
+          "*fluffs feathers*"
+        ]
+      },
+      "relationships": {},
+      "normally_in": [
+        "outdoor"
+      ],
+      "may_visit": [],
+      "never_in": [
+        "school",
+        "city",
+        "mosque",
+        "kitchen",
+        "bedroom",
+        "home",
+        "home_rooms"
+      ]
+    },
+    {
+      "id": "Calf",
+      "age": 1,
+      "role": "calf",
+      "personality": "curious, thirsty, gentle",
+      "voice": {
+        "style": "No speech. Soft sounds in narration.",
+        "examples": [
+          "*soft moo*",
+          "*nuzzles the bowl*",
+          "*waits patiently*"
+        ]
+      },
+      "relationships": {},
+      "normally_in": [
+        "outdoor"
+      ],
+      "may_visit": [],
+      "never_in": [
+        "school",
+        "city",
+        "mosque",
+        "kitchen",
+        "bedroom",
+        "home",
+        "home_rooms"
+      ]
+    },
+    {
+      "id": "Doggi",
+      "also": ["Dogi"],
+      "age": 3,
+      "role": "dog",
+      "personality": "playful, loyal, barks at strangers",
+      "voice": {
+        "style": "No speech. Happy woofs and soft barks in narration.",
+        "examples": [
+          "*happy woof*",
+          "*wags*",
+          "*soft bark at a stranger*"
+        ]
+      },
+      "relationships": {
+        "Abbu": "family dog",
+        "Yusuf": "walks with",
+        "Mariyam": "family"
+      },
+      "normally_in": [
+        "outdoor"
+      ],
+      "may_visit": [
+        "city"
+      ],
+      "never_in": [
+        "school",
+        "mosque",
+        "kitchen",
+        "bedroom",
+        "home_rooms"
+      ],
+      "notes": "Garden, yard, and park walks with Abbu or Yusuf. Never inside the mosque or classroom."
+    },
+    {
+      "id": "Billu",
+      "age": 1,
+      "role": "kitten",
+      "personality": "curious, hides and gets stuck",
+      "voice": {
+        "style": "No speech. Tiny mews in narration.",
+        "examples": [
+          "*tiny mew*",
+          "*rubs ankle*",
+          "*stuck mew from high up*"
+        ]
+      },
+      "relationships": {
+        "Mariyam": "favourite person",
+        "Dadi Jan": "gentle helper"
+      },
+      "normally_in": [
+        "home",
+        "bedroom",
+        "outdoor"
+      ],
+      "may_visit": [
+        "home_rooms"
+      ],
+      "never_in": [
+        "school",
+        "city",
+        "mosque",
+        "kitchen"
+      ],
+      "notes": "Home living room, Mariyam's bedroom, garden. Never on the city street alone."
+    }
+  ]
+}

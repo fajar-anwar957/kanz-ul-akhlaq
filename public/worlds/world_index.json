@@ -1,0 +1,3435 @@
+{
+  "version": 1,
+  "generated_at": "2026-12-06T13:11:19.060Z",
+  "type_actions": {
+    "bench": [
+      "sit",
+      "stand_up"
+    ],
+    "chair": [
+      "sit",
+      "stand_up"
+    ],
+    "sofa": [
+      "sit",
+      "stand_up"
+    ],
+    "bed": [
+      "sit",
+      "lie_down",
+      "stand_up"
+    ],
+    "door": [
+      "open",
+      "enter"
+    ],
+    "tap": [
+      "wash_hands"
+    ],
+    "sink": [
+      "wash_hands"
+    ],
+    "shelf": [
+      "put_item",
+      "take_item"
+    ],
+    "board": [
+      "look",
+      "write"
+    ],
+    "gate": [
+      "open"
+    ],
+    "table": [
+      "look"
+    ],
+    "desk": [
+      "sit",
+      "put_item",
+      "look",
+      "write"
+    ],
+    "prayer_mat": [
+      "sit",
+      "stand_up"
+    ],
+    "car": [
+      "look"
+    ],
+    "tree": [
+      "look"
+    ],
+    "counter": [
+      "look"
+    ]
+  },
+  "places": [
+    {
+      "id": "outdoor",
+      "name": "Yard",
+      "glbs": [],
+      "built": true,
+      "spots": {
+        "door": {
+          "x": 0,
+          "y": 0,
+          "z": -3.2
+        },
+        "path": {
+          "x": 0,
+          "y": 0,
+          "z": 2
+        },
+        "tree": {
+          "x": -6,
+          "y": 0,
+          "z": 4
+        },
+        "yard_centre": {
+          "x": 0,
+          "y": 0,
+          "z": 2
+        },
+        "garden_corner": {
+          "x": -6,
+          "y": 0,
+          "z": 4
+        },
+        "coop": {
+          "x": 5,
+          "y": 0,
+          "z": 3
+        },
+        "water_bowl": {
+          "x": 4.2,
+          "y": 0,
+          "z": 2.5
+        },
+        "doggi_kennel": {
+          "x": 4.5,
+          "y": 0,
+          "z": 3.2
+        },
+        "billu_basket": {
+          "x": -2,
+          "y": 0,
+          "z": 1
+        }
+      },
+      "objects": [
+        {
+          "id": "outdoor_door_1",
+          "type": "door",
+          "place": "outdoor",
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": -4.5
+          },
+          "actions": [
+            "open",
+            "enter"
+          ],
+          "source": "built"
+        },
+        {
+          "id": "outdoor_tree_2",
+          "type": "tree",
+          "place": "outdoor",
+          "position": {
+            "x": -8,
+            "y": 0,
+            "z": 6
+          },
+          "actions": [
+            "look"
+          ],
+          "source": "built"
+        },
+        {
+          "id": "outdoor_tree_3",
+          "type": "tree",
+          "place": "outdoor",
+          "position": {
+            "x": 8,
+            "y": 0,
+            "z": 7
+          },
+          "actions": [
+            "look"
+          ],
+          "source": "built"
+        },
+        {
+          "id": "outdoor_tree_4",
+          "type": "tree",
+          "place": "outdoor",
+          "position": {
+            "x": -6,
+            "y": 0,
+            "z": 9
+          },
+          "actions": [
+            "look"
+          ],
+          "source": "built"
+        },
+        {
+          "id": "outdoor_tree_5",
+          "type": "tree",
+          "place": "outdoor",
+          "position": {
+            "x": 6,
+            "y": 0,
+            "z": 10
+          },
+          "actions": [
+            "look"
+          ],
+          "source": "built"
+        },
+        {
+          "id": "outdoor_door_1000",
+          "type": "door",
+          "place": "outdoor",
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": -3.2
+          },
+          "actions": [
+            "open",
+            "enter"
+          ],
+          "source": "spot",
+          "meshName": "door"
+        },
+        {
+          "id": "outdoor_tree_1001",
+          "type": "tree",
+          "place": "outdoor",
+          "position": {
+            "x": -6,
+            "y": 0,
+            "z": 4
+          },
+          "actions": [
+            "look"
+          ],
+          "source": "spot",
+          "meshName": "tree"
+        },
+        {
+          "id": "outdoor_gate_home",
+          "type": "door",
+          "place": "outdoor",
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": -3.2
+          },
+          "actions": [
+            "open",
+            "enter"
+          ],
+          "source": "override",
+          "facing": 3.14
+        },
+        {
+          "id": "outdoor_tree_main",
+          "type": "tree",
+          "place": "outdoor",
+          "position": {
+            "x": -6,
+            "y": 0,
+            "z": 4
+          },
+          "actions": [
+            "look"
+          ],
+          "source": "override"
+        },
+        {
+          "id": "outdoor_water_bowl",
+          "type": "shelf",
+          "place": "outdoor",
+          "position": {
+            "x": 4.2,
+            "y": 0,
+            "z": 2.5
+          },
+          "actions": [
+            "put_item",
+            "take_item"
+          ],
+          "source": "override"
+        }
+      ]
+    },
+    {
+      "id": "home",
+      "name": "Home",
+      "glbs": [
+        "home/exterior.glb",
+        "home/living_room.glb"
+      ],
+      "built": false,
+      "spots": {
+        "table": {
+          "x": 0,
+          "y": 0,
+          "z": -1.05
+        },
+        "coffee_table": {
+          "x": 0,
+          "y": 0,
+          "z": -1.05
+        },
+        "door": {
+          "x": 1.9,
+          "y": 0,
+          "z": 2.5
+        },
+        "entrance": {
+          "x": 1.9,
+          "y": 0,
+          "z": 2.05
+        },
+        "sofa": {
+          "x": 0,
+          "y": 0,
+          "z": 0.35
+        },
+        "armchair": {
+          "x": -2.55,
+          "y": 0,
+          "z": 0.25
+        },
+        "tv": {
+          "x": 0,
+          "y": 0,
+          "z": -2
+        },
+        "bookcase": {
+          "x": -1.6,
+          "y": 0,
+          "z": -2.1
+        },
+        "window_corner": {
+          "x": 2.4,
+          "y": 0,
+          "z": 1.8
+        },
+        "courtyard": {
+          "x": 0,
+          "y": 0,
+          "z": 6
+        },
+        "door_bedroom": {
+          "x": -2.4,
+          "y": 0,
+          "z": 1.35
+        },
+        "door_kitchen": {
+          "x": 2.4,
+          "y": 0,
+          "z": 0.9
+        },
+        "door_rooms": {
+          "x": 2.4,
+          "y": 0,
+          "z": 2.05
+        },
+        "living_room_sofa": {
+          "x": 0,
+          "y": 0,
+          "z": 0.35
+        },
+        "living_room_armchair": {
+          "x": -2.55,
+          "y": 0,
+          "z": 0.25
+        },
+        "living_room_table": {
+          "x": 0,
+          "y": 0,
+          "z": -1.05
+        },
+        "billu_basket": {
+          "x": -2.2,
+          "y": 0,
+          "z": -1.6
+        }
+      },
+      "objects": [
+        {
+          "id": "home_shelf_1",
+          "type": "shelf",
+          "place": "home",
+          "position": {
+            "x": -1.6,
+            "y": 1.55,
+            "z": -2.3
+          },
+          "actions": [
+            "put_item",
+            "take_item"
+          ],
+          "source": "name",
+          "meshName": "SM_Cozy_Bookshelf"
+        },
+        {
+          "id": "home_shelf_2",
+          "type": "shelf",
+          "place": "home",
+          "position": {
+            "x": 2.45,
+            "y": 0,
+            "z": -2.2
+          },
+          "actions": [
+            "put_item",
+            "take_item"
+          ],
+          "source": "name",
+          "meshName": "SM_Cozy_Cabinet"
+        },
+        {
+          "id": "home_chair_3",
+          "type": "chair",
+          "place": "home",
+          "position": {
+            "x": -2.55,
+            "y": 0,
+            "z": 0.25
+          },
+          "actions": [
+            "sit",
+            "stand_up"
+          ],
+          "source": "name",
+          "meshName": "SM_Cozy_Chair_v1"
+        },
+        {
+          "id": "home_table_4",
+          "type": "table",
+          "place": "home",
+          "position": {
+            "x": 0,
+            "y": 1.75,
+            "z": -2.47
+          },
+          "actions": [
+            "look"
+          ],
+          "source": "size",
+          "meshName": "SM_Cozy_Picture_v2"
+        },
+        {
+          "id": "home_table_5",
+          "type": "table",
+          "place": "home",
+          "position": {
+            "x": -2.55,
+            "y": 0,
+            "z": 2.05
+          },
+          "actions": [
+            "look"
+          ],
+          "source": "size",
+          "meshName": "SM_Cozy_Plant_v2"
+        },
+        {
+          "id": "home_shelf_6",
+          "type": "shelf",
+          "place": "home",
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": -2.25
+          },
+          "actions": [
+            "put_item",
+            "take_item"
+          ],
+          "source": "name",
+          "meshName": "SM_Cozy_Shelf"
+        },
+        {
+          "id": "home_sofa_7",
+          "type": "sofa",
+          "place": "home",
+          "position": {
+            "x": -2.3,
+            "y": 0,
+            "z": -0.9
+          },
+          "actions": [
+            "sit",
+            "stand_up"
+          ],
+          "source": "name",
+          "meshName": "SM_Cozy_Sofa_v1"
+        },
+        {
+          "id": "home_sofa_8",
+          "type": "sofa",
+          "place": "home",
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0.35
+          },
+          "actions": [
+            "sit",
+            "stand_up"
+          ],
+          "source": "name",
+          "meshName": "SM_Cozy_Sofa_v2"
+        },
+        {
+          "id": "home_table_9",
+          "type": "table",
+          "place": "home",
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": -1.05
+          },
+          "actions": [
+            "look"
+          ],
+          "source": "name",
+          "meshName": "SM_Cozy_Table"
+        },
+        {
+          "id": "home_tap_10",
+          "type": "tap",
+          "place": "home",
+          "position": {
+            "x": 0.55,
+            "y": 0.419,
+            "z": -2.25
+          },
+          "actions": [
+            "wash_hands"
+          ],
+          "source": "name",
+          "meshName": "SM_Cozy_Tape_v1"
+        },
+        {
+          "id": "home_tap_11",
+          "type": "tap",
+          "place": "home",
+          "position": {
+            "x": 0.25,
+            "y": 0.42,
+            "z": -1.05
+          },
+          "actions": [
+            "wash_hands"
+          ],
+          "source": "name",
+          "meshName": "SM_Cozy_Tape_v2"
+        },
+        {
+          "id": "home_door_1000",
+          "type": "door",
+          "place": "home",
+          "position": {
+            "x": 1.9,
+            "y": 0,
+            "z": 2.5
+          },
+          "actions": [
+            "open",
+            "enter"
+          ],
+          "source": "spot",
+          "meshName": "door"
+        },
+        {
+          "id": "home_sofa_main",
+          "type": "sofa",
+          "place": "home",
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0.35
+          },
+          "actions": [
+            "sit",
+            "stand_up"
+          ],
+          "source": "override",
+          "facing": 3.14
+        },
+        {
+          "id": "home_sofa_side",
+          "type": "sofa",
+          "place": "home",
+          "position": {
+            "x": -2.3,
+            "y": 0,
+            "z": -0.9
+          },
+          "actions": [
+            "sit",
+            "stand_up"
+          ],
+          "source": "override",
+          "facing": 1.57
+        },
+        {
+          "id": "home_armchair",
+          "type": "chair",
+          "place": "home",
+          "position": {
+            "x": -2.55,
+            "y": 0,
+            "z": 0.25
+          },
+          "actions": [
+            "sit",
+            "stand_up"
+          ],
+          "source": "override",
+          "facing": 1.57
+        },
+        {
+          "id": "home_coffee_table",
+          "type": "table",
+          "place": "home",
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": -1.05
+          },
+          "actions": [
+            "look"
+          ],
+          "source": "override"
+        },
+        {
+          "id": "home_bookshelf",
+          "type": "shelf",
+          "place": "home",
+          "position": {
+            "x": -1.6,
+            "y": 0,
+            "z": -2.3
+          },
+          "actions": [
+            "put_item",
+            "take_item"
+          ],
+          "source": "override"
+        },
+        {
+          "id": "home_front_door",
+          "type": "door",
+          "place": "home",
+          "position": {
+            "x": 1.9,
+            "y": 0,
+            "z": 2.5
+          },
+          "actions": [
+            "open",
+            "enter"
+          ],
+          "source": "override",
+          "facing": 0
+        }
+      ]
+    },
+    {
+      "id": "home_rooms",
+      "name": "Family Rooms",
+      "glbs": [
+        "home/interior.glb"
+      ],
+      "built": false,
+      "spots": {
+        "table": {
+          "x": 1.8,
+          "y": 0,
+          "z": 0.2
+        },
+        "door": {
+          "x": 0,
+          "y": 0,
+          "z": 2.8
+        },
+        "sofa": {
+          "x": 0,
+          "y": 0,
+          "z": -2.4
+        }
+      },
+      "objects": [
+        {
+          "id": "home_rooms_table_1000",
+          "type": "table",
+          "place": "home_rooms",
+          "position": {
+            "x": 1.8,
+            "y": 0,
+            "z": 0.2
+          },
+          "actions": [
+            "look"
+          ],
+          "source": "spot",
+          "meshName": "table"
+        },
+        {
+          "id": "home_rooms_door_1001",
+          "type": "door",
+          "place": "home_rooms",
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 2.8
+          },
+          "actions": [
+            "open",
+            "enter"
+          ],
+          "source": "spot",
+          "meshName": "door"
+        },
+        {
+          "id": "home_rooms_sofa_1002",
+          "type": "sofa",
+          "place": "home_rooms",
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": -2.4
+          },
+          "actions": [
+            "sit",
+            "stand_up"
+          ],
+          "source": "spot",
+          "meshName": "sofa"
+        },
+        {
+          "id": "home_rooms_sofa",
+          "type": "sofa",
+          "place": "home_rooms",
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": -2.4
+          },
+          "actions": [
+            "sit",
+            "stand_up"
+          ],
+          "source": "override",
+          "facing": 0
+        },
+        {
+          "id": "home_rooms_table",
+          "type": "table",
+          "place": "home_rooms",
+          "position": {
+            "x": 1.8,
+            "y": 0,
+            "z": 0.2
+          },
+          "actions": [
+            "look"
+          ],
+          "source": "override"
+        },
+        {
+          "id": "home_rooms_door",
+          "type": "door",
+          "place": "home_rooms",
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 2.8
+          },
+          "actions": [
+            "open",
+            "enter"
+          ],
+          "source": "override"
+        }
+      ]
+    },
+    {
+      "id": "kitchen",
+      "name": "Kitchen",
+      "glbs": [
+        "kitchen/interior.glb"
+      ],
+      "built": false,
+      "spots": {
+        "table": {
+          "x": -1.8,
+          "y": 0,
+          "z": 6
+        },
+        "counter": {
+          "x": 2.5,
+          "y": 0,
+          "z": 7.5
+        },
+        "door": {
+          "x": -1.8,
+          "y": 0,
+          "z": 12
+        },
+        "kitchen_counter": {
+          "x": 2.5,
+          "y": 0,
+          "z": 7.5
+        },
+        "kitchen_table": {
+          "x": -1.8,
+          "y": 0,
+          "z": 6
+        },
+        "kitchen_sink": {
+          "x": 2.8,
+          "y": 0,
+          "z": 8.2
+        }
+      },
+      "objects": [
+        {
+          "id": "kitchen_table_1000",
+          "type": "table",
+          "place": "kitchen",
+          "position": {
+            "x": -1.8,
+            "y": 0,
+            "z": 6
+          },
+          "actions": [
+            "look"
+          ],
+          "source": "spot",
+          "meshName": "table"
+        },
+        {
+          "id": "kitchen_counter_1001",
+          "type": "counter",
+          "place": "kitchen",
+          "position": {
+            "x": 2.5,
+            "y": 0,
+            "z": 7.5
+          },
+          "actions": [
+            "look"
+          ],
+          "source": "spot",
+          "meshName": "counter"
+        },
+        {
+          "id": "kitchen_door_1002",
+          "type": "door",
+          "place": "kitchen",
+          "position": {
+            "x": -1.8,
+            "y": 0,
+            "z": 12
+          },
+          "actions": [
+            "open",
+            "enter"
+          ],
+          "source": "spot",
+          "meshName": "door"
+        },
+        {
+          "id": "kitchen_sink_1003",
+          "type": "sink",
+          "place": "kitchen",
+          "position": {
+            "x": 2.5,
+            "y": 0,
+            "z": 7.5
+          },
+          "actions": [
+            "wash_hands"
+          ],
+          "source": "spot",
+          "meshName": "kitchen_sink"
+        },
+        {
+          "id": "kitchen_sink",
+          "type": "sink",
+          "place": "kitchen",
+          "position": {
+            "x": 2.8,
+            "y": 0,
+            "z": 8.2
+          },
+          "actions": [
+            "wash_hands"
+          ],
+          "source": "override",
+          "facing": -1.57
+        },
+        {
+          "id": "kitchen_tap",
+          "type": "tap",
+          "place": "kitchen",
+          "position": {
+            "x": 2.8,
+            "y": 0.9,
+            "z": 8.2
+          },
+          "actions": [
+            "wash_hands"
+          ],
+          "source": "override"
+        },
+        {
+          "id": "kitchen_counter",
+          "type": "counter",
+          "place": "kitchen",
+          "position": {
+            "x": 2.5,
+            "y": 0,
+            "z": 7.5
+          },
+          "actions": [
+            "look"
+          ],
+          "source": "override"
+        },
+        {
+          "id": "kitchen_table",
+          "type": "table",
+          "place": "kitchen",
+          "position": {
+            "x": -1.8,
+            "y": 0,
+            "z": 6
+          },
+          "actions": [
+            "look"
+          ],
+          "source": "override"
+        },
+        {
+          "id": "kitchen_shelf",
+          "type": "shelf",
+          "place": "kitchen",
+          "position": {
+            "x": 3.2,
+            "y": 0,
+            "z": 6.5
+          },
+          "actions": [
+            "put_item",
+            "take_item"
+          ],
+          "source": "override"
+        },
+        {
+          "id": "kitchen_door",
+          "type": "door",
+          "place": "kitchen",
+          "position": {
+            "x": -1.8,
+            "y": 0,
+            "z": 12
+          },
+          "actions": [
+            "open",
+            "enter"
+          ],
+          "source": "override"
+        }
+      ]
+    },
+    {
+      "id": "mosque",
+      "name": "Mosque",
+      "glbs": [
+        "mosque/exterior.glb",
+        "mosque/interior.glb"
+      ],
+      "built": false,
+      "spots": {
+        "entrance": {
+          "x": 5.3,
+          "y": 0,
+          "z": 9.5
+        },
+        "courtyard": {
+          "x": 0,
+          "y": 0,
+          "z": 14.5
+        },
+        "prayer_mat": {
+          "x": 5.3,
+          "y": 0,
+          "z": 6
+        },
+        "mihrab": {
+          "x": 5.3,
+          "y": 0,
+          "z": 0
+        },
+        "mosque_entrance": {
+          "x": 0,
+          "y": 0,
+          "z": 11.6
+        },
+        "prayer_hall": {
+          "x": 5.3,
+          "y": 0,
+          "z": 6
+        }
+      },
+      "objects": [
+        {
+          "id": "mosque_prayer_mat_1000",
+          "type": "prayer_mat",
+          "place": "mosque",
+          "position": {
+            "x": 5.3,
+            "y": 0,
+            "z": 6
+          },
+          "actions": [
+            "sit",
+            "stand_up"
+          ],
+          "source": "spot",
+          "meshName": "prayer_mat"
+        },
+        {
+          "id": "mosque_gate",
+          "type": "gate",
+          "place": "mosque",
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 11.6
+          },
+          "actions": [
+            "open"
+          ],
+          "source": "override"
+        },
+        {
+          "id": "mosque_prayer_mat",
+          "type": "prayer_mat",
+          "place": "mosque",
+          "position": {
+            "x": 5.3,
+            "y": 0,
+            "z": 6
+          },
+          "actions": [
+            "sit",
+            "stand_up"
+          ],
+          "source": "override",
+          "facing": 3.14
+        },
+        {
+          "id": "mosque_door",
+          "type": "door",
+          "place": "mosque",
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 11.6
+          },
+          "actions": [
+            "open",
+            "enter"
+          ],
+          "source": "override"
+        }
+      ]
+    },
+    {
+      "id": "city",
+      "name": "City street",
+      "glbs": [
+        "city/exterior.glb"
+      ],
+      "built": false,
+      "spots": {
+        "street": {
+          "x": 0,
+          "y": 0,
+          "z": 4
+        },
+        "market": {
+          "x": 6,
+          "y": 0,
+          "z": 2
+        },
+        "park": {
+          "x": -6,
+          "y": 0,
+          "z": 2
+        },
+        "uncle_saeed_shop_counter": {
+          "x": 5.5,
+          "y": 0,
+          "z": 1.2
+        },
+        "shamma_park_swing": {
+          "x": -6.5,
+          "y": 0,
+          "z": 2.5
+        },
+        "city_street": {
+          "x": 0,
+          "y": 0,
+          "z": 4
+        },
+        "city_market": {
+          "x": 6,
+          "y": 0,
+          "z": 2
+        },
+        "city_park": {
+          "x": -6,
+          "y": 0,
+          "z": 2
+        },
+        "safe_shop": {
+          "x": 5,
+          "y": 0,
+          "z": 3
+        }
+      },
+      "objects": [
+        {
+          "id": "city_uncle_saeed_counter",
+          "type": "counter",
+          "place": "city",
+          "position": {
+            "x": 5.5,
+            "y": 0,
+            "z": 1.2
+          },
+          "actions": [
+            "look"
+          ],
+          "source": "override"
+        },
+        {
+          "id": "city_car_near",
+          "type": "car",
+          "place": "city",
+          "position": {
+            "x": 5.86,
+            "y": 0,
+            "z": -2.7
+          },
+          "actions": [
+            "look"
+          ],
+          "source": "override"
+        },
+        {
+          "id": "city_market_shelf",
+          "type": "shelf",
+          "place": "city",
+          "position": {
+            "x": 6,
+            "y": 0,
+            "z": 2
+          },
+          "actions": [
+            "put_item",
+            "take_item"
+          ],
+          "source": "override"
+        },
+        {
+          "id": "city_park_bench",
+          "type": "bench",
+          "place": "city",
+          "position": {
+            "x": -6,
+            "y": 0,
+            "z": 2
+          },
+          "actions": [
+            "sit",
+            "stand_up"
+          ],
+          "source": "override",
+          "facing": 1.57
+        }
+      ]
+    },
+    {
+      "id": "school",
+      "name": "School",
+      "glbs": [
+        "school/exterior.glb",
+        "school/interior.glb"
+      ],
+      "built": false,
+      "spots": {
+        "classroom_door": {
+          "x": -3.6,
+          "y": 0,
+          "z": 3
+        },
+        "teacher_desk": {
+          "x": -3.7,
+          "y": 0,
+          "z": -0.1
+        },
+        "board_front": {
+          "x": 0.1,
+          "y": 0,
+          "z": -3.6
+        },
+        "desk_row_1": {
+          "x": 0.1,
+          "y": 0,
+          "z": -3.2
+        },
+        "desk_row_2": {
+          "x": 0.1,
+          "y": 0,
+          "z": -1.6
+        },
+        "desk_row_3": {
+          "x": 0.1,
+          "y": 0,
+          "z": 0
+        },
+        "desk_row_4": {
+          "x": 0.1,
+          "y": 0,
+          "z": 1.6
+        },
+        "desk_row_5": {
+          "x": 0.1,
+          "y": 0,
+          "z": 3
+        },
+        "window_side": {
+          "x": 4.2,
+          "y": 0,
+          "z": 0
+        },
+        "school_gate": {
+          "x": 14,
+          "y": 0,
+          "z": 24.5
+        },
+        "yard_bench_1": {
+          "x": 14.5,
+          "y": 0,
+          "z": 19
+        },
+        "yard_bench_2": {
+          "x": -8,
+          "y": 0,
+          "z": 14
+        },
+        "yard_bench_3": {
+          "x": 8,
+          "y": 0,
+          "z": -14
+        },
+        "yard_bench_4": {
+          "x": -10,
+          "y": 0,
+          "z": -10
+        },
+        "professor_aslam_teacher_desk": {
+          "x": -3.5,
+          "y": 0,
+          "z": 0.4
+        },
+        "aunty_amina_board": {
+          "x": 0.8,
+          "y": 0,
+          "z": -3.4
+        },
+        "entrance": {
+          "x": -3.6,
+          "y": 0,
+          "z": 3
+        },
+        "courtyard": {
+          "x": 14,
+          "y": 0,
+          "z": 24.5
+        }
+      },
+      "objects": [
+        {
+          "id": "school_door_1000",
+          "type": "door",
+          "place": "school",
+          "position": {
+            "x": -3.6,
+            "y": 0,
+            "z": 3
+          },
+          "actions": [
+            "open",
+            "enter"
+          ],
+          "source": "spot",
+          "meshName": "classroom_door"
+        },
+        {
+          "id": "school_desk_1001",
+          "type": "desk",
+          "place": "school",
+          "position": {
+            "x": -3.7,
+            "y": 0,
+            "z": -0.1
+          },
+          "actions": [
+            "sit",
+            "put_item",
+            "look",
+            "write"
+          ],
+          "source": "spot",
+          "meshName": "teacher_desk"
+        },
+        {
+          "id": "school_board_1002",
+          "type": "board",
+          "place": "school",
+          "position": {
+            "x": 0.1,
+            "y": 0,
+            "z": -3.6
+          },
+          "actions": [
+            "look",
+            "write"
+          ],
+          "source": "spot",
+          "meshName": "board_front"
+        },
+        {
+          "id": "school_desk_1003",
+          "type": "desk",
+          "place": "school",
+          "position": {
+            "x": 0.1,
+            "y": 0,
+            "z": -3.2
+          },
+          "actions": [
+            "sit",
+            "put_item",
+            "look",
+            "write"
+          ],
+          "source": "spot",
+          "meshName": "desk_row_1"
+        },
+        {
+          "id": "school_desk_1004",
+          "type": "desk",
+          "place": "school",
+          "position": {
+            "x": 0.1,
+            "y": 0,
+            "z": -1.6
+          },
+          "actions": [
+            "sit",
+            "put_item",
+            "look",
+            "write"
+          ],
+          "source": "spot",
+          "meshName": "desk_row_2"
+        },
+        {
+          "id": "school_desk_1005",
+          "type": "desk",
+          "place": "school",
+          "position": {
+            "x": 0.1,
+            "y": 0,
+            "z": 0
+          },
+          "actions": [
+            "sit",
+            "put_item",
+            "look",
+            "write"
+          ],
+          "source": "spot",
+          "meshName": "desk_row_3"
+        },
+        {
+          "id": "school_desk_1006",
+          "type": "desk",
+          "place": "school",
+          "position": {
+            "x": 0.1,
+            "y": 0,
+            "z": 1.6
+          },
+          "actions": [
+            "sit",
+            "put_item",
+            "look",
+            "write"
+          ],
+          "source": "spot",
+          "meshName": "desk_row_4"
+        },
+        {
+          "id": "school_desk_1007",
+          "type": "desk",
+          "place": "school",
+          "position": {
+            "x": 0.1,
+            "y": 0,
+            "z": 3
+          },
+          "actions": [
+            "sit",
+            "put_item",
+            "look",
+            "write"
+          ],
+          "source": "spot",
+          "meshName": "desk_row_5"
+        },
+        {
+          "id": "school_gate_1008",
+          "type": "gate",
+          "place": "school",
+          "position": {
+            "x": 14,
+            "y": 0,
+            "z": 24.5
+          },
+          "actions": [
+            "open"
+          ],
+          "source": "spot",
+          "meshName": "school_gate"
+        },
+        {
+          "id": "school_bench_1009",
+          "type": "bench",
+          "place": "school",
+          "position": {
+            "x": 14.5,
+            "y": 0,
+            "z": 19
+          },
+          "actions": [
+            "sit",
+            "stand_up"
+          ],
+          "source": "spot",
+          "meshName": "yard_bench_1"
+        },
+        {
+          "id": "school_bench_1010",
+          "type": "bench",
+          "place": "school",
+          "position": {
+            "x": -8,
+            "y": 0,
+            "z": 14
+          },
+          "actions": [
+            "sit",
+            "stand_up"
+          ],
+          "source": "spot",
+          "meshName": "yard_bench_2"
+        },
+        {
+          "id": "school_bench_1011",
+          "type": "bench",
+          "place": "school",
+          "position": {
+            "x": 8,
+            "y": 0,
+            "z": -14
+          },
+          "actions": [
+            "sit",
+            "stand_up"
+          ],
+          "source": "spot",
+          "meshName": "yard_bench_3"
+        },
+        {
+          "id": "school_bench_1012",
+          "type": "bench",
+          "place": "school",
+          "position": {
+            "x": -10,
+            "y": 0,
+            "z": -10
+          },
+          "actions": [
+            "sit",
+            "stand_up"
+          ],
+          "source": "spot",
+          "meshName": "yard_bench_4"
+        },
+        {
+          "id": "school_classroom_door",
+          "type": "door",
+          "place": "school",
+          "position": {
+            "x": -4.4,
+            "y": 0,
+            "z": 3.35
+          },
+          "actions": [
+            "open",
+            "enter"
+          ],
+          "source": "override",
+          "facing": 1.57
+        },
+        {
+          "id": "school_teacher_desk",
+          "type": "desk",
+          "place": "school",
+          "position": {
+            "x": -3.7,
+            "y": 0,
+            "z": -0.1
+          },
+          "actions": [
+            "sit",
+            "put_item",
+            "look",
+            "write"
+          ],
+          "source": "override"
+        },
+        {
+          "id": "school_board_front",
+          "type": "board",
+          "place": "school",
+          "position": {
+            "x": 0.1,
+            "y": 0,
+            "z": -3.6
+          },
+          "actions": [
+            "look",
+            "write"
+          ],
+          "source": "override"
+        },
+        {
+          "id": "school_yard_bench_1",
+          "type": "bench",
+          "place": "school",
+          "position": {
+            "x": 14.5,
+            "y": 0,
+            "z": 19
+          },
+          "actions": [
+            "sit",
+            "stand_up"
+          ],
+          "source": "override"
+        },
+        {
+          "id": "school_yard_bench_2",
+          "type": "bench",
+          "place": "school",
+          "position": {
+            "x": -8,
+            "y": 0,
+            "z": 14
+          },
+          "actions": [
+            "sit",
+            "stand_up"
+          ],
+          "source": "override"
+        },
+        {
+          "id": "school_yard_bench_3",
+          "type": "bench",
+          "place": "school",
+          "position": {
+            "x": 8,
+            "y": 0,
+            "z": -14
+          },
+          "actions": [
+            "sit",
+            "stand_up"
+          ],
+          "source": "override"
+        },
+        {
+          "id": "school_yard_bench_4",
+          "type": "bench",
+          "place": "school",
+          "position": {
+            "x": -10,
+            "y": 0,
+            "z": -10
+          },
+          "actions": [
+            "sit",
+            "stand_up"
+          ],
+          "source": "override"
+        },
+        {
+          "id": "school_gate",
+          "type": "gate",
+          "place": "school",
+          "position": {
+            "x": 14,
+            "y": 0,
+            "z": 24.5
+          },
+          "actions": [
+            "open"
+          ],
+          "source": "override"
+        }
+      ]
+    },
+    {
+      "id": "bedroom",
+      "name": "Mariyam's bedroom",
+      "glbs": [
+        "bedroom/interior.glb"
+      ],
+      "built": true,
+      "spots": {
+        "bed": {
+          "x": 2,
+          "y": 0,
+          "z": -1.5
+        },
+        "desk": {
+          "x": -2,
+          "y": 0,
+          "z": 1
+        },
+        "door": {
+          "x": 0,
+          "y": 0,
+          "z": 3
+        },
+        "bedroom_bed": {
+          "x": 2,
+          "y": 0,
+          "z": -1.5
+        },
+        "bedroom_desk": {
+          "x": -2,
+          "y": 0,
+          "z": 1
+        },
+        "toy_shelf": {
+          "x": -1.5,
+          "y": 0,
+          "z": -1
+        }
+      },
+      "objects": [
+        {
+          "id": "bedroom_bed_1",
+          "type": "bed",
+          "place": "bedroom",
+          "position": {
+            "x": 2,
+            "y": 0,
+            "z": -1.5
+          },
+          "actions": [
+            "sit",
+            "lie_down",
+            "stand_up"
+          ],
+          "source": "built"
+        },
+        {
+          "id": "bedroom_desk_2",
+          "type": "desk",
+          "place": "bedroom",
+          "position": {
+            "x": -2,
+            "y": 0,
+            "z": 1
+          },
+          "actions": [
+            "sit",
+            "put_item",
+            "look",
+            "write"
+          ],
+          "source": "built"
+        },
+        {
+          "id": "bedroom_door_3",
+          "type": "door",
+          "place": "bedroom",
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 3
+          },
+          "actions": [
+            "open",
+            "enter"
+          ],
+          "source": "built"
+        },
+        {
+          "id": "bedroom_bed_4",
+          "type": "bed",
+          "place": "bedroom",
+          "position": {
+            "x": -1.029,
+            "y": 0.05,
+            "z": 0.79
+          },
+          "actions": [
+            "sit",
+            "lie_down",
+            "stand_up"
+          ],
+          "source": "name",
+          "meshName": "Bed"
+        },
+        {
+          "id": "bedroom_table_6",
+          "type": "table",
+          "place": "bedroom",
+          "position": {
+            "x": 0.909,
+            "y": 0.211,
+            "z": 1.573
+          },
+          "actions": [
+            "look"
+          ],
+          "source": "size",
+          "meshName": "Cube.009"
+        },
+        {
+          "id": "bedroom_door_7",
+          "type": "door",
+          "place": "bedroom",
+          "position": {
+            "x": -1.523,
+            "y": 0.113,
+            "z": -1.088
+          },
+          "actions": [
+            "open",
+            "enter"
+          ],
+          "source": "size",
+          "meshName": "Cube.038"
+        },
+        {
+          "id": "bedroom_bed",
+          "type": "bed",
+          "place": "bedroom",
+          "position": {
+            "x": 2,
+            "y": 0,
+            "z": -1.5
+          },
+          "actions": [
+            "sit",
+            "lie_down",
+            "stand_up"
+          ],
+          "source": "override",
+          "facing": 0
+        },
+        {
+          "id": "bedroom_desk",
+          "type": "desk",
+          "place": "bedroom",
+          "position": {
+            "x": -2,
+            "y": 0,
+            "z": 1
+          },
+          "actions": [
+            "look",
+            "write"
+          ],
+          "source": "override"
+        },
+        {
+          "id": "bedroom_shelf",
+          "type": "shelf",
+          "place": "bedroom",
+          "position": {
+            "x": -1.5,
+            "y": 0,
+            "z": -1
+          },
+          "actions": [
+            "put_item",
+            "take_item"
+          ],
+          "source": "override"
+        },
+        {
+          "id": "bedroom_door",
+          "type": "door",
+          "place": "bedroom",
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 3
+          },
+          "actions": [
+            "open",
+            "enter"
+          ],
+          "source": "override"
+        },
+        {
+          "id": "bedroom_chair",
+          "type": "chair",
+          "place": "bedroom",
+          "position": {
+            "x": -1.6,
+            "y": 0,
+            "z": 1.2
+          },
+          "actions": [
+            "sit",
+            "stand_up"
+          ],
+          "source": "override",
+          "facing": 0
+        }
+      ]
+    },
+    {
+      "id": "modern_room",
+      "name": "Family rooms",
+      "glbs": [],
+      "built": false,
+      "spots": {
+        "table": {
+          "x": 1.8,
+          "y": 0,
+          "z": 0.2
+        },
+        "door": {
+          "x": 0,
+          "y": 0,
+          "z": 2.8
+        },
+        "sofa": {
+          "x": 0,
+          "y": 0,
+          "z": -2.4
+        }
+      },
+      "objects": [
+        {
+          "id": "modern_room_table_1000",
+          "type": "table",
+          "place": "modern_room",
+          "position": {
+            "x": 1.8,
+            "y": 0,
+            "z": 0.2
+          },
+          "actions": [
+            "look"
+          ],
+          "source": "spot",
+          "meshName": "table"
+        },
+        {
+          "id": "modern_room_door_1001",
+          "type": "door",
+          "place": "modern_room",
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 2.8
+          },
+          "actions": [
+            "open",
+            "enter"
+          ],
+          "source": "spot",
+          "meshName": "door"
+        },
+        {
+          "id": "modern_room_sofa_1002",
+          "type": "sofa",
+          "place": "modern_room",
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": -2.4
+          },
+          "actions": [
+            "sit",
+            "stand_up"
+          ],
+          "source": "spot",
+          "meshName": "sofa"
+        },
+        {
+          "id": "modern_sofa",
+          "type": "sofa",
+          "place": "modern_room",
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": -2.4
+          },
+          "actions": [
+            "sit",
+            "stand_up"
+          ],
+          "source": "override"
+        },
+        {
+          "id": "modern_table",
+          "type": "table",
+          "place": "modern_room",
+          "position": {
+            "x": 1.8,
+            "y": 0,
+            "z": 0.2
+          },
+          "actions": [
+            "look"
+          ],
+          "source": "override"
+        },
+        {
+          "id": "modern_door",
+          "type": "door",
+          "place": "modern_room",
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 2.8
+          },
+          "actions": [
+            "open",
+            "enter"
+          ],
+          "source": "override"
+        }
+      ]
+    }
+  ],
+  "objects": [
+    {
+      "id": "outdoor_door_1",
+      "type": "door",
+      "place": "outdoor",
+      "position": {
+        "x": 0,
+        "y": 0,
+        "z": -4.5
+      },
+      "actions": [
+        "open",
+        "enter"
+      ],
+      "spot": "door",
+      "kind": "door"
+    },
+    {
+      "id": "outdoor_tree_2",
+      "type": "tree",
+      "place": "outdoor",
+      "position": {
+        "x": -8,
+        "y": 0,
+        "z": 6
+      },
+      "actions": [
+        "look"
+      ],
+      "spot": "tree",
+      "kind": "tree"
+    },
+    {
+      "id": "outdoor_tree_3",
+      "type": "tree",
+      "place": "outdoor",
+      "position": {
+        "x": 8,
+        "y": 0,
+        "z": 7
+      },
+      "actions": [
+        "look"
+      ],
+      "spot": "tree",
+      "kind": "tree"
+    },
+    {
+      "id": "outdoor_tree_4",
+      "type": "tree",
+      "place": "outdoor",
+      "position": {
+        "x": -6,
+        "y": 0,
+        "z": 9
+      },
+      "actions": [
+        "look"
+      ],
+      "spot": "tree",
+      "kind": "tree"
+    },
+    {
+      "id": "outdoor_tree_5",
+      "type": "tree",
+      "place": "outdoor",
+      "position": {
+        "x": 6,
+        "y": 0,
+        "z": 10
+      },
+      "actions": [
+        "look"
+      ],
+      "spot": "tree",
+      "kind": "tree"
+    },
+    {
+      "id": "outdoor_door_1000",
+      "type": "door",
+      "place": "outdoor",
+      "position": {
+        "x": 0,
+        "y": 0,
+        "z": -3.2
+      },
+      "actions": [
+        "open",
+        "enter"
+      ],
+      "spot": "door",
+      "kind": "door"
+    },
+    {
+      "id": "outdoor_tree_1001",
+      "type": "tree",
+      "place": "outdoor",
+      "position": {
+        "x": -6,
+        "y": 0,
+        "z": 4
+      },
+      "actions": [
+        "look"
+      ],
+      "spot": "tree",
+      "kind": "tree"
+    },
+    {
+      "id": "outdoor_gate_home",
+      "type": "door",
+      "place": "outdoor",
+      "position": {
+        "x": 0,
+        "y": 0,
+        "z": -3.2
+      },
+      "actions": [
+        "open",
+        "enter"
+      ],
+      "facing": 3.14,
+      "spot": "door",
+      "kind": "door"
+    },
+    {
+      "id": "outdoor_tree_main",
+      "type": "tree",
+      "place": "outdoor",
+      "position": {
+        "x": -6,
+        "y": 0,
+        "z": 4
+      },
+      "actions": [
+        "look"
+      ],
+      "spot": "tree",
+      "kind": "tree"
+    },
+    {
+      "id": "outdoor_water_bowl",
+      "type": "shelf",
+      "place": "outdoor",
+      "position": {
+        "x": 4.2,
+        "y": 0,
+        "z": 2.5
+      },
+      "actions": [
+        "put_item",
+        "take_item"
+      ],
+      "spot": "shelf",
+      "kind": "shelf"
+    },
+    {
+      "id": "home_shelf_1",
+      "type": "shelf",
+      "place": "home",
+      "position": {
+        "x": -1.6,
+        "y": 1.55,
+        "z": -2.3
+      },
+      "actions": [
+        "put_item",
+        "take_item"
+      ],
+      "spot": "shelf",
+      "kind": "shelf"
+    },
+    {
+      "id": "home_shelf_2",
+      "type": "shelf",
+      "place": "home",
+      "position": {
+        "x": 2.45,
+        "y": 0,
+        "z": -2.2
+      },
+      "actions": [
+        "put_item",
+        "take_item"
+      ],
+      "spot": "shelf",
+      "kind": "shelf"
+    },
+    {
+      "id": "home_chair_3",
+      "type": "chair",
+      "place": "home",
+      "position": {
+        "x": -2.55,
+        "y": 0,
+        "z": 0.25
+      },
+      "actions": [
+        "sit",
+        "stand_up"
+      ],
+      "spot": "chair",
+      "kind": "chair"
+    },
+    {
+      "id": "home_table_4",
+      "type": "table",
+      "place": "home",
+      "position": {
+        "x": 0,
+        "y": 1.75,
+        "z": -2.47
+      },
+      "actions": [
+        "look"
+      ],
+      "spot": "table",
+      "kind": "table"
+    },
+    {
+      "id": "home_table_5",
+      "type": "table",
+      "place": "home",
+      "position": {
+        "x": -2.55,
+        "y": 0,
+        "z": 2.05
+      },
+      "actions": [
+        "look"
+      ],
+      "spot": "table",
+      "kind": "table"
+    },
+    {
+      "id": "home_shelf_6",
+      "type": "shelf",
+      "place": "home",
+      "position": {
+        "x": 0,
+        "y": 0,
+        "z": -2.25
+      },
+      "actions": [
+        "put_item",
+        "take_item"
+      ],
+      "spot": "shelf",
+      "kind": "shelf"
+    },
+    {
+      "id": "home_sofa_7",
+      "type": "sofa",
+      "place": "home",
+      "position": {
+        "x": -2.3,
+        "y": 0,
+        "z": -0.9
+      },
+      "actions": [
+        "sit",
+        "stand_up"
+      ],
+      "spot": "sofa",
+      "kind": "sofa"
+    },
+    {
+      "id": "home_sofa_8",
+      "type": "sofa",
+      "place": "home",
+      "position": {
+        "x": 0,
+        "y": 0,
+        "z": 0.35
+      },
+      "actions": [
+        "sit",
+        "stand_up"
+      ],
+      "spot": "sofa",
+      "kind": "sofa"
+    },
+    {
+      "id": "home_table_9",
+      "type": "table",
+      "place": "home",
+      "position": {
+        "x": 0,
+        "y": 0,
+        "z": -1.05
+      },
+      "actions": [
+        "look"
+      ],
+      "spot": "table",
+      "kind": "table"
+    },
+    {
+      "id": "home_tap_10",
+      "type": "tap",
+      "place": "home",
+      "position": {
+        "x": 0.55,
+        "y": 0.419,
+        "z": -2.25
+      },
+      "actions": [
+        "wash_hands"
+      ],
+      "spot": "tap",
+      "kind": "tap"
+    },
+    {
+      "id": "home_tap_11",
+      "type": "tap",
+      "place": "home",
+      "position": {
+        "x": 0.25,
+        "y": 0.42,
+        "z": -1.05
+      },
+      "actions": [
+        "wash_hands"
+      ],
+      "spot": "tap",
+      "kind": "tap"
+    },
+    {
+      "id": "home_door_1000",
+      "type": "door",
+      "place": "home",
+      "position": {
+        "x": 1.9,
+        "y": 0,
+        "z": 2.5
+      },
+      "actions": [
+        "open",
+        "enter"
+      ],
+      "spot": "door",
+      "kind": "door"
+    },
+    {
+      "id": "home_sofa_main",
+      "type": "sofa",
+      "place": "home",
+      "position": {
+        "x": 0,
+        "y": 0,
+        "z": 0.35
+      },
+      "actions": [
+        "sit",
+        "stand_up"
+      ],
+      "facing": 3.14,
+      "spot": "sofa",
+      "kind": "sofa"
+    },
+    {
+      "id": "home_sofa_side",
+      "type": "sofa",
+      "place": "home",
+      "position": {
+        "x": -2.3,
+        "y": 0,
+        "z": -0.9
+      },
+      "actions": [
+        "sit",
+        "stand_up"
+      ],
+      "facing": 1.57,
+      "spot": "sofa",
+      "kind": "sofa"
+    },
+    {
+      "id": "home_armchair",
+      "type": "chair",
+      "place": "home",
+      "position": {
+        "x": -2.55,
+        "y": 0,
+        "z": 0.25
+      },
+      "actions": [
+        "sit",
+        "stand_up"
+      ],
+      "facing": 1.57,
+      "spot": "chair",
+      "kind": "chair"
+    },
+    {
+      "id": "home_coffee_table",
+      "type": "table",
+      "place": "home",
+      "position": {
+        "x": 0,
+        "y": 0,
+        "z": -1.05
+      },
+      "actions": [
+        "look"
+      ],
+      "spot": "table",
+      "kind": "table"
+    },
+    {
+      "id": "home_bookshelf",
+      "type": "shelf",
+      "place": "home",
+      "position": {
+        "x": -1.6,
+        "y": 0,
+        "z": -2.3
+      },
+      "actions": [
+        "put_item",
+        "take_item"
+      ],
+      "spot": "shelf",
+      "kind": "shelf"
+    },
+    {
+      "id": "home_front_door",
+      "type": "door",
+      "place": "home",
+      "position": {
+        "x": 1.9,
+        "y": 0,
+        "z": 2.5
+      },
+      "actions": [
+        "open",
+        "enter"
+      ],
+      "facing": 0,
+      "spot": "door",
+      "kind": "door"
+    },
+    {
+      "id": "home_rooms_table_1000",
+      "type": "table",
+      "place": "home_rooms",
+      "position": {
+        "x": 1.8,
+        "y": 0,
+        "z": 0.2
+      },
+      "actions": [
+        "look"
+      ],
+      "spot": "table",
+      "kind": "table"
+    },
+    {
+      "id": "home_rooms_door_1001",
+      "type": "door",
+      "place": "home_rooms",
+      "position": {
+        "x": 0,
+        "y": 0,
+        "z": 2.8
+      },
+      "actions": [
+        "open",
+        "enter"
+      ],
+      "spot": "door",
+      "kind": "door"
+    },
+    {
+      "id": "home_rooms_sofa_1002",
+      "type": "sofa",
+      "place": "home_rooms",
+      "position": {
+        "x": 0,
+        "y": 0,
+        "z": -2.4
+      },
+      "actions": [
+        "sit",
+        "stand_up"
+      ],
+      "spot": "sofa",
+      "kind": "sofa"
+    },
+    {
+      "id": "home_rooms_sofa",
+      "type": "sofa",
+      "place": "home_rooms",
+      "position": {
+        "x": 0,
+        "y": 0,
+        "z": -2.4
+      },
+      "actions": [
+        "sit",
+        "stand_up"
+      ],
+      "facing": 0,
+      "spot": "sofa",
+      "kind": "sofa"
+    },
+    {
+      "id": "home_rooms_table",
+      "type": "table",
+      "place": "home_rooms",
+      "position": {
+        "x": 1.8,
+        "y": 0,
+        "z": 0.2
+      },
+      "actions": [
+        "look"
+      ],
+      "spot": "table",
+      "kind": "table"
+    },
+    {
+      "id": "home_rooms_door",
+      "type": "door",
+      "place": "home_rooms",
+      "position": {
+        "x": 0,
+        "y": 0,
+        "z": 2.8
+      },
+      "actions": [
+        "open",
+        "enter"
+      ],
+      "spot": "door",
+      "kind": "door"
+    },
+    {
+      "id": "kitchen_table_1000",
+      "type": "table",
+      "place": "kitchen",
+      "position": {
+        "x": -1.8,
+        "y": 0,
+        "z": 6
+      },
+      "actions": [
+        "look"
+      ],
+      "spot": "table",
+      "kind": "table"
+    },
+    {
+      "id": "kitchen_counter_1001",
+      "type": "counter",
+      "place": "kitchen",
+      "position": {
+        "x": 2.5,
+        "y": 0,
+        "z": 7.5
+      },
+      "actions": [
+        "look"
+      ],
+      "spot": "counter",
+      "kind": "counter"
+    },
+    {
+      "id": "kitchen_door_1002",
+      "type": "door",
+      "place": "kitchen",
+      "position": {
+        "x": -1.8,
+        "y": 0,
+        "z": 12
+      },
+      "actions": [
+        "open",
+        "enter"
+      ],
+      "spot": "door",
+      "kind": "door"
+    },
+    {
+      "id": "kitchen_sink_1003",
+      "type": "sink",
+      "place": "kitchen",
+      "position": {
+        "x": 2.5,
+        "y": 0,
+        "z": 7.5
+      },
+      "actions": [
+        "wash_hands"
+      ],
+      "spot": "sink",
+      "kind": "sink"
+    },
+    {
+      "id": "kitchen_sink",
+      "type": "sink",
+      "place": "kitchen",
+      "position": {
+        "x": 2.8,
+        "y": 0,
+        "z": 8.2
+      },
+      "actions": [
+        "wash_hands"
+      ],
+      "facing": -1.57,
+      "spot": "sink",
+      "kind": "sink"
+    },
+    {
+      "id": "kitchen_tap",
+      "type": "tap",
+      "place": "kitchen",
+      "position": {
+        "x": 2.8,
+        "y": 0.9,
+        "z": 8.2
+      },
+      "actions": [
+        "wash_hands"
+      ],
+      "spot": "tap",
+      "kind": "tap"
+    },
+    {
+      "id": "kitchen_counter",
+      "type": "counter",
+      "place": "kitchen",
+      "position": {
+        "x": 2.5,
+        "y": 0,
+        "z": 7.5
+      },
+      "actions": [
+        "look"
+      ],
+      "spot": "counter",
+      "kind": "counter"
+    },
+    {
+      "id": "kitchen_table",
+      "type": "table",
+      "place": "kitchen",
+      "position": {
+        "x": -1.8,
+        "y": 0,
+        "z": 6
+      },
+      "actions": [
+        "look"
+      ],
+      "spot": "table",
+      "kind": "table"
+    },
+    {
+      "id": "kitchen_shelf",
+      "type": "shelf",
+      "place": "kitchen",
+      "position": {
+        "x": 3.2,
+        "y": 0,
+        "z": 6.5
+      },
+      "actions": [
+        "put_item",
+        "take_item"
+      ],
+      "spot": "shelf",
+      "kind": "shelf"
+    },
+    {
+      "id": "kitchen_door",
+      "type": "door",
+      "place": "kitchen",
+      "position": {
+        "x": -1.8,
+        "y": 0,
+        "z": 12
+      },
+      "actions": [
+        "open",
+        "enter"
+      ],
+      "spot": "door",
+      "kind": "door"
+    },
+    {
+      "id": "mosque_prayer_mat_1000",
+      "type": "prayer_mat",
+      "place": "mosque",
+      "position": {
+        "x": 5.3,
+        "y": 0,
+        "z": 6
+      },
+      "actions": [
+        "sit",
+        "stand_up"
+      ],
+      "spot": "prayer_mat",
+      "kind": "prayer_mat"
+    },
+    {
+      "id": "mosque_gate",
+      "type": "gate",
+      "place": "mosque",
+      "position": {
+        "x": 0,
+        "y": 0,
+        "z": 11.6
+      },
+      "actions": [
+        "open"
+      ],
+      "spot": "gate",
+      "kind": "gate"
+    },
+    {
+      "id": "mosque_prayer_mat",
+      "type": "prayer_mat",
+      "place": "mosque",
+      "position": {
+        "x": 5.3,
+        "y": 0,
+        "z": 6
+      },
+      "actions": [
+        "sit",
+        "stand_up"
+      ],
+      "facing": 3.14,
+      "spot": "prayer_mat",
+      "kind": "prayer_mat"
+    },
+    {
+      "id": "mosque_door",
+      "type": "door",
+      "place": "mosque",
+      "position": {
+        "x": 0,
+        "y": 0,
+        "z": 11.6
+      },
+      "actions": [
+        "open",
+        "enter"
+      ],
+      "spot": "door",
+      "kind": "door"
+    },
+    {
+      "id": "city_uncle_saeed_counter",
+      "type": "counter",
+      "place": "city",
+      "position": {
+        "x": 5.5,
+        "y": 0,
+        "z": 1.2
+      },
+      "actions": [
+        "look"
+      ],
+      "spot": "counter",
+      "kind": "counter"
+    },
+    {
+      "id": "city_car_near",
+      "type": "car",
+      "place": "city",
+      "position": {
+        "x": 5.86,
+        "y": 0,
+        "z": -2.7
+      },
+      "actions": [
+        "look"
+      ],
+      "spot": "car",
+      "kind": "car"
+    },
+    {
+      "id": "city_market_shelf",
+      "type": "shelf",
+      "place": "city",
+      "position": {
+        "x": 6,
+        "y": 0,
+        "z": 2
+      },
+      "actions": [
+        "put_item",
+        "take_item"
+      ],
+      "spot": "shelf",
+      "kind": "shelf"
+    },
+    {
+      "id": "city_park_bench",
+      "type": "bench",
+      "place": "city",
+      "position": {
+        "x": -6,
+        "y": 0,
+        "z": 2
+      },
+      "actions": [
+        "sit",
+        "stand_up"
+      ],
+      "facing": 1.57,
+      "spot": "bench",
+      "kind": "bench"
+    },
+    {
+      "id": "school_door_1000",
+      "type": "door",
+      "place": "school",
+      "position": {
+        "x": -3.6,
+        "y": 0,
+        "z": 3
+      },
+      "actions": [
+        "open",
+        "enter"
+      ],
+      "spot": "door",
+      "kind": "door"
+    },
+    {
+      "id": "school_desk_1001",
+      "type": "desk",
+      "place": "school",
+      "position": {
+        "x": -3.7,
+        "y": 0,
+        "z": -0.1
+      },
+      "actions": [
+        "sit",
+        "put_item",
+        "look",
+        "write"
+      ],
+      "spot": "desk",
+      "kind": "desk"
+    },
+    {
+      "id": "school_board_1002",
+      "type": "board",
+      "place": "school",
+      "position": {
+        "x": 0.1,
+        "y": 0,
+        "z": -3.6
+      },
+      "actions": [
+        "look",
+        "write"
+      ],
+      "spot": "board",
+      "kind": "board"
+    },
+    {
+      "id": "school_desk_1003",
+      "type": "desk",
+      "place": "school",
+      "position": {
+        "x": 0.1,
+        "y": 0,
+        "z": -3.2
+      },
+      "actions": [
+        "sit",
+        "put_item",
+        "look",
+        "write"
+      ],
+      "spot": "desk",
+      "kind": "desk"
+    },
+    {
+      "id": "school_desk_1004",
+      "type": "desk",
+      "place": "school",
+      "position": {
+        "x": 0.1,
+        "y": 0,
+        "z": -1.6
+      },
+      "actions": [
+        "sit",
+        "put_item",
+        "look",
+        "write"
+      ],
+      "spot": "desk",
+      "kind": "desk"
+    },
+    {
+      "id": "school_desk_1005",
+      "type": "desk",
+      "place": "school",
+      "position": {
+        "x": 0.1,
+        "y": 0,
+        "z": 0
+      },
+      "actions": [
+        "sit",
+        "put_item",
+        "look",
+        "write"
+      ],
+      "spot": "desk",
+      "kind": "desk"
+    },
+    {
+      "id": "school_desk_1006",
+      "type": "desk",
+      "place": "school",
+      "position": {
+        "x": 0.1,
+        "y": 0,
+        "z": 1.6
+      },
+      "actions": [
+        "sit",
+        "put_item",
+        "look",
+        "write"
+      ],
+      "spot": "desk",
+      "kind": "desk"
+    },
+    {
+      "id": "school_desk_1007",
+      "type": "desk",
+      "place": "school",
+      "position": {
+        "x": 0.1,
+        "y": 0,
+        "z": 3
+      },
+      "actions": [
+        "sit",
+        "put_item",
+        "look",
+        "write"
+      ],
+      "spot": "desk",
+      "kind": "desk"
+    },
+    {
+      "id": "school_gate_1008",
+      "type": "gate",
+      "place": "school",
+      "position": {
+        "x": 14,
+        "y": 0,
+        "z": 24.5
+      },
+      "actions": [
+        "open"
+      ],
+      "spot": "gate",
+      "kind": "gate"
+    },
+    {
+      "id": "school_bench_1009",
+      "type": "bench",
+      "place": "school",
+      "position": {
+        "x": 14.5,
+        "y": 0,
+        "z": 19
+      },
+      "actions": [
+        "sit",
+        "stand_up"
+      ],
+      "spot": "bench",
+      "kind": "bench"
+    },
+    {
+      "id": "school_bench_1010",
+      "type": "bench",
+      "place": "school",
+      "position": {
+        "x": -8,
+        "y": 0,
+        "z": 14
+      },
+      "actions": [
+        "sit",
+        "stand_up"
+      ],
+      "spot": "bench",
+      "kind": "bench"
+    },
+    {
+      "id": "school_bench_1011",
+      "type": "bench",
+      "place": "school",
+      "position": {
+        "x": 8,
+        "y": 0,
+        "z": -14
+      },
+      "actions": [
+        "sit",
+        "stand_up"
+      ],
+      "spot": "bench",
+      "kind": "bench"
+    },
+    {
+      "id": "school_bench_1012",
+      "type": "bench",
+      "place": "school",
+      "position": {
+        "x": -10,
+        "y": 0,
+        "z": -10
+      },
+      "actions": [
+        "sit",
+        "stand_up"
+      ],
+      "spot": "bench",
+      "kind": "bench"
+    },
+    {
+      "id": "school_classroom_door",
+      "type": "door",
+      "place": "school",
+      "position": {
+        "x": -4.4,
+        "y": 0,
+        "z": 3.35
+      },
+      "actions": [
+        "open",
+        "enter"
+      ],
+      "facing": 1.57,
+      "spot": "door",
+      "kind": "door"
+    },
+    {
+      "id": "school_teacher_desk",
+      "type": "desk",
+      "place": "school",
+      "position": {
+        "x": -3.7,
+        "y": 0,
+        "z": -0.1
+      },
+      "actions": [
+        "sit",
+        "put_item",
+        "look",
+        "write"
+      ],
+      "spot": "desk",
+      "kind": "desk"
+    },
+    {
+      "id": "school_board_front",
+      "type": "board",
+      "place": "school",
+      "position": {
+        "x": 0.1,
+        "y": 0,
+        "z": -3.6
+      },
+      "actions": [
+        "look",
+        "write"
+      ],
+      "spot": "board",
+      "kind": "board"
+    },
+    {
+      "id": "school_yard_bench_1",
+      "type": "bench",
+      "place": "school",
+      "position": {
+        "x": 14.5,
+        "y": 0,
+        "z": 19
+      },
+      "actions": [
+        "sit",
+        "stand_up"
+      ],
+      "spot": "bench",
+      "kind": "bench"
+    },
+    {
+      "id": "school_yard_bench_2",
+      "type": "bench",
+      "place": "school",
+      "position": {
+        "x": -8,
+        "y": 0,
+        "z": 14
+      },
+      "actions": [
+        "sit",
+        "stand_up"
+      ],
+      "spot": "bench",
+      "kind": "bench"
+    },
+    {
+      "id": "school_yard_bench_3",
+      "type": "bench",
+      "place": "school",
+      "position": {
+        "x": 8,
+        "y": 0,
+        "z": -14
+      },
+      "actions": [
+        "sit",
+        "stand_up"
+      ],
+      "spot": "bench",
+      "kind": "bench"
+    },
+    {
+      "id": "school_yard_bench_4",
+      "type": "bench",
+      "place": "school",
+      "position": {
+        "x": -10,
+        "y": 0,
+        "z": -10
+      },
+      "actions": [
+        "sit",
+        "stand_up"
+      ],
+      "spot": "bench",
+      "kind": "bench"
+    },
+    {
+      "id": "school_gate",
+      "type": "gate",
+      "place": "school",
+      "position": {
+        "x": 14,
+        "y": 0,
+        "z": 24.5
+      },
+      "actions": [
+        "open"
+      ],
+      "spot": "gate",
+      "kind": "gate"
+    },
+    {
+      "id": "bedroom_bed_1",
+      "type": "bed",
+      "place": "bedroom",
+      "position": {
+        "x": 2,
+        "y": 0,
+        "z": -1.5
+      },
+      "actions": [
+        "sit",
+        "lie_down",
+        "stand_up"
+      ],
+      "spot": "bed",
+      "kind": "bed"
+    },
+    {
+      "id": "bedroom_desk_2",
+      "type": "desk",
+      "place": "bedroom",
+      "position": {
+        "x": -2,
+        "y": 0,
+        "z": 1
+      },
+      "actions": [
+        "sit",
+        "put_item",
+        "look",
+        "write"
+      ],
+      "spot": "desk",
+      "kind": "desk"
+    },
+    {
+      "id": "bedroom_door_3",
+      "type": "door",
+      "place": "bedroom",
+      "position": {
+        "x": 0,
+        "y": 0,
+        "z": 3
+      },
+      "actions": [
+        "open",
+        "enter"
+      ],
+      "spot": "door",
+      "kind": "door"
+    },
+    {
+      "id": "bedroom_bed_4",
+      "type": "bed",
+      "place": "bedroom",
+      "position": {
+        "x": -1.029,
+        "y": 0.05,
+        "z": 0.79
+      },
+      "actions": [
+        "sit",
+        "lie_down",
+        "stand_up"
+      ],
+      "spot": "bed",
+      "kind": "bed"
+    },
+    {
+      "id": "bedroom_table_6",
+      "type": "table",
+      "place": "bedroom",
+      "position": {
+        "x": 0.909,
+        "y": 0.211,
+        "z": 1.573
+      },
+      "actions": [
+        "look"
+      ],
+      "spot": "table",
+      "kind": "table"
+    },
+    {
+      "id": "bedroom_door_7",
+      "type": "door",
+      "place": "bedroom",
+      "position": {
+        "x": -1.523,
+        "y": 0.113,
+        "z": -1.088
+      },
+      "actions": [
+        "open",
+        "enter"
+      ],
+      "spot": "door",
+      "kind": "door"
+    },
+    {
+      "id": "bedroom_bed",
+      "type": "bed",
+      "place": "bedroom",
+      "position": {
+        "x": 2,
+        "y": 0,
+        "z": -1.5
+      },
+      "actions": [
+        "sit",
+        "lie_down",
+        "stand_up"
+      ],
+      "facing": 0,
+      "spot": "bed",
+      "kind": "bed"
+    },
+    {
+      "id": "bedroom_desk",
+      "type": "desk",
+      "place": "bedroom",
+      "position": {
+        "x": -2,
+        "y": 0,
+        "z": 1
+      },
+      "actions": [
+        "look",
+        "write"
+      ],
+      "spot": "desk",
+      "kind": "desk"
+    },
+    {
+      "id": "bedroom_shelf",
+      "type": "shelf",
+      "place": "bedroom",
+      "position": {
+        "x": -1.5,
+        "y": 0,
+        "z": -1
+      },
+      "actions": [
+        "put_item",
+        "take_item"
+      ],
+      "spot": "shelf",
+      "kind": "shelf"
+    },
+    {
+      "id": "bedroom_door",
+      "type": "door",
+      "place": "bedroom",
+      "position": {
+        "x": 0,
+        "y": 0,
+        "z": 3
+      },
+      "actions": [
+        "open",
+        "enter"
+      ],
+      "spot": "door",
+      "kind": "door"
+    },
+    {
+      "id": "bedroom_chair",
+      "type": "chair",
+      "place": "bedroom",
+      "position": {
+        "x": -1.6,
+        "y": 0,
+        "z": 1.2
+      },
+      "actions": [
+        "sit",
+        "stand_up"
+      ],
+      "facing": 0,
+      "spot": "chair",
+      "kind": "chair"
+    },
+    {
+      "id": "modern_room_table_1000",
+      "type": "table",
+      "place": "modern_room",
+      "position": {
+        "x": 1.8,
+        "y": 0,
+        "z": 0.2
+      },
+      "actions": [
+        "look"
+      ],
+      "spot": "table",
+      "kind": "table"
+    },
+    {
+      "id": "modern_room_door_1001",
+      "type": "door",
+      "place": "modern_room",
+      "position": {
+        "x": 0,
+        "y": 0,
+        "z": 2.8
+      },
+      "actions": [
+        "open",
+        "enter"
+      ],
+      "spot": "door",
+      "kind": "door"
+    },
+    {
+      "id": "modern_room_sofa_1002",
+      "type": "sofa",
+      "place": "modern_room",
+      "position": {
+        "x": 0,
+        "y": 0,
+        "z": -2.4
+      },
+      "actions": [
+        "sit",
+        "stand_up"
+      ],
+      "spot": "sofa",
+      "kind": "sofa"
+    },
+    {
+      "id": "modern_sofa",
+      "type": "sofa",
+      "place": "modern_room",
+      "position": {
+        "x": 0,
+        "y": 0,
+        "z": -2.4
+      },
+      "actions": [
+        "sit",
+        "stand_up"
+      ],
+      "spot": "sofa",
+      "kind": "sofa"
+    },
+    {
+      "id": "modern_table",
+      "type": "table",
+      "place": "modern_room",
+      "position": {
+        "x": 1.8,
+        "y": 0,
+        "z": 0.2
+      },
+      "actions": [
+        "look"
+      ],
+      "spot": "table",
+      "kind": "table"
+    },
+    {
+      "id": "modern_door",
+      "type": "door",
+      "place": "modern_room",
+      "position": {
+        "x": 0,
+        "y": 0,
+        "z": 2.8
+      },
+      "actions": [
+        "open",
+        "enter"
+      ],
+      "spot": "door",
+      "kind": "door"
+    }
+  ],
+  "counts": {
+    "outdoor": {
+      "objects": 10,
+      "spots": 9
+    },
+    "home": {
+      "objects": 18,
+      "spots": 17
+    },
+    "home_rooms": {
+      "objects": 6,
+      "spots": 3
+    },
+    "kitchen": {
+      "objects": 10,
+      "spots": 6
+    },
+    "mosque": {
+      "objects": 4,
+      "spots": 6
+    },
+    "city": {
+      "objects": 4,
+      "spots": 9
+    },
+    "school": {
+      "objects": 21,
+      "spots": 18
+    },
+    "bedroom": {
+      "objects": 11,
+      "spots": 6
+    },
+    "modern_room": {
+      "objects": 6,
+      "spots": 3
+    }
+  }
+}

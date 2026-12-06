@@ -1,0 +1,240 @@
+{
+  "version": 2,
+  "recipe_id": "example-masked-man-shop",
+  "hero": "Yusuf",
+  "value": "helping",
+  "title": "The masked man by the shop",
+  "place": "city",
+  "main_mechanic": "choice",
+  "intro_text": "Ammi sent you for rice. Uncle Saeed's shop door is ahead on the city street.",
+  "goal": "Buy rice and stay where adults can see you",
+  "twist": {
+    "scene_id": "s3",
+    "description": "The masked man is not shopping — he peers at the shop shutter latch while Uncle Saeed is in the back."
+  },
+  "cast": [
+    {
+      "name": "the thief",
+      "goal": "slip in when no one watches",
+      "feeling": "nervous",
+      "secret": "his scarf hides his face — he is not a customer"
+    },
+    {
+      "name": "Uncle Saeed",
+      "goal": "stack rice bags",
+      "feeling": "busy",
+      "secret": "he keeps a bell cord by the counter for noisy help"
+    },
+    {
+      "name": "Bilal",
+      "goal": "stay on Abbu's safety rules",
+      "feeling": "alert",
+      "secret": "he memorised: never chase, never fight — tell"
+    }
+  ],
+  "variables": { "trust": 0, "friendship": 0, "courage": 0 },
+  "scenes": [
+    {
+      "id": "s1",
+      "place": "city",
+      "goal": "Walk on the street toward the safe shop",
+      "narration": "Afternoon light hits the market awnings. The park side is quiet.",
+      "characters": [
+        { "name": "Bilal", "spot": "city_street", "state": "walking" },
+        { "name": "Uncle Saeed", "spot": "safe_shop", "state": "inside" }
+      ],
+      "dialogue": [
+        { "speaker": "Bilal", "text": "Rice, then home. Stay where shop uncles see us." },
+        { "speaker": "hero", "text": "Abbu said if something feels wrong, tell — do not fight." },
+        { "speaker": "Bilal", "text": "That man has a scarf over his face near the door." },
+        { "speaker": "hero", "text": "He is not holding a basket. My legs want to run." },
+        { "speaker": "Bilal", "text": "Run toward help, not toward him." },
+        { "speaker": "hero", "text": "Uncle Saeed's shop is close. That is our safe light." }
+      ],
+      "steps": [
+        { "type": "go_to", "spot": "street" },
+        { "type": "follow", "character": "Bilal", "spot": "market" }
+      ],
+      "next": "s2"
+    },
+    {
+      "id": "s2",
+      "place": "city",
+      "goal": "Stop at a safe distance",
+      "narration": "The masked stranger tugs the shop shutter. Uncle Saeed's voice hums from inside.",
+      "characters": [
+        { "name": "the thief", "spot": "street", "state": "sneaking" },
+        { "name": "Bilal", "spot": "city_street", "state": "scared" }
+      ],
+      "dialogue": [
+        { "speaker": "the thief", "text": "Hey — tell the uncle I am a delivery boy. Open from out here." },
+        { "speaker": "hero", "text": "Delivery boys do not hide their faces." },
+        { "speaker": "Bilal", "text": "Do not touch him. Do not shout in his face." },
+        { "speaker": "the thief", "text": "Come here. Quick. I will give you candy." },
+        { "speaker": "hero", "text": "Candy is not on our list. Adults are." },
+        { "speaker": "Bilal", "text": "Wave toward the shop window. Uncle Saeed!" }
+      ],
+      "steps": [
+        { "type": "wave", "character": "Uncle Saeed" },
+        { "type": "talk", "character": "Bilal" }
+      ],
+      "next": "s3"
+    },
+    {
+      "id": "s3",
+      "place": "city",
+      "goal": "Pick a safe way to get help",
+      "is_twist": true,
+      "narration": "The man's eyes dart to the park alley. He is not hurt — he is hurrying.",
+      "characters": [
+        { "name": "the thief", "spot": "market", "state": "anxious" },
+        { "name": "Uncle Saeed", "spot": "safe_shop", "state": "coming" },
+        { "name": "Bilal", "spot": "street", "state": "ready" }
+      ],
+      "dialogue": [
+        { "speaker": "Uncle Saeed", "text": "Yusuf? Bilal? Stay by my door." },
+        { "speaker": "the thief", "text": "Mind your business, kids." },
+        { "speaker": "hero", "text": "We will not grab him. We will tell." },
+        { "speaker": "Bilal", "text": "Choose fast — safe feet." }
+      ],
+      "steps": [
+        {
+          "type": "choice",
+          "prompt": "How do you stay safe and help?",
+          "text": "How do you stay safe and help?",
+          "options": [
+            {
+              "id": "into_shop",
+              "text": "Step inside Uncle Saeed's shop together",
+              "next": "s4_into_shop",
+              "points": { "helping": 3 },
+              "set": { "courage": 2 },
+              "response": "You pull Bilal toward the bright counter."
+            },
+            {
+              "id": "call_abbu",
+              "text": "Call Abbu on speaker while staying on the street",
+              "next": "s4_call_abbu",
+              "points": { "helping": 3 },
+              "set": { "trust": 2 },
+              "response": "Abbu's name glows on the phone."
+            },
+            {
+              "id": "follow_man",
+              "text": "Follow the man to see where he goes",
+              "next": "s4_follow",
+              "points": { "helping": 1 },
+              "set": {},
+              "response": "Bilal grabs your sleeve — bad idea."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s4_into_shop",
+      "place": "city",
+      "goal": "Tell Uncle Saeed what you saw",
+      "characters": [
+        { "name": "Uncle Saeed", "spot": "safe_shop", "state": "firm" },
+        { "name": "the thief", "spot": "street", "state": "fleeing" },
+        { "name": "Bilal", "spot": "market", "state": "safe" }
+      ],
+      "dialogue": [
+        { "speaker": "hero", "text": "Uncle Saeed, masked man at your shutter — not a customer." },
+        { "speaker": "Uncle Saeed", "text": "Inside, both of you. I will lock this door." },
+        { "speaker": "Bilal", "text": "He ran toward the park. We did not chase." },
+        { "speaker": "Uncle Saeed", "text": "Good boys. Telling is brave. Fighting is not your job." },
+        { "speaker": "hero", "text": "My hands shook, but my feet chose the shop." },
+        { "speaker": "Uncle Saeed", "text": "Rice is packed. Ammi will hear how smart you were." }
+      ],
+      "steps": [
+        { "type": "go_to", "spot": "safe_shop" },
+        { "type": "talk", "character": "Uncle Saeed" },
+        {
+          "type": "narrate",
+          "text": "The shutter rattles, then still. Inside, Uncle Saeed's voice is steady — you are safe."
+        }
+      ],
+      "is_ending": true
+    },
+    {
+      "id": "s4_call_abbu",
+      "place": "city",
+      "goal": "Stay visible while Abbu listens",
+      "characters": [
+        { "name": "Abbu", "spot": "city_street", "state": "steady" },
+        { "name": "Uncle Saeed", "spot": "market", "state": "alert" },
+        { "name": "the thief", "spot": "city_park", "state": "gone" }
+      ],
+      "dialogue": [
+        { "speaker": "hero", "text": "Abbu, masked man at Uncle Saeed's shop. We are on the open street." },
+        { "speaker": "Abbu", "text": "I hear Uncle Saeed. Stay where people see you." },
+        { "speaker": "Uncle Saeed", "text": "I see them, Abbu. The man left toward the park." },
+        { "speaker": "Bilal", "text": "We did not go near him." },
+        { "speaker": "Abbu", "text": "MashaAllah. Come to the shop until I arrive." },
+        { "speaker": "hero", "text": "Phones are for help — not for hiding." }
+      ],
+      "steps": [
+        { "type": "talk", "character": "Abbu", "hint": "Speaker call with Abbu" },
+        {
+          "type": "narrate",
+          "text": "Abbu arrives while Uncle Saeed pours cool water. You never touched the stranger."
+        }
+      ],
+      "is_ending": true
+    },
+    {
+      "id": "s4_follow",
+      "place": "city",
+      "goal": "Step back toward the shop",
+      "characters": [
+        { "name": "Uncle Saeed", "spot": "safe_shop", "state": "worried" },
+        { "name": "Bilal", "spot": "street", "state": "firm" },
+        { "name": "the thief", "spot": "park", "state": "vanished" }
+      ],
+      "dialogue": [
+        { "speaker": "Bilal", "text": "Stop! Abbu said do not follow strangers." },
+        { "speaker": "hero", "text": "I wanted to be brave. That was the wrong brave." },
+        { "speaker": "Uncle Saeed", "text": "Here, inside. You are safe." },
+        { "speaker": "the thief", "text": "…" },
+        { "speaker": "Uncle Saeed", "text": "He is gone. You are wise to return." },
+        { "speaker": "hero", "text": "Brave is telling adults — not chasing masks." }
+      ],
+      "steps": [
+        { "type": "go_to", "spot": "safe_shop" },
+        { "type": "talk", "character": "Uncle Saeed" },
+        {
+          "type": "narrate",
+          "text": "Your heart pounds. Uncle Saeed locks the door. You practise the right rule in your head."
+        }
+      ],
+      "is_ending": true
+    }
+  ],
+  "endings": [
+    {
+      "id": "into_shop",
+      "title": "Shop light",
+      "summary": "You and Bilal went inside and told Uncle Saeed about the masked man.",
+      "reflection": "Running toward a trusted adult is courage — not fighting.",
+      "text": "The rice bag is heavy; your worry is lighter."
+    },
+    {
+      "id": "call_abbu",
+      "title": "Abbu's voice",
+      "summary": "You called Abbu on speaker and stayed visible with Bilal.",
+      "reflection": "Asking for help protects you and the shop.",
+      "text": "Abbu hugs you both outside the safe shop."
+    },
+    {
+      "id": "follow",
+      "title": "Wrong brave",
+      "summary": "You started to follow, then listened to Bilal and Uncle Saeed.",
+      "reflection": "Curiosity is not the same as safety.",
+      "text": "Next time your feet run to adults, not after masks."
+    }
+  ],
+  "reflection_question": "Who are the adults you can run to on the city street?",
+  "parent_note": "Yusuf practised staying safe: telling Uncle Saeed about a masked stranger — never chasing or fighting."
+}

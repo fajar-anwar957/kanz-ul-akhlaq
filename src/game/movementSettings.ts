@@ -43,7 +43,9 @@ export const movementSettings = {
 export const characterHeights = {
   little: 1.1,
   child: 1.4,
-  adult: 1.7,
+  adult: 1.75,
+  kitten: 0.25,
+  dog: 0.6,
 } as const
 
 export type CharacterHeightClass = keyof typeof characterHeights

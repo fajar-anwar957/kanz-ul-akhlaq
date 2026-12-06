@@ -19,12 +19,57 @@ const SUPPORTED_STEPS = new Set<string>([
   'clean',
   'narrate',
   'follow',
+  'sit',
+  'stand_up',
+  'wave',
+  'jump',
+  'open',
+  'wash_hands',
 ])
 
 export function mapPlaceId(place: string): string {
   const key = place.trim().toLowerCase().replace(/\s+/g, '_')
   const aliases = placeAliasMap()
   return aliases[key] ?? key
+}
+
+/** Spots that only exist in the living-room interior, not the home courtyard. */
+const HOME_INTERIOR_SPOTS = new Set([
+  'sofa',
+  'armchair',
+  'table',
+  'coffee_table',
+  'tv',
+  'bookcase',
+  'window_corner',
+  'living_room_sofa',
+  'living_room_armchair',
+  'living_room_table',
+  'door_bedroom',
+  'door_kitchen',
+  'door_rooms',
+  'entrance',
+])
+
+/**
+ * Pick the area the game should actually load for a scene.
+ * Recipes often say place "home" while staging sofa/armchair — that is home_interior.
+ */
+export function resolvePlayablePlace(
+  place: string | undefined,
+  hints?: { spots?: Array<string | undefined>; characters?: Array<{ spot?: string }> },
+): string {
+  const mapped = mapPlaceId(place || 'home')
+  if (mapped !== 'home') return mapped
+  const spotNames: string[] = []
+  for (const s of hints?.spots || []) {
+    if (s) spotNames.push(mapSpotName(s))
+  }
+  for (const ch of hints?.characters || []) {
+    if (ch.spot) spotNames.push(mapSpotName(ch.spot))
+  }
+  if (spotNames.some((s) => HOME_INTERIOR_SPOTS.has(s))) return 'home_interior'
+  return mapped
 }
 
 export function mapSpotName(spot: string): string {
@@ -159,10 +204,27 @@ function normalizeScene(raw: Record<string, unknown>): RecipeScene {
     ? raw.characters.map((c) => normalizeCharacter((c ?? {}) as Record<string, unknown>))
     : []
 
+  const dialogue = Array.isArray(raw.dialogue)
+    ? raw.dialogue
+        .map((line) => {
+          const L = (line ?? {}) as Record<string, unknown>
+          const text = typeof L.text === 'string' ? L.text : ''
+          if (!text) return null
+          return {
+            speaker: typeof L.speaker === 'string' ? L.speaker : undefined,
+            text,
+            portrait: typeof L.portrait === 'string' ? L.portrait : undefined,
+          }
+        })
+        .filter((x): x is NonNullable<typeof x> => Boolean(x))
+    : undefined
+
   return {
     id: String(raw.id ?? 'scene'),
     place: typeof raw.place === 'string' ? mapPlaceId(raw.place) : undefined,
     narration: typeof raw.narration === 'string' ? raw.narration : undefined,
+    goal: typeof raw.goal === 'string' ? raw.goal : undefined,
+    dialogue: dialogue?.length ? dialogue : undefined,
     characters,
     steps,
     next: typeof raw.next === 'string' ? raw.next : undefined,

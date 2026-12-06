@@ -1,0 +1,22 @@
+{
+  "child_id": "c_14fb73d18f",
+  "date": "2026-12-01",
+  "events": [
+    {
+      "type": "choice_made",
+      "choice_id": "good_choice",
+      "recipe_id": "demo-2026-12-01",
+      "received_at": "2026-12-01T00:00:00Z"
+    }
+  ],
+  "sessions": [
+    {
+      "recipe_id": "demo-2026-12-01",
+      "title": "Sharing the swing",
+      "value": "sharing",
+      "finished": true,
+      "abandoned": false
+    }
+  ],
+  "real_life_tasks": []
+}

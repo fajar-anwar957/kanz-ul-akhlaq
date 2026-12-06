@@ -6,14 +6,17 @@
   "scripts": {
     "export-menu": "node scripts/export-menu.mjs",
     "sync-fallbacks": "node scripts/sync-fallback-recipes.mjs",
-    "predev": "npm run export-menu && npm run sync-fallbacks",
-    "prebuild": "npm run export-menu && npm run sync-fallbacks",
+    "world-index": "node scripts/build-world-index.mjs",
+    "predev": "npm run export-menu && npm run sync-fallbacks && npm run world-index",
+    "prebuild": "npm run export-menu && npm run sync-fallbacks && npm run world-index",
     "dev": "vite",
     "build": "tsc && vite build",
     "preview": "vite preview",
     "sort-worlds": "node scripts/sort-worlds.mjs",
     "compress-worlds": "node scripts/compress-worlds.mjs",
-    "walk-test": "node scripts/walk-test.mjs"
+    "walk-test": "node scripts/walk-test.mjs",
+    "playable-tests": "node scripts/playable-tests.mjs",
+    "check-characters": "node scripts/check-characters.mjs"
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "^0.14.0",

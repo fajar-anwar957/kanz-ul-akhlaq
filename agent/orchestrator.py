@@ -34,6 +34,8 @@ from game_memory.agent import (  # noqa: E402
     take_prepared,
 )
 from live_director.agent import direct as live_direct  # noqa: E402
+from shared.child_profile import get_child_profile  # noqa: E402
+from shared.reasoning_card import build_reasoning_card  # noqa: E402
 from shared.recipe_sanitize import local_critic_score, sanitize_recipe  # noqa: E402
 from shared.recipe_store import (  # noqa: E402
     pick_approved,
@@ -41,6 +43,7 @@ from shared.recipe_store import (  # noqa: E402
     save_generated_recipe,
 )
 from shared.recipe_validate import load_menu, validate_recipe  # noqa: E402
+from shared.validate_world import validate_world  # noqa: E402
 from story_designer.agent import design as design_story  # noqa: E402
 
 MENU_PATH = ROOT / "shared" / "menu.json"
@@ -201,6 +204,7 @@ def build_today_recipe(
     *,
     value: str | None = None,
     persist: bool = True,
+    test_profile: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Full multi-agent pipeline with fallback. Always persists a review record when persist=True."""
     _ensure_dirs()
@@ -209,8 +213,32 @@ def build_today_recipe(
     hero = _normalize_hero(hero)
     memory = load_memory(child_id, hero)
     brief = brief_for_designers(memory)
+    profile = test_profile or get_child_profile(child_id)
+    # Merge weak values / goals into the designer brief when available
+    if isinstance(profile, dict):
+        if profile.get("weak_values") and not brief.get("weak_values"):
+            brief = {**brief, "weak_values": profile.get("weak_values")}
+        if profile.get("goals") and not brief.get("parent_goals"):
+            brief = {**brief, "parent_goals": profile.get("goals")}
+        if profile.get("recent_choices"):
+            brief = {**brief, "recent_choices": profile.get("recent_choices")}
+        if profile.get("hero") and not test_profile:
+            # Prefer explicit request hero; test lab may override
+            pass
+        if test_profile and test_profile.get("hero"):
+            hero = _normalize_hero(str(test_profile.get("hero")))
     values = list(menu.get("values", {}).keys())
-    value_hint = value if value in values else _pick_value(memory, menu)
+    if test_profile and test_profile.get("value") and test_profile.get("value") in values:
+        value_hint = str(test_profile.get("value"))
+    else:
+        value_hint = value if value in values else _pick_value(memory, menu)
+        # Prefer a weak value from the profile when auto-picking
+        if value is None and isinstance(profile, dict):
+            for w in profile.get("weak_values") or []:
+                key = str(w).strip().lower().replace(" ", "_")
+                if key in values:
+                    value_hint = key
+                    break
     budget = _CallBudget()
     best_recipe: dict[str, Any] | None = None
     best_score = -1.0
@@ -221,11 +249,34 @@ def build_today_recipe(
         "dialogue": None,
     }
     story: dict[str, Any] | None = None
+    reasoning: dict[str, Any] | None = None
 
     def timed_out() -> bool:
         return (time.time() - started) >= PIPELINE_BUDGET_SECONDS
 
+    def _attach_reasoning(recipe: dict[str, Any]) -> dict[str, Any]:
+        nonlocal reasoning
+        reasoning = build_reasoning_card(
+            profile=profile if not test_profile else None,
+            memory_brief=brief,
+            value=recipe.get("value") or value_hint,
+            place=recipe.get("place"),
+            story=agent_outputs.get("story") if isinstance(agent_outputs.get("story"), dict) else story,
+            mechanics=agent_outputs.get("mechanics")
+            if isinstance(agent_outputs.get("mechanics"), dict)
+            else recipe,
+            dialogue=agent_outputs.get("dialogue")
+            if isinstance(agent_outputs.get("dialogue"), dict)
+            else None,
+            critic_notes=critic_notes,
+            agents_ran=budget.agents_ran,
+            test_profile=test_profile,
+        )
+        recipe["reasoning"] = reasoning
+        return recipe
+
     def _persist(recipe: dict[str, Any]) -> dict[str, Any]:
+        recipe = _attach_reasoning(recipe)
         if not persist:
             return recipe
         try:
@@ -234,6 +285,7 @@ def build_today_recipe(
                 child_id=child_id,
                 hero=hero,
                 agent_outputs=agent_outputs,
+                reasoning=reasoning,
             )
         except Exception as exc:  # never break gameplay on disk errors
             print(f"[recipe_store] save failed: {exc}")
@@ -251,6 +303,8 @@ def build_today_recipe(
                     "hero": hero,
                     "value_hint": value_hint,
                     "memory_brief": brief,
+                    "child_profile": profile,
+                    "test_profile": test_profile,
                 },
                 allow_self_fix=False,
             ),
@@ -336,8 +390,31 @@ def build_today_recipe(
         # Second sanitize pass catches null/wrong-type fields LLMs leave behind
         recipe = sanitize_recipe(recipe)
         problems = validate_recipe(recipe, menu)
+        world_problems = validate_world(recipe)
+        if world_problems:
+            # Reject ungrounded recipes — send back through one revise if possible
+            if budget.remaining() >= 1 and not timed_out():
+                recipe = budget.run(
+                    "mechanic_revise_world",
+                    lambda r=recipe, f=world_problems: revise_mechanics(
+                        r,
+                        [f"world: {p}" for p in f[:8]],
+                        {"hero": hero, "story": story, "memory_brief": brief},
+                    ),
+                )
+                recipe = sanitize_recipe(recipe)
+                world_problems = validate_world(recipe)
+            if world_problems:
+                raise RuntimeError(f"world validation failed: {world_problems[:5]}")
         if problems:
             raise RuntimeError(f"validation failed: {problems[:5]}")
+        if critic_notes and not critic_notes.get("pass"):
+            # Failed critic after revisions — use fallback rather than ship weak story
+            if float(critic_notes.get("total") or 0) < 8:
+                raise RuntimeError(
+                    f"critic rejected (score={critic_notes.get('total')}): "
+                    f"{(critic_notes.get('fixes') or [])[:3]}"
+                )
 
         recipe["fallback_used"] = False
         recipe["agents_ran"] = budget.agents_ran
@@ -469,18 +546,34 @@ def generate_for_review(
     hero: str,
     value: str | None = None,
     child_id: str = "review",
+    test_profile: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Run the pipeline and return the saved review record."""
+    """Run the pipeline and return the saved review record (with reasoning card)."""
     from shared.recipe_store import load_record
 
     hero = _normalize_hero(hero)
-    recipe = build_today_recipe(child_id, hero, value=value, persist=True)
+    if test_profile and test_profile.get("hero"):
+        hero = _normalize_hero(str(test_profile.get("hero")))
+    recipe = build_today_recipe(
+        child_id,
+        hero,
+        value=value or (test_profile or {}).get("value"),
+        persist=True,
+        test_profile=test_profile,
+    )
     record = load_record(str(recipe.get("recipe_id")))
     if record is None:
         # Extremely defensive — rebuild a record wrapper
         from shared.recipe_store import build_record, save_record
 
-        record = save_record(build_record(recipe, child_id=child_id, hero=hero))
+        record = save_record(
+            build_record(
+                recipe,
+                child_id=child_id,
+                hero=hero,
+                reasoning=recipe.get("reasoning"),
+            )
+        )
     return record
 
 

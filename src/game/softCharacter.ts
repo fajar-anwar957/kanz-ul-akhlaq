@@ -32,7 +32,7 @@ const CHARACTER_MODELS: Record<string, string> = {
 }
 
 export function colorForCharacter(id: string): string {
-  const key = id.trim().toLowerCase().replace(/\s+/g, '_')
+  const key = String(id ?? '').trim().toLowerCase().replace(/\s+/g, '_')
   if (CHARACTER_COLORS[key]) return CHARACTER_COLORS[key]
   if (/mother|mom|ummi/i.test(key)) return CHARACTER_COLORS.mother
   if (/father|dad|abbu/i.test(key)) return CHARACTER_COLORS.father

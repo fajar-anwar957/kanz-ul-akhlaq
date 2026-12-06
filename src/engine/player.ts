@@ -35,6 +35,8 @@ export interface PlayerController {
   /** Legacy combined update (fixed step + snap visual). Prefer fixedUpdate + syncVisual. */
   update(dt: number, input: InputState, world: RAPIER.World, opts: PlayerUpdateOpts): boolean
   setPosition(x: number, y: number, z: number): void
+  /** Sync capsule facing + visible root (spawn / teleport). */
+  setFacing(yaw: number): void
   setGroundY(y: number): void
   getGroundY(): number
   getPosition(): THREE.Vector3
@@ -52,6 +54,11 @@ export interface PlayerController {
   }
   /** Push to nearest free space (walk-test / stuck recovery). */
   unstick(world: RAPIER.World): boolean
+  /** Small jump when grounded; returns true if jump started. */
+  tryJump(): boolean
+  isGrounded(): boolean
+  /** When true, horizontal input is ignored (sitting, cutscene). */
+  setMovementLocked(locked: boolean): void
   dispose(world: RAPIER.World): void
 }
 
@@ -67,7 +74,6 @@ export function createPlayer(
   const {
     walkSpeed,
     runSpeed,
-    accelTime,
     turnSpeed,
     capsuleRadius,
     maxStepHeight,
@@ -118,6 +124,8 @@ export function createPlayer(
   let wantRunVisual = false
   let baseWalkVisual = walkSpeed
   let baseRunVisual = runSpeed
+  let movementLocked = false
+  const jumpVelocity = 3.6
 
   // Interpolation buffers (feet position)
   let prevFeet = { x: spawn.x, y: spawn.y, z: spawn.z }
@@ -197,18 +205,20 @@ export function createPlayer(
 
     let dx = 0
     let dz = 0
-    if (typeof input.axisX === 'number' && typeof input.axisZ === 'number') {
-      dx = input.axisX
-      dz = input.axisZ
-    } else {
-      if (input.forward) dz -= 1
-      if (input.back) dz += 1
-      if (input.left) dx -= 1
-      if (input.right) dx += 1
+    if (!movementLocked) {
+      if (typeof input.axisX === 'number' && typeof input.axisZ === 'number') {
+        dx = input.axisX
+        dz = input.axisZ
+      } else {
+        if (input.forward) dz -= 1
+        if (input.back) dz += 1
+        if (input.left) dx -= 1
+        if (input.right) dx += 1
+      }
     }
 
     const stickLen = Math.hypot(dx, dz)
-    if (stickLen > 0.08) clearNavigateTarget()
+    if (!movementLocked && stickLen > 0.08) clearNavigateTarget()
 
     if (navigate && stickLen <= 0.08) {
       const pos = body.translation()
@@ -257,7 +267,7 @@ export function createPlayer(
     const targetX = worldX * targetSpeed
     const targetZ = worldZ * targetSpeed
 
-    const smooth = 1 - Math.exp((-1 / Math.max(accelTime, 0.01)) * dt)
+    const smooth = 1 - Math.exp((-1 / Math.max(movementSettings.accelTime, 0.01)) * dt)
     vel.x += (targetX - vel.x) * smooth
     vel.z += (targetZ - vel.z) * smooth
 
@@ -377,7 +387,8 @@ export function createPlayer(
     const yaw = prevYaw + dy * a
     character.setPosition(x, y, z)
     character.root.rotation.y = yaw
-    character.update(renderDt, lastSpeed, wantRunVisual, baseWalkVisual, baseRunVisual)
+    const locoSpeed = movementLocked ? 0 : lastSpeed
+    character.update(renderDt, locoSpeed, wantRunVisual && !movementLocked, baseWalkVisual, baseRunVisual)
   }
 
   function update(
@@ -423,6 +434,14 @@ export function createPlayer(
     character.setPosition(x, y, z)
   }
 
+  /** Keep root + internal yaw in sync (spawn / teleport). */
+  function setFacing(yaw: number): void {
+    facingYaw = yaw
+    prevYaw = yaw
+    currYaw = yaw
+    character.root.rotation.y = yaw
+  }
+
   function markSafe(): void {
     const p = getPosition()
     lastSafe = { x: p.x, y: p.y, z: p.z }
@@ -442,6 +461,26 @@ export function createPlayer(
     }
   }
 
+  function tryJump(): boolean {
+    if (movementLocked || !lastGrounded || verticalVel > 0.08) return false
+    verticalVel = jumpVelocity
+    character.playAction('jump', { once: true })
+    return true
+  }
+
+  function isGrounded(): boolean {
+    return lastGrounded
+  }
+
+  function setMovementLocked(locked: boolean): void {
+    movementLocked = locked
+    if (locked) {
+      vel.x = 0
+      vel.z = 0
+      clearNavigateTarget()
+    }
+  }
+
   function dispose(world: RAPIER.World): void {
     world.removeCharacterController(controller)
     world.removeRigidBody(body)
@@ -455,6 +494,7 @@ export function createPlayer(
     syncVisual,
     update,
     setPosition,
+    setFacing,
     setGroundY,
     getGroundY,
     getPosition,
@@ -463,6 +503,9 @@ export function createPlayer(
     markSafe,
     getMoveDebug,
     unstick,
+    tryJump,
+    isGrounded,
+    setMovementLocked,
     dispose,
   }
 }

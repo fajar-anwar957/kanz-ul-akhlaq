@@ -9,34 +9,29 @@ interface BgNpcDef {
   id: string
   child?: boolean
   modelUrl?: string
+  height?: number
   behavior: 'patrol' | 'idle' | 'sit' | 'talk_pair'
-  /** Offsets from spawn / spots in metres */
+  /** Absolute world spots when absolute=true; otherwise offsets from spawn */
   spots: Array<{ x: number; z: number }>
+  absolute?: boolean
 }
 
-/** Background cast — spots are offsets from the place spawn (metres). */
+/**
+ * Background cast — ONLY people who belong in that place.
+ * Story recipes spawn their own cast; when storyNpcCount > 0 we skip ambient.
+ */
 const PLACE_CAST: Record<string, { ambient: PlaceAmbient; npcs: BgNpcDef[] }> = {
   home: {
     ambient: 'birds',
     npcs: [
       {
-        id: 'Ammi',
-        modelUrl: '/models/aunty_amina.glb',
-        behavior: 'patrol',
-        spots: [
-          { x: -2.2, z: -1.5 },
-          { x: 1.5, z: -2.2 },
-          { x: -0.5, z: 0.8 },
-        ],
-      },
-      {
-        id: 'Hamza',
+        id: 'Bilal',
         child: true,
-        modelUrl: '/models/yusuf.glb',
+        modelUrl: '/models/bilal.glb',
         behavior: 'patrol',
         spots: [
-          { x: 2.5, z: 1.5 },
-          { x: 0.5, z: 2.8 },
+          { x: 2.2, z: 2.0 },
+          { x: 0.4, z: 3.2 },
         ],
       },
     ],
@@ -45,21 +40,23 @@ const PLACE_CAST: Record<string, { ambient: PlaceAmbient; npcs: BgNpcDef[] }> = 
     ambient: 'soft',
     npcs: [
       {
-        // Dada Jan reading on the armchair (offset from living-room spawn)
-        id: 'Dada Jan',
+        id: 'Billu',
+        modelUrl: '/models/billu.glb',
+        height: 0.25,
         behavior: 'sit',
-        spots: [{ x: -4.45, z: -1.8 }],
+        spots: [{ x: -2.2, z: -1.6 }],
       },
       {
-        // Ammi tidying near the bookcase
-        id: 'Ammi',
+        id: 'Dada Jan',
+        behavior: 'sit',
+        spots: [{ x: -2.4, z: -0.8 }],
+      },
+      {
+        id: 'Aunty Amina',
+        child: false,
         modelUrl: '/models/aunty_amina.glb',
-        behavior: 'patrol',
-        spots: [
-          { x: -3.5, z: -4.15 },
-          { x: -2.8, z: -3.4 },
-          { x: -3.9, z: -3.6 },
-        ],
+        behavior: 'sit',
+        spots: [{ x: -1.2, z: 0.2 }],
       },
     ],
   },
@@ -75,86 +72,30 @@ const PLACE_CAST: Record<string, { ambient: PlaceAmbient; npcs: BgNpcDef[] }> = 
   },
   kitchen: {
     ambient: 'kitchen',
-    npcs: [
-      {
-        id: 'Ammi',
-        modelUrl: '/models/aunty_amina.glb',
-        behavior: 'patrol',
-        spots: [
-          { x: 0.4, z: -1.2 },
-          { x: 2.5, z: 0.5 },
-          { x: -0.5, z: 1.2 },
-        ],
-      },
-    ],
-  },
-  school: {
-    ambient: 'playground',
-    npcs: [
-      {
-        id: 'Shamma',
-        child: true,
-        modelUrl: '/models/bilal.glb',
-        behavior: 'patrol',
-        spots: [
-          { x: -3, z: -2 },
-          { x: -1, z: 0 },
-          { x: -4, z: 1 },
-        ],
-      },
-      {
-        id: 'classmate',
-        child: true,
-        modelUrl: '/models/yusuf.glb',
-        behavior: 'patrol',
-        spots: [
-          { x: 3, z: -3 },
-          { x: 2, z: -0.5 },
-        ],
-      },
-      {
-        id: 'friend_a',
-        child: true,
-        modelUrl: '/models/yusuf.glb',
-        behavior: 'talk_pair',
-        spots: [{ x: -2.2, z: -4 }],
-      },
-      {
-        id: 'friend_b',
-        child: true,
-        modelUrl: '/models/bilal.glb',
-        behavior: 'talk_pair',
-        spots: [{ x: -1.4, z: -4 }],
-      },
-    ],
+    npcs: [],
   },
   city: {
     ambient: 'city',
     npcs: [
       {
-        id: 'neighbour',
-        modelUrl: '/models/aunty_amina.glb',
-        behavior: 'patrol',
-        spots: [
-          { x: -4, z: -2 },
-          { x: -2, z: 2 },
-          { x: 1, z: -1 },
-        ],
-      },
-      {
-        id: 'shopkeeper',
+        id: 'Uncle Saeed',
+        modelUrl: '/models/uncle_saeed.glb',
+        height: 1.75,
         behavior: 'idle',
-        spots: [{ x: 3.5, z: -3 }],
+        spots: [{ x: 5.5, z: 1.2 }],
+        absolute: true,
       },
       {
-        id: 'passerby',
+        id: 'Shamma',
         child: true,
-        modelUrl: '/models/yusuf.glb',
+        modelUrl: '/models/shamma.glb',
+        height: 1.3,
         behavior: 'patrol',
         spots: [
-          { x: 2, z: 4 },
-          { x: -1, z: 1 },
+          { x: -6.5, z: 2.5 },
+          { x: -5.0, z: 1.0 },
         ],
+        absolute: true,
       },
     ],
   },
@@ -162,19 +103,18 @@ const PLACE_CAST: Record<string, { ambient: PlaceAmbient; npcs: BgNpcDef[] }> = 
     ambient: 'mosque',
     npcs: [
       {
-        id: 'uncle',
-        behavior: 'patrol',
-        spots: [
-          { x: -3, z: -1.5 },
-          { x: 2, z: 0.5 },
-        ],
+        id: 'Professor Aslam',
+        modelUrl: '/models/professor_aslam.glb',
+        height: 1.75,
+        behavior: 'idle',
+        spots: [{ x: -2.0, z: 2.0 }],
       },
       {
-        id: 'friend_m',
-        child: true,
-        modelUrl: '/models/bilal.glb',
+        id: 'Aunty Amina',
+        child: false,
+        modelUrl: '/models/aunty_amina.glb',
         behavior: 'idle',
-        spots: [{ x: 1.5, z: -2.5 }],
+        spots: [{ x: -2.5, z: 1.0 }],
       },
     ],
   },
@@ -193,14 +133,133 @@ const PLACE_CAST: Record<string, { ambient: PlaceAmbient; npcs: BgNpcDef[] }> = 
       },
     ],
   },
+  outdoor: {
+    ambient: 'birds',
+    npcs: [
+      {
+        id: 'Doggi',
+        modelUrl: '/models/doggi.glb',
+        height: 0.6,
+        behavior: 'patrol',
+        spots: [
+          { x: 2, z: 1 },
+          { x: -1.5, z: 2 },
+          { x: 3, z: 3 },
+        ],
+      },
+      {
+        id: 'Bilal',
+        child: true,
+        modelUrl: '/models/bilal.glb',
+        behavior: 'patrol',
+        spots: [
+          { x: -2, z: 1 },
+          { x: 1, z: -1 },
+        ],
+      },
+    ],
+  },
+  bedroom: {
+    ambient: 'soft',
+    npcs: [
+      {
+        id: 'Billu',
+        modelUrl: '/models/billu.glb',
+        height: 0.25,
+        behavior: 'sit',
+        spots: [{ x: 1.5, z: -1.2 }],
+      },
+      {
+        id: 'Bilal',
+        child: true,
+        modelUrl: '/models/bilal.glb',
+        behavior: 'idle',
+        spots: [{ x: -1.2, z: 0.8 }],
+      },
+    ],
+  },
+  school: {
+    ambient: 'playground',
+    npcs: [
+      {
+        id: 'Professor Aslam',
+        modelUrl: '/models/professor_aslam.glb',
+        height: 1.75,
+        behavior: 'idle',
+        spots: [{ x: 14, z: 24.5 }],
+        absolute: true,
+      },
+      {
+        id: 'Aunty Amina',
+        child: false,
+        modelUrl: '/models/aunty_amina.glb',
+        behavior: 'patrol',
+        spots: [
+          { x: 14.5, z: 19 },
+          { x: 10, z: 20 },
+        ],
+        absolute: true,
+      },
+      {
+        id: 'Shamma',
+        child: true,
+        modelUrl: '/models/shamma.glb',
+        height: 1.3,
+        behavior: 'patrol',
+        spots: [
+          { x: 8, z: 18 },
+          { x: 12, z: 16 },
+        ],
+        absolute: true,
+      },
+    ],
+  },
+  school_interior: {
+    ambient: 'soft',
+    npcs: [
+      {
+        id: 'Professor Aslam',
+        modelUrl: '/models/professor_aslam.glb',
+        height: 1.75,
+        behavior: 'idle',
+        spots: [{ x: -3.5, z: 0.4 }],
+        absolute: true,
+      },
+      {
+        id: 'Aunty Amina',
+        child: false,
+        modelUrl: '/models/aunty_amina.glb',
+        behavior: 'idle',
+        spots: [{ x: 0.8, z: -3.4 }],
+        absolute: true,
+      },
+      {
+        id: 'Shamma',
+        child: true,
+        modelUrl: '/models/shamma.glb',
+        height: 1.3,
+        behavior: 'sit',
+        spots: [{ x: 0.1, z: -1.6 }],
+        absolute: true,
+      },
+      {
+        id: 'Bilal',
+        child: true,
+        modelUrl: '/models/bilal.glb',
+        behavior: 'sit',
+        spots: [{ x: 1.6, z: 0.0 }],
+        absolute: true,
+      },
+    ],
+  },
 }
 
 export interface LivingWorld {
   setPhysics(world: RAPIER.World | null): void
   setPlace(placeId: string, floorY: number, spawn: { x: number; y: number; z: number }): Promise<void>
   update(dt: number, heroPos: THREE.Vector3, camPos: THREE.Vector3): void
-  /** Story NPCs already on screen — reduce background animation budget. */
   setStoryNpcCount(n: number): void
+  getActors(): NpcActor[]
   clear(): void
   dispose(): void
 }
@@ -228,106 +287,91 @@ export function createLivingWorld(scene: THREE.Scene): LivingWorld {
   ): Promise<void> {
     if (disposed) return
     clearActors()
-    const base = id
-    const def = PLACE_CAST[base] ?? PLACE_CAST[id.replace(/_interior$/, '')] ?? null
+    const def = PLACE_CAST[id] ?? PLACE_CAST[id.replace(/_interior$/, '')] ?? null
     const ambient = def?.ambient ?? (id.includes('interior') || id === 'kitchen' ? 'soft' : 'birds')
     sound.startPlaceAmbient(ambient)
 
     if (!def) return
-
-    // Story scenes own the room — no ambient family cluttering the spots
     if (storyNpcCount > 0) return
 
-    // Cap background cast so total animated stays ≤ 4 with story NPCs
     const room = Math.max(1, MAX_ANIMATED - Math.min(2, storyNpcCount))
-    const pick = def.npcs.slice(0, Math.min(2, room))
+    const pick = def.npcs.slice(0, Math.min(3, room))
 
     for (const n of pick) {
       if (disposed) return
       const origin = n.spots[0]
-      // spots[] are offsets from the place spawn
-      const pos = {
-        x: spawn.x + origin.x,
-        y: floorY,
-        z: spawn.z + origin.z,
-      }
+      const pos = n.absolute
+        ? { x: origin.x, y: floorY, z: origin.z }
+        : {
+            x: spawn.x + origin.x,
+            y: floorY,
+            z: spawn.z + origin.z,
+          }
 
       try {
         const actor = await createNpcActor(n.id, pos, {
           child: n.child,
           modelUrl: n.modelUrl,
+          height: n.height,
           physics: physics ?? undefined,
         })
-        if (disposed) {
-          actor.dispose()
-          return
-        }
-        if (n.behavior === 'patrol' && n.spots.length >= 2) {
-          actor.setBehavior({
-            kind: 'patrol',
-            points: n.spots.map((s) => ({
-              x: spawn.x + s.x,
-              y: floorY,
-              z: spawn.z + s.z,
-            })),
-            speed: 0.95,
-          })
+        root.add(actor.root)
+        if (n.behavior === 'patrol') {
+          const points = n.spots.map((s) =>
+            n.absolute
+              ? { x: s.x, y: floorY, z: s.z }
+              : { x: spawn.x + s.x, y: floorY, z: spawn.z + s.z },
+          )
+          actor.setBehavior({ kind: 'patrol', points, speed: /doggi|billu/i.test(n.id) ? 1.4 : 1.1 })
         } else if (n.behavior === 'sit') {
           actor.setBehavior({ kind: 'sit' })
-        } else if (n.behavior === 'talk_pair') {
-          actor.setBehavior({ kind: 'talk_pair' })
         } else {
           actor.setBehavior({ kind: 'idle' })
         }
-        root.add(actor.root)
         actors.push(actor)
       } catch (err) {
-        console.warn('[livingWorld] spawn failed', n.id, err)
+        console.warn('[livingWorld] npc failed', n.id, err)
       }
-    }
-
-    // Pair talkers face each other
-    const talkers = actors.filter((_actor, i) => pick[i]?.behavior === 'talk_pair')
-    if (talkers.length >= 2) {
-      talkers[0].setTalkPartner(talkers[1].root.position)
-      talkers[1].setTalkPartner(talkers[0].root.position)
     }
   }
 
   function update(dt: number, heroPos: THREE.Vector3, camPos: THREE.Vector3): void {
-    const budget = {
-      used: Math.min(storyNpcCount, 2),
-      max: MAX_ANIMATED,
-    }
-    // Update nearest NPCs first so animation budget goes to visible ones
-    const sorted = [...actors].sort(
-      (a, b) => a.root.position.distanceToSquared(camPos) - b.root.position.distanceToSquared(camPos),
-    )
-    for (const a of sorted) {
+    const budget = { used: 0, max: MAX_ANIMATED }
+    for (const a of actors) {
       a.update(dt, { heroPos, camPos, animateBudget: budget })
     }
   }
 
   function setStoryNpcCount(n: number): void {
-    storyNpcCount = Math.max(0, n)
+    storyNpcCount = n
+  }
+
+  function getActors(): NpcActor[] {
+    return actors
   }
 
   function clearActors(): void {
     for (const a of actors) a.dispose()
     actors = []
-    root.clear()
   }
 
   function clear(): void {
     clearActors()
-    sound.stopPlaceAmbient()
   }
 
   function dispose(): void {
     disposed = true
-    clear()
-    root.parent?.remove(root)
+    clearActors()
+    scene.remove(root)
   }
 
-  return { setPhysics, setPlace, update, setStoryNpcCount, clear, dispose }
+  return {
+    setPhysics,
+    setPlace,
+    update,
+    setStoryNpcCount,
+    getActors,
+    clear,
+    dispose,
+  }
 }

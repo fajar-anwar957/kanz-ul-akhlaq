@@ -62,8 +62,10 @@ for (const file of files) {
 
   const tmp = file + '.tmp.glb'
   const sizeHint = statSync(original).size
-  // Smaller source props get tighter texture caps
-  const texSize = sizeHint < 2_500_000 ? '1024' : '2048'
+  const rel = relative(worldsDir, file).replace(/\\/g, '/')
+  // School exteriors must stay under 6 MB — force 1024 textures
+  const texSize =
+    rel.startsWith('school/') || sizeHint < 2_500_000 ? '1024' : '2048'
 
   const args = [
     gltf,

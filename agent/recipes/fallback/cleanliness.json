@@ -3,114 +3,171 @@
   "recipe_id": "fallback-cleanliness",
   "hero": "Yusuf",
   "value": "cleanliness",
-  "title": "Trash by the park bench",
-  "place": "park",
-  "main_mechanic": "sort",
-  "intro_text": "The park is almost clean — almost.",
+  "title": "Wrapper by the park bench",
+  "place": "city",
+  "main_mechanic": "choice",
+  "intro_text": "The city park looks bright — except for one piece of trash, a sweet wrapper by the bench.",
+  "goal": "Walk to the park bench",
   "twist": {
-    "scene_id": "s2",
-    "description": "Zara was about to clean it but felt shy."
+    "scene_id": "s3",
+    "description": "Zara brought an extra bag but felt too shy to start alone."
   },
   "cast": [
     {
       "name": "Zara",
-      "goal": "keep park nice",
+      "goal": "keep the park nice",
       "feeling": "shy",
-      "secret": "she brought an extra bag"
+      "secret": "she has a spare bag in her pocket"
     }
   ],
+  "variables": { "care": 0, "friendship": 0 },
   "scenes": [
     {
       "id": "s1",
-      "place": "park",
+      "place": "city",
+      "goal": "Go to the park bench",
+      "narration": "A sweet wrapper rests near the park bench. The street is busy beyond the market.",
       "characters": [
-        {
-          "name": "Zara",
-          "spot": "park_bench",
-          "state": "idle"
-        }
+        { "name": "Zara", "spot": "city_park", "state": "idle" }
       ],
-      "narration": "Trash (a wrapper) sits by the bench.",
+      "dialogue": [
+        { "speaker": "Zara", "text": "Assalamu alaikum, Yusuf. Do you see that wrapper?" },
+        { "speaker": "hero", "text": "Wa alaikum assalam. Yes — by the bench." },
+        { "speaker": "Zara", "text": "It does not belong here. The bench should stay clean." },
+        { "speaker": "hero", "text": "We can fix it." }
+      ],
       "steps": [
-        {
-          "type": "spot_the_problem",
-          "target": "trash",
-          "hint": "What does not belong?"
-        },
-        {
-          "type": "sort",
-          "pairs": [
-            {
-              "item": "trash",
-              "spot": "bin"
-            }
-          ],
-          "time_limit_seconds": 30,
-          "on_success": {
-            "next": "s2"
-          },
-          "on_fail": {
-            "next": "s2"
-          }
-        }
-      ]
+        { "type": "go_to", "spot": "city_park" },
+        { "type": "talk", "character": "Zara" }
+      ],
+      "next": "s2"
     },
     {
       "id": "s2",
-      "place": "park",
-      "is_twist": true,
+      "place": "city",
+      "goal": "Pick up the wrapper near the bench",
+      "narration": "The wrapper is light. The market shelf is nearby if you need a bag later.",
       "characters": [
-        {
-          "name": "Zara",
-          "spot": "bin",
-          "state": "happy"
-        }
+        { "name": "Zara", "spot": "city_park", "state": "watching" }
       ],
-      "narration": "Zara smiles — she wanted to help too.",
+      "dialogue": [
+        { "speaker": "hero", "text": "I will pick it up." },
+        { "speaker": "Zara", "text": "Shukriya. I… I brought a bag, but I felt shy." },
+        { "speaker": "hero", "text": "You can help too. We can do it together." },
+        { "speaker": "Zara", "text": "Okay. InshaAllah." }
+      ],
+      "steps": [
+        { "type": "pick_up", "spot": "city_park", "item": "trash" }
+      ],
+      "next": "s3"
+    },
+    {
+      "id": "s3",
+      "place": "city",
+      "goal": "Choose how to finish cleaning",
+      "is_twist": true,
+      "narration": "Zara holds out her spare bag. Uncle Jameel's shop is open down the street.",
+      "characters": [
+        { "name": "Zara", "spot": "city_park", "state": "hopeful" },
+        { "name": "Uncle Jameel", "spot": "safe_shop", "state": "idle" }
+      ],
+      "dialogue": [
+        { "speaker": "Zara", "text": "I wanted to clean, but I waited for a friend." },
+        { "speaker": "hero", "text": "I am glad you waited with me." },
+        { "speaker": "Uncle Jameel", "text": "Beta, the bin by my shop is empty if you need it." }
+      ],
       "steps": [
         {
           "type": "choice",
-          "prompt": "Invite Zara?",
+          "prompt": "What do you do?",
           "options": [
             {
-              "text": "Let's clean one more spot together",
-              "action": "clean",
-              "set": {
-                "friendship": 1
-              },
-              "points": {
-                "cleanliness": 3
-              },
-              "next": "end_kind"
+              "id": "together",
+              "label": "Clean one more spot with Zara",
+              "next": "s4_together",
+              "points": 2
             },
             {
-              "text": "Go to the swing",
-              "action": "walk_to",
-              "spot": "swing",
-              "next": "end_quiet"
+              "id": "shop_bin",
+              "label": "Take the wrapper to Uncle Jameel's shop",
+              "next": "s4_shop",
+              "points": 2
+            },
+            {
+              "id": "quick",
+              "label": "Drop it near the bench and go",
+              "next": "s4_quick",
+              "points": 0
             }
           ]
         }
       ]
+    },
+    {
+      "id": "s4_together",
+      "place": "city",
+      "is_ending": true,
+      "goal": "Wave goodbye to Zara",
+      "guest_visit": true,
+      "narration": "You and Zara check the bench once more. It looks bright again.",
+      "characters": [
+        { "name": "Zara", "spot": "city_park", "state": "happy" }
+      ],
+      "dialogue": [
+        { "speaker": "Zara", "text": "MashaAllah. The bench looks happy now." },
+        { "speaker": "hero", "text": "Shukriya for the bag." },
+        { "speaker": "Zara", "text": "Shukriya for staying with me." },
+        { "speaker": "hero", "text": "See you tomorrow!" }
+      ],
+      "steps": [
+        { "type": "wave", "character": "Zara" }
+      ]
+    },
+    {
+      "id": "s4_shop",
+      "place": "city",
+      "is_ending": true,
+      "goal": "Talk to Uncle Jameel at the safe shop",
+      "narration": "You walk to the safe shop with the wrapper.",
+      "characters": [
+        { "name": "Uncle Jameel", "spot": "safe_shop", "state": "idle" },
+        { "name": "Zara", "spot": "city_market", "state": "idle" }
+      ],
+      "dialogue": [
+        { "speaker": "Uncle Jameel", "text": "Good work, Beta. The park stays nicer when we notice small things." },
+        { "speaker": "hero", "text": "Zara helped too." },
+        { "speaker": "Uncle Jameel", "text": "MashaAllah. Tell her shukriya from me." },
+        { "speaker": "Zara", "text": "I heard! Shukriya, Uncle." }
+      ],
+      "steps": [
+        { "type": "go_to", "spot": "safe_shop" },
+        { "type": "talk", "character": "Uncle Jameel" }
+      ]
+    },
+    {
+      "id": "s4_quick",
+      "place": "city",
+      "is_ending": true,
+      "goal": "Sit a moment on the park bench",
+      "narration": "You leave the wrapper near the bench. Zara looks at her shoes.",
+      "characters": [
+        { "name": "Zara", "spot": "city_park", "state": "sad" }
+      ],
+      "dialogue": [
+        { "speaker": "Zara", "text": "Maybe… maybe next time we can finish it." },
+        { "speaker": "hero", "text": "You are right. I can still pick it up." },
+        { "speaker": "Zara", "text": "I will wait. No rush." }
+      ],
+      "steps": [
+        { "type": "sit", "spot": "city_park" }
+      ]
     }
   ],
   "endings": [
-    {
-      "id": "end_kind",
-      "title": "Clean team",
-      "text": "The park looks bright. You both feel proud."
-    },
-    {
-      "id": "end_quiet",
-      "title": "Mostly clean",
-      "text": "The bench area is better. Zara waves."
-    }
+    { "id": "together", "summary": "Yusuf and Zara clean the bench area together.", "reflection": "Small messes get smaller when friends stay." },
+    { "id": "shop", "summary": "Yusuf takes the wrapper to Uncle Jameel.", "reflection": "Asking a trusted adult where trash goes is clever." },
+    { "id": "retry", "summary": "Yusuf almost walks away, then listens to Zara.", "reflection": "Noticing is the first step; finishing is kindness to the place." }
   ],
-  "reflection_question": "Why does a clean park feel nicer for everyone?",
-  "parent_note": "Today Yusuf practised cleanliness.",
-  "variables": {
-    "trust": 0,
-    "friendship": 0,
-    "courage": 0
-  }
+  "reflection_question": "What small mess could you notice and fix tomorrow?",
+  "parent_note": "Talk about picking up litter together at a park without shaming."
 }

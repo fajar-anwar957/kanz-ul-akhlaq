@@ -16,6 +16,38 @@ type Summary = {
   pipeline_ms?: number
 }
 
+type ReasoningCard = {
+  prose?: string
+  why_value?: string
+  why_place?: string
+  why_characters?: string
+  story_summary?: string
+  twist?: string
+  title?: string
+  value?: string
+  place?: string
+  cast?: string[]
+  critic_score?: number
+  critic_pass?: boolean
+  critic_fixes?: string[]
+  from_test_lab?: boolean
+  child?: {
+    name?: string
+    age?: number
+    hero?: string
+    goals?: string[]
+    weak_values?: string[]
+    strong_values?: string[]
+    recent_choices?: string[]
+  }
+  agents?: {
+    story_designer?: string
+    mechanic_designer?: string
+    dialogue_writer?: string
+    critic?: string
+  }
+}
+
 type ReviewRecord = Summary & {
   child_id?: string
   agents_ran?: string[]
@@ -25,6 +57,7 @@ type ReviewRecord = Summary & {
     fixes?: string[]
     pass?: boolean
   }
+  reasoning?: ReasoningCard
   agent_outputs?: {
     story?: unknown
     mechanics?: unknown
@@ -32,6 +65,18 @@ type ReviewRecord = Summary & {
   }
   review_note?: string | null
   recipe?: Recipe
+}
+
+type TestLabProfile = {
+  name: string
+  age: number
+  hero: string
+  value: string
+  weak_values: string
+  strong_values: string
+  goals: string
+  recent_choices: string
+  interests: string
 }
 
 type Recipe = {
@@ -91,7 +136,62 @@ let selected: ReviewRecord | null = null
 let generating = false
 let showRaw = false
 let rejectNote = ''
-let genLog: Array<{ label: string; state: 'pending' | 'active' | 'done' }> = []
+let genLog: Array<{ label: string; state: 'pending' | 'active' | 'done'; detail?: string }> = []
+let showTestLab = true
+let testLab: TestLabProfile = {
+  name: 'Ayaan',
+  age: 10,
+  hero: 'Yusuf',
+  value: '',
+  weak_values: 'sharing, patience',
+  strong_values: 'kindness',
+  goals: 'Be kinder to siblings; help at home',
+  recent_choices: 'Chose to keep the toy yesterday',
+  interests: 'animals, football',
+}
+
+const TEST_PRESETS: Record<string, TestLabProfile> = {
+  ayaan: {
+    name: 'Ayaan',
+    age: 10,
+    hero: 'Yusuf',
+    value: 'sharing',
+    weak_values: 'sharing, patience',
+    strong_values: 'kindness',
+    goals: 'Share with Bilal; listen to Ammi',
+    recent_choices: 'Kept the ball to himself',
+    interests: 'football, yard animals',
+  },
+  sara: {
+    name: 'Sara',
+    age: 9,
+    hero: 'Mariyam',
+    value: 'respect_for_elders',
+    weak_values: 'respect_for_elders, gratitude',
+    strong_values: 'helping',
+    goals: 'Sit with Dada Jan; speak gently',
+    recent_choices: 'Ran past Dada Jan without salaam',
+    interests: 'stories, drawing',
+  },
+  hamza: {
+    name: 'Noor',
+    age: 11,
+    hero: 'Mariyam',
+    value: 'kindness_to_animals',
+    weak_values: 'kindness_to_animals, helping',
+    strong_values: 'honesty',
+    goals: 'Care for the calf; help in the yard',
+    recent_choices: 'Forgot to give water to the animals',
+    interests: 'cats, garden',
+  },
+}
+
+function splitList(s: string): string[] {
+  return s
+    .split(/[,;\n]/)
+    .map((x) => x.trim())
+    .filter(Boolean)
+}
 
 async function api<T>(path: string, init?: RequestInit, timeoutMs = 20_000): Promise<T> {
   const ctrl = new AbortController()
@@ -245,6 +345,50 @@ function describeStep(step: Step): string {
   }
 }
 
+function renderReasoning(card: ReasoningCard | undefined): string {
+  if (!card || (!card.prose && !card.why_value)) {
+    return '<p class="empty">No reasoning card on this recipe yet.</p>'
+  }
+  const child = card.child || {}
+  const agents = card.agents || {}
+  return `<div class="reasoning-card">
+    ${card.from_test_lab ? '<span class="badge fallback">Test Lab</span>' : ''}
+    <p class="reasoning-prose">${escapeHtml(card.prose || '')}</p>
+    <div class="reasoning-grid">
+      <div><h4>Child facts used</h4>
+        <ul>
+          <li>${escapeHtml(child.name || '—')}${child.age ? `, age ${child.age}` : ''}</li>
+          <li>Hero: ${escapeHtml(String(child.hero || '—'))}</li>
+          <li>Weak values: ${escapeHtml((child.weak_values || []).join(', ') || '—')}</li>
+          <li>Strong values: ${escapeHtml((child.strong_values || []).join(', ') || '—')}</li>
+          <li>Parent goals: ${escapeHtml((child.goals || []).join('; ') || '—')}</li>
+          <li>Recent choices: ${escapeHtml((child.recent_choices || []).join('; ') || '—')}</li>
+        </ul>
+      </div>
+      <div><h4>Why today</h4>
+        <ul>
+          <li>${escapeHtml(card.why_value || '')}</li>
+          <li>${escapeHtml(card.why_place || '')}</li>
+          <li>${escapeHtml(card.why_characters || '')}</li>
+          <li>Twist: ${escapeHtml(card.twist || '—')}</li>
+        </ul>
+      </div>
+    </div>
+    <h4>What each agent did</h4>
+    <ul class="agent-why">
+      <li><strong>Story Designer:</strong> ${escapeHtml(agents.story_designer || '—')}</li>
+      <li><strong>Mechanic Designer:</strong> ${escapeHtml(agents.mechanic_designer || '—')}</li>
+      <li><strong>Dialogue Writer:</strong> ${escapeHtml(agents.dialogue_writer || '—')}</li>
+      <li><strong>Critic:</strong> ${escapeHtml(agents.critic || '—')}</li>
+    </ul>
+    ${
+      (card.critic_fixes || []).length
+        ? `<p><strong>Critic fixes:</strong> ${escapeHtml((card.critic_fixes || []).join('; '))}</p>`
+        : ''
+    }
+  </div>`
+}
+
 function renderTrail(record: ReviewRecord): string {
   const timings = record.timings_ms || {}
   const outputs = record.agent_outputs || {}
@@ -337,19 +481,60 @@ function render(): void {
         <button class="rv-btn" id="btn-generate" ${generating ? 'disabled' : ''}>
           ${generating ? 'Generating…' : 'Generate new'}
         </button>
+        <button class="rv-btn secondary" id="btn-toggle-lab">${showTestLab ? 'Hide Test Lab' : 'Test Lab'}</button>
         <button class="rv-btn ghost" id="btn-refresh">Refresh</button>
         <a class="rv-btn ghost" href="/">Open game</a>
       </div>
     </header>
 
     ${
+      showTestLab
+        ? `<section class="test-lab panel">
+      <div class="panel-head"><span>Test Lab</span><span>watch agents decide</span></div>
+      <p class="lab-help">Pick or edit a test child, Generate, watch each agent, then Play with voices.</p>
+      <div class="lab-presets">
+        <button type="button" class="rv-btn ghost" data-preset="ayaan">Ayaan · sharing</button>
+        <button type="button" class="rv-btn ghost" data-preset="sara">Sara · respect</button>
+        <button type="button" class="rv-btn ghost" data-preset="hamza">Noor · animals</button>
+      </div>
+      <div class="lab-grid">
+        <label>Name <input id="lab-name" value="${escapeHtml(testLab.name)}" /></label>
+        <label>Age <input id="lab-age" type="number" min="5" max="14" value="${testLab.age}" /></label>
+        <label>Hero
+          <select id="lab-hero">${meta.heroes
+            .map(
+              (h) =>
+                `<option value="${escapeHtml(h)}" ${h === testLab.hero ? 'selected' : ''}>${escapeHtml(h)}</option>`,
+            )
+            .join('')}</select>
+        </label>
+        <label>Value
+          <select id="lab-value">${valueOpts.replace(
+            `value="${escapeHtml(testLab.value)}"`,
+            `value="${escapeHtml(testLab.value)}" selected`,
+          )}${testLab.value ? '' : ''}</select>
+        </label>
+        <label class="wide">Weak values <input id="lab-weak" value="${escapeHtml(testLab.weak_values)}" /></label>
+        <label class="wide">Strong values <input id="lab-strong" value="${escapeHtml(testLab.strong_values)}" /></label>
+        <label class="wide">Parent goals <input id="lab-goals" value="${escapeHtml(testLab.goals)}" /></label>
+        <label class="wide">Recent choices <input id="lab-recent" value="${escapeHtml(testLab.recent_choices)}" /></label>
+        <label class="wide">Interests <input id="lab-interests" value="${escapeHtml(testLab.interests)}" /></label>
+      </div>
+      <button class="rv-btn" id="btn-lab-generate" ${generating ? 'disabled' : ''}>
+        ${generating ? 'Generating…' : 'Generate from Test Lab'}
+      </button>
+    </section>`
+        : ''
+    }
+
+    ${
       generating
         ? `<div class="gen-status"><div>Agents are working…</div><ol>${genLog
             .map(
               (g) =>
-                `<li class="${g.state}">${escapeHtml(g.label)}${
+                `<li class="${g.state}"><strong>${escapeHtml(g.label)}</strong>${
                   g.state === 'done' ? ' ✓' : g.state === 'active' ? ' …' : ''
-                }</li>`,
+                }${g.detail ? `<div class="gen-detail">${escapeHtml(g.detail)}</div>` : ''}</li>`,
             )
             .join('')}</ol></div>`
         : ''
@@ -392,6 +577,55 @@ function render(): void {
 
   root.querySelector('#btn-refresh')?.addEventListener('click', () => void boot())
   root.querySelector('#btn-generate')?.addEventListener('click', () => void onGenerate())
+  root.querySelector('#btn-toggle-lab')?.addEventListener('click', () => {
+    showTestLab = !showTestLab
+    render()
+  })
+  root.querySelector('#btn-lab-generate')?.addEventListener('click', () => void onTestLabGenerate())
+  root.querySelectorAll<HTMLButtonElement>('[data-preset]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const key = btn.dataset.preset || ''
+      if (TEST_PRESETS[key]) {
+        testLab = { ...TEST_PRESETS[key] }
+        render()
+      }
+    })
+  })
+  const syncLabField = (sel: string, apply: (v: string) => void) => {
+    const el = root.querySelector<HTMLInputElement | HTMLSelectElement>(sel)
+    el?.addEventListener('change', () => apply(el.value))
+    el?.addEventListener('input', () => apply(el.value))
+  }
+  syncLabField('#lab-name', (v) => {
+    testLab.name = v
+  })
+  syncLabField('#lab-age', (v) => {
+    testLab.age = Number(v) || 10
+  })
+  syncLabField('#lab-hero', (v) => {
+    testLab.hero = v
+  })
+  syncLabField('#lab-value', (v) => {
+    testLab.value = v
+  })
+  syncLabField('#lab-weak', (v) => {
+    testLab.weak_values = v
+  })
+  syncLabField('#lab-strong', (v) => {
+    testLab.strong_values = v
+  })
+  syncLabField('#lab-goals', (v) => {
+    testLab.goals = v
+  })
+  syncLabField('#lab-recent', (v) => {
+    testLab.recent_choices = v
+  })
+  syncLabField('#lab-interests', (v) => {
+    testLab.interests = v
+  })
+  const labVal = root.querySelector<HTMLSelectElement>('#lab-value')
+  if (labVal && testLab.value) labVal.value = testLab.value
+
   root.querySelectorAll<HTMLButtonElement>('.recipe-card').forEach((btn) => {
     btn.addEventListener('click', () => void select(btn.dataset.id || ''))
   })
@@ -434,6 +668,11 @@ function renderDetail(record: ReviewRecord): string {
       </div>
       <button class="rv-btn secondary" id="btn-play">Play this in the game</button>
       <button class="rv-btn ghost" id="btn-raw">${showRaw ? 'Hide raw JSON' : 'Show raw JSON'}</button>
+    </div>
+
+    <div class="section">
+      <h2>Why this story</h2>
+      ${renderReasoning(record.reasoning)}
     </div>
 
     <div class="section">
@@ -546,58 +785,116 @@ function onPlay(): void {
   window.open(url, '_blank')
 }
 
-async function onGenerate(): Promise<void> {
+function fillGenLogFromRecord(record: ReviewRecord): void {
+  const outs = record.agent_outputs || {}
+  const story = outs.story as { title?: string; premise?: string } | null
+  const mech = outs.mechanics as { place?: string; title?: string } | null
+  const reason = record.reasoning
+  genLog = [
+    {
+      label: 'Story Designer',
+      state: 'done',
+      detail: story?.title
+        ? `${story.title}${story.premise ? ` — ${String(story.premise).slice(0, 120)}` : ''}`
+        : reason?.agents?.story_designer,
+    },
+    {
+      label: 'Game Mechanic Designer',
+      state: 'done',
+      detail: mech?.place
+        ? `Place: ${mech.place}${mech.title ? ` · ${mech.title}` : ''}`
+        : reason?.agents?.mechanic_designer,
+    },
+    {
+      label: 'Dialogue Writer',
+      state: 'done',
+      detail: reason?.agents?.dialogue_writer || (outs.dialogue ? 'Dialogue polished' : 'Skipped'),
+    },
+    {
+      label: 'Critic',
+      state: 'done',
+      detail: reason?.agents?.critic || `Score ${scoreLabel(record.critic_score)}`,
+    },
+    {
+      label: 'Reasoning card saved',
+      state: 'done',
+      detail: reason?.prose?.slice(0, 160),
+    },
+  ]
+}
+
+async function runGenerate(body: Record<string, unknown>, path = '/review/generate'): Promise<void> {
   if (generating) return
-  const hero = (root.querySelector('#gen-hero') as HTMLSelectElement | null)?.value || 'Yusuf'
-  const value = (root.querySelector('#gen-value') as HTMLSelectElement | null)?.value || ''
   generating = true
   genLog = [
-    { label: 'Story Designer', state: 'active' },
+    { label: 'Story Designer', state: 'active', detail: 'Reading child profile & world…' },
     { label: 'Game Mechanic Designer', state: 'pending' },
     { label: 'Dialogue Writer', state: 'pending' },
     { label: 'Critic', state: 'pending' },
-    { label: 'Save to review desk', state: 'pending' },
+    { label: 'Reasoning card', state: 'pending' },
   ]
   render()
 
-  // Animate steps while waiting (pipeline is one HTTP call)
   const tick = window.setInterval(() => {
     const i = genLog.findIndex((g) => g.state === 'active')
     if (i >= 0 && i < genLog.length - 1) {
       genLog[i].state = 'done'
       genLog[i + 1].state = 'active'
+      if (i === 0) genLog[i].detail = genLog[i].detail || 'Drafting premise, cast, twist…'
+      if (i === 1) genLog[i].detail = 'Staging scenes at real spots…'
+      if (i === 2) genLog[i].detail = 'Writing character voices…'
+      if (i === 3) genLog[i].detail = 'Scoring grounded world & choice…'
       render()
     }
-  }, 2200)
+  }, 2400)
 
   try {
     const record = await api<ReviewRecord>(
-      '/review/generate',
-      {
-        method: 'POST',
-        body: JSON.stringify({
-          hero,
-          value: value || null,
-          child_id: `review_${Date.now().toString(36)}`,
-        }),
-      },
-      120_000,
+      path,
+      { method: 'POST', body: JSON.stringify(body) },
+      180_000,
     )
-    genLog.forEach((g) => {
-      g.state = 'done'
-    })
+    fillGenLogFromRecord(record)
     selectedId = record.recipe_id
     selected = record
     toast(record.fallback_used ? 'Generated (fallback)' : 'Generated')
+    render()
     await boot()
   } catch (err) {
     toast(String(err))
   } finally {
     window.clearInterval(tick)
     generating = false
-    genLog = []
     render()
   }
+}
+
+async function onGenerate(): Promise<void> {
+  const hero = (root.querySelector('#gen-hero') as HTMLSelectElement | null)?.value || 'Yusuf'
+  const value = (root.querySelector('#gen-value') as HTMLSelectElement | null)?.value || ''
+  await runGenerate({
+    hero,
+    value: value || null,
+    child_id: `review_${Date.now().toString(36)}`,
+  })
+}
+
+async function onTestLabGenerate(): Promise<void> {
+  await runGenerate(
+    {
+      name: testLab.name,
+      age: testLab.age,
+      hero: testLab.hero,
+      value: testLab.value || null,
+      weak_values: splitList(testLab.weak_values),
+      strong_values: splitList(testLab.strong_values),
+      goals: splitList(testLab.goals),
+      recent_choices: splitList(testLab.recent_choices),
+      interests: splitList(testLab.interests),
+      child_id: `test_lab_${Date.now().toString(36)}`,
+    },
+    '/review/test-lab/generate',
+  )
 }
 
 void boot()

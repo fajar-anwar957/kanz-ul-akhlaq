@@ -1,0 +1,79 @@
+{
+  "child_id": "c_14fb73d18f",
+  "mode": "first",
+  "messages": [
+    {
+      "role": "user",
+      "content": "Please focus on honesty and sharing."
+    },
+    {
+      "role": "assistant",
+      "content": "Got it! Besides honesty and sharing, what does Yusuf find hardest to do at home?"
+    },
+    {
+      "role": "user",
+      "content": "He struggles with telling the truth when he breaks something, and sharing toys with Hamza."
+    },
+    {
+      "role": "assistant",
+      "content": "Thanks for sharing. What are some things Yusuf enjoys doing in his free time?"
+    },
+    {
+      "role": "user",
+      "content": "He loves cats, football, and adventure stories."
+    },
+    {
+      "role": "assistant",
+      "content": "Is there any type of scene or topic you’d like us to avoid in Yusuf’s game experience?"
+    },
+    {
+      "role": "user",
+      "content": "Please avoid anything too scary with strangers."
+    },
+    {
+      "role": "assistant",
+      "content": "Thank you! Could you tell me a bit about Yusuf’s typical daily routine?"
+    },
+    {
+      "role": "user",
+      "content": "School in the morning, play after Asr, dinner with family, bedtime after Maghrib stories."
+    },
+    {
+      "role": "assistant",
+      "content": "Here is a short summary for you to confirm…"
+    },
+    {
+      "role": "user",
+      "content": "That covers it — thank you!"
+    },
+    {
+      "role": "assistant",
+      "content": "Here is a short summary for you to confirm…"
+    }
+  ],
+  "draft_profile": {
+    "goals": [
+      "honesty",
+      "sharing"
+    ],
+    "weak_values": [
+      "honesty",
+      "sharing"
+    ],
+    "interests": [
+      "cats",
+      "football",
+      "adventure stories"
+    ],
+    "avoid": [
+      "scary strangers"
+    ],
+    "struggles": [
+      "telling truth when breaking something",
+      "sharing toys with Hamza"
+    ],
+    "routine": "School in the morning, play after Asr, dinner with family, bedtime after Maghrib stories"
+  },
+  "complete": true,
+  "updated_at": "2026-12-06T09:04:05.694200+00:00"
+}

@@ -19,6 +19,9 @@ const PLACE_ALIASES = {
   // Agent recipes may say home_inside; game maps this to the interior area.
   home_inside: 'home',
   home_interior: 'home',
+  classroom: 'school',
+  school_yard: 'school',
+  school_interior: 'school',
   park: 'city',
   street: 'city',
   baqala: 'city',
@@ -29,8 +32,8 @@ const PLACE_ALIASES = {
 }
 
 const SPOT_ALIASES = {
-  school_gate: 'gate',
-  classroom_door: 'door',
+  school_bench: 'yard_bench_1',
+  school_door: 'classroom_door',
   kitchen_table: 'table',
   park_bench: 'park',
   neighbour_door: 'street',

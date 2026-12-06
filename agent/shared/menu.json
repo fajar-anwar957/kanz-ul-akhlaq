@@ -54,6 +54,12 @@
       "personality": "helpful"
     },
     {
+      "id": "Professor Aslam",
+      "age": 48,
+      "role": "teacher",
+      "personality": "encouraging and fair"
+    },
+    {
       "id": "Shamma",
       "age": 10,
       "role": "classmate",
@@ -91,10 +97,10 @@
       "personality": "respectful"
     },
     {
-      "id": "Dogi",
+      "id": "Doggi",
       "age": 3,
       "role": "dog",
-      "personality": "friendly"
+      "personality": "playful and loyal"
     },
     {
       "id": "Billu",
@@ -108,6 +114,20 @@
       "role": "hen",
       "personality": "gentle",
       "notes": "Yard hen (chicken.glb). Kindness to animals: feeding grain, collecting eggs gently, closing the coop gate."
+    },
+    {
+      "id": "Calf",
+      "age": 1,
+      "role": "calf",
+      "personality": "gentle and thirsty",
+      "notes": "Outdoor yard calf. Kindness: water_bowl, shade, gentle hands."
+    },
+    {
+      "id": "the thief",
+      "age": 30,
+      "role": "stranger_threat",
+      "personality": "sneaky",
+      "notes": "City only. Staying-safe stories — child tells a trusted adult."
     }
   ],
   "animals": [
@@ -124,7 +144,7 @@
       ]
     },
     {
-      "id": "Dogi",
+      "id": "Doggi",
       "kind": "dog",
       "place": "home"
     },
@@ -137,7 +157,7 @@
   "places": [
     {
       "id": "outdoor",
-      "name": "Sunny Yard",
+      "name": "Yard",
       "ready": true
     },
     {
@@ -152,12 +172,7 @@
     },
     {
       "id": "kitchen",
-      "name": "Warm Kitchen",
-      "ready": true
-    },
-    {
-      "id": "school",
-      "name": "School Yard",
+      "name": "Kitchen",
       "ready": true
     },
     {
@@ -167,17 +182,22 @@
     },
     {
       "id": "city",
-      "name": "City Street",
+      "name": "City street",
+      "ready": true
+    },
+    {
+      "id": "school",
+      "name": "School",
       "ready": true
     },
     {
       "id": "bedroom",
-      "name": "Kids Bedroom",
+      "name": "Mariyam's bedroom",
       "ready": true
     },
     {
       "id": "modern_room",
-      "name": "Cosy Room",
+      "name": "Family rooms",
       "ready": true
     }
   ],
@@ -212,11 +232,6 @@
       "counter",
       "door"
     ],
-    "school": [
-      "gate",
-      "bench",
-      "door"
-    ],
     "mosque": [
       "entrance",
       "courtyard",
@@ -226,7 +241,29 @@
     "city": [
       "street",
       "market",
-      "park"
+      "park",
+      "uncle_saeed_shop_counter",
+      "shamma_park_swing"
+    ],
+    "school": [
+      "classroom_door",
+      "teacher_desk",
+      "board_front",
+      "desk_row_1",
+      "desk_row_2",
+      "desk_row_3",
+      "desk_row_4",
+      "desk_row_5",
+      "window_side",
+      "school_gate",
+      "yard_bench_1",
+      "yard_bench_2",
+      "yard_bench_3",
+      "yard_bench_4",
+      "professor_aslam_teacher_desk",
+      "aunty_amina_board",
+      "entrance",
+      "courtyard"
     ],
     "bedroom": [
       "bed",
@@ -244,6 +281,9 @@
     "home_exterior": "home",
     "home_inside": "home",
     "home_interior": "home",
+    "classroom": "school",
+    "school_yard": "school",
+    "school_interior": "school",
     "park": "city",
     "street": "city",
     "baqala": "city",
@@ -253,8 +293,8 @@
     "masjid_inside": "mosque"
   },
   "spot_aliases": {
-    "school_gate": "gate",
-    "classroom_door": "door",
+    "school_bench": "bench",
+    "school_door": "door",
     "kitchen_table": "table",
     "park_bench": "park",
     "neighbour_door": "street",
@@ -282,7 +322,28 @@
     "corner": "street",
     "coop": "courtyard",
     "hen": "courtyard",
-    "chicken": "courtyard"
+    "chicken": "courtyard",
+    "school_gate": "gate",
+    "classroom_door": "door",
+    "teacher_desk": "armchair",
+    "board_front": "entrance",
+    "desk_row_1": "sofa",
+    "desk_row_2": "armchair",
+    "yard_centre": "path",
+    "living_room_sofa": "sofa",
+    "classroom_front": "door",
+    "playground_centre": "bench",
+    "kitchen_counter": "counter",
+    "kitchen_sink": "counter",
+    "kitchen_shelf": "counter",
+    "bedroom_desk": "desk",
+    "bedroom_bed": "bed",
+    "toy_shelf": "desk",
+    "city_street": "street",
+    "city_market": "market",
+    "city_park": "park",
+    "safe_shop": "market",
+    "water_bowl": "path"
   },
   "actions": [
     {
@@ -392,6 +453,11 @@
       "meaning": "Do what you said you would do.",
       "good": "Return the borrowed book.",
       "bad": "Forget and keep it."
+    },
+    "forgiveness": {
+      "meaning": "Let go of anger when someone is truly sorry.",
+      "good": "Fix a toy together after a friend apologises.",
+      "bad": "Stay angry when someone tries to make things right."
     }
   }
 }

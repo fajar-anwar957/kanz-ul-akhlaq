@@ -17,6 +17,7 @@ export default defineConfig({
       input: {
         main: resolve(__dirname, 'index.html'),
         review: resolve(__dirname, 'review.html'),
+        parent: resolve(__dirname, 'parent.html'),
       },
     },
   },

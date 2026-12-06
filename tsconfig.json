@@ -17,5 +17,6 @@
     "noUncheckedSideEffectImports": true,
     "resolveJsonModule": true
   },
-  "include": ["src", "agent/shared/*.json"]
+  "include": ["src", "agent/shared/*.json"],
+  "exclude": ["src/parent"]
 }

@@ -1,0 +1,229 @@
+{
+  "version": 2,
+  "recipe_id": "example-uncle-saeed-change",
+  "hero": "Yusuf",
+  "value": "honesty",
+  "title": "Extra coins on the counter",
+  "place": "city",
+  "main_mechanic": "choice",
+  "intro_text": "Uncle Saeed's shop smells like cardamom. You bought dates for Ammi.",
+  "goal": "Pay at the shop counter and walk home",
+  "twist": {
+    "scene_id": "s3",
+    "description": "Uncle Saeed gave ten dirhams too much while counting for another customer on the street."
+  },
+  "cast": [
+    {
+      "name": "Uncle Saeed",
+      "goal": "serve everyone quickly",
+      "feeling": "distracted",
+      "secret": "his glasses fogged when the oven delivery man called"
+    },
+    {
+      "name": "Bilal",
+      "goal": "share the dates on the walk home",
+      "feeling": "hungry",
+      "secret": "he spotted the extra coin in Yusuf's palm"
+    }
+  ],
+  "variables": { "trust": 0, "friendship": 0, "courage": 0 },
+  "scenes": [
+    {
+      "id": "s1",
+      "place": "city",
+      "goal": "Walk to Uncle Saeed's shop",
+      "narration": "The city street hums. Fruit colours glow at the market corner.",
+      "characters": [
+        { "name": "Uncle Saeed", "spot": "safe_shop", "state": "busy" },
+        { "name": "Bilal", "spot": "street", "state": "waiting" }
+      ],
+      "dialogue": [
+        { "speaker": "Uncle Saeed", "text": "Assalamu alaikum, Yusuf! Dates for Ammi?" },
+        { "speaker": "hero", "text": "Wa alaikum assalam, Uncle Saeed. One small box, please." },
+        { "speaker": "Bilal", "text": "I will carry the bag. Abbu said straight home after." },
+        { "speaker": "Uncle Saeed", "text": "Twenty dirhams — wait, here is change." },
+        { "speaker": "hero", "text": "The coins feel heavy in my hand." },
+        { "speaker": "Bilal", "text": "That is more than my pocket money week." }
+      ],
+      "steps": [
+        { "type": "go_to", "spot": "market" },
+        { "type": "talk", "character": "Uncle Saeed" }
+      ],
+      "next": "s2"
+    },
+    {
+      "id": "s2",
+      "place": "city",
+      "goal": "Count the change on the sidewalk",
+      "narration": "You step aside on the street. Uncle Saeed serves someone else at the park side.",
+      "characters": [
+        { "name": "Bilal", "spot": "street", "state": "curious" },
+        { "name": "Uncle Saeed", "spot": "market", "state": "counting" }
+      ],
+      "dialogue": [
+        { "speaker": "Bilal", "text": "You got extra. Maybe he meant a gift?" },
+        { "speaker": "hero", "text": "He was talking to the delivery man. He looked rushed." },
+        { "speaker": "Bilal", "text": "We could buy two juices on the street." },
+        { "speaker": "hero", "text": "My tummy flips. Ammi says honest money sleeps well." },
+        { "speaker": "Uncle Saeed", "text": "Next customer, please — oh, where is my pen?" },
+        { "speaker": "Bilal", "text": "Go back now before he closes?" }
+      ],
+      "steps": [
+        { "type": "go_to", "spot": "street" },
+        { "type": "talk", "character": "Bilal" }
+      ],
+      "next": "s3"
+    },
+    {
+      "id": "s3",
+      "place": "city",
+      "goal": "Choose what to do with the extra coins",
+      "is_twist": true,
+      "narration": "Ten dirhams too many. The shop bell rings as a customer leaves toward the park.",
+      "characters": [
+        { "name": "Uncle Saeed", "spot": "safe_shop", "state": "distracted" },
+        { "name": "Bilal", "spot": "street", "state": "watching" }
+      ],
+      "dialogue": [
+        { "speaker": "hero", "text": "This is not mine. But Uncle Saeed has not noticed." },
+        { "speaker": "Bilal", "text": "Honesty is loud in my head now." },
+        { "speaker": "Uncle Saeed", "text": "Yusuf, forgot something, Beta?" }
+      ],
+      "steps": [
+        {
+          "type": "choice",
+          "prompt": "What will you do with the extra change?",
+          "text": "What will you do with the extra change?",
+          "options": [
+            {
+              "id": "return_now",
+              "text": "Walk back and return the extra coins",
+              "next": "s4_return_now",
+              "points": { "honesty": 3 },
+              "set": { "trust": 2, "courage": 1 },
+              "response": "Your feet turn toward the shop light."
+            },
+            {
+              "id": "tell_bilal_hold",
+              "text": "Ask Bilal to wait while you return it alone",
+              "next": "s4_alone",
+              "points": { "honesty": 3 },
+              "set": { "friendship": 1 },
+              "response": "Bilal guards the date bag on the street."
+            },
+            {
+              "id": "keep_quiet",
+              "text": "Walk home and say nothing",
+              "next": "s4_keep_quiet",
+              "points": {},
+              "set": {},
+              "response": "The coins clink — too loud for your pocket."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s4_return_now",
+      "place": "city",
+      "goal": "Give back the coins at the counter",
+      "characters": [
+        { "name": "Uncle Saeed", "spot": "safe_shop", "state": "grateful" },
+        { "name": "Bilal", "spot": "market", "state": "proud" }
+      ],
+      "dialogue": [
+        { "speaker": "hero", "text": "Uncle Saeed, you gave ten dirhams extra. Here." },
+        { "speaker": "Uncle Saeed", "text": "MashaAllah, Yusuf. My old eyes need your honesty." },
+        { "speaker": "Bilal", "text": "He came straight back. No juice stop." },
+        { "speaker": "Uncle Saeed", "text": "Take one date each — reward, not mistake." },
+        { "speaker": "hero", "text": "Shukriya. This feels sweeter than secret coins." },
+        { "speaker": "Uncle Saeed", "text": "Trust is worth more than dirhams." }
+      ],
+      "steps": [
+        { "type": "give_item", "character": "Uncle Saeed", "hint": "Return the coins" },
+        {
+          "type": "narrate",
+          "text": "Uncle Saeed taps your shoulder. Walking home, the bag feels lighter because your heart is clear."
+        }
+      ],
+      "is_ending": true
+    },
+    {
+      "id": "s4_alone",
+      "place": "city",
+      "goal": "Return coins while Bilal waits safely",
+      "characters": [
+        { "name": "Uncle Saeed", "spot": "market", "state": "thankful" },
+        { "name": "Bilal", "spot": "street", "state": "patient" }
+      ],
+      "dialogue": [
+        { "speaker": "hero", "text": "Wait here in the open street, Bilal. I return the change." },
+        { "speaker": "Bilal", "text": "I can see you from here. Go." },
+        { "speaker": "Uncle Saeed", "text": "Back so soon — good boy." },
+        { "speaker": "hero", "text": "You counted too much while the oven man called." },
+        { "speaker": "Uncle Saeed", "text": "Allah bless you. Ammi raised you right." },
+        { "speaker": "Bilal", "text": "Told you honesty is fast legs." }
+      ],
+      "steps": [
+        { "type": "go_to", "spot": "safe_shop" },
+        { "type": "talk", "character": "Uncle Saeed" },
+        {
+          "type": "narrate",
+          "text": "Bilal waves from the street. You both head home — no extra coins, no heavy secret."
+        }
+      ],
+      "is_ending": true
+    },
+    {
+      "id": "s4_keep_quiet",
+      "place": "city",
+      "goal": "Turn around before the park",
+      "characters": [
+        { "name": "Uncle Saeed", "spot": "safe_shop", "state": "kind" },
+        { "name": "Bilal", "spot": "street", "state": "honest" }
+      ],
+      "dialogue": [
+        { "speaker": "Bilal", "text": "Yusuf, your face is grey. Return it." },
+        { "speaker": "hero", "text": "You are right. I cannot eat dates bought with wrong money." },
+        { "speaker": "Uncle Saeed", "text": "Ah, you came back. I hoped you would." },
+        { "speaker": "hero", "text": "Sorry I walked away first." },
+        { "speaker": "Uncle Saeed", "text": "Late honesty still shines." },
+        { "speaker": "Bilal", "text": "Next time we both turn at the first clink." }
+      ],
+      "steps": [
+        { "type": "go_to", "spot": "market" },
+        { "type": "talk", "character": "Uncle Saeed" },
+        {
+          "type": "narrate",
+          "text": "The extra coins slide back across the counter. Your chest finally loosens."
+        }
+      ],
+      "is_ending": true
+    }
+  ],
+  "endings": [
+    {
+      "id": "return_now",
+      "title": "Straight back",
+      "summary": "You returned the extra change to Uncle Saeed right away.",
+      "reflection": "Honest coins jingle quieter than guilty ones.",
+      "text": "Uncle Saeed's dates taste like trust."
+    },
+    {
+      "id": "alone",
+      "title": "Clear counter",
+      "summary": "You sent Bilal to wait on the street while you fixed the mistake.",
+      "reflection": "Honesty can be a quick walk back to the light.",
+      "text": "Bilal bragged about you all the way home."
+    },
+    {
+      "id": "keep_quiet",
+      "title": "Turnaround",
+      "summary": "You almost kept the money, then returned it before reaching the park.",
+      "reflection": "Even a slow honest step beats a fast wrong one.",
+      "text": "Uncle Saeed smiled like he knew you would return."
+    }
+  ],
+  "reflection_question": "How does your body feel when money in your hand is not yours?",
+  "parent_note": "Yusuf practised honesty in the city: returning extra change to Uncle Saeed at the shop."
+}

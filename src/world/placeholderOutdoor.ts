@@ -81,7 +81,7 @@ export function createPlaceholderOutdoor(
   ctx.fillStyle = '#00695C'
   ctx.font = 'bold 28px Baloo 2, sans-serif'
   ctx.textAlign = 'center'
-  ctx.fillText('Cosy Room →', 128, 42)
+  ctx.fillText('Living room →', 128, 42)
   const tex = new THREE.CanvasTexture(canvas)
   const sign = new THREE.Mesh(
     new THREE.PlaneGeometry(1.8, 0.45),

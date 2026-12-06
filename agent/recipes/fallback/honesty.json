@@ -3,127 +3,419 @@
   "recipe_id": "fallback-honesty",
   "hero": "Yusuf",
   "value": "honesty",
-  "title": "The broken cup",
-  "place": "home_inside",
-  "main_mechanic": "memory",
-  "intro_text": "A cup has fallen near the sofa.",
+  "title": "The chalk at the board",
+  "place": "home_interior",
+  "main_mechanic": "choice",
+  "intro_text": "After class, Aunty Amina wants a quiet word at the gate.",
+  "goal": "Meet Aunty Amina in the living room",
   "twist": {
-    "scene_id": "s2",
-    "description": "Hamza broke it because he was scared of the loud sound."
+    "scene_id": "s3",
+    "description": "Bilal whispered that he knocked the chalk cup by accident and is scared to say it."
   },
   "cast": [
     {
-      "name": "Hamza",
-      "goal": "hide the mess",
+      "name": "Aunty Amina",
+      "goal": "find out what happened without scolding",
+      "feeling": "calm but serious",
+      "secret": "she already saw chalk dust on Yusuf's sleeve"
+    },
+    {
+      "name": "Bilal",
+      "goal": "hide that he bumped the board",
       "feeling": "scared",
-      "secret": "he bumped it while running"
-    }
-  ],
-  "scenes": [
-    {
-      "id": "s1",
-      "place": "home_inside",
-      "characters": [
-        {
-          "name": "Ammi",
-          "spot": "sofa",
-          "state": "worried"
-        }
-      ],
-      "narration": "Ammi asks what happened.",
-      "steps": [
-        {
-          "type": "go_to",
-          "spot": "sofa"
-        },
-        {
-          "type": "memory",
-          "heard": {
-            "speaker": "Hamza",
-            "line": "I was running and I bumped it."
-          },
-          "question": "What did Hamza whisper?",
-          "options": [
-            {
-              "text": "He bumped it while running",
-              "correct": true,
-              "next": "s2",
-              "set": {
-                "courage": 1
-              }
-            },
-            {
-              "text": "Billu did it",
-              "correct": false,
-              "next": "s2",
-              "set": {}
-            }
-          ]
-        }
-      ]
+      "secret": "his ball rolled into the chalk cup"
     },
     {
-      "id": "s2",
-      "place": "home_inside",
-      "is_twist": true,
-      "characters": [
-        {
-          "name": "Hamza",
-          "spot": "window",
-          "state": "worried"
-        },
-        {
-          "name": "Ammi",
-          "spot": "sofa",
-          "state": "idle"
-        }
-      ],
-      "narration": "Hamza's eyes are wet. He was scared, not naughty.",
-      "steps": [
-        {
-          "type": "choice",
-          "prompt": "What will you tell Ammi?",
-          "options": [
-            {
-              "text": "Tell the truth kindly",
-              "action": "talk",
-              "target": "Ammi",
-              "set": {
-                "trust": 2
-              },
-              "points": {
-                "honesty": 3
-              },
-              "next": "end_kind"
-            },
-            {
-              "text": "Stay quiet",
-              "action": "walk_to",
-              "spot": "shoe_rack",
-              "next": "end_quiet"
-            }
-          ]
-        }
-      ]
+      "name": "Shamma",
+      "goal": "keep the classroom tidy",
+      "feeling": "worried",
+      "secret": "she thinks someone did it on purpose"
     }
   ],
-  "endings": [
-    {
-      "id": "end_kind",
-      "title": "Hug",
-      "text": "Ammi hugs Hamza. Truth feels lighter."
-    },
-    {
-      "id": "end_quiet",
-      "title": "Heavy quiet",
-      "text": "The room stays quiet. The secret stays heavy."
-    }
-  ],
-  "reflection_question": "Why is telling the truth a kind choice?",
-  "parent_note": "Today Yusuf practised honesty.",
   "variables": {
     "trust": 0,
     "friendship": 0,
     "courage": 0
-  }
+  },
+  "scenes": [
+    {
+      "id": "s1",
+      "place": "home_interior",
+      "goal": "Walk to Aunty Amina",
+      "narration": "The bench sits by the gate. The door is closed. Aunty Amina waits near the gate.",
+      "characters": [
+        {
+          "name": "Aunty Amina",
+          "spot": "entrance",
+          "state": "idle"
+        },
+        {
+          "name": "Bilal",
+          "spot": "sofa",
+          "state": "worried"
+        }
+      ],
+      "dialogue": [
+        {
+          "speaker": "Aunty Amina",
+          "text": "Assalamu alaikum, Yusuf. Beta, come to the gate."
+        },
+        {
+          "speaker": "hero",
+          "text": "Wa alaikum assalam, Aunty Amina. Is something wrong?"
+        },
+        {
+          "speaker": "Aunty Amina",
+          "text": "The chalk cup fell near the board. The floor is dusty."
+        },
+        {
+          "speaker": "Bilal",
+          "text": "I… I was tying my lace. I did not see much."
+        },
+        {
+          "speaker": "hero",
+          "text": "I was near the board too. You look worried, Bilal."
+        },
+        {
+          "speaker": "Aunty Amina",
+          "text": "No shouting. I only want the truth, gently."
+        }
+      ],
+      "steps": [
+        {
+          "type": "go_to",
+          "spot": "entrance"
+        },
+        {
+          "type": "talk",
+          "character": "Aunty Amina"
+        }
+      ],
+      "next": "s2"
+    },
+    {
+      "id": "s2",
+      "place": "home_interior",
+      "goal": "Look at the classroom board",
+      "narration": "Inside, the board stands at the front. Chalk pieces sit on the floor by the door.",
+      "characters": [
+        {
+          "name": "Shamma",
+          "spot": "classroom_front",
+          "state": "worried"
+        },
+        {
+          "name": "Bilal",
+          "spot": "door",
+          "state": "nervous"
+        }
+      ],
+      "dialogue": [
+        {
+          "speaker": "Shamma",
+          "text": "The cup was full this morning. Now the chalk is everywhere."
+        },
+        {
+          "speaker": "hero",
+          "text": "Was anyone playing near the board?"
+        },
+        {
+          "speaker": "Shamma",
+          "text": "I heard a ball bounce. Then a clatter."
+        },
+        {
+          "speaker": "Bilal",
+          "text": "Yusuf… it might have been my ball. I did not mean to."
+        },
+        {
+          "speaker": "hero",
+          "text": "Accidents happen. Aunty Amina said no scolding."
+        },
+        {
+          "speaker": "Shamma",
+          "text": "She will ask who was there. I do not want anyone to get in trouble."
+        }
+      ],
+      "steps": [
+        {
+          "type": "go_to",
+          "spot": "classroom_front"
+        },
+        {
+          "type": "talk",
+          "character": "Shamma"
+        }
+      ],
+      "next": "s3"
+    },
+    {
+      "id": "s3",
+      "place": "home_interior",
+      "goal": "Choose what to say to Aunty Amina",
+      "is_twist": true,
+      "narration": "Back at the gate, Aunty Amina stands by the bench. Bilal's eyes are wet.",
+      "characters": [
+        {
+          "name": "Aunty Amina",
+          "spot": "entrance",
+          "state": "listening"
+        },
+        {
+          "name": "Bilal",
+          "spot": "sofa",
+          "state": "scared"
+        }
+      ],
+      "dialogue": [
+        {
+          "speaker": "Bilal",
+          "text": "Please do not say my name. I am scared she will be cross."
+        },
+        {
+          "speaker": "hero",
+          "text": "She said she wants the truth, not shouting."
+        },
+        {
+          "speaker": "Aunty Amina",
+          "text": "Yusuf, Bilal — were you both near the board?"
+        },
+        {
+          "speaker": "hero",
+          "text": "We were. I need to decide what to say."
+        }
+      ],
+      "steps": [
+        {
+          "type": "choice",
+          "prompt": "What will you tell Aunty Amina?",
+          "text": "What will you tell Aunty Amina?",
+          "options": [
+            {
+              "id": "honest",
+              "text": "Tell her Bilal's ball bumped the cup",
+              "next": "s4_honest",
+              "points": {
+                "honesty": 3
+              },
+              "set": {
+                "trust": 2,
+                "courage": 1
+              },
+              "response": "Your chest feels light. Bilal squeezes your hand."
+            },
+            {
+              "id": "partial",
+              "text": "Say you are not sure what happened",
+              "next": "s4_unsure",
+              "points": {
+                "honesty": 1
+              },
+              "set": {
+                "trust": 0
+              },
+              "response": "The words feel small in your mouth."
+            },
+            {
+              "id": "quiet",
+              "text": "Stay quiet so Bilal does not worry",
+              "next": "s4_quiet",
+              "points": {},
+              "set": {},
+              "response": "Bilal smiles a little, but Aunty Amina waits."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s4_honest",
+      "place": "home_interior",
+      "goal": "Listen after telling the truth",
+      "narration": "Chalk dust marks the bench leg. The gate creaks in the breeze.",
+      "characters": [
+        {
+          "name": "Aunty Amina",
+          "spot": "entrance",
+          "state": "warm"
+        },
+        {
+          "name": "Bilal",
+          "spot": "sofa",
+          "state": "relieved"
+        }
+      ],
+      "dialogue": [
+        {
+          "speaker": "hero",
+          "text": "Bilal's ball rolled in. The cup fell. We can sweep the chalk."
+        },
+        {
+          "speaker": "Bilal",
+          "text": "I am sorry, Aunty Amina. I was scared."
+        },
+        {
+          "speaker": "Aunty Amina",
+          "text": "MashaAllah. Thank you for speaking with kindness."
+        },
+        {
+          "speaker": "Aunty Amina",
+          "text": "Accidents are for fixing, not for hiding."
+        },
+        {
+          "speaker": "Bilal",
+          "text": "Shukriya, Yusuf. I feel better now."
+        },
+        {
+          "speaker": "Aunty Amina",
+          "text": "Sweep together. Then go play by the playground centre."
+        }
+      ],
+      "steps": [
+        {
+          "type": "talk",
+          "character": "Aunty Amina"
+        },
+        {
+          "type": "narrate",
+          "text": "You and Bilal sweep chalk while Shamma holds the door. The living room feels calm again."
+        }
+      ],
+      "is_ending": true
+    },
+    {
+      "id": "s4_unsure",
+      "place": "home_interior",
+      "goal": "Try again with kinder words",
+      "narration": "Aunty Amina folds her arms softly, not angry — waiting.",
+      "characters": [
+        {
+          "name": "Aunty Amina",
+          "spot": "entrance",
+          "state": "patient"
+        },
+        {
+          "name": "Bilal",
+          "spot": "sofa",
+          "state": "hopeful"
+        }
+      ],
+      "dialogue": [
+        {
+          "speaker": "hero",
+          "text": "I… I am not sure. Maybe the ball hit the cup?"
+        },
+        {
+          "speaker": "Aunty Amina",
+          "text": "Almost, Beta. Do you need a breath?"
+        },
+        {
+          "speaker": "Bilal",
+          "text": "It was my ball. I can say it now."
+        },
+        {
+          "speaker": "Aunty Amina",
+          "text": "Good. Truth can come in small steps."
+        },
+        {
+          "speaker": "hero",
+          "text": "Next time I will say it clearly at once."
+        },
+        {
+          "speaker": "Aunty Amina",
+          "text": "InshaAllah. Let us clean the board together."
+        }
+      ],
+      "steps": [
+        {
+          "type": "talk",
+          "character": "Aunty Amina"
+        },
+        {
+          "type": "narrate",
+          "text": "Sweeping chalk is easier with honest hands. You feel proud you did not hide forever."
+        }
+      ],
+      "is_ending": true
+    },
+    {
+      "id": "s4_quiet",
+      "place": "home_interior",
+      "goal": "See what happens when words stay inside",
+      "narration": "The gate shadows grow longer. Shamma peeks from the door.",
+      "characters": [
+        {
+          "name": "Aunty Amina",
+          "spot": "entrance",
+          "state": "sad"
+        },
+        {
+          "name": "Bilal",
+          "spot": "sofa",
+          "state": "guilty"
+        }
+      ],
+      "dialogue": [
+        {
+          "speaker": "Aunty Amina",
+          "text": "Silence can feel safe. It also keeps us guessing."
+        },
+        {
+          "speaker": "Bilal",
+          "text": "I should have spoken. It was my ball."
+        },
+        {
+          "speaker": "hero",
+          "text": "I wanted to protect you. I made it harder."
+        },
+        {
+          "speaker": "Aunty Amina",
+          "text": "Friends protect with truth, not with hiding."
+        },
+        {
+          "speaker": "Bilal",
+          "text": "Can we sweep now? I will tell Shamma too."
+        },
+        {
+          "speaker": "hero",
+          "text": "Yes. Honest next time — promise."
+        }
+      ],
+      "steps": [
+        {
+          "type": "talk",
+          "character": "Bilal"
+        },
+        {
+          "type": "narrate",
+          "text": "You help sweep even though your tummy felt tight. Truth next time already feels closer."
+        }
+      ],
+      "is_ending": true
+    }
+  ],
+  "endings": [
+    {
+      "id": "honest",
+      "title": "Clear voice",
+      "summary": "You told what happened. Bilal apologised and you cleaned together.",
+      "reflection": "Truth felt scary for a minute, then lighter — like opening a window.",
+      "text": "Aunty Amina smiles. Bilal thanks you. Honesty fixed the mess."
+    },
+    {
+      "id": "unsure",
+      "title": "Small steps",
+      "summary": "You wobbled, then Bilal spoke. The chalk still got swept.",
+      "reflection": "Even a shy truth can grow into a brave one.",
+      "text": "You learned that half-truths still leave chalk on the floor."
+    },
+    {
+      "id": "quiet",
+      "title": "Heavy hush",
+      "summary": "Silence did not help. Bilal told the truth himself in the end.",
+      "reflection": "Protecting a friend works better with kind words than with hiding.",
+      "text": "You still helped sweep. Tomorrow you will speak sooner."
+    }
+  ],
+  "reflection_question": "When did telling the truth feel hardest — before, during, or after?",
+  "parent_note": "Yusuf practised honesty At home with Aunty Amina: telling the truth kindly when a friend was scared."
 }

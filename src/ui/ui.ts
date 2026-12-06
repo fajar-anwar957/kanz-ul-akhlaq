@@ -1,5 +1,6 @@
 import { gameState } from '../state/gameState'
 import { sound } from '../audio/sound'
+import { skipVoiceLine, speakLine, stopVoice } from '../audio/voice'
 import { gameSettings, DEFAULT_SETTINGS } from '../game/gameSettings'
 import { portraitHtml } from '../game/softCharacter'
 import type { AreaDef, ChoiceDef, DialogueLine, HeroId } from '../types/data'
@@ -22,6 +23,7 @@ export interface UICallbacks {
   onChoice: (choice: ChoiceDef) => void
   onRewardContinue: () => void
   onToggleSound: (enabled: boolean) => void
+  onReplayTutorial?: () => void
 }
 
 export interface IntroScreenOptions {
@@ -48,8 +50,23 @@ export interface UIController {
   showHud(): void
   hideHud(): void
   setTask(text: string): void
+  setTaskPanel(opts: {
+    title?: string
+    goal: string
+    step?: number
+    total?: number
+  }): void
+  setMinimap(opts: {
+    hero: { x: number; z: number }
+    goal?: { x: number; z: number } | null
+    doors?: { x: number; z: number }[]
+    span?: number
+  } | null): void
   setStars(n: number, pop?: boolean): void
   showHint(text: string): void
+  showTutorialHost(html: string): void
+  hideTutorialHost(): void
+  showGoalComplete(): void
   showDialogue(line: DialogueLine): void
   hideDialogue(): void
   showChoices(prompt: string, choices: ChoiceDef[]): void
@@ -205,6 +222,8 @@ export function createUI(host: HTMLElement, cb: UICallbacks): UIController {
     set('#set-look-sens', s.lookSensitivity)
     set('#set-invert-y', s.invertY)
     set('#set-sfx', s.sfxVolume)
+    set('#set-voice-on', s.voiceEnabled !== false)
+    set('#set-voice', s.voiceVolume ?? 0.85)
     updateSettingLabels()
   }
 
@@ -218,6 +237,7 @@ export function createUI(host: HTMLElement, cb: UICallbacks): UIController {
     label('#set-run-val', `${s.runSpeedMult.toFixed(1)}x`)
     label('#set-cam-dist-val', s.cameraDistance < 0.34 ? 'Near' : s.cameraDistance > 0.66 ? 'Far' : 'Medium')
     label('#set-look-sens-val', s.lookSensitivity < 0.4 ? 'Slow' : s.lookSensitivity > 0.9 ? 'Fast' : 'Medium')
+    label('#set-voice-val', `${Math.round((s.voiceVolume ?? 0.85) * 100)}%`)
     label('#set-sfx-val', `${Math.round(s.sfxVolume * 100)}%`)
   }
 
@@ -256,8 +276,103 @@ export function createUI(host: HTMLElement, cb: UICallbacks): UIController {
   }
 
   function setTask(text: string): void {
-    const el = host.querySelector('#hud-task')
-    if (el) el.textContent = text
+    setTaskPanel({ goal: text })
+  }
+
+  function setTaskPanel(opts: {
+    title?: string
+    goal: string
+    step?: number
+    total?: number
+  }): void {
+    const panel = host.querySelector('#hud-task-panel')
+    const title = host.querySelector('#hud-task-title')
+    const goal = host.querySelector('#hud-task')
+    const step = host.querySelector('#hud-task-step')
+    if (title) title.textContent = opts.title ?? ''
+    if (goal) goal.textContent = opts.goal
+    if (step) {
+      if (opts.step && opts.total) {
+        step.textContent = `${opts.step} of ${opts.total}`
+        step.classList.remove('hidden')
+      } else {
+        step.textContent = ''
+        step.classList.add('hidden')
+      }
+    }
+    panel?.classList.toggle('has-title', Boolean(opts.title))
+  }
+
+  function setMinimap(
+    opts: {
+      hero: { x: number; z: number }
+      goal?: { x: number; z: number } | null
+      doors?: { x: number; z: number }[]
+      span?: number
+    } | null,
+  ): void {
+    const el = host.querySelector<HTMLElement>('#hud-minimap')
+    if (!el) return
+    if (!opts) {
+      el.classList.add('hidden')
+      return
+    }
+    el.classList.remove('hidden')
+    const span = opts.span ?? 24
+    const toPct = (x: number, z: number) => ({
+      left: `${((x / span) * 0.5 + 0.5) * 100}%`,
+      top: `${((z / span) * 0.5 + 0.5) * 100}%`,
+    })
+    const hero = el.querySelector<HTMLElement>('.mm-hero')
+    if (hero) {
+      const p = toPct(opts.hero.x, opts.hero.z)
+      hero.style.left = p.left
+      hero.style.top = p.top
+    }
+    const goal = el.querySelector<HTMLElement>('.mm-goal')
+    if (goal) {
+      if (opts.goal) {
+        const p = toPct(opts.goal.x, opts.goal.z)
+        goal.style.left = p.left
+        goal.style.top = p.top
+        goal.classList.remove('hidden')
+      } else goal.classList.add('hidden')
+    }
+    const doorsHost = el.querySelector('.mm-doors')
+    if (doorsHost) {
+      doorsHost.innerHTML = ''
+      for (const d of opts.doors ?? []) {
+        const dot = document.createElement('i')
+        const p = toPct(d.x, d.z)
+        dot.style.left = p.left
+        dot.style.top = p.top
+        doorsHost.appendChild(dot)
+      }
+    }
+  }
+
+  function showTutorialHost(html: string): void {
+    const el = host.querySelector<HTMLElement>('#tutorial-host')
+    if (!el) return
+    el.innerHTML = html
+    el.classList.remove('hidden')
+  }
+
+  function hideTutorialHost(): void {
+    const el = host.querySelector<HTMLElement>('#tutorial-host')
+    if (!el) return
+    el.innerHTML = ''
+    el.classList.add('hidden')
+  }
+
+  function showGoalComplete(): void {
+    const el = host.querySelector<HTMLElement>('#hud-goal-star')
+    if (!el) return
+    el.classList.remove('hidden')
+    el.classList.remove('pop')
+    void el.offsetWidth
+    el.classList.add('pop')
+    window.setTimeout(() => el.classList.add('hidden'), 1400)
   }
 
   function setStars(n: number, pop = false): void {
@@ -294,6 +409,9 @@ export function createUI(host: HTMLElement, cb: UICallbacks): UIController {
       nameEl.classList.remove('hidden')
     }
     $('#dialogue-text').textContent = line.text
+    // Natural voices for characters only; narration stays text-only
+    if (isNarrator) stopVoice()
+    else speakLine(line.text, speaker)
     const portrait = $('#dialogue-portrait')
     if (isNarrator) {
       // Narration: no name, no portrait — simple story text only
@@ -308,6 +426,7 @@ export function createUI(host: HTMLElement, cb: UICallbacks): UIController {
   }
 
   function hideDialogue(): void {
+    stopVoice()
     host.querySelector('#dialogue')?.classList.add('hidden')
   }
 
@@ -455,8 +574,13 @@ export function createUI(host: HTMLElement, cb: UICallbacks): UIController {
     showHud,
     hideHud,
     setTask,
+    setTaskPanel,
+    setMinimap,
     setStars,
     showHint,
+    showTutorialHost,
+    hideTutorialHost,
+    showGoalComplete,
     showDialogue,
     hideDialogue,
     showChoices,
@@ -494,7 +618,16 @@ function wire(host: HTMLElement, cb: UICallbacks): void {
   click('#btn-resume', () => cb.onResume())
   click('#btn-pause-settings', () => cb.onOpenSettings())
   click('#btn-back-menu', () => cb.onBackToMenu())
-  click('#btn-dialogue-next', () => cb.onDialogueNext())
+  click('#btn-dialogue-next', () => {
+    skipVoiceLine()
+    cb.onDialogueNext()
+  })
+  // Tap dialogue panel to skip the spoken line
+  host.querySelector('#dialogue')?.addEventListener('click', (e) => {
+    const t = e.target as HTMLElement
+    if (t?.id === 'btn-dialogue-next' || t?.closest?.('#btn-dialogue-next')) return
+    skipVoiceLine()
+  })
   click('#btn-reward-continue', () => cb.onRewardContinue())
   click('#btn-settings-reset', () => {
     gameSettings.reset()
@@ -504,6 +637,8 @@ function wire(host: HTMLElement, cb: UICallbacks): void {
     const sens = host.querySelector<HTMLInputElement>('#set-look-sens')
     const inv = host.querySelector<HTMLInputElement>('#set-invert-y')
     const sfx = host.querySelector<HTMLInputElement>('#set-sfx')
+    const voiceOn = host.querySelector<HTMLInputElement>('#set-voice-on')
+    const voice = host.querySelector<HTMLInputElement>('#set-voice')
     const d = DEFAULT_SETTINGS
     if (walk) walk.value = String(d.walkSpeedMult)
     if (run) run.value = String(d.runSpeedMult)
@@ -511,10 +646,16 @@ function wire(host: HTMLElement, cb: UICallbacks): void {
     if (sens) sens.value = String(d.lookSensitivity)
     if (inv) inv.checked = d.invertY
     if (sfx) sfx.value = String(d.sfxVolume)
+    if (voiceOn) voiceOn.checked = d.voiceEnabled
+    if (voice) voice.value = String(d.voiceVolume)
     cb.onSettingsChanged?.()
   })
+  click('#btn-replay-tutorial', () => cb.onReplayTutorial?.())
 
-  const bindRange = (id: string, key: 'walkSpeedMult' | 'runSpeedMult' | 'cameraDistance' | 'lookSensitivity' | 'sfxVolume') => {
+  const bindRange = (
+    id: string,
+    key: 'walkSpeedMult' | 'runSpeedMult' | 'cameraDistance' | 'lookSensitivity' | 'sfxVolume' | 'voiceVolume',
+  ) => {
     const el = host.querySelector<HTMLInputElement>(id)
     el?.addEventListener('input', () => {
       gameSettings.set({ [key]: Number(el.value) })
@@ -526,10 +667,17 @@ function wire(host: HTMLElement, cb: UICallbacks): void {
   bindRange('#set-cam-dist', 'cameraDistance')
   bindRange('#set-look-sens', 'lookSensitivity')
   bindRange('#set-sfx', 'sfxVolume')
+  bindRange('#set-voice', 'voiceVolume')
 
   host.querySelector('#set-invert-y')?.addEventListener('change', (e) => {
     const checked = (e.target as HTMLInputElement).checked
     gameSettings.set({ invertY: checked })
+    cb.onSettingsChanged?.()
+  })
+  host.querySelector('#set-voice-on')?.addEventListener('change', (e) => {
+    const checked = (e.target as HTMLInputElement).checked
+    gameSettings.set({ voiceEnabled: checked })
+    if (!checked) stopVoice()
     cb.onSettingsChanged?.()
   })
 
@@ -544,6 +692,9 @@ function wire(host: HTMLElement, cb: UICallbacks): void {
     label('#set-cam-dist-val', s.cameraDistance < 0.34 ? 'Near' : s.cameraDistance > 0.66 ? 'Far' : 'Medium')
     label('#set-look-sens-val', s.lookSensitivity < 0.4 ? 'Slow' : s.lookSensitivity > 0.9 ? 'Fast' : 'Medium')
     label('#set-sfx-val', `${Math.round(s.sfxVolume * 100)}%`)
+    label('#set-voice-val', `${Math.round((s.voiceVolume ?? 0.85) * 100)}%`)
+    const voiceOn = host.querySelector<HTMLInputElement>('#set-voice-on')
+    if (voiceOn) voiceOn.checked = s.voiceEnabled !== false
   })
 
   host.querySelector('#sound-toggle')?.addEventListener('click', () => {
@@ -616,23 +767,32 @@ function buildMarkup(): string {
     </div>
   </div>
 
-  <div id="screen-map" class="screen hidden">
-    <h2 class="screen-heading">Where to go?</h2>
-    <p class="screen-sub">Tap a place to begin.</p>
+  <div id="screen-map" class="screen hidden" aria-hidden="true">
+    <!-- Legacy 2D grid kept hidden; home screen is the 3D city map -->
     <div id="map-grid" class="map-grid"></div>
   </div>
 
   <div id="hud" class="hud hidden">
     <div class="hud-left">
-      <button id="btn-back-map" class="btn-back-map" type="button" aria-label="Back to places">
-        <span aria-hidden="true">←</span>
+      <button id="btn-back-map" class="btn-back-map" type="button" aria-label="Open city map">
+        <span class="map-btn-label">Map</span>
       </button>
       <div class="hud-stars" id="hud-stars">
         <span class="star-icon">⭐</span>
         <span id="hud-star-count">0</span>
       </div>
     </div>
-    <div class="hud-top" id="hud-task">Explore and be kind!</div>
+    <div class="hud-top hud-task-panel" id="hud-task-panel">
+      <div id="hud-task-title" class="hud-task-title"></div>
+      <div id="hud-task" class="hud-task-goal">Explore and be kind!</div>
+      <div id="hud-task-step" class="hud-task-step hidden"></div>
+    </div>
+    <div id="hud-minimap" class="hud-minimap hidden" aria-hidden="true">
+      <div class="mm-doors"></div>
+      <i class="mm-goal hidden"></i>
+      <i class="mm-hero"></i>
+    </div>
+    <div id="hud-goal-star" class="hud-goal-star hidden" aria-hidden="true">⭐</div>
     <div class="hud-actions">
       <button id="btn-hint" class="btn btn-ghost">Hint</button>
       <button id="btn-pause" class="btn btn-secondary">Pause</button>
@@ -644,6 +804,8 @@ function buildMarkup(): string {
       </div>
     </div>
   </div>
+
+  <div id="tutorial-host" class="tutorial-host hidden"></div>
 
   <div id="dialogue" class="dialogue hidden">
     <div id="dialogue-portrait" class="dialogue-portrait">✨</div>
@@ -701,7 +863,16 @@ function buildMarkup(): string {
         <span>Sound effects <em id="set-sfx-val">80%</em></span>
         <input id="set-sfx" type="range" min="0" max="1" step="0.05" value="0.8" />
       </label>
+      <label class="setting-row setting-check">
+        <span>Spoken voices</span>
+        <input id="set-voice-on" type="checkbox" checked />
+      </label>
+      <label class="setting-row">
+        <span>Voice volume <em id="set-voice-val">85%</em></span>
+        <input id="set-voice" type="range" min="0" max="1" step="0.05" value="0.85" />
+      </label>
       <div class="stack">
+        <button id="btn-replay-tutorial" class="btn btn-secondary" type="button">Replay tutorial</button>
         <button id="btn-settings-reset" class="btn btn-secondary" type="button">Reset to default</button>
         <button id="btn-settings-back" class="btn">Done</button>
       </div>

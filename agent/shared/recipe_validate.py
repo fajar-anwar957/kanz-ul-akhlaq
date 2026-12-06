@@ -26,11 +26,15 @@ STEP_TYPES = {
     "put_down",
     "wave",
     "sit",
+    "stand_up",
     "help_up",
     "clean",
     "pray",
     "walk_to",
     "choose",
+    "narrate",
+    "wash_hands",
+    "open",
 }
 
 # Steps whose items must appear in the story text.

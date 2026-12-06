@@ -14,6 +14,12 @@ export type StepType =
   | 'clean'
   | 'narrate'
   | 'follow'
+  | 'sit'
+  | 'stand_up'
+  | 'wave'
+  | 'jump'
+  | 'open'
+  | 'wash_hands'
 
 export interface RecipeCharacter {
   id: string
@@ -50,6 +56,8 @@ export interface RecipeScene {
   id: string
   place?: string
   narration?: string
+  /** Short child-facing goal shown at the top of the HUD. */
+  goal?: string
   dialogue?: Array<{ speaker?: string; text: string; portrait?: string }>
   characters?: RecipeCharacter[]
   steps?: RecipeStep[]

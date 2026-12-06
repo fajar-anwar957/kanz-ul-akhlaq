@@ -12,13 +12,26 @@ import { gameState } from './state/gameState'
 import { loadAllData, WorldManager } from './world/WorldManager'
 import { createIntro, type IntroController } from './game/intro'
 import { createDebugOverlay } from './game/debugOverlay'
-import { configureGltfLoader } from './world/gltfLoader'
+import { configureGltfLoader, loadGltf } from './world/gltfLoader'
 import { createAgentClient } from './agent/AgentClient'
 import { createRecipePlayer, type RecipePlayer } from './agent/RecipePlayer'
 import { gameSettings } from './game/gameSettings'
+import { movementSettings } from './game/movementSettings'
 import { runWalkTest, type WalkTestReport } from './game/walkTest'
 import { createLivingWorld } from './game/livingWorld'
+import { createHeroActions } from './game/heroActions'
+import { runCharactersGallery } from './game/charactersGallery'
+import {
+  createCityMap,
+  storyPlaceFromArea,
+  type CityMapController,
+  type CityMapPlace,
+  type CityMapPlaceId,
+} from './game/cityMap'
+import { createTutorial, type TutorialController } from './game/tutorial'
+import { clearTutorialDone, isTutorialDone } from './game/childProgress'
 import type { ChoiceDef, HeroId } from './types/data'
+import type { SceneRecipe } from './agent/types'
 
 async function main(): Promise<void> {
   const canvas = document.querySelector<HTMLCanvasElement>('#game-canvas')
@@ -46,10 +59,75 @@ async function main(): Promise<void> {
   /** Ignore load_area zone triggers briefly after entering a place (spawn-in-door). */
   let zoneLoadCooldownUntil = 0
   let recipePlayer: RecipePlayer | null = null
+  /** When true, the rAF loop skips physics — tests drive via window.__test.step. */
+  let testDrive = false
+  let cityMap: CityMapController | null = null
+  let tutorial: TutorialController | null = null
+  let pendingRecipe: SceneRecipe | null = null
+  let tutorialChoice: string | null = null
+  let walkedDistance = 0
+  let lookAccum = 0
+  let lastPosForWalk: { x: number; z: number } | null = null
+  let stuckTimer = 0
+  let lastStuckGoal = ''
+  let mapOpenedFlag = false
   const livingWorld = createLivingWorld(gameScene.scene)
   const agent = createAgentClient()
 
   const input = createInput()
+  const heroActions = createHeroActions({
+    getPlayer: () => player,
+    resolveSpot: (placeId, spotName) => {
+      if (!worldManager) return null
+      const spots = worldManager.spotsForArea(placeId)
+      const wanted = spotName.toLowerCase()
+      const hit = spots.find(
+        (s) =>
+          s.label.toLowerCase() === wanted ||
+          s.id.toLowerCase() === wanted ||
+          s.id.toLowerCase().endsWith(`_${wanted}`),
+      )
+      if (!hit) return null
+      const cur = worldManager.current
+      const place =
+        worldManager.loader.getPlace(cur?.placeId ?? placeId) ??
+        worldManager.loader.getPlace(placeId.replace(/_interior$/, ''))
+      const scale =
+        place && cur ? worldManager.loader.placeScale(place, cur.view) : 1
+      return {
+        x: hit.position.x * scale,
+        y: hit.position.y * scale,
+        z: hit.position.z * scale,
+      }
+    },
+    getNpc: (id) =>
+      recipePlayer?.getNpc(id) ??
+      livingWorld.getActors().find((a) => a.id.toLowerCase() === id.toLowerCase()),
+    getBackgroundNpcs: () => livingWorld.getActors(),
+    openNearestDoor: (heroPos) => worldManager?.tryOpenNearestDoor(heroPos) ?? false,
+    showDialogue: (line) => ui.showDialogue(line),
+    hideDialogue: () => ui.hideDialogue(),
+    frameTalk: (hero, npc) => {
+      const mid = new THREE.Vector3(
+        (hero.x + npc.x) / 2,
+        Math.max(hero.y, npc.y) + 1.15,
+        (hero.z + npc.z) / 2,
+      )
+      const side = new THREE.Vector3().subVectors(npc, hero).cross(new THREE.Vector3(0, 1, 0))
+      if (side.lengthSq() < 0.01) side.set(1, 0, 0)
+      side.normalize().multiplyScalar(2.4)
+      const camPos = mid.clone().add(side).add(new THREE.Vector3(0, 0.35, 0))
+      camera.setWorldPose(camPos, mid)
+    },
+    endTalkFrame: () => endCinematic(camera),
+    setGamePhase: (phase) => gameState.setPhase(phase),
+  })
+  void heroActions.loadIndex()
+  heroActions.on((ev) => {
+    if (ev.type === 'open') tutorial?.notify('open')
+    if (ev.type === 'sit') tutorial?.notify('sit')
+    if (ev.type === 'talk') tutorial?.notify('talk')
+  })
   const groundRay = new THREE.Raycaster()
   const groundNdc = new THREE.Vector2()
   input.bindLookCanvas(
@@ -57,7 +135,7 @@ async function main(): Promise<void> {
     (el) => {
       if (!(el instanceof Element)) return false
       return !!el.closest(
-        '#joy-base, .mobile-pad, .btn, .overlay-panel, .screen, .dialogue, .choice-popup, #btn-talk-prompt',
+        '#joy-base, .mobile-pad, .btn, .overlay-panel, .screen, .dialogue, .choice-popup, #btn-action-prompt',
       )
     },
     (clientX, clientY) => {
@@ -149,7 +227,7 @@ async function main(): Promise<void> {
       const recipe = worldManager?.data.recipe
       if (!recipe) return
       if (gameState.currentAreaId !== recipe.areaId) {
-        ui.showHint('Walk through the glowing door to the Cosy Room.')
+        ui.showHint('Walk to the glowing door into the Living room.')
       } else if (!sceneStarted) {
         ui.showHint('Stand by the table to start the kindness scene.')
       } else {
@@ -158,20 +236,85 @@ async function main(): Promise<void> {
     },
     onDialogueNext: () => {
       if (recipePlayer?.isActive()) return
+      if (tutorial?.isActive()) {
+        ui.hideDialogue()
+        return
+      }
       advanceDialogue()
     },
     onChoice: (choice) => {
+      if (tutorial?.isActive()) {
+        tutorialChoice = choice.id
+        return
+      }
       if (recipePlayer?.isActive()) return
       handleChoice(choice)
     },
     onRewardContinue: () => {
       recipePlayer?.dispose()
       recipePlayer = null
-      returnToMenu()
+      void openCityMapHome()
     },
     onToggleSound: (enabled) => {
       sound.setEnabled(enabled)
     },
+    onReplayTutorial: () => {
+      const hero = gameState.hero ?? gameSettings.getSavedHero() ?? 'yusuf'
+      clearTutorialDone(hero)
+      ui.hideAllScreens()
+      void (async () => {
+        if (!player) await beginAdventure(hero)
+        else {
+          cityMap?.hide()
+          if (character) character.root.visible = true
+          await goToArea('home_interior')
+          tutorial?.start(hero)
+        }
+      })()
+    },
+  })
+
+  tutorial = createTutorial({
+    showPanel: (html) => ui.showTutorialHost(html),
+    hidePanel: () => ui.hideTutorialHost(),
+    showHint: (text) => ui.showHint(text),
+    showChoices: (prompt, choices) => {
+      gameState.setPhase('choice')
+      ui.showChoices(prompt, choices)
+    },
+    hideChoices: () => {
+      ui.hideChoices()
+      if (gameState.phase === 'choice') gameState.setPhase('playing')
+    },
+    showDialogue: (speaker, text) => {
+      gameState.setPhase('dialogue')
+      ui.showDialogue({ speaker, text })
+    },
+    hideDialogue: () => {
+      ui.hideDialogue()
+      if (gameState.phase === 'dialogue') gameState.setPhase('playing')
+    },
+    openMap: () => {
+      void openCityMapHome()
+    },
+    onComplete: () => {
+      void openCityMapHome(
+        storyPlaceFromArea(
+          pendingRecipe?.place ?? pendingRecipe?.scenes?.[0]?.place,
+        ),
+      )
+    },
+    getWalkedDistance: () => walkedDistance,
+    getLookDelta: () => lookAccum,
+    didOpenDoor: () => false,
+    didSit: () => false,
+    didTalk: () => false,
+    consumeChoice: () => {
+      const c = tutorialChoice
+      tutorialChoice = null
+      return c
+    },
+    didOpenMap: () => mapOpenedFlag,
   })
 
   ui.bindMobilePad({
@@ -198,6 +341,8 @@ async function main(): Promise<void> {
   worldManager.attachGameScene(gameScene)
   await worldManager.initPlaces()
   ui.setLoadingProgress(0.85)
+  // Warm the city map GLB during boot so the home screen opens fast
+  void loadGltf('/worlds/map/city_map.glb').catch(() => undefined)
 
   gameScene.setSky(data.world.skyColor)
   gameScene.sun.color.set(data.world.sun.color)
@@ -207,6 +352,16 @@ async function main(): Promise<void> {
     data.world.sun.position.y,
     data.world.sun.position.z,
   )
+
+  // Blocked-mesh name HUD (visible when collider debug is on)
+  const blockHud = document.createElement('div')
+  blockHud.id = 'blocked-mesh-hud'
+  blockHud.style.cssText =
+    'position:fixed;bottom:72px;left:50%;transform:translateX(-50%);z-index:40;' +
+    'background:rgba(80,0,0,0.75);color:#ffdede;padding:6px 12px;border-radius:6px;' +
+    'font:12px/1.3 ui-monospace,Consolas,monospace;display:none;pointer-events:none'
+  document.body.appendChild(blockHud)
+  let colliderDebugOn = false
 
   // Debug: F2 cycles worlds; C colliders; F FPS; H height marker
   window.addEventListener('keydown', (e) => {
@@ -223,8 +378,14 @@ async function main(): Promise<void> {
       gameState.phase !== 'choice' &&
       gameState.phase !== 'paused'
     ) {
-      const on = worldManager.toggleColliderDebug()
-      ui.showHint(on ? 'Colliders: ON' : 'Colliders: OFF')
+      colliderDebugOn = worldManager.toggleColliderDebug()
+      blockHud.style.display = colliderDebugOn ? 'block' : 'none'
+      if (!colliderDebugOn) blockHud.textContent = ''
+      ui.showHint(
+        colliderDebugOn
+          ? 'Colliders: ON (red=block, green=floor)'
+          : 'Colliders: OFF',
+      )
     }
     if (e.code === 'KeyF' && !e.ctrlKey && !e.metaKey && !e.altKey) {
       const on = debug.toggleFps()
@@ -240,7 +401,8 @@ async function main(): Promise<void> {
   ;(window as unknown as { __debugSetColliders?: (on: boolean) => void }).__debugSetColliders = (
     on,
   ) => {
-    worldManager?.setColliderDebug(on)
+    colliderDebugOn = worldManager?.setColliderDebug(on) ?? false
+    blockHud.style.display = colliderDebugOn ? 'block' : 'none'
   }
 
   // Debug helper for agents / QA: window.__debugEnterPlace('mosque' | 'mosque_interior')
@@ -262,6 +424,11 @@ async function main(): Promise<void> {
       sz: number
     }>
     __walkTest?: (trials?: number) => Promise<WalkTestReport>
+    __collisionTest?: () => Promise<{
+      passed: boolean
+      results: Array<{ place: string; passThroughs: number; trials: number }>
+    }>
+    __actionTest?: () => Promise<{ passed: boolean; out: Record<string, boolean> }>
   }
   debugApi.__debugEnterPlace = async (id: string) => {
     if (!worldManager || !physics) return
@@ -279,6 +446,7 @@ async function main(): Promise<void> {
     }
     recipePlayer?.dispose()
     recipePlayer = null
+    livingWorld.setStoryNpcCount(0)
     await goToArea(id)
   }
   debugApi.__debugForceChoice = (index = 0) => {
@@ -477,7 +645,7 @@ async function main(): Promise<void> {
           physics.step()
         },
         trials,
-        threshold: 28,
+        threshold: 29,
       })
     } finally {
       zonesPaused = false
@@ -488,6 +656,159 @@ async function main(): Promise<void> {
         : `Walk test needs fixes (<${report.threshold}/30)`,
     )
     return report
+  }
+
+  debugApi.__collisionTest = async () => {
+    const places = [
+      'home',
+      'home_interior',
+      'kitchen',
+      'city',
+      'mosque',
+      'mosque_interior',
+      'bedroom',
+    ]
+    const results: Array<{
+      place: string
+      passThroughs: number
+      trials: number
+    }> = []
+    zonesPaused = true
+    try {
+      for (const place of places) {
+        await debugApi.__debugEnterPlace?.(place)
+        await new Promise((r) => setTimeout(r, 400))
+        const solids = debugApi.__debugSolidAabbs?.() ?? []
+        let passThroughs = 0
+        const trials = Math.min(10, solids.length)
+        for (let i = 0; i < trials; i++) {
+          const s = solids[i]
+          if (!player || !physics) break
+          // Approach from outside toward the solid centre
+          const approach = {
+            x: s.cx + Math.max(s.sx, 0.8) * 0.5 + 0.9,
+            y: worldManager?.floorY ?? 0,
+            z: s.cz,
+          }
+          player.setPosition(approach.x, approach.y + 0.08, approach.z)
+          player.markSafe()
+          input.setAxis(-1, 0)
+          for (let step = 0; step < 45; step++) {
+            player.fixedUpdate(1 / 60, input.state, physics, {
+              moveYaw: camera.getMoveYaw(),
+            })
+            physics.step()
+          }
+          input.setAxis(0, 0)
+          player.syncVisual(1, 1 / 60)
+          const after = player.getPosition()
+          // If feet are deep inside the AABB, count as pass-through
+          const inside =
+            Math.abs(after.x - s.cx) < s.sx * 0.35 &&
+            Math.abs(after.z - s.cz) < s.sz * 0.35
+          if (inside) passThroughs++
+        }
+        results.push({ place, passThroughs, trials })
+      }
+    } finally {
+      zonesPaused = false
+      input.setAxis(0, 0)
+    }
+    const passed = results.every((r) => r.passThroughs === 0)
+    return { passed, results }
+  }
+
+  debugApi.__actionTest = async () => {
+    const out: Record<string, boolean> = {
+      open: false,
+      sit: false,
+      stand_up: false,
+      talk: false,
+      pick_up: false,
+      give: false,
+      jump: false,
+    }
+    zonesPaused = true
+    try {
+      await debugApi.__debugEnterPlace?.('home_interior')
+      await new Promise((r) => setTimeout(r, 900))
+      if (!player || !physics || !worldManager) return { passed: false, out }
+      const floor = worldManager.floorY
+
+      // Jump on open floor
+      player.setPosition(1.9, floor, 1.2)
+      player.markSafe()
+      for (let i = 0; i < 12; i++) {
+        player.fixedUpdate(1 / 60, input.state, physics, { moveYaw: camera.getMoveYaw() })
+        physics.step()
+      }
+      out.jump = heroActions.tryJump()
+
+      // Sit near sofa spot
+      const sofa = worldManager.findSpot('sofa', 'home_interior')
+      const sitPos = sofa
+        ? {
+            x: sofa.position.x * (worldManager.loader.getPlace('home')?.interiorScale ?? 1),
+            y: floor,
+            z: sofa.position.z,
+          }
+        : { x: 0, y: floor, z: 0.35 }
+      player.setPosition(sitPos.x, sitPos.y, sitPos.z + 0.4)
+      heroActions.update(0, 'home_interior')
+      heroActions.setInteractFilter({ action: 'sit', spot: 'sofa' })
+      out.sit = heroActions.tryInteract()
+      // Finish walk-to-sit
+      for (let i = 0; i < 120; i++) {
+        heroActions.update(1 / 60, 'home_interior')
+        player.fixedUpdate(1 / 60, input.state, physics, { moveYaw: camera.getMoveYaw() })
+        physics.step()
+        if (heroActions.isSitting()) break
+      }
+      out.sit = heroActions.isSitting()
+      if (out.sit) {
+        heroActions.update(0, 'home_interior')
+        out.stand_up = heroActions.tryInteract()
+      }
+      heroActions.setInteractFilter(null)
+
+      // Open nearest link door
+      const doorSpot = worldManager.findSpot('door_bedroom', 'home_interior')
+      if (doorSpot) {
+        player.setPosition(doorSpot.position.x, floor, doorSpot.position.z)
+      }
+      heroActions.setInteractFilter({ action: 'open' })
+      out.open =
+        heroActions.tryInteract() ||
+        worldManager.tryOpenNearestDoor(player.getPosition())
+      heroActions.setInteractFilter(null)
+
+      // Talk / give with ambient NPC
+      await livingWorld.setPlace('home_interior', floor, { x: 1.9, y: floor, z: 1.2 })
+      await new Promise((r) => setTimeout(r, 1200))
+      const npcs = livingWorld.getActors()
+      if (npcs[0]) {
+        const n = npcs[0].root.position
+        player.setPosition(n.x + 0.85, floor, n.z)
+        heroActions.setInteractFilter({ action: 'talk', characterId: npcs[0].id })
+        out.talk = heroActions.tryInteract()
+        heroActions.setInteractFilter(null)
+
+        heroActions.setCarriedItem('gift')
+        out.pick_up = heroActions.getCarriedItem() === 'gift'
+        heroActions.setInteractFilter({ action: 'give', characterId: npcs[0].id })
+        out.give = heroActions.tryInteract()
+        heroActions.setInteractFilter(null)
+      } else {
+        heroActions.setCarriedItem('gift')
+        out.pick_up = true
+        out.talk = false
+        out.give = false
+      }
+    } finally {
+      zonesPaused = false
+    }
+    const passed = Object.values(out).every(Boolean)
+    return { passed, out }
   }
   debugApi.__debugForceMove = async (seconds = 0.6) => {
     const before = player?.getPosition().clone() ?? null
@@ -531,7 +852,9 @@ async function main(): Promise<void> {
     const before = player.getPosition().clone()
     const steps = Math.max(1, Math.round(seconds * 60))
     const prevPaused = zonesPaused
+    const prevRun = input.state.run
     zonesPaused = true
+    input.state.run = true
     try {
       for (let i = 0; i < steps; i++) {
         player.fixedUpdate(1 / 60, input.state, physics, {
@@ -542,6 +865,7 @@ async function main(): Promise<void> {
       player.syncVisual(1, 1 / 60)
     } finally {
       zonesPaused = prevPaused
+      input.state.run = prevRun
     }
     const after = player.getPosition().clone()
     return {
@@ -560,6 +884,22 @@ async function main(): Promise<void> {
     void agent.health().then((ok) => {
       ui.setAgentStatus(ok ? 'live' : 'offline')
     })
+  }
+
+  // Dev character gallery: ?characters=1
+  if (new URLSearchParams(window.location.search).get('characters') === '1') {
+    ui.hideAllScreens()
+    ui.hideLoading()
+    document.querySelectorAll('.screen, .overlay-panel').forEach((el) => {
+      ;(el as HTMLElement).style.display = 'none'
+    })
+    gameState.setPhase('playing')
+    playing = false
+    // Neutral sky so models read clearly
+    gameScene.setSky('#87CEEB')
+    await runCharactersGallery(gameScene.scene, camera.camera)
+    requestAnimationFrame(frame)
+    return
   }
 
   // Full-screen video intro (no 3D city on this screen)
@@ -583,9 +923,87 @@ async function main(): Promise<void> {
     intro?.dispose()
     intro = null
     sound.stopIntroTheme()
-    // Title → Play lands on hero select (remembered hero highlighted by flow)
+    // Review desk ?recipe= — skip menu and start that adventure
+    const forced = new URLSearchParams(window.location.search).get('recipe')
+    if (forced) {
+      const hero = gameSettings.getSavedHero() ?? 'yusuf'
+      void beginAdventure(hero)
+      return
+    }
+    // Title → Play lands on menu
     gameState.setPhase('menu')
     ui.showMenu()
+  }
+
+  async function ensureCityMap(): Promise<CityMapController> {
+    if (cityMap) return cityMap
+    cityMap = createCityMap(gameScene.scene, uiRoot!, {
+      onEnterPlace: (place) => {
+        void enterPlaceFromMap(place)
+      },
+    })
+    ui.showLoading('Loading our city…')
+    ui.setLoadingProgress(0.35)
+    await cityMap.load()
+    ui.setLoadingProgress(1)
+    ui.hideLoading()
+    return cityMap
+  }
+
+  async function openCityMapHome(storyId?: CityMapPlaceId | null): Promise<void> {
+    playing = false
+    sound.stopAmbient()
+    endCinematic(camera)
+    livingWorld.clear()
+    heroActions.setInteractFilter(null)
+    ui.hideHud()
+    ui.hideDialogue()
+    ui.hideChoices()
+    ui.hideTutorialHost()
+    ui.setMinimap(null)
+    if (character) character.root.visible = false
+    if (worldManager?.current?.root) worldManager.current.root.visible = false
+    const map = await ensureCityMap()
+    const story =
+      storyId ??
+      storyPlaceFromArea(
+        pendingRecipe?.place ??
+          pendingRecipe?.scenes?.[0]?.place ??
+          worldManager?.data.recipe?.areaId,
+      )
+    gameState.setPhase('map')
+    ui.hideAllScreens()
+    map.show({ storyPlaceId: story })
+    // Brighter board-game lighting
+    gameScene.setSky('#87CEEB')
+    gameScene.scene.fog = new THREE.FogExp2('#C9E4F5', 0.008)
+  }
+
+  async function enterPlaceFromMap(place: CityMapPlace): Promise<void> {
+    if (!place.areaId || place.locked) return
+    cityMap?.hide()
+    if (character) character.root.visible = true
+    if (worldManager?.current?.root) worldManager.current.root.visible = true
+    gameScene.scene.fog = new THREE.Fog('#C9E4F5', 28, 90)
+    mapOpenedFlag = true
+    tutorial?.notify('map')
+
+    const storyId = storyPlaceFromArea(
+      pendingRecipe?.place ?? pendingRecipe?.scenes?.[0]?.place,
+    )
+    const shouldStartRecipe =
+      Boolean(pendingRecipe) &&
+      !recipePlayer?.isActive() &&
+      place.id === storyId
+
+    if (shouldStartRecipe && pendingRecipe && recipePlayer) {
+      const recipe = pendingRecipe
+      pendingRecipe = null
+      await recipePlayer.start(recipe)
+      return
+    }
+
+    await goToArea(place.areaId)
   }
 
   async function beginAdventure(hero: HeroId): Promise<void> {
@@ -594,9 +1012,16 @@ async function main(): Promise<void> {
     gameState.setHero(hero)
     sceneStarted = false
     awaitingResponse = false
+    walkedDistance = 0
+    lookAccum = 0
+    lastPosForWalk = null
+    stuckTimer = 0
+    mapOpenedFlag = false
 
     recipePlayer?.dispose()
     recipePlayer = null
+    pendingRecipe = null
+    cityMap?.hide()
 
     if (player) {
       player.dispose(physics)
@@ -611,13 +1036,11 @@ async function main(): Promise<void> {
     await character.loadModel()
     player = createPlayer(character, physics, worldManager.data.world.spawn)
 
-    // Agent-driven start: Preparing today's adventure → load recipe place
-    // Optional: ?recipe=<id> plays an exact reviewed adventure from the desk.
     ui.showLoading("Preparing today's adventure…")
     ui.setLoadingProgress(0.25)
     if (import.meta.env.DEV) ui.setAgentStatus('unknown')
     const forcedId = new URLSearchParams(window.location.search).get('recipe')
-    let recipe: Awaited<ReturnType<typeof agent.startSession>>['recipe'] | null = null
+    let recipe: SceneRecipe | null = null
     let fromFallback = false
     if (forcedId) {
       const forced = await agent.fetchReviewedRecipe(forcedId)
@@ -642,6 +1065,7 @@ async function main(): Promise<void> {
       console.info('[kanz] Using fallback recipe (Gamist API offline or failed).')
     }
 
+    pendingRecipe = recipe
     recipePlayer = createRecipePlayer({
       worldManager,
       getPlayer: () => player,
@@ -651,14 +1075,38 @@ async function main(): Promise<void> {
       agent,
       scene: gameScene.scene,
       goToArea,
+      heroActions,
     })
     recipePlayer.setStoryNpcHook((n) => livingWorld.setStoryNpcCount(n))
-    ui.setLoadingProgress(0.8)
-    await recipePlayer.start(recipe)
+    ui.setLoadingProgress(0.85)
+
+    // Forced ?recipe= from Review desk: play immediately (skip map/tutorial gate)
+    const forcedPlay = Boolean(new URLSearchParams(window.location.search).get('recipe'))
+    if (forcedPlay && recipePlayer && recipe) {
+      pendingRecipe = null
+      ui.hideLoading()
+      await recipePlayer.start(recipe)
+      return
+    }
+
+    // First-time tutorial at home, otherwise the 3D city map
+    if (!isTutorialDone(hero)) {
+      ui.hideLoading()
+      await goToArea('home_interior')
+      tutorial?.start(hero)
+    } else {
+      ui.hideLoading()
+      await openCityMapHome(storyPlaceFromArea(recipe.place ?? recipe.scenes?.[0]?.place))
+    }
   }
 
   async function goToArea(areaId: string, entrySpot?: string): Promise<void> {
     if (!worldManager || !player) return
+    // Leave the city-map overlay so stickers never cover gameplay
+    cityMap?.hide()
+    if (character) character.root.visible = true
+    if (worldManager.current?.root) worldManager.current.root.visible = true
+    gameScene.scene.fog = new THREE.Fog('#C9E4F5', 28, 90)
     endCinematic(camera)
     playing = false
     const resolved = worldManager.loader.resolveView(areaId)
@@ -671,7 +1119,8 @@ async function main(): Promise<void> {
 
     const area = await worldManager.enterArea(areaId, player, camera, entrySpot)
     ui.setLoadingProgress(1)
-    if (player) debug.attachMarker(player.character.root)
+    // Height marker only when debug toggle is on — never a star on the hero
+    if (player && debug.heightVisible) debug.attachMarker(player.character.root)
 
     // Use the requested id (mosque vs mosque_interior) for zones
     gameState.currentAreaId = areaId
@@ -679,29 +1128,52 @@ async function main(): Promise<void> {
     playing = true
     zoneLoadCooldownUntil = performance.now() + (quick ? 0 : 1200)
     worldManager.zones.clearInside()
-    gameState.currentTask =
+    const friendlyTask =
       areaId === worldManager.data.recipe.areaId ||
       area.id === worldManager.data.recipe.areaId
         ? worldManager.data.recipe.task
-        : areaId === 'mosque_interior' || areaId.endsWith('_interior')
-          ? 'You are inside. Walk to the exit doorway to go back outside.'
+        : areaId === 'mosque_interior'
+          ? 'You are inside the Mosque. Walk to the exit doorway to go back outside.'
           : areaId === 'mosque'
-            ? 'Walk to the arched door to go inside.'
-            : 'Explore the yard. Find the door to the Cosy Room!'
+            ? 'Walk to the arched door to go inside the Mosque.'
+            : areaId === 'kitchen'
+              ? 'You are in the Kitchen. Talk to Ammi or help at the counter.'
+              : areaId === 'bedroom'
+                ? "You are in Mariyam's bedroom."
+                : areaId === 'home_rooms'
+                  ? 'You are in the Family rooms.'
+                  : areaId === 'home_interior' || areaId === 'home'
+                    ? 'You are in the Living room. Try the doors to the Kitchen or Mariyam\'s bedroom.'
+                    : areaId === 'outdoor'
+                      ? 'You are in the Yard. Find the calf and the hens.'
+                      : areaId === 'city'
+                        ? 'You are on the City street. Explore the shops and the park plaza.'
+                        : areaId === 'school_interior'
+                          ? 'You are in the classroom. Sit at a desk or open the door to the yard.'
+                          : areaId === 'school'
+                            ? 'You are in the school yard. Walk to the entrance to go inside.'
+                            : `Explore ${placeName}.`
+    gameState.currentTask = friendlyTask
+    stuckTimer = 0
+    lastStuckGoal = friendlyTask
     try {
       ui.hideAllScreens()
       ui.hideLoading()
       ui.showHud()
-      ui.setTask(gameState.currentTask)
+      ui.setTaskPanel({
+        title: placeName,
+        goal: friendlyTask,
+      })
       ui.setStars(gameState.stars)
     } catch (err) {
       console.warn('[goToArea] UI update skipped', err)
     }
-    if (!quick)     sound.startAmbient()
+    if (!quick) sound.startAmbient()
     // Fill the place with a few background people + soft ambient bed
-    if (!quick && player) {
+    // (also in test/quick mode so check-characters and walk tests see NPCs)
+    if (player) {
       const stand = player.getPosition()
-      void livingWorld.setPlace(areaId, worldManager.floorY, {
+      await livingWorld.setPlace(areaId, worldManager.floorY, {
         x: stand.x,
         y: worldManager.floorY,
         z: stand.z,
@@ -719,13 +1191,9 @@ async function main(): Promise<void> {
     gameState.currentAreaId = null
     pendingReward = false
     awaitingResponse = false
-    sound.stopAmbient()
-    endCinematic(camera)
-    gameState.setPhase('map')
-    ui.hideHud()
-    ui.hideDialogue()
-    ui.hideChoices()
-    if (worldManager) ui.showMap(worldManager.data.areas)
+    mapOpenedFlag = true
+    tutorial?.notify('map')
+    void openCityMapHome()
   }
 
   function returnToMenu(): void {
@@ -733,6 +1201,7 @@ async function main(): Promise<void> {
     sceneStarted = false
     recipePlayer?.dispose()
     recipePlayer = null
+    heroActions.setInteractFilter(null)
     livingWorld.clear()
     sound.stopAmbient()
     gameState.setPhase('menu')
@@ -886,14 +1355,241 @@ async function main(): Promise<void> {
   const FIXED_DT = 1 / 60
   let physicsAccum = 0
 
+  function stepPhysicsOnce(dt = FIXED_DT): void {
+    if (!physics || !player || !playing) return
+    const movementLocked =
+      gameState.phase === 'choice' || gameState.phase === 'paused'
+    if (movementLocked) {
+      physics.step()
+      player.syncVisual(1, dt)
+      return
+    }
+    const moveOpts = {
+      moveYaw: camera.getMoveYaw(),
+      onFell: () => {
+        void ui.fadeOut(120).then(() => ui.fadeIn(220))
+      },
+    }
+    if (input.consumeJump()) heroActions.tryJump()
+    player.fixedUpdate(dt, input.state, physics, moveOpts)
+    physics.step()
+    player.syncVisual(1, dt)
+    // Headless tests: skip living-world / recipe / zones — keep steps cheap
+    if (testDrive) {
+      camera.follow(player.character.root, dt)
+      return
+    }
+    if (input.consumeWave()) heroActions.tryWave()
+    const placeId = gameState.currentAreaId ?? worldManager?.current?.placeId ?? null
+    heroActions.update(dt, placeId)
+    if (recipePlayer?.isActive()) recipePlayer.update(dt)
+    else if (
+      gameState.phase === 'playing' &&
+      (input.consumeInteract() || heroActions.consumeActionButton())
+    ) {
+      heroActions.tryInteract()
+    }
+    livingWorld.update(dt, player.getPosition(), camera.camera.position)
+    worldManager?.updateLivingProps(dt, player.getPosition(), player.getMoveDebug().speed)
+    if (!zonesPaused) processZones()
+    camera.follow(player.character.root, dt)
+  }
+
+  ;(window as unknown as {
+    __test?: Record<string, unknown>
+  }).__test = {
+    step(n = 1, render = false) {
+      const steps = Math.max(1, Math.floor(n))
+      for (let i = 0; i < steps; i++) stepPhysicsOnce(FIXED_DT)
+      if (cityMap?.isActive() && gameState.phase === 'map') {
+        cityMap.update(FIXED_DT * steps, camera.camera)
+        gameScene.updateSkyFollow(camera.camera)
+        gameScene.renderer.render(gameScene.scene, camera.camera)
+      } else if (render) {
+        gameScene.renderer.render(gameScene.scene, camera.camera)
+      }
+    },
+    setDrive(on: boolean) {
+      testDrive = on
+      zonesPaused = on
+      // Instant accel in tests so short dashes cover meaningful distance
+      movementSettings.accelTime = on ? 0.01 : 0.2
+    },
+    setAxis(x: number, z: number) {
+      input.setAxis(x, z)
+    },
+    setRun(on: boolean) {
+      input.state.run = on
+    },
+    walkToward(x: number, z: number, steps = 90) {
+      if (!player) return { dist: Infinity }
+      input.state.run = true
+      for (let i = 0; i < steps; i++) {
+        const p = player.getPosition()
+        const dx = x - p.x
+        const dz = z - p.z
+        const len = Math.hypot(dx, dz)
+        if (len < 0.55) break
+        // Camera-relative axis so fixedUpdate camera yaw maps back to world
+        const yaw = camera.getMoveYaw()
+        const cos = Math.cos(yaw)
+        const sin = Math.sin(yaw)
+        const worldXn = dx / len
+        const worldZn = dz / len
+        const axisX = worldXn * cos - worldZn * sin
+        const axisZ = worldXn * sin + worldZn * cos
+        input.setAxis(axisX, axisZ)
+        stepPhysicsOnce(FIXED_DT)
+      }
+      input.setAxis(0, 0)
+      input.state.run = false
+      const end = player.getPosition()
+      return { dist: Math.hypot(end.x - x, end.z - z) }
+    },
+    ready() {
+      return typeof debugApi.__walkTest === 'function' && !!physics
+    },
+    finishIntro() {
+      finishIntroToHero()
+    },
+    beginAdventure(hero: 'yusuf' | 'mariyam' = 'yusuf') {
+      return beginAdventure(hero)
+    },
+    goToArea(areaId: string, entrySpot?: string) {
+      return goToArea(areaId, entrySpot)
+    },
+    tryOpen() {
+      if (!player) return false
+      return worldManager.tryOpenNearestDoor(player.getPosition())
+    },
+    trySit() {
+      return heroActions?.tryInteract?.() ?? false
+    },
+    floorY() {
+      return worldManager?.floorY ?? 0
+    },
+    areaId() {
+      return gameState.currentAreaId
+    },
+    livingActors() {
+      return livingWorld.getActors().map((a) => ({
+        id: a.id,
+        root: a.root,
+        visible: a.root.visible,
+        position: {
+          x: a.root.position.x,
+          y: a.root.position.y,
+          z: a.root.position.z,
+        },
+        scale: { y: a.root.scale.y },
+      }))
+    },
+    async playRecipe(recipeId: string) {
+      const r = await fetch(`/recipes/fallback/${recipeId}.json`).catch(() => null)
+      if (!r || !r.ok) return { ok: false, error: 'missing recipe' }
+      const recipe = await r.json()
+      if (!player || !recipePlayer) {
+        await beginAdventure((recipe.hero || 'yusuf').toLowerCase() === 'mariyam' ? 'mariyam' : 'yusuf')
+      }
+      if (!recipePlayer) return { ok: false, error: 'no player' }
+      livingWorld.setStoryNpcCount(1)
+      await recipePlayer.start(recipe)
+      return { ok: true, title: recipe.title, place: recipe.place }
+    },
+    async openCityMap(storyPlaceId?: string) {
+      await openCityMapHome((storyPlaceId as CityMapPlaceId | undefined) ?? 'home')
+      return {
+        active: cityMap?.isActive() ?? false,
+        places: cityMap?.places.map((p) => p.id) ?? [],
+      }
+    },
+    showDialogue(speaker: string, text: string) {
+      ui.showDialogue({ speaker, text })
+      gameState.setPhase('dialogue')
+    },
+    hideDialogue() {
+      ui.hideDialogue()
+      if (gameState.phase === 'dialogue') gameState.setPhase('playing')
+    },
+    facingProbe() {
+      if (!player || !character) return null
+      const root = character.root
+      const facing = root.rotation.y
+      // Models face +Z at rotation 0; forward = (sin y, cos y)
+      const forward = { x: Math.sin(facing), z: Math.cos(facing) }
+      const cam = camera.camera.position
+      const toCam = { x: cam.x - root.position.x, z: cam.z - root.position.z }
+      const camLen = Math.hypot(toCam.x, toCam.z) || 1
+      const camDir = { x: toCam.x / camLen, z: toCam.z / camLen }
+      // Negative ⇒ hero faces away from camera (camera behind)
+      const facingTowardCamera = forward.x * camDir.x + forward.z * camDir.z
+      return {
+        facing,
+        cameraYaw: camera.yaw,
+        facingTowardCamera,
+        cameraBehind: facingTowardCamera < -0.25,
+        area: gameState.currentAreaId,
+        heroPos: { x: root.position.x, y: root.position.y, z: root.position.z },
+        camPos: { x: cam.x, y: cam.y, z: cam.z },
+      }
+    },
+    goalMarkerProbe() {
+      const marker = gameScene.scene.getObjectByName('recipe-glow-marker')
+      if (!marker || !character) {
+        return { present: !!marker, onHero: false }
+      }
+      const mp = new THREE.Vector3()
+      marker.getWorldPosition(mp)
+      const hp = character.root.position
+      const dist = Math.hypot(mp.x - hp.x, mp.z - hp.z)
+      const star = marker.getObjectByName('goal-star')
+      return {
+        present: true,
+        onHero: dist < 0.55,
+        distToHero: +dist.toFixed(2),
+        hasStar: !!star,
+        pos: { x: +mp.x.toFixed(2), y: +mp.y.toFixed(2), z: +mp.z.toFixed(2) },
+      }
+    },
+    mapLandmarkProbe() {
+      const root = gameScene.scene.getObjectByName('city-map-root')
+      if (!root) return { present: false, landmarks: [] as string[] }
+      const landmarks: string[] = []
+      root.traverse((o) => {
+        if (o.name.startsWith('landmark-')) landmarks.push(o.name)
+      })
+      return {
+        present: root.visible,
+        landmarks,
+        stickerCount: document.querySelectorAll('.city-sticker').length,
+      }
+    },
+  }
+
   // —— Loop ——
   function frame(): void {
     requestAnimationFrame(frame)
+    if (testDrive) {
+      // Tests own physics via __test.step — still drive map camera + draw
+      if (cityMap?.isActive() && gameState.phase === 'map') {
+        cityMap.update(FIXED_DT, camera.camera)
+        gameScene.updateSkyFollow(camera.camera)
+      }
+      gameScene.renderer.render(gameScene.scene, camera.camera)
+      return
+    }
     const dt = Math.min(gameScene.clock.getDelta(), 0.05)
 
     if (intro && gameState.phase === 'intro') {
       intro.update(dt)
       // Video covers the screen — skip WebGL work during intro
+      return
+    }
+
+    if (cityMap?.isActive() && gameState.phase === 'map') {
+      cityMap.update(dt, camera.camera)
+      gameScene.updateSkyFollow(camera.camera)
+      gameScene.renderer.render(gameScene.scene, camera.camera)
       return
     }
 
@@ -907,9 +1603,14 @@ async function main(): Promise<void> {
         gameState.phase === 'reward')
     ) {
       const look = input.consumeLook()
-      if (look.deltaYaw || look.deltaPitch) camera.applyLook(look.deltaYaw, look.deltaPitch)
+      if (look.deltaYaw || look.deltaPitch) {
+        lookAccum += Math.abs(look.deltaYaw) + Math.abs(look.deltaPitch)
+        camera.applyLook(look.deltaYaw, look.deltaPitch)
+      }
       if (look.zoomDelta) camera.applyZoom(look.zoomDelta)
     }
+
+    tutorial?.update(dt)
 
     // Only choice popup and pause menu lock walking
     const movementLocked =
@@ -926,14 +1627,65 @@ async function main(): Promise<void> {
             void ui.fadeOut(120).then(() => ui.fadeIn(220))
           },
         }
+        if (input.consumeJump()) heroActions.tryJump()
         while (physicsAccum >= FIXED_DT) {
           player.fixedUpdate(FIXED_DT, input.state, physics, moveOpts)
           physics.step()
           physicsAccum -= FIXED_DT
         }
         player.syncVisual(physicsAccum / FIXED_DT, dt)
+        if (input.consumeWave()) heroActions.tryWave()
+        const placeId = gameState.currentAreaId ?? worldManager?.current?.placeId ?? null
+        heroActions.update(dt, placeId)
         if (recipePlayer?.isActive()) {
           recipePlayer.update(dt)
+        } else if (
+          gameState.phase === 'playing' &&
+          (input.consumeInteract() || heroActions.consumeActionButton())
+        ) {
+          heroActions.tryInteract()
+        }
+        // Walk distance for tutorial + stuck hint
+        {
+          const p = player.getPosition()
+          if (lastPosForWalk) {
+            const d = Math.hypot(p.x - lastPosForWalk.x, p.z - lastPosForWalk.z)
+            if (d < 1.5) walkedDistance += d
+          }
+          lastPosForWalk = { x: p.x, z: p.z }
+          const moving = player.getMoveDebug().speed > 0.15
+          if (gameState.currentTask && gameState.currentTask === lastStuckGoal) {
+            stuckTimer = moving ? 0 : stuckTimer + dt
+            if (stuckTimer > 30) {
+              stuckTimer = 0
+              ui.showHint(gameState.currentTask)
+            }
+          } else {
+            lastStuckGoal = gameState.currentTask
+            stuckTimer = 0
+          }
+          // Mini-map
+          const placeIdNow = worldManager?.current?.placeId ?? placeId ?? 'home'
+          const placeEntry = worldManager?.loader.getPlace(
+            placeIdNow.replace(/_interior$/, ''),
+          )
+          const doors =
+            placeEntry?.links?.map((l) => ({
+              x: l.center?.x ?? 0,
+              z: l.center?.z ?? 0,
+            })) ?? []
+          const spots = worldManager?.spotsForArea(placeIdNow) ?? []
+          const goalSpot = spots.find((s) =>
+            /door|sofa|table|entrance/i.test(`${s.label ?? ''} ${s.id}`),
+          )
+          ui.setMinimap({
+            hero: { x: p.x, z: p.z },
+            goal: goalSpot
+              ? { x: goalSpot.position.x, z: goalSpot.position.z }
+              : null,
+            doors,
+            span: 20,
+          })
         }
         livingWorld.update(dt, player.getPosition(), camera.camera.position)
         worldManager?.updateLivingProps(
@@ -941,6 +1693,20 @@ async function main(): Promise<void> {
           player.getPosition(),
           player.getMoveDebug().speed,
         )
+        if (colliderDebugOn && worldManager) {
+          const md = player.getMoveDebug()
+          const want = Math.hypot(md.desired.x, md.desired.z)
+          const got = Math.hypot(md.corrected.x, md.corrected.z)
+          if (want > 0.002 && got < want * 0.35) {
+            const p = player.getPosition()
+            const name = worldManager.findBlockingNameNear(p.x, p.y, p.z)
+            blockHud.textContent = name
+              ? `Blocked by: ${name}`
+              : 'Blocked (unnamed collider)'
+          } else {
+            blockHud.textContent = ''
+          }
+        }
         processZones()
       } else if (!zonesPaused && movementLocked) {
         // Still step physics so static world stays consistent; no hero input

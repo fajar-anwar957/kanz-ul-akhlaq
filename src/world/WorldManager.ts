@@ -31,6 +31,7 @@ import {
   movementSettings,
 } from '../game/movementSettings'
 import { createLinkDoors, type InteractiveDoorSet } from './interactiveDoors'
+import { createVisibleBoundary } from './colliders'
 import { createChickenFlock, type ChickenFlock } from '../game/chickenFlock'
 import { loadGltf } from './gltfLoader'
 
@@ -57,6 +58,7 @@ export class WorldManager {
   private debugRoot: THREE.Group | null = null
   private horizonGround: THREE.Mesh | null = null
   private linkDoors: InteractiveDoorSet | null = null
+  private boundary: THREE.Group | null = null
   private chickens: ChickenFlock | null = null
   private yardCow: THREE.Object3D | null = null
   /** Last known floor Y for the active place (safety net). */
@@ -137,6 +139,18 @@ export class WorldManager {
     }
     this.linkDoors?.dispose()
     this.linkDoors = null
+    if (this.boundary) {
+      this.scene.remove(this.boundary)
+      this.boundary.traverse((o) => {
+        if (o instanceof THREE.Mesh) {
+          o.geometry.dispose()
+          const m = o.material
+          if (Array.isArray(m)) m.forEach((x) => x.dispose())
+          else m.dispose()
+        }
+      })
+      this.boundary = null
+    }
     this.chickens?.dispose()
     this.chickens = null
     if (this.yardCow) {
@@ -231,6 +245,12 @@ export class WorldManager {
       // Sit clearly below the walkable mesh so it never z-fights or "buries" the player
       this.horizonGround = createHorizonGround(gColor, floorHint - 0.45)
       this.scene.add(this.horizonGround)
+      // Soft visible hedge / fence — never an invisible wall in open space
+      const b = this.current?.worldColliders?.bounds
+      if (b) {
+        this.boundary = createVisibleBoundary(b, floorHint)
+        this.scene.add(this.boundary)
+      }
     }
 
     this.floorY = this.current?.worldColliders?.floorY ?? 0
@@ -267,17 +287,30 @@ export class WorldManager {
             this.current.view,
           )
         : 1
-    let stand = spot
-      ? scaleVec(spot.position, viewScale)
-      : { ...spawn }
+    // Interior door entries must use interiorSpawn — places.json "entrance"
+    // spots are often exterior courtyard coords and embed the hero in walls.
+    const entryIsEntrance =
+      !!entrySpotId && /(^|_)entrance$/i.test(entrySpotId.replace(/^.*\//, ''))
+    let stand =
+      this.current?.view === 'interior' && entryIsEntrance
+        ? { ...spawn }
+        : spot
+          ? scaleVec(spot.position, viewScale)
+          : { ...spawn }
 
     // Never hardcode floor height — raycast straight down from the spawn
     if (floorTargets.length) {
-      const towardDoor =
+      const towardInside =
         this.current?.view === 'exterior'
-          ? { x: 0, z: spawn.z - 8 }
-          : { x: spawn.x, z: spawn.z - 4 }
-      stand = findSpawnOnFloor(floorTargets, stand, towardDoor)
+          ? {
+              x: spawn.x + spawnFacing.x * 4,
+              z: spawn.z + spawnFacing.z * 4,
+            }
+          : {
+              x: spawn.x + spawnFacing.x * 3,
+              z: spawn.z + spawnFacing.z * 3,
+            }
+      stand = findSpawnOnFloor(floorTargets, stand, towardInside)
     }
 
     // Prefer collider-derived floor when mesh raycast still looks like a ledge
@@ -298,8 +331,13 @@ export class WorldManager {
     player.setPosition(stand.x, stand.y, stand.z)
     player.markSafe()
 
+    // Face INTO the place (spawnFacing); camera snaps behind the hero's back
     const facing = spot ? spot.rotationY : facingYaw(spawnFacing.x, spawnFacing.z)
-    player.character.root.rotation.y = facing
+    if (typeof player.setFacing === 'function') player.setFacing(facing)
+    else player.character.root.rotation.y = facing
+    camera.snapTo(player.character.root)
+    // Re-assert behind-the-back orbit after snap (never face the lens)
+    camera.yaw = facing + Math.PI
     camera.snapTo(player.character.root)
 
     // Interactive door panels for place links (living room side doors, returns)
@@ -311,7 +349,7 @@ export class WorldManager {
         const doorScale = interiorOnly
           ? (placeEntry.scale ?? 1)
           : (placeEntry.interiorScale ?? placeEntry.scale ?? 1)
-        this.linkDoors = createLinkDoors(placeEntry, doorScale)
+        this.linkDoors = createLinkDoors(placeEntry, doorScale, this.physics)
         if (this.linkDoors) this.scene.add(this.linkDoors.root)
       }
     }
@@ -414,6 +452,16 @@ export class WorldManager {
   updateLivingProps(dt: number, heroPos: THREE.Vector3, heroSpeed: number): void {
     this.linkDoors?.update(heroPos, dt)
     this.chickens?.update(dt, heroPos, heroSpeed)
+  }
+
+  /** Open the nearest link door (swing + remove collider). */
+  tryOpenNearestDoor(heroPos: THREE.Vector3): boolean {
+    return this.linkDoors?.tryOpenNearest(heroPos) ?? false
+  }
+
+  /** Blocking collider mesh name near the hero (debug C). */
+  findBlockingNameNear(x: number, y: number, z: number): string | null {
+    return this.current?.worldColliders?.findBlockingNameNear(x, y, z) ?? null
   }
 
   livingPropsDebug(): { doors: number; chickens: number; cow: boolean } {
