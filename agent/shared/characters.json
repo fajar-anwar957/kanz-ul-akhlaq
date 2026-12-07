@@ -247,6 +247,41 @@
       "never_in": []
     },
     {
+      "id": "Ali",
+      "age": 10,
+      "role": "classmate",
+      "personality": "sensitive, proud of school things, recovers with kindness",
+      "voice": {
+        "style": "Soft kid voice. Short worried lines, then grateful.",
+        "examples": [
+          "My new pencil is gone!",
+          "Please help me look.",
+          "Shukriya — you are a real friend."
+        ]
+      },
+      "relationships": {
+        "Yusuf": "classmate friend",
+        "Mariyam": "classmate",
+        "Bilal": "classmate",
+        "Professor Aslam": "teacher",
+        "Aunty Amina": "teacher",
+        "Shamma": "classmate"
+      },
+      "normally_in": [
+        "school"
+      ],
+      "may_visit": [
+        "outdoor",
+        "city",
+        "mosque"
+      ],
+      "never_in": [
+        "kitchen",
+        "bedroom"
+      ],
+      "notes": "Classmate at school. Pencil stories, desk neighbour."
+    },
+    {
       "id": "Hiba",
       "age": 10,
       "role": "best_friend",
@@ -526,7 +561,9 @@
     },
     {
       "id": "Doggi",
-      "also": ["Dogi"],
+      "also": [
+        "Dogi"
+      ],
       "age": 3,
       "role": "dog",
       "personality": "playful, loyal, barks at strangers",

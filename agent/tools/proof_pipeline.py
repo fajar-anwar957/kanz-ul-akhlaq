@@ -90,15 +90,48 @@ def _extract_episode(record: dict) -> dict:
     for a in (hints or {}).get("hands_on_activities") or action.get("good_actions") or []:
         if isinstance(a, dict):
             hands.append(f"{a.get('action')} {a.get('target')}".strip())
+    if len(hands) < 2:
+        for scene in recipe.get("scenes") or []:
+            for step in (scene.get("steps") or []) if isinstance(scene, dict) else []:
+                if not isinstance(step, dict):
+                    continue
+                typ = str(step.get("type") or "")
+                if typ in {"pick_up", "put_down", "give_item", "sit", "clean", "open", "wash_hands", "collect", "sort"}:
+                    hands.append(f"{typ} {step.get('item') or step.get('target') or step.get('spot') or ''}".strip())
+        # dedupe preserve order
+        seen = set()
+        deduped = []
+        for h in hands:
+            if h not in seen:
+                seen.add(h)
+                deduped.append(h)
+        hands = deduped
+    # Prefer final recipe spot/find text over agent fallback hints
     sp = {}
-    if isinstance(spot, dict):
+    for scene in recipe.get("scenes") or []:
+        if not isinstance(scene, dict):
+            continue
+        for step in scene.get("steps") or []:
+            if not isinstance(step, dict):
+                continue
+            if step.get("type") in {"spot_the_problem", "find", "inspect"}:
+                sp = {
+                    "what_is_wrong": scene.get("narration") or step.get("hint") or step.get("text"),
+                    "target": step.get("target") or step.get("item") or step.get("object"),
+                    "hint_text": step.get("hint"),
+                    "fix_action": step.get("fix_action"),
+                }
+                break
+        if sp:
+            break
+    if not sp and isinstance(spot, dict):
         sp = (spot.get("_recipe_hints") or {}).get("spot_the_problem") or {}
         if not sp and spot.get("problems"):
             sp = spot["problems"][0] if isinstance(spot["problems"][0], dict) else {}
     chars = []
     for c in recipe.get("cast") or []:
-        if isinstance(c, dict) and c.get("name"):
-            chars.append(c["name"])
+        if isinstance(c, dict) and (c.get("name") or c.get("id")):
+            chars.append(c.get("name") or c.get("id"))
     places = {recipe.get("place")}
     for scene in recipe.get("scenes") or []:
         if isinstance(scene, dict) and scene.get("place"):

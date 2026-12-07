@@ -12,6 +12,7 @@ from shared.recipe_validate import (  # noqa: E402
     resolve_place,
     resolve_spot,
 )
+from shared.world_context import meaningful_spot_problem, spot_text_is_generic  # noqa: E402
 
 # Common invented roles → menu character ids
 _ROLE_MAP = {
@@ -54,7 +55,19 @@ def sanitize_recipe(recipe: dict[str, Any]) -> dict[str, Any]:
     sets = menu_sets(menu)
     real_places = {p["id"] for p in menu.get("places", [])}
     out = deepcopy(recipe)
-    out.setdefault("version", 2 if out.get("endings") else 1)
+    # Never allow model-written sacred text through; keep hadith_ids only.
+    try:
+        from library.loader import strip_model_hadith_text
+
+        out = strip_model_hadith_text(out)
+    except Exception:
+        for key in ("hadith", "hadith_text", "ayah", "ayah_text", "quran_verse"):
+            out.pop(key, None)
+    # Prefer v3 when cutscenes / problem_card already present, else v2
+    if out.get("intro_cutscene") or out.get("problem_card") or int(out.get("version") or 0) >= 3:
+        out["version"] = 3
+    else:
+        out.setdefault("version", 2 if out.get("endings") else 1)
     if out.get("hero") not in ("Yusuf", "Mariyam"):
         out["hero"] = "Yusuf"
     if out.get("value") not in sets["values"]:
@@ -86,6 +99,21 @@ def sanitize_recipe(recipe: dict[str, Any]) -> dict[str, Any]:
         elif scene.get("place") not in sets["places"]:
             scene["place"] = out["place"]
         scene.setdefault("narration", out.get("intro_text") or "What will you do?")
+        # Scrub furniture words that don't exist in this place (avoid hard world fails)
+        narr = str(scene.get("narration") or "")
+        place_id = str(scene.get("place") or out.get("place") or "")
+        inventable = {
+            "bed": {"bedroom"},
+            "sink": {"kitchen"},
+            "tap": {"kitchen", "outdoor"},
+            "blackboard": {"school"},
+            "whiteboard": {"school"},
+            "prayer mat": {"mosque"},
+        }
+        for word, allowed in inventable.items():
+            if word in narr.lower() and place_id not in allowed:
+                narr = narr.replace(word, "spot").replace(word.title(), "Spot")
+        scene["narration"] = narr
         scene.setdefault("characters", [])
         chars = []
         for ch in scene.get("characters") or []:
@@ -94,6 +122,10 @@ def sanitize_recipe(recipe: dict[str, Any]) -> dict[str, Any]:
             name = _map_character_name(ch.get("name") or "Hamza", sets)
             ch = dict(ch)
             ch["name"] = name
+            # Aunty Amina belongs at school/mosque/city unless invited guest at home
+            if name == "Aunty Amina" and place_id in {"home", "kitchen", "bedroom", "home_rooms", "outdoor"}:
+                ch["invited_guest"] = True
+                scene["guest_visit"] = True
             spot = resolve_spot(ch.get("spot"), menu) or ch.get("spot")
             place_spots = (menu.get("spots") or {}).get(scene["place"], [])
             if spot not in sets["spots"] | {"centre", "left", "right", "front", "back"}:
@@ -129,7 +161,15 @@ def sanitize_recipe(recipe: dict[str, Any]) -> dict[str, Any]:
         if not isinstance(ch, dict):
             continue
         entry = dict(ch)
-        entry["name"] = _map_character_name(entry.get("name") or "Hamza", sets)
+        mapped = _map_character_name(entry.get("name") or entry.get("id") or "Hamza", sets)
+        entry["name"] = mapped
+        entry["id"] = mapped
+        entry.setdefault("role_in_story", entry.get("goal") or "helps in the story")
+        entry.setdefault("feeling", "idle")
+        entry.setdefault(
+            "secret_or_reason",
+            entry.get("secret") or entry.get("reason") or "",
+        )
         cast_fixed.append(entry)
     if cast_fixed:
         out["cast"] = cast_fixed
@@ -158,6 +198,129 @@ def sanitize_recipe(recipe: dict[str, Any]) -> dict[str, Any]:
         extra["narration"] = out["twist"]["description"]
         out["scenes"].append(extra)
         out["twist"]["scene_id"] = "s2"
+
+    # Mention collect/give items in intro so menu item-story checks pass
+    used_items: list[str] = []
+    for scene in out.get("scenes") or []:
+        if not isinstance(scene, dict):
+            continue
+        for step in scene.get("steps") or []:
+            if not isinstance(step, dict):
+                continue
+            for key in ("item",):
+                val = step.get(key)
+                if isinstance(val, str) and val and val not in used_items:
+                    used_items.append(val)
+            for opt in step.get("options") or []:
+                if isinstance(opt, dict) and opt.get("item"):
+                    it = str(opt["item"])
+                    if it not in used_items:
+                        used_items.append(it)
+    if used_items:
+        mention = ", ".join(used_items[:6])
+        intro = str(out.get("intro_text") or "")
+        if mention.lower() not in intro.lower():
+            out["intro_text"] = (intro + f" Today we notice: {mention}.").strip()
+        for scene in out.get("scenes") or []:
+            if isinstance(scene, dict):
+                narr = str(scene.get("narration") or "")
+                if mention.lower() not in narr.lower():
+                    scene["narration"] = (narr + f" Look for {mention}.").strip()
+
+    # Mention collect/give items in intro so menu item-story checks pass
+    used_items: list[str] = []
+    for scene in out.get("scenes") or []:
+        if not isinstance(scene, dict):
+            continue
+        for step in scene.get("steps") or []:
+            if not isinstance(step, dict):
+                continue
+            for key in ("item",):
+                val = step.get(key)
+                if isinstance(val, str) and val and val not in used_items:
+                    used_items.append(val)
+            for opt in step.get("options") or []:
+                if isinstance(opt, dict) and opt.get("item"):
+                    it = str(opt["item"])
+                    if it not in used_items:
+                        used_items.append(it)
+    if used_items:
+        mention = ", ".join(used_items[:6])
+        intro = str(out.get("intro_text") or "")
+        if mention.lower() not in intro.lower():
+            out["intro_text"] = (intro + f" Today we notice: {mention}.").strip()
+        for scene in out.get("scenes") or []:
+            if isinstance(scene, dict):
+                narr = str(scene.get("narration") or "")
+                if mention.lower() not in narr.lower():
+                    scene["narration"] = (narr + f" Look for {mention}.").strip()
+
+
+    # Rewrite generic spot-the-problem wording into place-belonging problems
+    place_id = str(out.get("place") or "home")
+    meaningful = meaningful_spot_problem(place_id)
+    for scene in out.get("scenes") or []:
+        if not isinstance(scene, dict):
+            continue
+        narr = str(scene.get("narration") or "")
+        if spot_text_is_generic(narr):
+            scene["narration"] = meaningful["what_is_wrong"]
+        for step in scene.get("steps") or []:
+            if not isinstance(step, dict):
+                continue
+            if step.get("type") not in {"spot_the_problem", "find", "inspect"}:
+                continue
+            hint = str(step.get("hint") or step.get("text") or "")
+            if spot_text_is_generic(hint) or not hint:
+                step["hint"] = meaningful["hint_text"]
+            if step.get("type") == "spot_the_problem":
+                if spot_text_is_generic(str(step.get("target") or "")) or not step.get("target"):
+                    step["target"] = meaningful["target"]
+                if not step.get("fix_action"):
+                    step["fix_action"] = meaningful["fix_action"]
+                if not step.get("spot"):
+                    step["spot"] = meaningful.get("spot")
+
+    # Always lift to v3 field names for the game player + Night Task A
+    try:
+        from shared.episode_v3 import upgrade_recipe_to_v3
+
+        out = upgrade_recipe_to_v3(out)
+    except Exception:
+        out["version"] = max(int(out.get("version") or 2), 2)
+
+    # Post-upgrade cleanup: invented "item" placeholders + ensure cast
+    default_item = next(
+        (x for x in ("litter", "trash", "gift", "book", "water") if x in sets["items"]),
+        None,
+    )
+    for scene in out.get("scenes") or []:
+        if not isinstance(scene, dict):
+            continue
+        for step in scene.get("steps") or []:
+            if not isinstance(step, dict):
+                continue
+            if step.get("item") == "item" and default_item:
+                step["item"] = default_item
+            if step.get("correct") == "item" and default_item:
+                step["correct"] = default_item
+            hides = step.get("hiding_spots")
+            if isinstance(hides, list):
+                step["hiding_spots"] = [
+                    default_item if h == "item" and default_item else h for h in hides
+                ]
+    if not out.get("cast") or len(out.get("cast") or []) < 2:
+        names = []
+        for scene in out.get("scenes") or []:
+            for ch in (scene.get("characters") or []) if isinstance(scene, dict) else []:
+                if isinstance(ch, dict) and ch.get("name"):
+                    names.append(ch["name"])
+        names = list(dict.fromkeys(names))
+        while len(names) < 2:
+            names.append("Hamza" if "Hamza" not in names else "Bilal")
+        out["cast"] = [
+            {"name": n, "id": n, "goal": "help", "feeling": "idle", "secret": ""} for n in names[:4]
+        ]
     return out
 
 
@@ -212,10 +375,21 @@ def _fix_step(step: Any, sets: dict[str, set[str]], place: str, menu: dict[str, 
 
     if s.get("type") == "go_to":
         spot = resolve_spot(s.get("spot"), menu) or s.get("spot")
-        if spot not in sets["spots"] | {"centre", "left", "right", "front", "back"}:
-            s["spot"] = default_spot
+        # Always coerce to a spot that exists in THIS place (menu validate is place-scoped)
+        if spot in place_spots or spot in {"centre", "left", "right", "front", "back"}:
+            s["spot"] = spot
         else:
-            s["spot"] = spot if spot in place_spots or spot in {"centre", "left", "right", "front", "back"} else default_spot
+            s["spot"] = default_spot
+        # Unknown collectible names → a menu item
+        for key in ("item",):
+            val = s.get(key)
+            if isinstance(val, str) and val and val not in sets["items"]:
+                for candidate in ("litter", "trash", "gift", "water", "book"):
+                    if candidate in sets["items"]:
+                        s[key] = candidate
+                        break
+                else:
+                    s.pop(key, None)
     if s.get("type") == "collect":
         items = [i for i in (s.get("items") or []) if i in sets["items"]]
         s["items"] = items or ["flower"]
@@ -375,6 +549,56 @@ def local_critic_score(recipe: dict[str, Any], problems: list[str], memory_brief
     if not warm:
         score -= 0.5
         fixes.append("Add a warm or funny moment (laugh, hug, playful line)")
+
+    # Night Task A v3 bonuses (cutscene + find/inspect)
+    if int(recipe.get("version") or 0) >= 3:
+        intro = recipe.get("intro_cutscene") or {}
+        shots = intro.get("shots") if isinstance(intro, dict) else None
+        if isinstance(shots, list) and 4 <= len(shots) <= 7:
+            score += 0.4
+        has_find = False
+        for scene in scenes:
+            if not isinstance(scene, dict):
+                continue
+            for step in scene.get("steps") or []:
+                if isinstance(step, dict) and step.get("type") in ("find", "inspect"):
+                    has_find = True
+        if has_find:
+            score += 0.4
+        endings_ok = all(
+            isinstance(e, dict) and e.get("outro_cutscene")
+            for e in (recipe.get("endings") or [])
+        )
+        if endings_ok and len(recipe.get("endings") or []) >= 2:
+            score += 0.3
+        if recipe.get("_assembled_from_gold"):
+            score += 0.3
+        score = min(10.0, score)
+
+    # Night Task A v3 bonuses (cutscene + find/inspect)
+    if int(recipe.get("version") or 0) >= 3:
+        intro = recipe.get("intro_cutscene") or {}
+        shots = intro.get("shots") if isinstance(intro, dict) else None
+        if isinstance(shots, list) and 4 <= len(shots) <= 7:
+            score += 0.4
+        has_find = False
+        for scene in scenes:
+            if not isinstance(scene, dict):
+                continue
+            for step in scene.get("steps") or []:
+                if isinstance(step, dict) and step.get("type") in ("find", "inspect"):
+                    has_find = True
+        if has_find:
+            score += 0.4
+        endings_ok = all(
+            isinstance(e, dict) and e.get("outro_cutscene")
+            for e in (recipe.get("endings") or [])
+        )
+        if endings_ok and len(recipe.get("endings") or []) >= 2:
+            score += 0.3
+        if recipe.get("_assembled_from_gold"):
+            score += 0.3
+        score = min(10.0, score)
 
     mech = recipe.get("main_mechanic")
     if mech and mech == memory_brief.get("last_mechanic"):

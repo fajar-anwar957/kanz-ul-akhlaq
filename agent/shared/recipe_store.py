@@ -13,6 +13,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Optional
 
+from shared.atomic_json import atomic_write_json, load_json_file
+
 ROOT = Path(__file__).resolve().parent.parent
 RECIPES_DIR = ROOT / "output" / "recipes"
 
@@ -88,7 +90,7 @@ def save_record(record: dict[str, Any]) -> dict[str, Any]:
         raise ValueError("recipe_id required")
     record["updated_at"] = now_iso()
     path = recipe_path(rid)
-    path.write_text(json.dumps(record, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    atomic_write_json(path, record)
     return record
 
 
@@ -114,16 +116,16 @@ def load_record(recipe_id: str) -> Optional[dict[str, Any]]:
     path = recipe_path(recipe_id)
     if not path.exists():
         return None
-    return json.loads(path.read_text(encoding="utf-8"))
+    data = load_json_file(path, default=None, recover=True)
+    return data if isinstance(data, dict) else None
 
 
 def list_records() -> list[dict[str, Any]]:
     _ensure()
     rows: list[dict[str, Any]] = []
     for path in RECIPES_DIR.glob("*.json"):
-        try:
-            data = json.loads(path.read_text(encoding="utf-8"))
-        except (OSError, json.JSONDecodeError):
+        data = load_json_file(path, default=None, recover=True)
+        if not isinstance(data, dict):
             continue
         rows.append(data)
     rows.sort(key=lambda r: str(r.get("created_at") or r.get("date") or ""), reverse=True)

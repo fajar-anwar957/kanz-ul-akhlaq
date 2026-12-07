@@ -82,6 +82,10 @@ export async function runCharactersGallery(
         modelUrl: def.modelUrl,
         height: def.height,
       })
+      if (!actor) {
+        root.add(makeLabel(`${def.id} (needs model)`, x, 1.2))
+        continue
+      }
       actor.root.rotation.y = Math.PI
       actor.setBehavior({ kind: 'idle' })
       actor.play('idle')

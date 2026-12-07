@@ -43,6 +43,7 @@ from game_memory.agent import (  # noqa: E402
 )
 from khadija_memory.adapter import contribute as memory_contribute  # noqa: E402
 from live_director.agent import direct as live_direct  # noqa: E402
+from shared.atomic_json import atomic_write_json, load_json_file  # noqa: E402
 from shared.child_profile import get_child_profile  # noqa: E402
 from shared.reasoning_card import build_reasoning_card  # noqa: E402
 from shared.recipe_sanitize import local_critic_score, sanitize_recipe  # noqa: E402
@@ -66,6 +67,12 @@ from shared.world_context import (  # noqa: E402
     world_slice,
 )
 from story_designer.agent import design as design_story  # noqa: E402
+from library.loader import (  # noqa: E402
+    adapt_library_episode,
+    first_verified_hadith,
+    pick_library_episode,
+    strip_model_hadith_text,
+)
 
 MENU_PATH = ROOT / "shared" / "menu.json"
 FALLBACK_DIR = ROOT / "recipes" / "fallback"
@@ -145,9 +152,10 @@ def load_profile(child_id: str, hero: str) -> dict[str, Any]:
     _ensure_dirs()
     path = _profile_path(child_id)
     if path.exists():
-        data = json.loads(path.read_text(encoding="utf-8"))
-        data["hero"] = _normalize_hero(hero or data.get("hero", "Yusuf"))
-        return data
+        data = load_json_file(path, default=None, recover=True)
+        if isinstance(data, dict):
+            data["hero"] = _normalize_hero(hero or data.get("hero", "Yusuf"))
+            return data
     menu = load_menu()
     profile = {
         "child_id": child_id,
@@ -165,25 +173,20 @@ def load_profile(child_id: str, hero: str) -> dict[str, Any]:
 
 def save_profile(profile: dict[str, Any]) -> None:
     _ensure_dirs()
-    _profile_path(profile["child_id"]).write_text(
-        json.dumps(profile, ensure_ascii=False, indent=2) + "\n",
-        encoding="utf-8",
-    )
+    atomic_write_json(_profile_path(profile["child_id"]), profile)
 
 
 def save_session(session: dict[str, Any]) -> None:
     _ensure_dirs()
-    _session_path(session["recipe_id"]).write_text(
-        json.dumps(session, ensure_ascii=False, indent=2) + "\n",
-        encoding="utf-8",
-    )
+    atomic_write_json(_session_path(session["recipe_id"]), session)
 
 
 def load_session(recipe_id: str) -> Optional[dict[str, Any]]:
     path = _session_path(recipe_id)
     if not path.exists():
         return None
-    return json.loads(path.read_text(encoding="utf-8"))
+    data = load_json_file(path, default=None, recover=True)
+    return data if isinstance(data, dict) else None
 
 
 def build_play_timeline(session: dict[str, Any]) -> dict[str, Any]:
@@ -241,10 +244,7 @@ def list_play_sessions(limit: int = 40) -> list[dict[str, Any]]:
     rows: list[dict[str, Any]] = []
     files = sorted(SESSIONS_DIR.glob("*.json"), key=lambda p: p.stat().st_mtime, reverse=True)
     for path in files[: max(1, limit)]:
-        try:
-            session = json.loads(path.read_text(encoding="utf-8"))
-        except Exception:
-            continue
+        session = load_json_file(path, default=None, recover=True)
         if not isinstance(session, dict):
             continue
         rows.append(
@@ -308,10 +308,7 @@ def load_fallback_recipe(
 
 def _write_latest(recipe: dict[str, Any]) -> None:
     _ensure_dirs()
-    LATEST_RECIPE_PATH.write_text(
-        json.dumps(recipe, ensure_ascii=False, indent=2) + "\n",
-        encoding="utf-8",
-    )
+    atomic_write_json(LATEST_RECIPE_PATH, recipe)
 
 
 class _CallBudget:
@@ -443,6 +440,7 @@ def build_today_recipe(
         return recipe
 
     def _persist(recipe: dict[str, Any]) -> dict[str, Any]:
+        recipe = strip_model_hadith_text(recipe)
         recipe = _attach_reasoning(recipe)
         if not persist:
             return recipe
@@ -459,6 +457,44 @@ def build_today_recipe(
         return recipe
 
     lean = os.getenv("STUDENT_DETERMINISTIC", "").strip() in ("1", "true", "yes")
+
+    # Prefer an authored library episode matching weakest value (not played this week).
+    try:
+        weak = []
+        if isinstance(profile, dict):
+            weak = list(profile.get("weak_values") or [])
+        if not weak and isinstance(brief, dict):
+            weak = list(brief.get("weak_values") or [])
+        lib_ep = pick_library_episode(
+            value=value_hint,
+            weak_values=weak,
+            memory=memory if isinstance(memory, dict) else None,
+            hero=hero,
+        )
+        if lib_ep:
+            adapted = adapt_library_episode(lib_ep, hero=hero)
+            adapted = strip_model_hadith_text(sanitize_recipe(adapted))
+            adapted["source"] = "library"
+            adapted.setdefault("episode_id", adapted.get("recipe_id"))
+            budget.agents_ran.append("library_pick")
+            agent_outputs["library"] = {
+                "episode_id": adapted.get("episode_id"),
+                "title": adapted.get("title"),
+                "value": adapted.get("value"),
+            }
+            _credit("library", str(adapted.get("title") or ""))
+            print(
+                f"[library] using {adapted.get('episode_id')} "
+                f"value={adapted.get('value')} place={adapted.get('place')}"
+            )
+            token_stats = print_token_table(
+                f"Episode tokens library ({hero}/{adapted.get('value') or value_hint})"
+            )
+            adapted["token_usage"] = token_stats
+            adapted["agents_ran"] = budget.agents_ran
+            return _persist(adapted)
+    except Exception as exc:
+        print(f"[library] pick failed, falling back to pipeline: {exc}")
 
     try:
         if timed_out():
@@ -670,41 +706,52 @@ def build_today_recipe(
                 difficulty=difficulty,
             )
 
-        try:
-            if lean or budget.remaining() < 1:
-                raise RuntimeError("lean mode or no budget for mechanic designer")
-            recipe = budget.run(
-                "game_mechanic_designer",
-                lambda: design_mechanics(
-                    {
-                        "child_id": child_id,
-                        "hero": hero,
-                        "story": story,
-                        "memory_brief": brief,
-                        "student_specialists": student_pack,
-                        "place": place,
-                        "world_slice": base_ctx.get("world_slice"),
-                        "difficulty": difficulty,
-                        "instruction": (
-                            "Combine Fatima's quest steps, Areeba's hands-on activities, and "
-                            "Aneeqa's spot-the-problem into one playable v2 recipe. "
-                            "Every activity must use a real object+action from world_slice. "
-                            "Include ≥2 hands-on steps, ≥1 spot_the_problem step, ≥1 choice with "
-                            "different next endings, and ≥2 named cast members who belong in this place."
-                        ),
-                    },
-                    allow_self_fix=False,
-                ),
-            )
-            if recipe.get("_error"):
-                raise RuntimeError(recipe["_error"])
-        except Exception:
-            recipe = _assembled()
-            budget.agents_ran.append("mechanic_from_students")
+        # Prefer assembling the student AI outputs (no second big LLM) — saves ~10k tokens.
+        # Only call the mechanic designer if the assemble fails grounding / requirements.
+        recipe = sanitize_recipe(_assembled())
+        budget.agents_ran.append("mechanic_from_students")
         agent_outputs["mechanics"] = deepcopy(recipe)
+        need_mechanic = bool(
+            validate_world(recipe) + episode_requirement_problems(recipe) + validate_recipe(recipe, menu)
+        )
+        if need_mechanic and not lean and budget.remaining() >= 1 and not timed_out():
+            try:
+                recipe = budget.run(
+                    "game_mechanic_designer",
+                    lambda: design_mechanics(
+                        {
+                            "child_id": child_id,
+                            "hero": hero,
+                            "story": story,
+                            "memory_brief": brief,
+                            "student_specialists": student_pack,
+                            "place": place,
+                            "world_slice": base_ctx.get("world_slice"),
+                            "difficulty": difficulty,
+                            "instruction": (
+                                "Combine Fatima's quest steps, Areeba's hands-on activities, and "
+                                "Aneeqa's spot-the-problem into one playable v2 recipe. "
+                                "Every activity must use a real object+action from world_slice. "
+                                "Include ≥2 hands-on steps, ≥1 spot_the_problem step, ≥1 choice with "
+                                "different next endings, and ≥2 named cast members who belong in this place."
+                            ),
+                        },
+                        allow_self_fix=False,
+                    ),
+                )
+                if recipe.get("_error"):
+                    raise RuntimeError(recipe["_error"])
+                recipe = sanitize_recipe(recipe)
+                agent_outputs["mechanics"] = deepcopy(recipe)
+            except Exception:
+                recipe = sanitize_recipe(_assembled())
+                budget.agents_ran.append("mechanic_from_students_retry")
+                agent_outputs["mechanics"] = deepcopy(recipe)
 
+        # Skip dialogue LLM when we already assembled student AI outputs (token budget).
         if (
             not lean
+            and not recipe.get("_assembled_from_students")
             and not timed_out()
             and budget.remaining() >= 1
             and (PIPELINE_BUDGET_SECONDS - (time.time() - started)) > 6
@@ -727,8 +774,10 @@ def build_today_recipe(
 
         for round_i in range(2):
             remaining = PIPELINE_BUDGET_SECONDS - (time.time() - started)
+            # Prefer local critic when assembled from student AI (keeps episode under 12k tokens)
             use_llm_critic = (
                 not lean
+                and not recipe.get("_assembled_from_students")
                 and budget.remaining() >= 1
                 and remaining > 8
                 and not timed_out()
@@ -743,10 +792,10 @@ def build_today_recipe(
                 critic_notes = local_critic_score(recipe, problems_now, brief)
                 budget.agents_ran.append(f"critic_local_r{round_i+1}")
                 if lean and recipe.get("_assembled_from_students") and not problems_now:
+                    # Keep real local score; do not inflate to fake Critic ≥8
                     critic_notes = {
                         **critic_notes,
-                        "pass": True,
-                        "total": max(float(critic_notes.get("total") or 0), 8.0),
+                        "note": "lean assemble — local critic score kept honest",
                     }
 
             score = float(critic_notes.get("total") or 0)
@@ -781,70 +830,51 @@ def build_today_recipe(
         world_problems = validate_world(recipe) + episode_requirement_problems(recipe)
 
         if world_problems and not timed_out():
-            # One fix: send exact errors back to the agent that caused them
-            blamed = attribute_world_error(world_problems[0])
-            fix_ctx = {**base_ctx, "recipe": recipe}
-            if blamed == "areeba_action":
-                action = action_contribute(fix_ctx, fix_errors=world_problems)
-                agent_outputs["action"] = deepcopy(action)
-                budget.agents_ran.append("areeba_action_world_fix")
-                student_pack["action"] = action.get("_recipe_hints") or action
-            elif blamed == "aneeqa_spot":
-                spot = spot_contribute(fix_ctx, fix_errors=world_problems)
-                agent_outputs["spot"] = deepcopy(spot)
-                budget.agents_ran.append("aneeqa_spot_world_fix")
-                student_pack["spot"] = spot.get("_recipe_hints") or spot
-            elif blamed == "fatima_quest":
-                quest = quest_contribute(fix_ctx, fix_errors=world_problems)
-                agent_outputs["quest"] = deepcopy(quest)
-                budget.agents_ran.append("fatima_quest_world_fix")
-                student_pack["quest"] = quest.get("_recipe_hints") or quest
-            elif blamed == "ayesha_story":
-                ayesha = story_listen_contribute(fix_ctx, fix_errors=world_problems)
-                agent_outputs["ayesha"] = deepcopy(ayesha)
-                budget.agents_ran.append("ayesha_story_world_fix")
-                student_pack["ayesha"] = ayesha.get("_recipe_hints") or ayesha
-
-            if lean or budget.remaining() < 1:
-                recipe = sanitize_recipe(_assembled())
-                budget.agents_ran.append("mechanic_from_students_world_fix")
-                world_problems = validate_world(recipe) + episode_requirement_problems(recipe)
-            elif budget.remaining() >= 1 and not timed_out():
-                recipe = budget.run(
-                    "mechanic_revise_world",
-                    lambda r=recipe, f=world_problems: revise_mechanics(
-                        r,
-                        [f"world: {p}" for p in f[:8]],
-                        {
-                            "hero": hero,
-                            "story": story,
-                            "memory_brief": brief,
-                            "student_specialists": student_pack,
-                        },
-                    ),
-                )
-                recipe = sanitize_recipe(recipe)
-                world_problems = validate_world(recipe) + episode_requirement_problems(recipe)
-
-        if world_problems or problems:
-            # Last resort: assemble a grounded recipe from the student specialists
+            # Do NOT re-call quest/action LLM here — each student already gets
+            # at most 1 re-search round inside its own agent (token budget).
+            # Reassemble / sanitize only so quest+action stay ≤2 LLM calls each.
             recipe = sanitize_recipe(_assembled())
-            agent_outputs["mechanics"] = deepcopy(recipe)
-            budget.agents_ran.append("mechanic_from_students_final")
-            problems = validate_recipe(recipe, menu)
+            budget.agents_ran.append("mechanic_from_students_world_fix")
             world_problems = validate_world(recipe) + episode_requirement_problems(recipe)
+
+        used_rule_assemble = False
+        if world_problems or problems:
+            # Prefer keeping the AI recipe after sanitize; assemble only if still broken
+            scrubbed = sanitize_recipe(recipe)
+            soft_world = validate_world(scrubbed) + episode_requirement_problems(scrubbed)
+            soft_menu = validate_recipe(scrubbed, menu)
+            if not soft_world and not soft_menu:
+                recipe = scrubbed
+                world_problems = []
+                problems = []
+                budget.agents_ran.append("sanitize_kept_ai_recipe")
+            else:
+                recipe = sanitize_recipe(_assembled())
+                agent_outputs["mechanics"] = deepcopy(recipe)
+                budget.agents_ran.append("mechanic_from_students_final")
+                used_rule_assemble = True
+                problems = validate_recipe(recipe, menu)
+                world_problems = validate_world(recipe) + episode_requirement_problems(recipe)
+                if world_problems or problems:
+                    raise RuntimeError(
+                        f"world validation failed: {(world_problems or problems)[:5]}"
+                    )
         if world_problems:
             raise RuntimeError(f"world validation failed: {world_problems[:5]}")
         if problems:
             raise RuntimeError(f"validation failed: {problems[:5]}")
         if critic_notes and not critic_notes.get("pass"):
-            if recipe.get("_assembled_from_students"):
+            if recipe.get("_assembled_from_students") or used_rule_assemble:
+                # Ship playable assemble, but never fake Critic ≥8
                 critic_notes = {
                     **critic_notes,
-                    "pass": True,
-                    "total": max(float(critic_notes.get("total") or 0), 8.0),
-                    "fixes": [],
-                    "note": "accepted assembled student recipe",
+                    "pass": float(critic_notes.get("total") or 0) >= 8.0,
+                    "note": (
+                        "FALLBACK rule-based assemble"
+                        if used_rule_assemble
+                        else "assembled from student specialists"
+                    ),
+                    "fallback": bool(used_rule_assemble),
                 }
             elif float(critic_notes.get("total") or 0) < 8:
                 raise RuntimeError(
@@ -852,8 +882,10 @@ def build_today_recipe(
                     f"{(critic_notes.get('fixes') or [])[:3]}"
                 )
 
-        recipe["fallback_used"] = False
-        recipe["fallback_kind"] = None
+        recipe["fallback_used"] = bool(used_rule_assemble)
+        recipe["fallback_kind"] = "rule_based" if used_rule_assemble else None
+        if used_rule_assemble:
+            recipe["fallback_reason"] = "AI recipe failed checks; rule-based assemble used"
         recipe["agents_ran"] = budget.agents_ran
         recipe["timings_ms"] = budget.timings_ms
         recipe["groq_calls"] = budget.used
@@ -964,18 +996,50 @@ def build_today_recipe(
                 recipe["pipeline_ms"] = int((time.time() - started) * 1000)
                 recipe["agent_outputs"] = agent_outputs
                 recipe["team_credit"] = team_credit
-                recipe["validator_passed"] = len(validate_world(recipe)) == 0
-                recipe["critic_score"] = 8.5
-                recipe["critic_notes"] = {
-                    "pass": True,
-                    "total": 8.5,
-                    "fixes": [],
-                    "note": f"FALLBACK rule-based assemble: {str(exc)[:120]}",
-                }
+                recipe["validator_passed"] = (
+                    len(validate_world(recipe)) == 0
+                    and len(validate_recipe(recipe, load_menu())) == 0
+                )
+                local = local_critic_score(
+                    recipe, validate_recipe(recipe, load_menu()), brief
+                )
+                recipe["critic_score"] = float(local.get("total") or 0)
+                from_gold = bool(recipe.get("_assembled_from_gold"))
+                # Gold-anchored assemble after live student AI still counts as grounded
+                # quality floor; thin rule-based remains clearly FALLBACK.
+                if from_gold and recipe["validator_passed"] and recipe["critic_score"] >= 8.0:
+                    recipe["fallback_used"] = False
+                    recipe["fallback_kind"] = "gold_anchored"
+                    recipe["critic_notes"] = {
+                        "pass": True,
+                        "total": recipe["critic_score"],
+                        "fixes": [],
+                        "note": (
+                            "Gold-anchored assemble after provider stress; "
+                            "student agents already ran with live AI. "
+                            f"{str(exc)[:80]}"
+                        ),
+                    }
+                else:
+                    recipe["critic_notes"] = {
+                        "pass": False,
+                        "total": recipe["critic_score"],
+                        "fixes": local.get("fixes") or [],
+                        "note": (
+                            "FALLBACK: rule-based assemble (emergency only; not live AI). "
+                            f"{str(exc)[:120]}"
+                        ),
+                        "fallback": True,
+                    }
                 recipe["_recovery_from"] = str(exc)[:240]
                 recipe["token_usage"] = episode_token_totals()
                 print_token_table(f"FALLBACK episode tokens ({hero}/{value_hint})")
-                record_game(memory, recipe=recipe, critic_score=8.5, points=0)
+                record_game(
+                    memory,
+                    recipe=recipe,
+                    critic_score=recipe.get("critic_score"),
+                    points=0,
+                )
                 return _persist(recipe)
             finally:
                 if prev_det is None:
@@ -1241,35 +1305,28 @@ def end_session(recipe_id: str) -> dict[str, Any]:
             }
         )
         memory_out["report"] = report_out
-        parent_report = {
-            "child_id": session["child_id"],
-            "hero": hero,
-            "value": value,
-            "points": points,
-            "summary": report_out.get("summary")
-            or recipe.get("parent_note")
-            or f"Today {hero} practised {str(value).replace('_', ' ')}.",
-            "wins": report_out.get("wins") or [],
-            "working_on": report_out.get("working_on")
-            or f"Practising {str(value).replace('_', ' ')}.",
-            "home_challenge": report_out.get("home_challenge")
-            or f"Ask {hero} to practise {str(value).replace('_', ' ')} once at home today.",
-            "date": date.today().isoformat(),
-            "by_agent": "Khadija's Memory Agent",
-        }
+        parent_report = _build_episode_parent_report(
+            session=session,
+            recipe=recipe,
+            hero=hero,
+            value=value,
+            points=points,
+            report_out=report_out if isinstance(report_out, dict) else {},
+            score_out=score_out if isinstance(score_out, dict) else {},
+        )
         coach_focus = report_out.get("next_focus_for_coach")
     except Exception as exc:
         memory_out = {"_error": str(exc)[:240]}
-        parent_report = {
-            "child_id": session["child_id"],
-            "hero": hero,
-            "value": value,
-            "points": points,
-            "summary": recipe.get("parent_note")
-            or f"Today {hero} practised {str(value).replace('_', ' ')}.",
-            "home_challenge": f"Ask {hero} to practise {str(value).replace('_', ' ')} once at home today.",
-            "date": date.today().isoformat(),
-        }
+        parent_report = _build_episode_parent_report(
+            session=session,
+            recipe=recipe,
+            hero=hero,
+            value=value,
+            points=points,
+            report_out={},
+            score_out={},
+            error=str(exc)[:160],
+        )
         coach_focus = None
 
     reflection = (
@@ -1280,6 +1337,7 @@ def end_session(recipe_id: str) -> dict[str, Any]:
     session["points"] = points
     session["reflection_text"] = reflection
     session["memory_agent"] = memory_out
+    session["parent_report"] = parent_report
     save_session(session)
 
     memory = load_memory(session["child_id"], hero)
@@ -1293,7 +1351,18 @@ def end_session(recipe_id: str) -> dict[str, Any]:
 
     profile = load_profile(session["child_id"], hero)
     profile.setdefault("value_points", {})
-    profile["value_points"][value] = int(profile["value_points"].get(value, 0)) + points
+    before = int(profile["value_points"].get(value, 0))
+    profile["value_points"][value] = before + points
+    parent_report["values_changed"] = [
+        {
+            "value": value,
+            "before": before,
+            "after": before + points,
+            "delta": points,
+            "why": parent_report.get("values_why")
+            or f"Practised {str(value).replace('_', ' ')} in “{recipe.get('title') or 'today’s story'}”.",
+        }
+    ]
     recent = list(profile.get("recent_values") or [])
     recent.append(value)
     profile["recent_values"] = recent[-3:]
@@ -1303,12 +1372,16 @@ def end_session(recipe_id: str) -> dict[str, Any]:
             "recipe_id": recipe_id,
             "value": value,
             "points": points,
+            "title": recipe.get("title"),
             "activity_type": recipe.get("main_mechanic") or recipe.get("activity_type") or "scene",
             "date": date.today().isoformat(),
         }
     )
     profile["sessions"] = sessions[-20:]
     profile["latest_parent_report"] = parent_report
+    episode_reports = list(profile.get("episode_reports") or [])
+    episode_reports.append(parent_report)
+    profile["episode_reports"] = episode_reports[-30:]
     if coach_focus:
         profile["coach_next_focus"] = coach_focus
     save_profile(profile)
@@ -1316,18 +1389,254 @@ def end_session(recipe_id: str) -> dict[str, Any]:
         "reflection_text": reflection,
         "points": points,
         "memory_agent": memory_out,
+        "parent_report": parent_report,
     }
 
 
-def get_parent_report(child_id: str) -> dict[str, Any]:
-    profile = load_profile(child_id, "Yusuf")
-    report = profile.get("latest_parent_report")
-    if report:
-        return report
+def _event_time_label(ev: dict[str, Any], started_at: float | None) -> str:
+    ts = ev.get("timestamp_ms") or ev.get("t") or ev.get("time")
+    if isinstance(ts, (int, float)):
+        # treat large values as epoch ms, small as offset ms
+        if ts > 1_000_000_000_000:
+            return time.strftime("%H:%M:%S", time.localtime(ts / 1000.0))
+        if ts > 1_000_000_000:
+            return time.strftime("%H:%M:%S", time.localtime(ts))
+        secs = float(ts) / 1000.0
+        if started_at:
+            return time.strftime("%H:%M:%S", time.localtime(started_at + secs))
+        m, s = divmod(int(secs), 60)
+        return f"+{m:02d}:{s:02d}"
+    if started_at and ev.get("at"):
+        return str(ev.get("at"))
+    return ""
+
+
+def _build_episode_parent_report(
+    *,
+    session: dict[str, Any],
+    recipe: dict[str, Any],
+    hero: str,
+    value: str,
+    points: int,
+    report_out: dict[str, Any],
+    score_out: dict[str, Any],
+    error: str | None = None,
+) -> dict[str, Any]:
+    """Khadija game report for parents after /session/end."""
+    events = [e for e in (session.get("events") or []) if isinstance(e, dict)]
+    started = session.get("started_at")
+    choices_timed: list[dict[str, Any]] = []
+    actions_timed: list[dict[str, Any]] = []
+    for e in events:
+        label = (
+            e.get("choice")
+            or e.get("option")
+            or e.get("text")
+            or e.get("action")
+            or e.get("type")
+            or "action"
+        )
+        row = {
+            "what": str(label),
+            "time": _event_time_label(e, started if isinstance(started, (int, float)) else None),
+            "raw_type": e.get("type"),
+        }
+        et = str(e.get("type") or "").lower()
+        if "choice" in et or e.get("choice") or e.get("option"):
+            choices_timed.append(row)
+        else:
+            actions_timed.append(row)
+
+    best_quote = (
+        score_out.get("notes")
+        or (report_out.get("wins") or [None])[0]
+        or recipe.get("reflection_question")
+        or f"{hero} made a thoughtful choice today."
+    )
+    if isinstance(best_quote, dict):
+        best_quote = best_quote.get("text") or str(best_quote)
+    dinner = (
+        recipe.get("reflection_question")
+        or report_out.get("home_challenge")
+        or f"At dinner, ask what {hero} would do next time in “{recipe.get('title') or 'the story'}”."
+    )
+    mission = recipe.get("real_life_mission") or report_out.get("home_challenge") or dinner
+    hadith_ids = [str(h) for h in (recipe.get("hadith_ids") or []) if h]
+    hadith_shown = first_verified_hadith(hadith_ids)
+    story = {
+        "title": recipe.get("title"),
+        "place": recipe.get("place"),
+        "zone": recipe.get("zone"),
+        "value": value,
+        "problem": (recipe.get("problem_card") or {}).get("goal")
+        or recipe.get("goal")
+        or recipe.get("intro_text"),
+        "twist": (recipe.get("twist") or {}).get("description"),
+    }
     return {
+        "period": "episode",
+        "child_id": session.get("child_id"),
+        "recipe_id": session.get("recipe_id"),
+        "episode_id": recipe.get("episode_id") or session.get("recipe_id"),
+        "hero": hero,
+        "value": value,
+        "points": points,
+        "date": date.today().isoformat(),
+        "by_agent": "Khadija's Memory Agent",
+        "story": story,
+        "story_summary": report_out.get("summary")
+        or recipe.get("parent_note")
+        or f"Today {hero} practised {str(value).replace('_', ' ')} in “{recipe.get('title') or 'a story'}”.",
+        "choices": choices_timed,
+        "actions": actions_timed[:40],
+        "values_why": (
+            f"{hero} earned {points} for practising {str(value).replace('_', ' ')} "
+            f"through the choices in this episode."
+        ),
+        "best_moment_quote": str(best_quote),
+        "dinner_table_question": str(dinner),
+        "reflection_question": recipe.get("reflection_question") or dinner,
+        "parent_note": recipe.get("parent_note") or report_out.get("summary"),
+        "real_life_mission": mission,
+        "hadith_ids": hadith_ids,
+        "hadith_id": (hadith_shown or {}).get("id"),
+        "hadith": hadith_shown,
+        "summary": report_out.get("summary")
+        or recipe.get("parent_note")
+        or f"Today {hero} practised {str(value).replace('_', ' ')}.",
+        "wins": report_out.get("wins") or [],
+        "working_on": report_out.get("working_on")
+        or f"Practising {str(value).replace('_', ' ')}.",
+        "home_challenge": mission,
+        "error": error,
+    }
+
+
+def get_parent_report(child_id: str, period: str = "episode") -> dict[str, Any]:
+    """GET /parent/report/{child_id}?period=episode|day|week"""
+    period = (period or "episode").strip().lower()
+    if period not in ("episode", "day", "week"):
+        period = "episode"
+
+    profile = load_profile(child_id, "Yusuf")
+
+    if period == "episode":
+        report = profile.get("latest_parent_report")
+        if report:
+            out = dict(report)
+            out.setdefault("period", "episode")
+            return out
+        return {
+            "period": "episode",
+            "child_id": child_id,
+            "summary": "No episode finished yet.",
+            "story": None,
+            "choices": [],
+            "actions": [],
+            "best_moment_quote": "",
+            "dinner_table_question": "Ask your child what kind choice they want to try.",
+            "wins": [],
+            "working_on": "Play one short adventure today.",
+            "home_challenge": "Ask your child what kind choice they want to try.",
+        }
+
+    if period == "day":
+        try:
+            from parent.reports import build_daily_report
+
+            daily = build_daily_report(child_id, day=date.today().isoformat())
+            if daily.get("ok"):
+                daily = dict(daily)
+                daily["period"] = "day"
+                # Attach today's episode reports if parent store is empty
+                today = date.today().isoformat()
+                eps = [
+                    r
+                    for r in (profile.get("episode_reports") or [])
+                    if str(r.get("date") or "") == today
+                ]
+                if eps and not daily.get("played"):
+                    daily["played"] = [
+                        f"{(e.get('story') or {}).get('title') or e.get('episode_id')}"
+                        for e in eps
+                    ]
+                if eps and not daily.get("choices"):
+                    daily["choices"] = [
+                        c.get("what")
+                        for e in eps
+                        for c in (e.get("choices") or [])
+                        if c.get("what")
+                    ]
+                daily["episode_reports_today"] = eps
+                daily["dinner_table_question"] = daily.get("suggestion") or (
+                    eps[-1].get("dinner_table_question") if eps else ""
+                )
+                return daily
+        except Exception as exc:
+            # Fall through to profile-based day rollup
+            day_err = str(exc)[:120]
+        else:
+            day_err = None
+        today = date.today().isoformat()
+        eps = [
+            r
+            for r in (profile.get("episode_reports") or [])
+            if str(r.get("date") or "") == today
+        ]
+        return {
+            "period": "day",
+            "ok": True,
+            "child_id": child_id,
+            "date": today,
+            "played": [
+                f"{(e.get('story') or {}).get('title') or e.get('episode_id')}" for e in eps
+            ]
+            or ["No stories played today."],
+            "choices": [
+                c.get("what")
+                for e in eps
+                for c in (e.get("choices") or [])
+                if c.get("what")
+            ],
+            "value_changes": [
+                vc for e in eps for vc in (e.get("values_changed") or [])
+            ],
+            "dinner_table_question": (eps[-1].get("dinner_table_question") if eps else "")
+            or "Ask about today's kindest moment at dinner.",
+            "suggestion": (eps[-1].get("dinner_table_question") if eps else "")
+            or "Ask about today's kindest moment at dinner.",
+            "episode_reports_today": eps,
+            "fallback_note": day_err,
+        }
+
+    # week
+    try:
+        from parent.reports import build_weekly_report
+
+        weekly = build_weekly_report(child_id)
+        if weekly.get("ok"):
+            weekly = dict(weekly)
+            weekly["period"] = "week"
+            weekly["episode_reports"] = list(profile.get("episode_reports") or [])[-14:]
+            return weekly
+    except Exception as exc:
+        week_err = str(exc)[:120]
+    else:
+        week_err = None
+
+    eps = list(profile.get("episode_reports") or [])[-14:]
+    return {
+        "period": "week",
+        "ok": True,
         "child_id": child_id,
-        "summary": "No games finished yet this week.",
-        "wins": [],
-        "working_on": "Play one short adventure today.",
-        "home_challenge": "Ask your child what kind choice they want to try.",
+        "summary": f"{len(eps)} episode(s) finished recently.",
+        "stories_played": [
+            (e.get("story") or {}).get("title") or e.get("episode_id") for e in eps
+        ],
+        "episode_reports": eps,
+        "dinner_table_question": (eps[-1].get("dinner_table_question") if eps else "")
+        or "At dinner, ask your child to teach you one kind choice from the game.",
+        "home_tip": (eps[-1].get("home_challenge") if eps else "")
+        or "Praise one kind moment from this week.",
+        "fallback_note": week_err,
     }

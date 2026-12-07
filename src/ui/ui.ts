@@ -3,7 +3,25 @@ import { sound } from '../audio/sound'
 import { skipVoiceLine, speakLine, stopVoice } from '../audio/voice'
 import { gameSettings, DEFAULT_SETTINGS } from '../game/gameSettings'
 import { portraitHtml } from '../game/softCharacter'
+import {
+  bindButtonJuice,
+  burstConfetti,
+  ensureGoalSparkles,
+  flyStarToCounter,
+  irisIn,
+  irisOut,
+  nextLoadingTip,
+  setStoredQuality,
+  type QualityLevel,
+} from '../look'
 import type { AreaDef, ChoiceDef, DialogueLine, HeroId } from '../types/data'
+
+export interface LibraryEpisodeSummary {
+  id: string
+  title: string
+  value: string
+  place: string
+}
 
 export interface UICallbacks {
   onPlay: () => void
@@ -24,6 +42,11 @@ export interface UICallbacks {
   onRewardContinue: () => void
   onToggleSound: (enabled: boolean) => void
   onReplayTutorial?: () => void
+  onQualityChange?: (level: QualityLevel) => void
+  /** Dev: open authored library picker. */
+  onOpenLibrary?: () => void
+  /** Dev: launch one library episode by id. */
+  onPlayLibraryEpisode?: (episodeId: string) => void
 }
 
 export interface IntroScreenOptions {
@@ -45,6 +68,7 @@ export interface UIController {
   stopIntroMedia(): void
   showMenu(): void
   showSettings(from: 'menu' | 'pause'): void
+  showLibrary(episodes: LibraryEpisodeSummary[]): void
   showHeroSelect(): void
   showMap(areas: AreaDef[]): void
   showHud(): void
@@ -86,8 +110,10 @@ export interface UIController {
 export function createUI(host: HTMLElement, cb: UICallbacks): UIController {
   host.innerHTML = buildMarkup()
   wire(host, cb)
+  bindButtonJuice(host)
 
   const $ = <T extends HTMLElement>(sel: string) => host.querySelector<T>(sel)!
+  let tipTimer: number | null = null
 
   function hideAllScreens(): void {
     host.querySelectorAll('.screen, .overlay-panel').forEach((el) => el.classList.add('hidden'))
@@ -106,28 +132,42 @@ export function createUI(host: HTMLElement, cb: UICallbacks): UIController {
     if (bar) bar.style.width = `${Math.round(p * 100)}%`
   }
 
-  function showLoading(hint?: string): void {
+  function paintLoadingTip(text?: string): void {
     const hintEl = host.querySelector<HTMLElement>('.loading-hint')
-    if (hintEl && hint) hintEl.textContent = hint
+    if (!hintEl) return
+    const tip = text || nextLoadingTip()
+    hintEl.innerHTML = `<span class="loading-tip-label">Tip</span>${tip}`
+  }
+
+  function showLoading(hint?: string): void {
+    paintLoadingTip(hint)
+    if (tipTimer != null) window.clearInterval(tipTimer)
+    tipTimer = window.setInterval(() => paintLoadingTip(), 3200)
     show('#screen-loading')
   }
 
   function hideLoading(): void {
+    if (tipTimer != null) {
+      window.clearInterval(tipTimer)
+      tipTimer = null
+    }
     host.querySelector('#screen-loading')?.classList.add('hidden')
   }
 
   function fadeOut(ms = 420): Promise<void> {
+    // Soft iris wipe + fade for gentle screen transitions
+    void irisOut(host, Math.min(ms, 480))
     const el = host.querySelector<HTMLElement>('#screen-fade')
     if (!el) return wait(ms)
     el.classList.remove('hidden')
     el.style.transition = `opacity ${ms}ms ease`
-    // Force reflow so the transition runs from 0
     void el.offsetWidth
-    el.style.opacity = '1'
+    el.style.opacity = '0.92'
     return wait(ms)
   }
 
   function fadeIn(ms = 420): Promise<void> {
+    void irisIn(host, Math.min(ms, 480))
     const el = host.querySelector<HTMLElement>('#screen-fade')
     if (!el) return wait(ms)
     el.style.transition = `opacity ${ms}ms ease`
@@ -200,6 +240,25 @@ export function createUI(host: HTMLElement, cb: UICallbacks): UIController {
 
   function showMenu(): void {
     show('#screen-menu')
+  }
+
+  function showLibrary(episodes: LibraryEpisodeSummary[]): void {
+    show('#screen-library')
+    const list = host.querySelector<HTMLElement>('#library-list')
+    if (!list) return
+    list.innerHTML = ''
+    for (const ep of episodes) {
+      const btn = document.createElement('button')
+      btn.type = 'button'
+      btn.className = 'btn btn-secondary library-ep-btn'
+      btn.style.cssText = 'display:block;width:100%;text-align:left;margin:0 0 8px;'
+      btn.innerHTML = `<strong>${ep.title}</strong><br/><span style="opacity:.75;font-size:.85em">${ep.value} · ${ep.place}</span>`
+      btn.addEventListener('click', () => {
+        sound.play('click')
+        cb.onPlayLibraryEpisode?.(ep.id)
+      })
+      list.appendChild(btn)
+    }
   }
 
   function showSettings(from: 'menu' | 'pause'): void {
@@ -288,7 +347,7 @@ export function createUI(host: HTMLElement, cb: UICallbacks): UIController {
     step?: number
     total?: number
   }): void {
-    const panel = host.querySelector('#hud-task-panel')
+    const panel = host.querySelector<HTMLElement>('#hud-task-panel')
     const title = host.querySelector('#hud-task-title')
     const goal = host.querySelector('#hud-task')
     const step = host.querySelector('#hud-task-step')
@@ -304,6 +363,7 @@ export function createUI(host: HTMLElement, cb: UICallbacks): UIController {
       }
     }
     panel?.classList.toggle('has-title', Boolean(opts.title))
+    ensureGoalSparkles(panel)
   }
 
   function setMinimap(
@@ -375,6 +435,7 @@ export function createUI(host: HTMLElement, cb: UICallbacks): UIController {
     el.classList.remove('pop')
     void el.offsetWidth
     el.classList.add('pop')
+    flyStarToCounter(host)
     window.setTimeout(() => el.classList.add('hidden'), 1400)
   }
 
@@ -383,6 +444,7 @@ export function createUI(host: HTMLElement, cb: UICallbacks): UIController {
     const count = host.querySelector('#hud-star-count')
     if (count) count.textContent = String(n)
     if (pop && el) {
+      flyStarToCounter(host)
       el.classList.remove('pop')
       void el.offsetWidth
       el.classList.add('pop')
@@ -477,7 +539,7 @@ export function createUI(host: HTMLElement, cb: UICallbacks): UIController {
     $('#reward-value').textContent = value
     $('#reward-headline').textContent = headline
     $('#reward-msg').textContent = message
-    spawnConfetti($('#confetti'))
+    burstConfetti($('#confetti'), 72)
     sound.play('level_complete', 0.6)
   }
 
@@ -577,6 +639,7 @@ export function createUI(host: HTMLElement, cb: UICallbacks): UIController {
     stopIntroMedia,
     showMenu,
     showSettings,
+    showLibrary,
     showHeroSelect,
     showMap,
     showHud,
@@ -616,6 +679,8 @@ function wire(host: HTMLElement, cb: UICallbacks): void {
   click('#btn-intro-play', () => cb.onIntroPlay())
   click('#btn-intro-skip', () => cb.onSkipIntro())
   click('#btn-menu-play', () => cb.onPlay())
+  click('#btn-menu-library', () => cb.onOpenLibrary?.())
+  click('#btn-library-back', () => cb.onBackToMenu())
   click('#btn-menu-settings', () => cb.onOpenSettings())
   click('#btn-settings-back', () => cb.onCloseSettings())
   click('#btn-hero-yusuf', () => cb.onSelectHero('yusuf'))
@@ -711,6 +776,23 @@ function wire(host: HTMLElement, cb: UICallbacks): void {
     const t = host.querySelector('#sound-toggle')!
     t.classList.toggle('on', gameState.soundEnabled)
   })
+
+  host.querySelectorAll<HTMLButtonElement>('#quality-row [data-quality]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      sound.play('pop', 0.35)
+      const level = (btn.dataset.quality || 'auto') as QualityLevel
+      setStoredQuality(level)
+      const bridge = (
+        window as unknown as {
+          __lookQuality?: { set: (l: QualityLevel) => void }
+        }
+      ).__lookQuality
+      bridge?.set(level)
+      cb.onQualityChange?.(level)
+      host.querySelectorAll('#quality-row [data-quality]').forEach((b) => b.classList.remove('active'))
+      btn.classList.add('active')
+    })
+  })
 }
 
 function buildMarkup(): string {
@@ -718,13 +800,15 @@ function buildMarkup(): string {
   <div id="agent-status" class="agent-status hidden" aria-live="polite"></div>
 
   <div id="screen-loading" class="screen">
+    <img class="loading-logo" src="/assets/title.svg" alt="Kanz AI" />
     <div class="loading-title-ar">كنز الأخلاق</div>
     <h1 class="loading-title">Kanz ul Akhlaq</h1>
     <div class="loading-bar"><span id="loading-fill"></span></div>
-    <p class="loading-hint">Getting your adventure ready…</p>
+    <p class="loading-hint"><span class="loading-tip-label">Tip</span>Kindness makes everyone smile!</p>
   </div>
 
   <div id="screen-fade" class="screen-fade hidden" aria-hidden="true"></div>
+  <div id="look-iris" class="look-iris hidden" aria-hidden="true"></div>
 
   <div id="screen-intro" class="screen hidden">
     <video
@@ -749,13 +833,25 @@ function buildMarkup(): string {
   </div>
 
   <div id="screen-menu" class="screen hidden">
+    <div class="menu-bg" aria-hidden="true"></div>
+    <div class="menu-bg-cloud c1" aria-hidden="true"></div>
+    <div class="menu-bg-cloud c2" aria-hidden="true"></div>
+    <div class="menu-bg-cloud c3" aria-hidden="true"></div>
     <div class="menu-title">
-      <img src="/assets/title.svg" alt="Kanz ul Akhlaq" />
+      <img src="/assets/title.svg" alt="Kanz AI — Kanz ul Akhlaq" />
     </div>
     <div class="menu-actions">
       <button id="btn-menu-play" class="btn btn-play">Play</button>
+      <button id="btn-menu-library" class="btn btn-secondary">Library</button>
       <button id="btn-menu-settings" class="btn btn-secondary">Settings</button>
     </div>
+  </div>
+
+  <div id="screen-library" class="screen hidden">
+    <h2 class="screen-heading">Library</h2>
+    <p class="screen-sub">Dev: launch any authored episode.</p>
+    <div id="library-list" style="max-width:420px;margin:0 auto;max-height:55vh;overflow:auto;padding:8px;"></div>
+    <button id="btn-library-back" class="btn btn-secondary" style="margin-top:16px">Back</button>
   </div>
 
   <div id="screen-hero" class="screen hidden">
@@ -847,6 +943,15 @@ function buildMarkup(): string {
         <span>Sound</span>
         <button id="sound-toggle" class="toggle on" aria-pressed="true" aria-label="Toggle sound"></button>
       </div>
+      <div class="setting-row">
+        <span>Graphics quality</span>
+        <div class="quality-row" id="quality-row">
+          <button type="button" class="btn btn-ghost" data-quality="auto">Auto</button>
+          <button type="button" class="btn btn-ghost" data-quality="low">Low</button>
+          <button type="button" class="btn btn-ghost" data-quality="medium">Medium</button>
+          <button type="button" class="btn btn-ghost" data-quality="high">High</button>
+        </div>
+      </div>
       <label class="setting-row">
         <span>Walk speed <em id="set-walk-val">1.0x</em></span>
         <input id="set-walk" type="range" min="0.5" max="2" step="0.1" value="1" />
@@ -906,15 +1011,3 @@ function shade(hex: string, percent: number): string {
   return `#${((r << 16) | (g << 8) | b).toString(16).padStart(6, '0')}`
 }
 
-function spawnConfetti(host: HTMLElement): void {
-  host.innerHTML = ''
-  const colors = ['#FFD54F', '#4FC3F7', '#F48FB1', '#81C784', '#FF8A65', '#CE93D8']
-  for (let i = 0; i < 40; i++) {
-    const bit = document.createElement('i')
-    bit.style.left = `${Math.random() * 100}%`
-    bit.style.background = colors[i % colors.length]
-    bit.style.animationDuration = `${2.2 + Math.random() * 2.2}s`
-    bit.style.animationDelay = `${Math.random() * 0.6}s`
-    host.appendChild(bit)
-  }
-}

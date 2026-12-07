@@ -13,7 +13,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from .agent import run  # noqa: E402
-from shared.world_context import world_slice, world_slice_text  # noqa: E402
+from shared.world_context import meaningful_spot_problem, spot_text_is_generic, world_slice, world_slice_text  # noqa: E402
 
 
 def respond(message: str) -> str:
@@ -65,23 +65,18 @@ def contribute(context: dict[str, Any], *, fix_errors: list[str] | None = None) 
     slice_data = context.get("world_slice") or world_slice(place)
     problems = [p for p in (result.get("problems") or []) if isinstance(p, dict)]
     if not problems or result.get("_self_check_problems"):
-        objs = [o for o in (slice_data.get("objects") or []) if o.get("id")]
-        target = (objs[0]["id"] if objs else "litter")
-        fix = (objs[0].get("actions") or ["clean"])[0] if objs else "clean"
-        problems = [
-            {
-                "target": target,
-                "what_is_wrong": f"{target} looks out of place",
-                "fix_action": fix,
-                "hint_text": f"Look near the {target}",
-                "why_line": "Noticing small problems helps everyone.",
-                "points": 5,
-            }
-        ]
+        m = meaningful_spot_problem(place, slice_data)
+        problems = [m]
         result["problems"] = problems
-        result["summary"] = result.get("summary") or f"Notice what is wrong in {place}."
+        result["summary"] = result.get("summary") or m["what_is_wrong"]
         result["_deterministic_fallback"] = True
     first = problems[0] if problems else {}
+    # Upgrade generic LLM wording to a place-belonging problem
+    if spot_text_is_generic(str(first.get("what_is_wrong") or "")):
+        m = meaningful_spot_problem(place, slice_data)
+        first = {**m, **{k: v for k, v in first.items() if k == "points" and v}}
+        problems[0] = first
+        result["problems"] = problems
     result["_pipeline"] = {
         "agent": "aneeqa_spot",
         "owner": "Aneeqa",

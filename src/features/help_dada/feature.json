@@ -1,0 +1,9 @@
+{
+  "id": "help_dada",
+  "title": "Help Dada Jan",
+  "goal": "Bring Dada Jan his glasses and tea",
+  "hint": "Find glasses and tea in the kitchen, then give them to Dada Jan in the living room.",
+  "place": "home",
+  "places": ["kitchen", "home"],
+  "duration_sec": 110
+}

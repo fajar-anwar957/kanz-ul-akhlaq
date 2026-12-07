@@ -374,14 +374,13 @@ def self_check(result, library, difficulty, hero_id):
     return problems
 
 
-# Run the agent: call Gemini, check the JSON, and fix up to 2 times.
+# Run the agent: call Gemini, check the JSON, at most 1 re-search round.
 def run(message, difficulty=None, hero_id="hero_yusuf"):
     """STEP 7: The agent itself. Do NOT rename this function.
 
     1. load training and library   2. build instructions   3. call Gemini
     4. parse JSON                   5. self-check
-    6. If there are problems, send the message again PLUS the list of problems,
-       and ask Gemini to fix them. Try at most 2 times in total.
+    6. At most one re-search round (2 LLM calls max) if actions are empty/broken.
     7. Return the answer as a dict. If it is still wrong, add the problems under
        "_self_check_problems" so the tester can see them.
     This retry is what makes your helper an AGENT: it checks and fixes its own work.
@@ -393,27 +392,35 @@ def run(message, difficulty=None, hero_id="hero_yusuf"):
     result = {}
     problems = []
 
-    for fix in range(3):
-        try:
-            if fix == 0:
-                reply = call_gemini(instructions, story or message)
-            else:
-                reply = call_gemini(
-                    instructions,
-                    "Problems to fix:\n- "
-                    + "\n- ".join(problems)
-                    + "\n\nReply with fixed JSON only.\n\nStory:\n"
-                    + (story or message),
-                )
-            result = parse_json(reply)
-            problems = self_check(result, library, difficulty, hero_id)
-        except (LLMError, ValueError) as e:
-            result = {}
-            problems = [str(e)]
-        if not problems:
-            return result
-
-    result["_self_check_problems"] = problems
+    # Prefer one good LLM call (token budget). One re-search round only if empty actions.
+    try:
+        reply = call_gemini(instructions, story or message)
+        result = parse_json(reply)
+        problems = self_check(result, library, difficulty, hero_id)
+    except (LLMError, ValueError) as e:
+        result = {}
+        problems = [str(e)]
+    goods = [g for g in (result.get("good_actions") or []) if isinstance(g, dict)]
+    if not problems:
+        return result
+    if len(goods) >= 2:
+        # Usable enough for the pipeline — avoid a second TPD burn
+        result["_self_check_problems"] = problems
+        return result
+    try:
+        reply = call_gemini(
+            instructions,
+            "Problems to fix:\n- "
+            + "\n- ".join(problems)
+            + "\n\nReply with fixed JSON only.\n\nStory:\n"
+            + (story or message),
+        )
+        result = parse_json(reply)
+        problems = self_check(result, library, difficulty, hero_id)
+    except (LLMError, ValueError) as e:
+        problems = [str(e)]
+    if problems:
+        result["_self_check_problems"] = problems
     return result
 
 

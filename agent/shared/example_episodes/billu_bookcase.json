@@ -1,229 +1,880 @@
 {
-  "version": 2,
-  "recipe_id": "example-billu-bookcase",
+  "version": 3,
+  "episode_id": "gold-billu-bookcase",
+  "recipe_id": "gold-billu-bookcase",
   "hero": "Mariyam",
+  "title": "Billu on the Bookcase",
   "value": "helping",
-  "title": "Billu on the high shelf",
-  "place": "home_interior",
-  "main_mechanic": "talk",
-  "intro_text": "Billu chased a yarn mouse. Now he meows from the top of the bookcase.",
-  "goal": "Get Billu down safely",
-  "twist": {
-    "scene_id": "s3",
-    "description": "The yarn was Mariyam's — she left it on the bookcase after knitting."
-  },
+  "place": "home",
+  "zone": "living_room_sofa_area",
+  "main_mechanic": "quest",
+  "intro_text": "Help Billu down safely",
+  "goal": "Help Billu down safely",
   "cast": [
     {
-      "name": "Billu",
-      "goal": "climb down without slipping",
+      "id": "Billu",
+      "role_in_story": "kitten stuck high on the bookcase",
       "feeling": "scared",
-      "secret": "his claws are stuck in the yarn ball"
+      "secret_or_reason": "Chased a moth and cannot climb down"
     },
     {
-      "name": "Dadi Jan",
-      "goal": "finish her dua beads quietly",
-      "feeling": "concerned",
-      "secret": "she knows a towel trick from old Karachi flats"
+      "id": "Dadi Jan",
+      "role_in_story": "gentle helper who reminds us not to yank",
+      "feeling": "calm",
+      "secret_or_reason": "She keeps a soft cloth for nervous pets"
+    },
+    {
+      "id": "Ammi",
+      "role_in_story": "watches from the sofa",
+      "feeling": "worried",
+      "secret_or_reason": "She trusts Mariyam to move slowly"
     }
   ],
-  "variables": { "trust": 0, "friendship": 0, "courage": 0 },
+  "intro_cutscene": {
+    "shots": [
+      {
+        "shot": "wide",
+        "focus": "Billu",
+        "duration_s": 3,
+        "actors": [
+          {
+            "id": "Ammi",
+            "spot": "sofa",
+            "anim": "idle"
+          },
+          {
+            "id": "Dadi Jan",
+            "spot": "bookcase",
+            "anim": "idle"
+          },
+          {
+            "id": "Billu",
+            "spot": "sofa",
+            "anim": "idle"
+          }
+        ],
+        "lines": []
+      },
+      {
+        "shot": "two_shot",
+        "focus": "Ammi",
+        "duration_s": 3,
+        "actors": [
+          {
+            "id": "Ammi",
+            "spot": "sofa",
+            "anim": "talk"
+          },
+          {
+            "id": "Dadi Jan",
+            "spot": "bookcase",
+            "anim": "idle"
+          }
+        ],
+        "lines": [
+          {
+            "speaker": "Ammi",
+            "text": "Billu is crying from the bookcase!",
+            "emotion": "worried"
+          }
+        ]
+      },
+      {
+        "shot": "closeup",
+        "focus": "Dadi Jan",
+        "duration_s": 3,
+        "actors": [
+          {
+            "id": "Dadi Jan",
+            "spot": "sofa",
+            "anim": "talk"
+          },
+          {
+            "id": "Billu",
+            "spot": "bookcase",
+            "anim": "idle"
+          }
+        ],
+        "lines": [
+          {
+            "speaker": "Dadi Jan",
+            "text": "Slow hands, Beta. No pulling his paws.",
+            "emotion": "calm"
+          }
+        ]
+      },
+      {
+        "shot": "over_shoulder",
+        "focus": "Billu",
+        "duration_s": 3,
+        "actors": [
+          {
+            "id": "Billu",
+            "spot": "sofa",
+            "anim": "talk"
+          },
+          {
+            "id": "Ammi",
+            "spot": "bookcase",
+            "anim": "idle"
+          }
+        ],
+        "lines": [
+          {
+            "speaker": "Billu",
+            "text": "*tiny stuck mew*",
+            "emotion": "scared"
+          }
+        ]
+      },
+      {
+        "shot": "pan",
+        "focus": "Ammi",
+        "duration_s": 3,
+        "actors": [
+          {
+            "id": "Ammi",
+            "spot": "sofa",
+            "anim": "talk"
+          },
+          {
+            "id": "Dadi Jan",
+            "spot": "bookcase",
+            "anim": "idle"
+          }
+        ],
+        "lines": [
+          {
+            "speaker": "Ammi",
+            "text": "Bring the soft cloth from the shelf.",
+            "emotion": "hopeful"
+          }
+        ]
+      }
+    ]
+  },
+  "problem_card": {
+    "title": "Billu is stuck",
+    "goal": "Help Billu down safely"
+  },
+  "variables": {
+    "trust": 0,
+    "friendship": 0,
+    "courage": 0
+  },
+  "twist": {
+    "scene_id": "s_choice",
+    "description": "Billu only climbs down when voices stay soft — rushing makes him climb higher."
+  },
   "scenes": [
     {
       "id": "s1",
-      "place": "home_interior",
-      "goal": "Walk to the bookcase",
-      "narration": "Books tilt on the bookcase. Billu's tail flickers above the TV shelf line.",
+      "zone": "living_room_sofa_area",
+      "activity_zone": "living_room_sofa_area",
+      "place": "home",
+      "goal": "Meet the problem",
+      "goal_text": "Meet the problem and listen",
+      "narration": "Help Billu down safely",
       "characters": [
-        { "name": "Billu", "spot": "bookcase", "state": "stuck" },
-        { "name": "Dadi Jan", "spot": "sofa", "state": "listening" }
+        {
+          "name": "Billu",
+          "spot": "sofa",
+          "state": "idle"
+        },
+        {
+          "name": "Dadi Jan",
+          "spot": "bookcase",
+          "state": "idle"
+        },
+        {
+          "name": "Ammi",
+          "spot": "coffee_table",
+          "state": "idle"
+        }
       ],
       "dialogue": [
-        { "speaker": "Billu", "text": "Mrrrow! Mrrrow!" },
-        { "speaker": "hero", "text": "Billu, beta — do not jump. The floor is hard." },
-        { "speaker": "Dadi Jan", "text": "Assalamu alaikum, Mariyam. Soft voice, soft hands." },
-        { "speaker": "hero", "text": "Wa alaikum assalam, Dadi Jan. He climbed too high." },
-        { "speaker": "Dadi Jan", "text": "Yarn again? Cats love moving strings." },
-        { "speaker": "hero", "text": "I left the ball up there. My mistake." }
+        {
+          "speaker": "Dadi Jan",
+          "text": "Billu is crying from the bookcase!"
+        }
       ],
       "steps": [
-        { "type": "go_to", "spot": "bookcase" },
-        { "type": "talk", "character": "Billu" }
+        {
+          "type": "go_to",
+          "target": "sofa",
+          "spot": "sofa"
+        },
+        {
+          "type": "talk",
+          "with": "Dadi Jan",
+          "character": "Dadi Jan",
+          "lines": [
+            {
+              "speaker": "Dadi Jan",
+              "text": "Billu is crying from the bookcase!",
+              "emotion": "worried"
+            },
+            {
+              "speaker": "hero",
+              "text": "I can help.",
+              "emotion": "kind"
+            }
+          ]
+        },
+        {
+          "type": "sit",
+          "spot": "sofa",
+          "target": "home_sofa_main"
+        }
       ],
       "next": "s2"
     },
     {
       "id": "s2",
-      "place": "home_interior",
-      "goal": "Steady the armchair near the bookcase",
-      "narration": "The armchair sits empty. Window light falls on the living room sofa.",
+      "zone": "living_room_sofa_area",
+      "activity_zone": "living_room_sofa_area",
+      "place": "home",
+      "goal": "Investigate",
+      "goal_text": "Investigate with clues",
+      "narration": "Clues appear if you look slowly. Watch for the gift and any gift of kindness.",
       "characters": [
-        { "name": "Dadi Jan", "spot": "armchair", "state": "helping" },
-        { "name": "Billu", "spot": "bookcase", "state": "nervous" }
+        {
+          "name": "Billu",
+          "spot": "sofa",
+          "state": "watching"
+        },
+        {
+          "name": "Dadi Jan",
+          "spot": "bookcase",
+          "state": "watching"
+        }
       ],
       "dialogue": [
-        { "speaker": "Dadi Jan", "text": "Slide the armchair closer — not under him, beside." },
-        { "speaker": "hero", "text": "If I stand on the armchair, can I reach his belly?" },
-        { "speaker": "Dadi Jan", "text": "Better: coax him down with food and patience." },
-        { "speaker": "Billu", "text": "Mrr…" },
-        { "speaker": "hero", "text": "I will not grab his neck. That scares him." },
-        { "speaker": "Dadi Jan", "text": "Good girl. Ask before you climb any furniture." }
-      ],
-      "steps": [
-        { "type": "go_to", "spot": "armchair" },
-        { "type": "pick_up", "spot": "table", "hint": "Fetch Billu's treat dish" }
-      ],
-      "next": "s3"
-    },
-    {
-      "id": "s3",
-      "place": "home_interior",
-      "goal": "Choose how to bring Billu down",
-      "is_twist": true,
-      "narration": "Yarn unravels from the bookcase shelf. Billu licks his paw but does not move.",
-      "characters": [
-        { "name": "Billu", "spot": "bookcase", "state": "tangled" },
-        { "name": "Dadi Jan", "spot": "living_room_sofa", "state": "waiting" }
-      ],
-      "dialogue": [
-        { "speaker": "hero", "text": "He is tangled in my knitting yarn." },
-        { "speaker": "Dadi Jan", "text": "So the climb started with a string you left." },
-        { "speaker": "Billu", "text": "Mrrrow!" },
-        { "speaker": "Dadi Jan", "text": "What is our plan, Mariyam?" }
+        {
+          "speaker": "Dadi Jan",
+          "text": "Look carefully."
+        }
       ],
       "steps": [
         {
+          "type": "inspect",
+          "object": "home_bookshelf",
+          "reveal_text": "Sofa cushions are scratched — Billu jumped from here."
+        },
+        {
+          "type": "find",
+          "item": "gift",
+          "hiding_spots": [
+            "home_bookshelf",
+            "home_shelf_1",
+            "home_sofa_main",
+            "home_coffee_table",
+            "home_armchair"
+          ],
+          "correct": "home_bookshelf",
+          "clues": [
+            {
+              "at": "home_sofa_main",
+              "text": "Sofa cushions are scratched — Billu jumped from here."
+            },
+            {
+              "at": "home_shelf_1",
+              "text": "A moth wing rests on the lower shelf."
+            },
+            {
+              "at": "home_bookshelf",
+              "text": "Billu's eyes shine from the top shelf."
+            },
+            {
+              "at": "home_coffee_table",
+              "text": "A tiny tuft of fur on the corner."
+            }
+          ]
+        },
+        {
+          "type": "pick_up",
+          "item": "gift",
+          "spot": "bookcase",
+          "target": "home_shelf_1"
+        },
+        {
+          "type": "give",
+          "character": "Dadi Jan",
+          "item": "gift",
+          "spot": "bookcase"
+        }
+      ],
+      "next": "s_choice"
+    },
+    {
+      "id": "s_choice",
+      "zone": "living_room_sofa_area",
+      "activity_zone": "living_room_sofa_area",
+      "place": "home",
+      "goal": "Moral choice",
+      "goal_text": "Face the dilemma",
+      "is_twist": true,
+      "narration": "Billu only climbs down when voices stay soft — rushing makes him climb higher.",
+      "characters": [
+        {
+          "name": "Billu",
+          "spot": "sofa",
+          "state": "waiting"
+        },
+        {
+          "name": "Dadi Jan",
+          "spot": "bookcase",
+          "state": "waiting"
+        },
+        {
+          "name": "Ammi",
+          "spot": "coffee_table",
+          "state": "waiting"
+        }
+      ],
+      "dialogue": [
+        {
+          "speaker": "Dadi Jan",
+          "text": "What will you choose?"
+        }
+      ],
+      "steps": [
+        {
+          "type": "talk",
+          "with": "Dadi Jan",
+          "character": "Dadi Jan"
+        },
+        {
           "type": "choice",
-          "prompt": "How do you help Billu?",
-          "text": "How do you help Billu?",
+          "prompt": "Billu is shaking. How do you help?",
           "options": [
             {
-              "id": "dadi_plan",
-              "text": "Follow Dadi Jan's towel-and-treat plan",
-              "next": "s4_dadi_plan",
-              "points": { "helping": 3 },
-              "set": { "trust": 2 },
-              "response": "Dadi Jan unfolds a soft towel on the armchair."
+              "id": "slow",
+              "text": "Ask Dadi Jan to hold the chair while you coax Billu slowly",
+              "next": "end_kind_help",
+              "set": {
+                "trust": 2
+              },
+              "points": {
+                "helping": 3
+              }
             },
             {
-              "id": "climb_up",
-              "text": "Climb the armchair to untangle the yarn",
-              "next": "s4_climb",
-              "points": { "helping": 2 },
-              "set": { "courage": 1 },
-              "response": "Dadi Jan holds the chair steady."
+              "id": "call_ammi",
+              "text": "Call Ammi to help before touching him",
+              "next": "end_ask_adult",
+              "set": {
+                "trust": 1
+              },
+              "points": {
+                "helping": 2
+              }
             },
             {
-              "id": "scare_down",
-              "text": "Clap loudly to make him jump",
-              "next": "s4_scare",
-              "points": {},
+              "id": "yank",
+              "text": "Grab Billu quickly so it is over fast",
+              "next": "end_rush",
               "set": {},
-              "response": "Billu's eyes grow wide — not a good idea."
+              "points": {}
             }
           ]
         }
       ]
     },
     {
-      "id": "s4_dadi_plan",
-      "place": "home_interior",
-      "goal": "Coax Billu with Dadi Jan",
+      "id": "end_kind_help",
+      "zone": "living_room_sofa_area",
+      "activity_zone": "living_room_sofa_area",
+      "place": "home",
+      "goal": "Ask Dadi Jan to hold the chair while you coax Billu slowly",
+      "goal_text": "Ask Dadi Jan to hold the chair while you coax Billu slowly",
+      "is_ending": true,
+      "narration": "Ask Dadi Jan to hold the chair while you coax Billu slowly",
       "characters": [
-        { "name": "Billu", "spot": "sofa", "state": "safe" },
-        { "name": "Dadi Jan", "spot": "armchair", "state": "happy" }
-      ],
-      "dialogue": [
-        { "speaker": "Dadi Jan", "text": "Hold the towel. Let him step on it like a bridge." },
-        { "speaker": "hero", "text": "Come, Billu. Fish treat here. Easy paws." },
-        { "speaker": "Billu", "text": "Purrr…" },
-        { "speaker": "Dadi Jan", "text": "MashaAllah. Slow wins over tall shelves." },
-        { "speaker": "hero", "text": "I will put yarn in the desk basket next time." },
-        { "speaker": "Dadi Jan", "text": "Helping includes tidying what tempts small claws." }
-      ],
-      "steps": [
-        { "type": "help_up", "character": "Billu" },
         {
-          "type": "narrate",
-          "text": "Billu lands on the sofa, tail high. Dadi Jan taps your head — gentle, proud."
+          "name": "Billu",
+          "spot": "sofa",
+          "state": "idle"
         }
       ],
-      "is_ending": true
+      "dialogue": [
+        {
+          "speaker": "Billu",
+          "text": "Thank you for thinking carefully."
+        }
+      ],
+      "steps": [
+        {
+          "type": "wave",
+          "character": "Billu",
+          "spot": "sofa"
+        }
+      ]
     },
     {
-      "id": "s4_climb",
-      "place": "home_interior",
-      "goal": "Untangle yarn with Dadi watching",
+      "id": "end_ask_adult",
+      "zone": "living_room_sofa_area",
+      "activity_zone": "living_room_sofa_area",
+      "place": "home",
+      "goal": "Call Ammi to help before touching him",
+      "goal_text": "Call Ammi to help before touching him",
+      "is_ending": true,
+      "narration": "Call Ammi to help before touching him",
       "characters": [
-        { "name": "Billu", "spot": "bookcase", "state": "calm" },
-        { "name": "Dadi Jan", "spot": "armchair", "state": "steady" }
-      ],
-      "dialogue": [
-        { "speaker": "Dadi Jan", "text": "Hold my wrist. One step only." },
-        { "speaker": "hero", "text": "Easy, Billu. I free the yarn — no pulling." },
-        { "speaker": "Billu", "text": "Mrr…" },
-        { "speaker": "hero", "text": "Down the armchair side. Good kitty." },
-        { "speaker": "Dadi Jan", "text": "Brave and careful — both matter." },
-        { "speaker": "hero", "text": "Shukriya for catching me if I wobble." }
-      ],
-      "steps": [
-        { "type": "go_to", "spot": "sofa" },
-        { "type": "talk", "character": "Dadi Jan" },
         {
-          "type": "narrate",
-          "text": "Billu bumps your knee. You decide: ask Dadi before climbing again."
+          "name": "Billu",
+          "spot": "sofa",
+          "state": "idle"
         }
       ],
-      "is_ending": true
+      "dialogue": [
+        {
+          "speaker": "Billu",
+          "text": "Thank you for thinking carefully."
+        }
+      ],
+      "steps": [
+        {
+          "type": "wave",
+          "character": "Billu",
+          "spot": "sofa"
+        }
+      ]
     },
     {
-      "id": "s4_scare",
-      "place": "home_interior",
-      "goal": "Learn a softer way",
+      "id": "end_rush",
+      "zone": "living_room_sofa_area",
+      "activity_zone": "living_room_sofa_area",
+      "place": "home",
+      "goal": "Grab Billu quickly so it is over fast",
+      "goal_text": "Grab Billu quickly so it is over fast",
+      "is_ending": true,
+      "narration": "Grab Billu quickly so it is over fast",
       "characters": [
-        { "name": "Dadi Jan", "spot": "bookcase", "state": "firm" },
-        { "name": "Billu", "spot": "bookcase", "state": "shaken" }
-      ],
-      "dialogue": [
-        { "speaker": "Dadi Jan", "text": "Stop, Beta. Scaring him can break a paw." },
-        { "speaker": "hero", "text": "Sorry, Billu. I was hurried." },
-        { "speaker": "Billu", "text": "Mrrrow…" },
-        { "speaker": "Dadi Jan", "text": "Treat on the armchair. Try again — gently." },
-        { "speaker": "hero", "text": "Helping means safe, not loud." },
-        { "speaker": "Dadi Jan", "text": "There. He trusts you again." }
-      ],
-      "steps": [
-        { "type": "pick_up", "spot": "table", "hint": "Offer the treat slowly" },
         {
-          "type": "narrate",
-          "text": "Billu finally hops to the sofa. Your heart slows with his purr."
+          "name": "Billu",
+          "spot": "sofa",
+          "state": "idle"
         }
       ],
-      "is_ending": true
+      "dialogue": [
+        {
+          "speaker": "Billu",
+          "text": "Thank you for thinking carefully."
+        }
+      ],
+      "steps": [
+        {
+          "type": "wave",
+          "character": "Billu",
+          "spot": "sofa"
+        }
+      ]
     }
   ],
   "endings": [
     {
-      "id": "dadi_plan",
-      "title": "Patient bridge",
-      "summary": "You and Dadi Jan coaxed Billu down with a towel and treats.",
-      "reflection": "Helping pets works best with grown-up wisdom and calm hands.",
-      "text": "The bookcase is quiet. Billu kneads the sofa cushion."
+      "id": "end_kind_help",
+      "title": "Ask Dadi Jan to hold the chair while you coax Bi",
+      "text": "Ask Dadi Jan to hold the chair while you coax Bi",
+      "value_change": {
+        "helping": 2
+      },
+      "outro_cutscene": {
+        "shots": [
+          {
+            "shot": "wide",
+            "focus": "Billu",
+            "duration_s": 3,
+            "actors": [
+              {
+                "id": "Dadi Jan",
+                "spot": "sofa",
+                "anim": "idle"
+              },
+              {
+                "id": "Billu",
+                "spot": "bookcase",
+                "anim": "idle"
+              },
+              {
+                "id": "Ammi",
+                "spot": "sofa",
+                "anim": "idle"
+              }
+            ],
+            "lines": []
+          },
+          {
+            "shot": "two_shot",
+            "focus": "Dadi Jan",
+            "duration_s": 3,
+            "actors": [
+              {
+                "id": "Dadi Jan",
+                "spot": "sofa",
+                "anim": "talk"
+              },
+              {
+                "id": "Billu",
+                "spot": "bookcase",
+                "anim": "idle"
+              }
+            ],
+            "lines": [
+              {
+                "speaker": "Dadi Jan",
+                "text": "Soft voice. Good, Beta.",
+                "emotion": "proud"
+              }
+            ]
+          },
+          {
+            "shot": "closeup",
+            "focus": "Billu",
+            "duration_s": 3,
+            "actors": [
+              {
+                "id": "Billu",
+                "spot": "sofa",
+                "anim": "talk"
+              },
+              {
+                "id": "Ammi",
+                "spot": "bookcase",
+                "anim": "idle"
+              }
+            ],
+            "lines": [
+              {
+                "speaker": "Billu",
+                "text": "*relieved purr*",
+                "emotion": "safe"
+              }
+            ]
+          },
+          {
+            "shot": "over_shoulder",
+            "focus": "Ammi",
+            "duration_s": 3,
+            "actors": [
+              {
+                "id": "Ammi",
+                "spot": "sofa",
+                "anim": "talk"
+              },
+              {
+                "id": "Dadi Jan",
+                "spot": "bookcase",
+                "anim": "idle"
+              }
+            ],
+            "lines": [
+              {
+                "speaker": "Ammi",
+                "text": "MashaAllah — slow helping.",
+                "emotion": "warm"
+              }
+            ]
+          },
+          {
+            "shot": "pan",
+            "focus": "Dadi Jan",
+            "duration_s": 3,
+            "actors": [
+              {
+                "id": "Dadi Jan",
+                "spot": "sofa",
+                "anim": "talk"
+              },
+              {
+                "id": "Billu",
+                "spot": "bookcase",
+                "anim": "idle"
+              }
+            ],
+            "lines": [
+              {
+                "speaker": "Dadi Jan",
+                "text": "Tea for the helpers.",
+                "emotion": "kind"
+              }
+            ]
+          }
+        ]
+      }
     },
     {
-      "id": "climb",
-      "title": "Steady reach",
-      "summary": "You untangled yarn from the armchair with Dadi Jan holding you safe.",
-      "reflection": "Courage needs a grown-up anchor when heights are involved.",
-      "text": "Yarn goes in a closed basket — lesson learned."
+      "id": "end_ask_adult",
+      "title": "Call Ammi to help before touching him",
+      "text": "Call Ammi to help before touching him",
+      "value_change": {
+        "helping": 2
+      },
+      "outro_cutscene": {
+        "shots": [
+          {
+            "shot": "wide",
+            "focus": "Billu",
+            "duration_s": 3,
+            "actors": [
+              {
+                "id": "Ammi",
+                "spot": "sofa",
+                "anim": "idle"
+              },
+              {
+                "id": "Billu",
+                "spot": "bookcase",
+                "anim": "idle"
+              },
+              {
+                "id": "Dadi Jan",
+                "spot": "sofa",
+                "anim": "idle"
+              }
+            ],
+            "lines": []
+          },
+          {
+            "shot": "two_shot",
+            "focus": "Ammi",
+            "duration_s": 3,
+            "actors": [
+              {
+                "id": "Ammi",
+                "spot": "sofa",
+                "anim": "talk"
+              },
+              {
+                "id": "Billu",
+                "spot": "bookcase",
+                "anim": "idle"
+              }
+            ],
+            "lines": [
+              {
+                "speaker": "Ammi",
+                "text": "Thank you for calling me.",
+                "emotion": "warm"
+              }
+            ]
+          },
+          {
+            "shot": "closeup",
+            "focus": "Billu",
+            "duration_s": 3,
+            "actors": [
+              {
+                "id": "Billu",
+                "spot": "sofa",
+                "anim": "talk"
+              },
+              {
+                "id": "Dadi Jan",
+                "spot": "bookcase",
+                "anim": "idle"
+              }
+            ],
+            "lines": [
+              {
+                "speaker": "Billu",
+                "text": "*mew*",
+                "emotion": "calmer"
+              }
+            ]
+          },
+          {
+            "shot": "over_shoulder",
+            "focus": "Dadi Jan",
+            "duration_s": 3,
+            "actors": [
+              {
+                "id": "Dadi Jan",
+                "spot": "sofa",
+                "anim": "talk"
+              },
+              {
+                "id": "Ammi",
+                "spot": "bookcase",
+                "anim": "idle"
+              }
+            ],
+            "lines": [
+              {
+                "speaker": "Dadi Jan",
+                "text": "Asking for help is brave too.",
+                "emotion": "proud"
+              }
+            ]
+          },
+          {
+            "shot": "pan",
+            "focus": "Ammi",
+            "duration_s": 3,
+            "actors": [
+              {
+                "id": "Ammi",
+                "spot": "sofa",
+                "anim": "talk"
+              },
+              {
+                "id": "Billu",
+                "spot": "bookcase",
+                "anim": "idle"
+              }
+            ],
+            "lines": [
+              {
+                "speaker": "Ammi",
+                "text": "We did it together.",
+                "emotion": "happy"
+              }
+            ]
+          }
+        ]
+      }
     },
     {
-      "id": "scare",
-      "title": "Softer second try",
-      "summary": "A loud clap scared Billu; you switched to Dadi Jan's gentle plan.",
-      "reflection": "Hurry can hurt. Helping means protecting, not frightening.",
-      "text": "Billu forgives you with a slow blink."
+      "id": "end_rush",
+      "title": "Grab Billu quickly so it is over fast",
+      "text": "Grab Billu quickly so it is over fast",
+      "value_change": {
+        "helping": 1
+      },
+      "outro_cutscene": {
+        "shots": [
+          {
+            "shot": "wide",
+            "focus": "Billu",
+            "duration_s": 3,
+            "actors": [
+              {
+                "id": "Billu",
+                "spot": "sofa",
+                "anim": "idle"
+              },
+              {
+                "id": "Dadi Jan",
+                "spot": "bookcase",
+                "anim": "idle"
+              },
+              {
+                "id": "Ammi",
+                "spot": "sofa",
+                "anim": "idle"
+              }
+            ],
+            "lines": []
+          },
+          {
+            "shot": "two_shot",
+            "focus": "Billu",
+            "duration_s": 3,
+            "actors": [
+              {
+                "id": "Billu",
+                "spot": "sofa",
+                "anim": "talk"
+              },
+              {
+                "id": "Dadi Jan",
+                "spot": "bookcase",
+                "anim": "idle"
+              }
+            ],
+            "lines": [
+              {
+                "speaker": "Billu",
+                "text": "*sharp mew*",
+                "emotion": "scared"
+              }
+            ]
+          },
+          {
+            "shot": "closeup",
+            "focus": "Dadi Jan",
+            "duration_s": 3,
+            "actors": [
+              {
+                "id": "Dadi Jan",
+                "spot": "sofa",
+                "anim": "talk"
+              },
+              {
+                "id": "Ammi",
+                "spot": "bookcase",
+                "anim": "idle"
+              }
+            ],
+            "lines": [
+              {
+                "speaker": "Dadi Jan",
+                "text": "Shh — he climbed higher.",
+                "emotion": "worried"
+              }
+            ]
+          },
+          {
+            "shot": "over_shoulder",
+            "focus": "Ammi",
+            "duration_s": 3,
+            "actors": [
+              {
+                "id": "Ammi",
+                "spot": "sofa",
+                "anim": "talk"
+              },
+              {
+                "id": "hero",
+                "spot": "bookcase",
+                "anim": "idle"
+              }
+            ],
+            "lines": [
+              {
+                "speaker": "Ammi",
+                "text": "Try again, slower.",
+                "emotion": "gentle"
+              }
+            ]
+          },
+          {
+            "shot": "pan",
+            "focus": "hero",
+            "duration_s": 3,
+            "actors": [
+              {
+                "id": "hero",
+                "spot": "sofa",
+                "anim": "talk"
+              },
+              {
+                "id": "Billu",
+                "spot": "bookcase",
+                "anim": "idle"
+              }
+            ],
+            "lines": [
+              {
+                "speaker": "hero",
+                "text": "I will breathe first.",
+                "emotion": "sorry"
+              }
+            ]
+          }
+        ]
+      }
     }
   ],
-  "reflection_question": "Who can you ask when an animal is stuck up high?",
-  "parent_note": "Mariyam practised helping at home: rescuing Billu from the bookcase safely with Dadi Jan."
+  "reflection_question": "When a pet is scared, what helps more — speed or calm?",
+  "parent_note": "Ask how Mariyam kept Billu calm on the bookcase.",
+  "reasoning_card": {
+    "acts": [
+      "intro_cutscene",
+      "investigate",
+      "moral_choice"
+    ],
+    "gold": true
+  }
 }

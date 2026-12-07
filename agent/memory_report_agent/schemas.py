@@ -115,7 +115,16 @@ class ActionMatchResult(BaseModel):
 
 
 class NotesResult(BaseModel):
-    notes: str
+    notes: str = ""
+
+    @classmethod
+    def model_validate(cls, obj, *args, **kwargs):  # type: ignore[override]
+        if isinstance(obj, dict):
+            data = dict(obj)
+            if not data.get("notes") and data.get("note"):
+                data["notes"] = data.get("note")
+            obj = data
+        return super().model_validate(obj, *args, **kwargs)
 
 
 class ReportLLMResult(BaseModel):
@@ -123,7 +132,27 @@ class ReportLLMResult(BaseModel):
     wins: list[str]
     working_on: list[str]
     home_challenge: str
-    next_focus_for_coach: str
+    next_focus_for_coach: str = ""
+
+    @classmethod
+    def model_validate(cls, obj, *args, **kwargs):  # type: ignore[override]
+        if isinstance(obj, dict):
+            data = dict(obj)
+
+            def _as_list(val: object) -> list[str]:
+                if val is None:
+                    return []
+                if isinstance(val, list):
+                    return [str(x) for x in val if str(x).strip()]
+                text = str(val).strip()
+                return [text] if text else []
+
+            data["wins"] = _as_list(data.get("wins"))
+            data["working_on"] = _as_list(data.get("working_on"))
+            if not data.get("next_focus_for_coach"):
+                data["next_focus_for_coach"] = "practice kind choices calmly"
+            obj = data
+        return super().model_validate(obj, *args, **kwargs)
 
 
 def parse_request(data: dict[str, Any]) -> ScoreRequest | ReportRequest:

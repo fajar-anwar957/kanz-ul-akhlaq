@@ -2,11 +2,28 @@ import * as THREE from 'three'
 import RAPIER from '@dimforge/rapier3d-compat'
 import { fitCharacterHeight } from '../engine/character'
 import { characterHeights, capsuleCenterOffset, capsuleHalfHeight } from './movementSettings'
-import { buildSoftCapsuleCharacter, colorForCharacter } from './softCharacter'
+import { colorForCharacter } from './softCharacter'
+import {
+  applyStandInLook,
+  resolveCharacterModelUrl,
+  resolveStandInKey,
+} from './characterModels'
 import { loadGltf } from '../world/gltfLoader'
 import { sound } from '../audio/sound'
 
-export type NpcAnim = 'idle' | 'walk' | 'run' | 'talk' | 'wave' | 'sit' | 'nod' | 'point' | 'trot'
+export type NpcAnim =
+  | 'idle'
+  | 'walk'
+  | 'run'
+  | 'talk'
+  | 'wave'
+  | 'sit'
+  | 'nod'
+  | 'point'
+  | 'trot'
+  | 'surprised'
+  | 'laugh'
+  | 'sad'
 
 export type NpcBehavior =
   | { kind: 'idle' }
@@ -15,6 +32,7 @@ export type NpcBehavior =
   | { kind: 'talk_pair' } // faces a partner id set via setTalkPartner
   | { kind: 'follow' } // follow hero
 
+/** @deprecated Use resolveCharacterModelUrl from characterModels. */
 const MODEL_URLS: Record<string, string> = {
   bilal: '/models/bilal.glb',
   yusuf: '/models/yusuf.glb',
@@ -31,12 +49,17 @@ const MODEL_URLS: Record<string, string> = {
   'uncle saeed': '/models/uncle_saeed.glb',
   thief: '/models/thief_animated.glb',
   'the thief': '/models/thief_animated.glb',
+  cow: '/models/cow.glb',
+  chicken: '/models/chicken.glb',
+  hen: '/models/chicken.glb',
 }
 
-const CHILD_IDS = /bilal|yusuf|mariyam|hamza|hiba|zara|shamma|friend|classmate|brother|sister/i
-const ANIMAL_IDS = /billu|doggi|dogi|hen|calf|kitten|cat|dog\b/i
+const CHILD_IDS = /bilal|yusuf|mariyam|hamza|hiba|zara|shamma|ali|friend|classmate|brother|sister/i
+const ANIMAL_IDS = /billu|doggi|dogi|hen|calf|cow|chicken|kitten|cat|dog\b/i
 const KITTEEN_IDS = /billu|kitten|cat\b/i
 const DOG_IDS = /doggi|dogi|\bdog\b/i
+const COW_IDS = /cow|calf/i
+const HEN_IDS = /hen|chicken/i
 
 /** Per-character height overrides (metres). */
 const HEIGHT_BY_ID: Record<string, number> = {
@@ -50,8 +73,13 @@ const HEIGHT_BY_ID: Record<string, number> = {
   billu: 0.25,
   doggi: 0.6,
   dogi: 0.6,
+  cow: 1.1,
+  calf: 0.85,
+  chicken: 0.35,
+  hen: 0.35,
   thief: 1.75,
   'the thief': 1.75,
+  'masked man': 1.75,
 }
 
 export interface NpcActor {
@@ -74,41 +102,64 @@ export interface NpcActor {
   walkTo(spot: { x: number; y: number; z: number }, onArrive?: () => void): void
   /** Leave sit behaviour and stand. */
   stand(): void
+  /** Brief reaction: surprised | laugh | sad (falls back to talk/idle). */
+  react(kind: 'surprised' | 'laugh' | 'sad'): void
   dispose(): void
 }
 
 /**
- * Animated story / background character.
+ * Animated story / background character with a real GLB.
+ * Returns null when no model exists — never spawns a capsule dummy.
  * Soft-steps aside when the hero walks into them (never blocks the path).
  */
 export async function createNpcActor(
   id: string,
   spawn: { x: number; y: number; z: number },
   opts?: { child?: boolean; modelUrl?: string; physics?: RAPIER.World; height?: number },
-): Promise<NpcActor> {
+): Promise<NpcActor | null> {
   const key = String(id ?? '').trim().toLowerCase()
   const child = opts?.child ?? CHILD_IDS.test(key)
   const animal = ANIMAL_IDS.test(key)
   const isKitten = KITTEEN_IDS.test(key)
   const isDog = DOG_IDS.test(key)
+  const isCow = COW_IDS.test(key)
+  const isHen = HEN_IDS.test(key)
   const targetHeight =
     opts?.height ??
     HEIGHT_BY_ID[key] ??
+    HEIGHT_BY_ID[key.replace(/\s+/g, '_')] ??
     (isKitten
       ? characterHeights.kitten
       : isDog
         ? characterHeights.dog
-        : child
-          ? characterHeights.child
-          : characterHeights.adult)
-  const url = opts?.modelUrl ?? MODEL_URLS[key] ?? MODEL_URLS[key.replace(/\s+/g, '_')]
+        : isHen
+          ? 0.35
+          : isCow
+            ? 1.1
+            : child
+              ? characterHeights.child
+              : characterHeights.adult)
+  const url = resolveCharacterModelUrl(id, opts?.modelUrl)
+  if (!url) {
+    console.warn(`[npcActor] skip "${id}" — no GLB (needs a model)`)
+    return null
+  }
+
+  let gltf
+  try {
+    gltf = await loadGltf(url)
+  } catch (err) {
+    console.warn(`[npcActor] skip "${id}" — failed to load ${url}`, err)
+    return null
+  }
 
   const root = new THREE.Group()
   root.name = `npc-${id}`
   root.userData.characterId = id
+  root.userData.modelUrl = url
   root.position.set(spawn.x, spawn.y, spawn.z)
 
-  // Kinematic capsule that moves with the NPC
+  // Kinematic capsule that moves with the NPC (invisible collider only)
   let npcBody: RAPIER.RigidBody | null = null
   const physics = opts?.physics ?? null
   if (physics && !animal) {
@@ -132,67 +183,60 @@ export async function createNpcActor(
   let currentAction: string | null = null
   let hips: THREE.Object3D | null = null
   const hipsBind = new THREE.Vector3()
-  let visual: THREE.Object3D = buildSoftCapsuleCharacter(id, { child: child || animal })
-  root.add(visual)
+  const model = gltf.scene
+  fitCharacterHeight(model, targetHeight)
+  const standIn = applyStandInLook(id, model)
+  const labelHeight = standIn ? targetHeight * standIn.scale : targetHeight
+  model.traverse((obj) => {
+    if (obj instanceof THREE.Mesh) {
+      obj.castShadow = false
+      obj.receiveShadow = false
+      obj.frustumCulled = !isKitten
+    }
+    if (obj instanceof THREE.SkinnedMesh) {
+      obj.frustumCulled = !isKitten
+      obj.skeleton?.bones.forEach((b) => {
+        b.frustumCulled = false
+      })
+    }
+  })
+  let visual: THREE.Object3D = model
+  root.add(model)
+  // Floating name label when this character is using a stand-in model
+  if (resolveStandInKey(id)) {
+    const label = makeNameSprite(id)
+    label.position.y = labelHeight + 0.28
+    root.add(label)
+    root.userData.standInLabel = label
+  }
+  hips = findHips(model)
+  if (hips) hipsBind.copy(hips.position)
   let hasClips = false
   let frozen = false
   let soundCooldown = 2 + Math.random() * 3
   let breathT = Math.random() * Math.PI * 2
 
-  if (url) {
-    try {
-      const gltf = await loadGltf(url)
-      const model = gltf.scene
-      fitCharacterHeight(model, targetHeight)
-      model.traverse((obj) => {
-        if (obj instanceof THREE.Mesh) {
-          obj.castShadow = false
-          obj.receiveShadow = false
-          obj.frustumCulled = !isKitten
-        }
-        if (obj instanceof THREE.SkinnedMesh) {
-          obj.frustumCulled = !isKitten
-          obj.skeleton?.bones.forEach((b) => {
-            b.frustumCulled = false
-          })
-        }
-      })
-      root.remove(visual)
-      disposeObject(visual)
-      visual = model
-      root.add(model)
-      hips = findHips(model)
-      if (hips) hipsBind.copy(hips.position)
-
-      if (gltf.animations.length > 0) {
-        hasClips = true
-        mixer = new THREE.AnimationMixer(model)
-        for (const clip of gltf.animations) {
-          const mapped = normalizeAnimName(clip.name)
-          const inPlace = stripRootMotion(clip)
-          const action = mixer.clipAction(inPlace)
-          action.enabled = true
-          action.setEffectiveWeight(1)
-          action.setLoop(THREE.LoopRepeat, Infinity)
-          // Keep first mapping; aliases share the same action
-          if (!actions.has(mapped)) actions.set(mapped, action)
-          // Also store raw lower-case for debugging
-          actions.set(clip.name.trim().toLowerCase(), action)
-        }
-        // Aliases: no run → use walk; no walk → use trot
-        if (!actions.has('run') && actions.has('walk')) {
-          actions.set('run', actions.get('walk')!)
-        }
-        if (!actions.has('walk') && actions.has('trot')) {
-          actions.set('walk', actions.get('trot')!)
-        }
-        if (!actions.has('talk') && actions.has('idle')) {
-          actions.set('talk', actions.get('idle')!)
-        }
-        play('idle', 0)
-      }
-    } catch (err) {
-      console.warn(`[npcActor] ${id} model failed; capsule kept`, err)
+  if (gltf.animations.length > 0) {
+    hasClips = true
+    mixer = new THREE.AnimationMixer(model)
+    for (const clip of gltf.animations) {
+      const mapped = normalizeAnimName(clip.name)
+      const inPlace = stripRootMotion(clip)
+      const action = mixer.clipAction(inPlace)
+      action.enabled = true
+      action.setEffectiveWeight(1)
+      action.setLoop(THREE.LoopRepeat, Infinity)
+      if (!actions.has(mapped)) actions.set(mapped, action)
+      actions.set(clip.name.trim().toLowerCase(), action)
+    }
+    if (!actions.has('run') && actions.has('walk')) {
+      actions.set('run', actions.get('walk')!)
+    }
+    if (!actions.has('walk') && actions.has('trot')) {
+      actions.set('walk', actions.get('trot')!)
+    }
+    if (!actions.has('talk') && actions.has('idle')) {
+      actions.set('talk', actions.get('idle')!)
     }
   }
 
@@ -206,6 +250,8 @@ export async function createNpcActor(
   let talkPartner: THREE.Vector3 | null = null
   let facingYaw = 0
   let bob = 0
+  let reactTimer = 0
+  let idleVariantT = 2 + Math.random() * 4
   const moveSpeed = animal ? (isKitten ? 0.9 : 1.35) : 1.15
 
   function play(anim: NpcAnim, fade = 0.2): void {
@@ -221,6 +267,18 @@ export async function createNpcActor(
     if (anim === 'trot' && !actions.has('trot')) {
       anim = actions.has('walk') ? 'walk' : 'run'
     }
+    if (anim === 'surprised' && !actions.has('surprised')) {
+      anim = actions.has('wave') ? 'wave' : actions.has('talk') ? 'talk' : 'idle'
+      reactTimer = 1.2
+    }
+    if (anim === 'laugh' && !actions.has('laugh')) {
+      anim = actions.has('talk') ? 'talk' : 'idle'
+      reactTimer = 1.4
+    }
+    if (anim === 'sad' && !actions.has('sad')) {
+      anim = actions.has('sit') ? 'sit' : actions.has('idle') ? 'idle' : 'talk'
+      reactTimer = 1.6
+    }
     const next = actions.get(anim)
     if (!next) return
     if (currentAction === anim) return
@@ -234,6 +292,12 @@ export async function createNpcActor(
       next.reset().fadeIn(fade).play()
     }
     currentAction = anim
+  }
+
+  if (hasClips) play('idle', 0)
+
+  function react(kind: 'surprised' | 'laugh' | 'sad'): void {
+    play(kind)
   }
 
   function setBehavior(b: NpcBehavior): void {
@@ -394,8 +458,13 @@ export async function createNpcActor(
     } else if (mode.kind === 'talk_pair' && talkPartner) {
       faceToward(talkPartner.x, talkPartner.z, dt)
       if (shouldAnimate) play(actions.has('talk') ? 'talk' : 'idle')
+    } else if (reactTimer > 0) {
+      reactTimer -= dt
+      faceToward(opts.heroPos.x, opts.heroPos.z, dt, 5)
+      if (reactTimer <= 0 && shouldAnimate) play('idle')
     } else {
-      // Idle + wave when hero approaches
+      // Idle variations + look at hero + occasional wave
+      idleVariantT -= dt
       if (distHero < 3 && waveCooldown <= 0 && actions.has('wave') && !opts.talking) {
         if (shouldAnimate) play('wave')
         faceToward(opts.heroPos.x, opts.heroPos.z, dt, 8)
@@ -405,8 +474,18 @@ export async function createNpcActor(
         const act = actions.get('wave')
         if (act && act.time > 1.6) play('idle')
       } else {
-        if (shouldAnimate) play(animal && actions.has('sit') ? 'sit' : 'idle')
-        if (distHero < 4) faceToward(opts.heroPos.x, opts.heroPos.z, dt, 3)
+        if (idleVariantT <= 0 && shouldAnimate && !animal) {
+          idleVariantT = 3.5 + Math.random() * 5
+          const roll = Math.random()
+          if (roll < 0.25 && actions.has('nod')) play('nod')
+          else if (roll < 0.4 && actions.has('wave')) {
+            play('wave')
+            waveCooldown = 4
+          } else play('idle')
+        } else if (shouldAnimate) {
+          play(animal && actions.has('sit') ? 'sit' : 'idle')
+        }
+        if (distHero < 5) faceToward(opts.heroPos.x, opts.heroPos.z, dt, 3)
       }
     }
 
@@ -477,6 +556,7 @@ export async function createNpcActor(
     play,
     walkTo,
     stand,
+    react,
     dispose,
   }
 }
@@ -500,6 +580,9 @@ export function normalizeAnimName(name: string): NpcAnim | string {
   if (n.includes('sit') || n.includes('kneel')) return 'sit'
   if (n.includes('nod')) return 'nod'
   if (n.includes('point')) return 'point'
+  if (n.includes('surpris') || n.includes('shock') || n.includes('gasp')) return 'surprised'
+  if (n.includes('laugh') || n.includes('giggle') || n.includes('happy')) return 'laugh'
+  if (n.includes('sad') || n.includes('cry') || n.includes('upset')) return 'sad'
   if (n.includes('carry') || n.includes('picking')) return 'idle'
   if (n.includes('jump')) return 'run'
   return n
@@ -531,6 +614,35 @@ function findHips(root: THREE.Object3D): THREE.Object3D | null {
     if (/hips/i.test(obj.name)) found = obj
   })
   return found
+}
+
+/** Billboard name label for stand-in cast members. */
+function makeNameSprite(name: string): THREE.Sprite {
+  const canvas = document.createElement('canvas')
+  canvas.width = 256
+  canvas.height = 64
+  const ctx = canvas.getContext('2d')!
+  ctx.clearRect(0, 0, 256, 64)
+  ctx.fillStyle = 'rgba(20,24,18,0.72)'
+  ctx.beginPath()
+  ctx.roundRect(8, 12, 240, 40, 12)
+  ctx.fill()
+  ctx.fillStyle = '#fff8e7'
+  ctx.font = '600 22px Georgia, serif'
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  ctx.fillText(name, 128, 34)
+  const tex = new THREE.CanvasTexture(canvas)
+  tex.needsUpdate = true
+  const mat = new THREE.SpriteMaterial({
+    map: tex,
+    transparent: true,
+    depthTest: false,
+  })
+  const sprite = new THREE.Sprite(mat)
+  sprite.scale.set(1.1, 0.28, 1)
+  sprite.name = `name-label-${name}`
+  return sprite
 }
 
 function disposeObject(root: THREE.Object3D): void {

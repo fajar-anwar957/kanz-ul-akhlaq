@@ -1,0 +1,40 @@
+# Keep agents focused on real source code. These folders are generated,
+# cached, binary or test output, and slow every agent down.
+
+node_modules/
+dist/
+tmp/
+.git/
+**/__pycache__/
+**/.pytest_cache/
+
+# Agent runtime output, caches and logs (hundreds of files)
+agent/output/
+agent/data/llm_cache/
+agent/data/tts_cache/
+agent/data/events/
+agent/data/photos/
+agent/data/photo_meta/
+agent/data/reports/
+agent/data/notifications/
+agent/logs/
+agent/test_runs/
+agent/eval/
+
+# Big binary assets (models, worlds, audio, video, images)
+**/*.glb
+**/*.gltf
+**/*.fbx
+**/*.blend
+**/*.mp4
+**/*.mp3
+**/*.wav
+**/*.png
+**/*.jpg
+**/*.jpeg
+**/*.webp
+**/*.hdr
+**/*.bin
+
+# Lock files
+package-lock.json

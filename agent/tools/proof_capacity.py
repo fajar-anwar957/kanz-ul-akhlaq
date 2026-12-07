@@ -41,23 +41,29 @@ STUDENTS = [
 
 def _spot_ok(recipe: dict) -> bool:
     """Reject empty / nonsense spots like 'door out of place'."""
-    bad = ("door out of place", "out of place", "something is wrong", "look carefully")
+    from shared.world_context import spot_text_is_generic
+
+    found = False
     for scene in recipe.get("scenes") or []:
+        if not isinstance(scene, dict):
+            continue
+        narr = str(scene.get("narration") or "")
         for step in scene.get("steps") or []:
-            if not isinstance(step, dict) or step.get("type") != "spot_the_problem":
+            if not isinstance(step, dict):
                 continue
+            if step.get("type") not in {"spot_the_problem", "find", "inspect"}:
+                continue
+            found = True
             blob = " ".join(
-                str(step.get(k) or "") for k in ("hint", "text", "target", "fix_action")
-            ).lower()
-            narr = str(scene.get("narration") or "").lower()
-            if any(b in blob or b in narr for b in bad) and "litter" not in blob and "billu" not in blob:
-                if "door" in blob and "out of place" in blob:
-                    return False
-            # Must name a real target
-            if not (step.get("target") or step.get("spot") or step.get("object")):
+                str(step.get(k) or "") for k in ("hint", "text", "target", "fix_action", "item")
+            )
+            if spot_text_is_generic(blob) and spot_text_is_generic(narr):
                 return False
-            return True
-    return False
+            if "door out of place" in (blob + " " + narr).lower():
+                return False
+            if not (step.get("target") or step.get("spot") or step.get("object") or step.get("item")):
+                return False
+    return found
 
 
 def main() -> None:

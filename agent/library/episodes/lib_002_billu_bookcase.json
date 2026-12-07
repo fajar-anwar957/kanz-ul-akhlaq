@@ -1,0 +1,401 @@
+{
+ "episode_id": "lib_002_billu_bookcase",
+ "title": "Billu on the Bookcase",
+ "value": "kindness_to_animals",
+ "secondary_values": [
+  "patience",
+  "honesty"
+ ],
+ "pattern": "rescue mission",
+ "place": "home",
+ "zone": "living_room_sofa_area",
+ "age_range": "8-12",
+ "duration_min": 6,
+ "cast": [
+  {
+   "id": "Billu",
+   "role_in_story": "kitten stuck on top of the bookcase",
+   "feeling": "scared",
+   "secret_or_reason": "Hamza chased him with a toy car"
+  },
+  {
+   "id": "Dadi Jan",
+   "role_in_story": "wise grandmother who teaches patience",
+   "feeling": "calm",
+   "secret_or_reason": "she knows kittens come down when they feel safe"
+  },
+  {
+   "id": "Hamza",
+   "role_in_story": "little brother who chased Billu",
+   "feeling": "guilty",
+   "secret_or_reason": "he is scared Ammi will be angry"
+  }
+ ],
+ "props": [
+  {
+   "id": "hamza_car",
+   "prop": "toy_car",
+   "at": "living_room_table"
+  },
+  {
+   "id": "billu_plate",
+   "prop": "plate",
+   "at": "billu_basket"
+  },
+  {
+   "id": "story_book",
+   "prop": "book",
+   "at": "home_bookshelf"
+  }
+ ],
+ "intro_cutscene": {
+  "shots": [
+   {
+    "shot": "wide",
+    "focus": "living_room_sofa_area",
+    "duration_s": 4,
+    "actors": [
+     {
+      "id": "Hamza",
+      "spot": "living_room_table",
+      "anim": "run"
+     },
+     {
+      "id": "Billu",
+      "spot": "bookcase",
+      "anim": "run"
+     }
+    ],
+    "lines": [
+     {
+      "speaker": "Hamza",
+      "text": "Vroom vroom! Catch me, Billu!",
+      "emotion": "excited"
+     }
+    ],
+    "sfx": "toy_car_zoom"
+   },
+   {
+    "shot": "closeup",
+    "focus": "Billu",
+    "duration_s": 3,
+    "actors": [
+     {
+      "id": "Billu",
+      "spot": "bookcase",
+      "anim": "surprised"
+     }
+    ],
+    "lines": [
+     {
+      "speaker": "Billu",
+      "text": "Meeeow!",
+      "emotion": "scared"
+     }
+    ],
+    "sfx": "kitten_meow_scared"
+   },
+   {
+    "shot": "two_shot",
+    "focus": "Dadi Jan",
+    "duration_s": 4,
+    "actors": [
+     {
+      "id": "Dadi Jan",
+      "spot": "living_room_sofa",
+      "anim": "surprised"
+     },
+     {
+      "id": "Hamza",
+      "spot": "living_room_table",
+      "anim": "surprised"
+     }
+    ],
+    "lines": [
+     {
+      "speaker": "Dadi Jan",
+      "text": "Arey! Billu has climbed all the way to the top of the bookcase!",
+      "emotion": "worried"
+     },
+     {
+      "speaker": "Hamza",
+      "text": "I... I didn't do anything!",
+      "emotion": "nervous"
+     }
+    ]
+   },
+   {
+    "shot": "closeup",
+    "focus": "hero",
+    "duration_s": 2,
+    "actors": [
+     {
+      "id": "hero",
+      "spot": "entrance",
+      "anim": "idle"
+     }
+    ],
+    "lines": [
+     {
+      "speaker": "hero",
+      "text": "Poor Billu. He looks so scared.",
+      "emotion": "worried"
+     }
+    ]
+   }
+  ]
+ },
+ "problem_card": {
+  "title": "Billu on the Bookcase",
+  "goal": "Help Billu come down safely"
+ },
+ "scenes": [
+  {
+   "id": "s1",
+   "zone": "living_room_sofa_area",
+   "goal_text": "Ask Dadi Jan how to help Billu",
+   "steps": [
+    {
+     "type": "go_to",
+     "target": "sofa"
+    },
+    {
+     "type": "talk",
+     "with": "Dadi Jan",
+     "lines": [
+      {
+       "speaker": "Dadi Jan",
+       "text": "Beta, if you shout or grab him, he will climb even higher.",
+       "emotion": "calm"
+      },
+      {
+       "speaker": "Dadi Jan",
+       "text": "A scared kitten needs food, a quiet room and a kind friend who waits.",
+       "emotion": "wise"
+      },
+      {
+       "speaker": "hero",
+       "text": "Then I will be that kind friend, Dadi Jan.",
+       "emotion": "kind"
+      }
+     ]
+    },
+    {
+     "type": "pick_up",
+     "item": "billu_plate"
+    },
+    {
+     "type": "place",
+     "item": "billu_plate",
+     "at": "home_coffee_table"
+    },
+    {
+     "type": "sit",
+     "at": "home_sofa_main",
+     "hold_seconds": 8,
+     "hint": "Sit very quietly and wait. Don't move!"
+    },
+    {
+     "type": "inspect",
+     "object": "home_bookshelf",
+     "reveal_text": "Billu slowly climbs down, sniffs the plate and starts eating. He is safe!"
+    }
+   ],
+   "activity_zone": "living_room_sofa_area"
+  },
+  {
+   "id": "s2",
+   "zone": "living_room_sofa_area",
+   "goal_text": "Talk to Hamza",
+   "steps": [
+    {
+     "type": "talk",
+     "with": "Hamza",
+     "lines": [
+      {
+       "speaker": "Hamza",
+       "text": "Please don't tell Ammi I chased him. She will be angry with me.",
+       "emotion": "scared"
+      }
+     ]
+    },
+    {
+     "type": "choice",
+     "prompt": "Hamza chased Billu and is scared to admit it. What will you do?",
+     "options": [
+      {
+       "text": "Tell Ammi straight away that Hamza did it",
+       "set": {
+        "honesty": 1,
+        "kindness": -1
+       },
+       "next": "end_tell"
+      },
+      {
+       "text": "Help Hamza be brave and say sorry himself",
+       "set": {
+        "honesty": 2,
+        "kindness": 2
+       },
+       "next": "end_brave"
+      },
+      {
+       "text": "Keep the secret and say Billu climbed up by himself",
+       "set": {
+        "honesty": -2
+       },
+       "next": "end_lie"
+      }
+     ]
+    }
+   ],
+   "activity_zone": "living_room_sofa_area"
+  }
+ ],
+ "endings": [
+  {
+   "id": "end_brave",
+   "title": "A Brave Little Brother",
+   "value_change": {
+    "honesty": 2,
+    "kindness_to_animals": 2
+   },
+   "outro_cutscene": {
+    "shots": [
+     {
+      "shot": "two_shot",
+      "focus": "Hamza",
+      "duration_s": 4,
+      "actors": [
+       {
+        "id": "Hamza",
+        "spot": "living_room_sofa",
+        "anim": "talk"
+       },
+       {
+        "id": "Dadi Jan",
+        "spot": "living_room_sofa",
+        "anim": "idle"
+       }
+      ],
+      "lines": [
+       {
+        "speaker": "Hamza",
+        "text": "Dadi Jan, I chased Billu. I'm sorry. I won't do it again.",
+        "emotion": "sorry"
+       },
+       {
+        "speaker": "Dadi Jan",
+        "text": "Shabash, Hamza. Saying sorry takes a big heart.",
+        "emotion": "proud"
+       }
+      ]
+     },
+     {
+      "shot": "closeup",
+      "focus": "Billu",
+      "duration_s": 3,
+      "actors": [
+       {
+        "id": "Billu",
+        "spot": "billu_basket",
+        "anim": "idle"
+       }
+      ],
+      "lines": [
+       {
+        "speaker": "Billu",
+        "text": "Purrrr...",
+        "emotion": "happy"
+       }
+      ],
+      "sfx": "kitten_purr"
+     }
+    ]
+   }
+  },
+  {
+   "id": "end_tell",
+   "title": "Hamza Feels Small",
+   "value_change": {
+    "honesty": 1
+   },
+   "outro_cutscene": {
+    "shots": [
+     {
+      "shot": "closeup",
+      "focus": "Hamza",
+      "duration_s": 4,
+      "actors": [
+       {
+        "id": "Hamza",
+        "spot": "living_room_table",
+        "anim": "sad"
+       }
+      ],
+      "lines": [
+       {
+        "speaker": "Hamza",
+        "text": "You told on me... I wanted to say sorry myself.",
+        "emotion": "sad"
+       },
+       {
+        "speaker": "hero",
+        "text": "Maybe I should have helped you say it.",
+        "emotion": "thoughtful"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "end_lie",
+   "title": "The Secret Gets Heavy",
+   "value_change": {
+    "honesty": -2
+   },
+   "outro_cutscene": {
+    "shots": [
+     {
+      "shot": "two_shot",
+      "focus": "Dadi Jan",
+      "duration_s": 4,
+      "actors": [
+       {
+        "id": "Dadi Jan",
+        "spot": "living_room_sofa",
+        "anim": "talk"
+       },
+       {
+        "id": "Hamza",
+        "spot": "living_room_table",
+        "anim": "sad"
+       }
+      ],
+      "lines": [
+       {
+        "speaker": "Dadi Jan",
+        "text": "Hmm. Kittens don't climb bookcases for no reason. I wonder...",
+        "emotion": "thoughtful"
+       },
+       {
+        "speaker": "hero",
+        "text": "I feel bad. A secret like this feels heavy.",
+        "emotion": "sad"
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ],
+ "reflection_question": "How can you help someone be brave enough to say sorry?",
+ "hadith_ids": [
+  "no_mercy_no_mercy",
+  "gentleness"
+ ],
+ "parent_note": "Your child rescued the kitten with patience and helped a younger sibling own up to a mistake. Ask: how do we treat animals gently?",
+ "real_life_mission": "Fill a bowl of water for a pet or a bird outside today, gently and quietly.",
+ "version": 3
+}

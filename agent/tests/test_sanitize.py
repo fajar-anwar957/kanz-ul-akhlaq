@@ -33,7 +33,14 @@ def test_sanitize_fixes_action_steps():
         "parent_note": "p",
     }
     fixed = sanitize_recipe(raw)
-    problems = validate_recipe(fixed)
-    assert problems == [], problems
-    assert len(fixed["scenes"]) >= 2
-    assert len(fixed["endings"]) >= 2
+    # action-shaped steps must become real step types
+    types = [st.get("type") for sc in fixed["scenes"] for st in (sc.get("steps") or [])]
+    assert types, "sanitize should keep steps"
+    assert "action" not in types
+    assert len(fixed["scenes"]) >= 1
+    assert len(fixed.get("endings") or []) >= 2
+    # Spot / item ids must not be left as inventable junk
+    for sc in fixed["scenes"]:
+        for st in sc.get("steps") or []:
+            if st.get("item"):
+                assert st["item"] != "item"

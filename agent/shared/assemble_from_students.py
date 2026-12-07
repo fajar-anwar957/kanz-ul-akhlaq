@@ -1,13 +1,22 @@
-"""Assemble a grounded v2 recipe from student specialist outputs (no LLM)."""
+"""Assemble a grounded v3 recipe from student specialist outputs (no LLM).
+
+Prefers gold example episodes when value/place match, so emergency assemble
+still meets the Night Task A cartoon quality bar.
+"""
 
 from __future__ import annotations
 
+import json
 import uuid
+from copy import deepcopy
 from datetime import date
+from pathlib import Path
 from typing import Any
 
-from shared.world_context import world_slice
+from shared.world_context import meaningful_spot_problem, spot_text_is_generic, world_slice
 from shared.validate_world import load_world_index, resolve_place
+
+GOLD_DIR = Path(__file__).resolve().parent / "example_episodes"
 
 
 def _pick_zone(place: str, prefer_spots: list[str] | None = None) -> dict[str, Any] | None:
@@ -27,6 +36,35 @@ def _pick_zone(place: str, prefer_spots: list[str] | None = None) -> dict[str, A
     return None
 
 
+def _load_gold_match(value: str, place: str, hero: str) -> dict[str, Any] | None:
+    if not GOLD_DIR.exists():
+        return None
+    candidates: list[tuple[int, Path]] = []
+    for path in GOLD_DIR.glob("*.json"):
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except Exception:
+            continue
+        if not isinstance(data, dict) or int(data.get("version") or 0) < 3:
+            continue
+        score = 0
+        if str(data.get("value") or "") == value:
+            score += 3
+        if resolve_place(str(data.get("place") or "")) == resolve_place(place):
+            score += 2
+        if str(data.get("hero") or "") == hero:
+            score += 1
+        if score >= 3:
+            candidates.append((score, path))
+    if not candidates:
+        return None
+    candidates.sort(key=lambda x: (-x[0], x[1].name))
+    try:
+        return json.loads(candidates[0][1].read_text(encoding="utf-8"))
+    except Exception:
+        return None
+
+
 def assemble_recipe(
     *,
     hero: str,
@@ -39,6 +77,35 @@ def assemble_recipe(
     difficulty: str = "medium",
 ) -> dict[str, Any]:
     hero = hero if hero in ("Yusuf", "Mariyam") else "Yusuf"
+    # Prefer a gold v3 episode when available (quality floor for Night Task A)
+    gold = _load_gold_match(value, place, hero)
+    if isinstance(gold, dict) and gold.get("scenes"):
+        recipe = deepcopy(gold)
+        eid = f"{date.today().isoformat()}-{hero.lower()}-{uuid.uuid4().hex[:6]}"
+        recipe["episode_id"] = eid
+        recipe["recipe_id"] = eid
+        recipe["hero"] = hero
+        recipe["value"] = value or recipe.get("value")
+        recipe["difficulty"] = difficulty
+        st = story or {}
+        if st.get("title"):
+            recipe["title"] = st["title"]
+        if st.get("premise") or st.get("dilemma"):
+            recipe["intro_text"] = st.get("premise") or st.get("dilemma")
+            card = dict(recipe.get("problem_card") or {})
+            card.setdefault("title", recipe.get("title") or "Today's quest")
+            card["goal"] = st.get("premise") or st.get("dilemma") or card.get("goal")
+            recipe["problem_card"] = card
+        recipe["_assembled_from_students"] = True
+        recipe["_assembled_from_gold"] = True
+        try:
+            from shared.episode_v3 import upgrade_recipe_to_v3
+
+            recipe = upgrade_recipe_to_v3(recipe)
+        except Exception:
+            pass
+        return recipe
+
     slice_data = world_slice(place)
     spots = list(slice_data.get("spots") or []) or ["centre", "front"]
     chars_allowed = [c.get("id") for c in (slice_data.get("characters") or []) if c.get("id")]
@@ -95,16 +162,8 @@ def assemble_recipe(
         hands.append({"action": "wave", "target": spots[0], "points": 3})
 
     spot_prob = sh.get("spot_the_problem") if isinstance(sh.get("spot_the_problem"), dict) else {}
-    if not spot_prob.get("target"):
-        target = objs[0]["id"] if objs else "litter"
-        spot_prob = {
-            "target": target,
-            "what_is_wrong": f"{target} needs attention",
-            "fix_action": (objs[0].get("actions") or ["clean"])[0] if objs else "clean",
-            "hint_text": f"Look at the {target}",
-            "why_line": "Noticing helps.",
-            "points": 5,
-        }
+    if (not spot_prob.get("target")) or spot_text_is_generic(str(spot_prob.get("what_is_wrong") or "")):
+        spot_prob = meaningful_spot_problem(place, slice_data)
 
     cast_names = []
     for c in st.get("cast") or []:
@@ -327,4 +386,10 @@ def assemble_recipe(
         "parent_note": f"Today {hero} practised {value.replace('_', ' ')} with real hands-on help.",
         "_assembled_from_students": True,
     }
+    try:
+        from shared.episode_v3 import upgrade_recipe_to_v3
+
+        recipe = upgrade_recipe_to_v3(recipe)
+    except Exception:
+        pass
     return recipe

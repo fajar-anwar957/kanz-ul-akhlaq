@@ -131,6 +131,13 @@
       "role": "stranger_threat",
       "personality": "sneaky",
       "notes": "City only. Staying-safe stories — child tells a trusted adult."
+    },
+    {
+      "id": "Ali",
+      "role": "classmate",
+      "places": [
+        "school"
+      ]
     }
   ],
   "animals": [
@@ -404,7 +411,17 @@
     "dates",
     "money_coin",
     "lost_wallet",
-    "flower"
+    "flower",
+    "pencil",
+    "egg",
+    "eggs",
+    "prayer_cap",
+    "cap",
+    "cake",
+    "cake_slice",
+    "bag",
+    "gift",
+    "shaving"
   ],
   "values": {
     "honesty": {

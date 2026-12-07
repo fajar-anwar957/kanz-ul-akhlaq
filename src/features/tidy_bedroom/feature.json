@@ -1,0 +1,10 @@
+{
+  "id": "tidy_bedroom",
+  "title": "Tidy the bedroom",
+  "goal": "Put 5 toys back on the toy shelf",
+  "hint": "Pick up each toy on the floor, then place it on the toy shelf.",
+  "place": "bedroom",
+  "zone": "bedroom_bed_area",
+  "object_ids": ["bedroom_shelf", "bedroom_bed"],
+  "duration_sec": 100
+}

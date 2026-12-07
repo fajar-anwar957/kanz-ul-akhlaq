@@ -2,8 +2,9 @@ import * as THREE from 'three'
 import { fitCharacterHeight } from '../engine/character'
 import { characterHeights } from './movementSettings'
 import { loadGltf } from '../world/gltfLoader'
+import { characterHasModel, resolveCharacterModelUrl } from './characterModels'
 
-/** Known character colours (body). */
+/** Known character colours (portraits / UI only — never for 3D dummies). */
 export const CHARACTER_COLORS: Record<string, string> = {
   yusuf: '#4FC3F7',
   mariyam: '#F48FB1',
@@ -20,28 +21,21 @@ export const CHARACTER_COLORS: Record<string, string> = {
   shopkeeper: '#FF8A65',
   ammi: '#8D6E63',
   hamza: '#4FC3F7',
-}
-
-/** Optional GLB under /public/models — keyed by character id. */
-const CHARACTER_MODELS: Record<string, string> = {
-  yusuf: '/models/yusuf.glb',
-  mariyam: '/models/mariyam_shape.glb',
-  bilal: '/models/bilal.glb',
-  aunty_amina: '/models/aunty_amina.glb',
-  'aunty amina': '/models/aunty_amina.glb',
+  shamma: '#F48FB1',
+  ali: '#26A69A',
 }
 
 export function colorForCharacter(id: string): string {
   const key = String(id ?? '').trim().toLowerCase().replace(/\s+/g, '_')
   if (CHARACTER_COLORS[key]) return CHARACTER_COLORS[key]
-  if (/mother|mom|ummi/i.test(key)) return CHARACTER_COLORS.mother
+  if (/mother|mom|ummi|ammi/i.test(key)) return CHARACTER_COLORS.mother
   if (/father|dad|abbu/i.test(key)) return CHARACTER_COLORS.father
-  if (/teacher|ustadh|ustadha/i.test(key)) return CHARACTER_COLORS.teacher
-  if (/bilal/i.test(key)) return CHARACTER_COLORS.bilal
-  if (/girl|sister|mariyam/i.test(key)) return CHARACTER_COLORS.mariyam
+  if (/teacher|ustadh|ustadha|amina|aslam/i.test(key)) return CHARACTER_COLORS.teacher
+  if (/bilal|ali/i.test(key)) return CHARACTER_COLORS.bilal
+  if (/girl|sister|mariyam|shamma/i.test(key)) return CHARACTER_COLORS.mariyam
   if (/boy|brother|yusuf|hamza/i.test(key)) return CHARACTER_COLORS.yusuf
-  if (/grand/i.test(key)) return CHARACTER_COLORS.grandmother
-  // Stable hash colour from id
+  if (/dadi|grand.?mother/i.test(key)) return CHARACTER_COLORS.grandmother
+  if (/dada|grand.?father/i.test(key)) return CHARACTER_COLORS.grandfather
   let h = 0
   for (let i = 0; i < key.length; i++) h = (h * 31 + key.charCodeAt(i)) | 0
   const hue = Math.abs(h) % 360
@@ -49,65 +43,34 @@ export function colorForCharacter(id: string): string {
 }
 
 /**
- * Soft capsule body + head + eyes in the character's colour.
- * Adult ~1.7 m unless `child`.
+ * @deprecated Capsule dummies are banned in the 3D scene.
+ * Kept only so old call sites compile; always throws.
  */
 export function buildSoftCapsuleCharacter(
   id: string,
-  opts?: { child?: boolean; color?: string },
+  _opts?: { child?: boolean; color?: string },
 ): THREE.Group {
-  const color = opts?.color ?? colorForCharacter(id)
-  const height = opts?.child ? characterHeights.child : characterHeights.adult
-  const authored = 1.75
-  const s = height / authored
-
-  const g = new THREE.Group()
-  g.name = `npc-${id}`
-  g.userData.characterId = id
-  g.userData.characterColor = color
-
-  const bodyMat = new THREE.MeshStandardMaterial({
-    color,
-    roughness: 0.5,
-    metalness: 0.04,
-  })
-  const skinMat = new THREE.MeshStandardMaterial({
-    color: '#E0A878',
-    roughness: 0.55,
-  })
-  const eyeMat = new THREE.MeshStandardMaterial({ color: '#212121', roughness: 0.4 })
-
-  const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.28, 0.55, 6, 12), bodyMat)
-  body.position.y = 0.9
-  body.castShadow = false
-  g.add(body)
-
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.22, 16, 16), skinMat)
-  head.position.y = 1.52
-  head.castShadow = false
-  g.add(head)
-
-  const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 8), eyeMat)
-  eyeL.position.set(-0.07, 1.55, 0.18)
-  const eyeR = eyeL.clone()
-  eyeR.position.x = 0.07
-  g.add(eyeL, eyeR)
-
-  g.scale.setScalar(s)
-  return g
+  throw new Error(
+    `[softCharacter] Capsule dummy banned for "${id}". Use a real GLB or skip spawn.`,
+  )
 }
 
-/** Load a GLB if present; otherwise keep the soft capsule. */
+/**
+ * Load a real character GLB. Returns null if the character has no model —
+ * never builds a capsule placeholder.
+ */
 export async function loadCharacterVisual(
   id: string,
-  opts?: { child?: boolean },
-): Promise<THREE.Group> {
+  opts?: { child?: boolean; modelUrl?: string },
+): Promise<THREE.Group | null> {
   const key = id.trim().toLowerCase()
   const child =
-    opts?.child ?? /bilal|yusuf|mariyam|hamza|hiba|zara|shamma|friend|brother|sister/i.test(key)
-  const placeholder = buildSoftCapsuleCharacter(id, { ...opts, child })
-  const url = CHARACTER_MODELS[key] ?? CHARACTER_MODELS[key.replace(/\s+/g, '_')]
-  if (!url) return placeholder
+    opts?.child ?? /bilal|yusuf|mariyam|hamza|hiba|zara|shamma|ali|friend|brother|sister/i.test(key)
+  const url = resolveCharacterModelUrl(id, opts?.modelUrl)
+  if (!url) {
+    console.warn(`[softCharacter] no GLB for "${id}" — not spawning`)
+    return null
+  }
 
   try {
     const gltf = await loadGltf(url)
@@ -125,15 +88,18 @@ export async function loadCharacterVisual(
     g.name = `npc-${id}`
     g.userData.characterId = id
     g.userData.characterColor = colorForCharacter(id)
+    g.userData.modelUrl = url
     g.add(model)
     return g
   } catch (err) {
-    console.warn(`[softCharacter] could not load ${url}; using capsule`, err)
-    return placeholder
+    console.warn(`[softCharacter] could not load ${url} for "${id}" — not spawning`, err)
+    return null
   }
 }
 
-/** Small portrait: colour disc + initial (never an orange ball emoji). */
+export { characterHasModel, resolveCharacterModelUrl }
+
+/** Small portrait: colour disc + initial (UI only). */
 export function portraitHtml(id: string | undefined | null, speaker?: string | null): string {
   if (!id && !speaker) return ''
   const key = (id || speaker || 'n').trim()

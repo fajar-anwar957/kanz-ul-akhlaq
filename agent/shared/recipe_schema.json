@@ -15,8 +15,13 @@
     "parent_note"
   ],
   "properties": {
-    "version": {"type": "integer", "enum": [1, 2], "default": 1},
+    "version": {"type": "integer", "enum": [1, 2, 3], "default": 1},
     "recipe_id": {"type": "string", "minLength": 1},
+    "episode_id": {"type": "string", "minLength": 1},
+    "zone": {"type": "string"},
+    "intro_cutscene": {"type": "object"},
+    "problem_card": {"type": "object"},
+    "reasoning_card": {"type": "object"},
     "hero": {"type": "string", "enum": ["Yusuf", "Mariyam"]},
     "value": {"type": "string", "minLength": 1},
     "title": {"type": "string", "minLength": 1},

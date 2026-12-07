@@ -17,11 +17,17 @@ export type StepType =
   | 'follow'
   | 'sit'
   | 'stand_up'
+  | 'stand'
   | 'wave'
   | 'jump'
   | 'open'
   | 'wash_hands'
   | 'help_up'
+  | 'find'
+  | 'inspect'
+  | 'activity'
+  | 'give'
+  | 'place'
 
 export interface RecipeCharacter {
   id: string
@@ -49,9 +55,18 @@ export interface RecipeStep {
   item?: string
   hint?: string
   text?: string
+  prompt?: string
   speaker?: string
   options?: RecipeChoiceOption[]
   points?: number
+  lines?: Array<{ speaker?: string; text: string; portrait?: string }>
+  spots?: string[]
+  correct?: string
+  clue_spots?: string[]
+  clue_text?: string
+  feature?: string
+  feature_id?: string
+  activity?: string
 }
 
 export interface ActivityZoneRef {
@@ -77,12 +92,15 @@ export interface RecipeScene {
 }
 
 export interface SceneRecipe {
+  /** 1–2 = legacy RecipePlayer; ≥3 = story EpisodePlayer (cartoon cutscenes). */
+  version?: number
   recipe_id: string
   activity_type?: string
   value?: string
   value_arabic?: string
   title?: string
   place: string
+  goal?: string
   intro_text?: string
   summary?: string
   situation_text?: string
@@ -90,6 +108,26 @@ export interface SceneRecipe {
   parent_note?: string
   max_points?: number
   characters?: RecipeCharacter[]
+  cast?: Array<{
+    name: string
+    role_in_story?: string
+    goal?: string
+    feeling?: string
+    secret?: string
+    spot?: string
+    anim?: string
+  }>
+  intro_cutscene?: {
+    shots: Array<Record<string, unknown>>
+  }
+  problem_card?: { title: string; goal: string }
+  endings?: Array<{
+    id: string
+    title?: string
+    text: string
+    condition?: unknown
+    outro_cutscene?: { shots: Array<Record<string, unknown>> }
+  }>
   scenes: RecipeScene[]
   story_id?: string
   difficulty?: string

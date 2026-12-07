@@ -1,0 +1,251 @@
+{
+  "version": 3,
+  "recipe_id": "test-missing-pencil",
+  "hero": "Yusuf",
+  "value": "honesty",
+  "title": "The Missing Pencil",
+  "place": "school",
+  "goal": "Help Ali find his pencil and tell the truth",
+  "intro_text": "Ali cannot find his favourite pencil before the writing lesson.",
+  "cast": [
+    {
+      "name": "Ali",
+      "role_in_story": "classmate who lost his pencil",
+      "goal": "find the pencil before class starts",
+      "feeling": "worried",
+      "secret": "he lent it to Bilal yesterday and forgot",
+      "spot": "desk_row_2",
+      "anim": "sad"
+    },
+    {
+      "name": "Bilal",
+      "role_in_story": "friend who borrowed the pencil",
+      "goal": "remember where he put it",
+      "feeling": "guilty",
+      "secret": "he left it under desk_row_3 after doodling",
+      "spot": "desk_row_1",
+      "anim": "idle"
+    },
+    {
+      "name": "Professor Aslam",
+      "role_in_story": "teacher watching kindly",
+      "goal": "start the lesson on time",
+      "feeling": "patient",
+      "secret": "he already spotted the pencil tip under a desk",
+      "spot": "teacher_desk",
+      "anim": "idle"
+    }
+  ],
+  "intro_cutscene": {
+    "shots": [
+      {
+        "camera": "wide",
+        "duration": 1.6,
+        "look_at": "Professor Aslam",
+        "look_at_b": "Ali",
+        "actors": [
+          { "id": "Professor Aslam", "spot": "teacher_desk", "anim": "idle" },
+          { "id": "Ali", "spot": "desk_row_2", "anim": "sad", "face": "Professor Aslam" },
+          { "id": "Bilal", "spot": "desk_row_1", "anim": "idle", "face": "Ali" }
+        ],
+        "line": {
+          "speaker": "Professor Aslam",
+          "text": "Children, take out your pencils. We begin in a moment."
+        }
+      },
+      {
+        "camera": "closeup",
+        "duration": 1.5,
+        "look_at": "Ali",
+        "actors": [
+          { "id": "Ali", "spot": "desk_row_2", "anim": "sad", "face": "Bilal" }
+        ],
+        "line": {
+          "speaker": "Ali",
+          "text": "Oh no… my favourite pencil is gone!"
+        }
+      },
+      {
+        "camera": "two_shot",
+        "duration": 1.6,
+        "look_at": "Ali",
+        "look_at_b": "Bilal",
+        "actors": [
+          { "id": "Ali", "spot": "desk_row_2", "anim": "talk", "face": "Bilal" },
+          { "id": "Bilal", "spot": "desk_row_1", "anim": "idle", "face": "Ali" }
+        ],
+        "line": {
+          "speaker": "Bilal",
+          "text": "Maybe… we can look together?"
+        }
+      },
+      {
+        "camera": "over_shoulder",
+        "duration": 1.4,
+        "look_at": "Professor Aslam",
+        "look_at_b": "Ali",
+        "actors": [
+          { "id": "Ali", "spot": "desk_row_2", "anim": "idle", "face": "Professor Aslam" },
+          { "id": "Professor Aslam", "spot": "teacher_desk", "anim": "talk", "face": "Ali" }
+        ],
+        "line": {
+          "speaker": "Professor Aslam",
+          "text": "Yusuf, will you help Ali search with honest eyes?"
+        }
+      }
+    ]
+  },
+  "problem_card": {
+    "title": "The Missing Pencil",
+    "goal": "Find Ali's pencil and choose the honest path"
+  },
+  "scenes": [
+    {
+      "id": "s1",
+      "place": "school",
+      "goal": "Talk to Ali, then search the desks",
+      "characters": [
+        { "name": "Ali", "spot": "desk_row_2", "state": "worried" },
+        { "name": "Bilal", "spot": "desk_row_1", "state": "nervous" },
+        { "name": "Professor Aslam", "spot": "teacher_desk", "state": "watching" }
+      ],
+      "steps": [
+        { "type": "go_to", "spot": "desk_row_2", "hint": "Walk over to Ali" },
+        {
+          "type": "talk",
+          "character": "Ali",
+          "lines": [
+            { "speaker": "Ali", "text": "Assalamu alaikum, Yusuf. I cannot find my pencil." },
+            { "speaker": "hero", "text": "Wa alaikum assalam. We will look carefully." },
+            { "speaker": "Ali", "text": "Bilal was drawing near the desks yesterday…" }
+          ]
+        },
+        {
+          "type": "find",
+          "item": "pencil",
+          "spots": ["desk_row_1", "desk_row_3", "teacher_desk", "board_front"],
+          "correct": "desk_row_3",
+          "clue_spots": ["board_front"],
+          "clue_text": "Chalk dust near the board… and a tiny pencil mark pointing to the back desks!",
+          "hint": "Search the glowing spots. Try the board for a clue."
+        },
+        {
+          "type": "talk",
+          "character": "Bilal",
+          "lines": [
+            { "speaker": "Bilal", "text": "You found it under my desk. I… I borrowed it." },
+            { "speaker": "hero", "text": "Thank you for telling me, Bilal." }
+          ]
+        },
+        {
+          "type": "choice",
+          "prompt": "What should Yusuf do?",
+          "options": [
+            {
+              "id": "honest_return",
+              "label": "Give it back and tell Professor Aslam the truth",
+              "points": 10,
+              "next": "ending_honest",
+              "response": "Honesty feels light. Ali smiles."
+            },
+            {
+              "id": "quiet_return",
+              "label": "Quietly give it to Ali only",
+              "points": 5,
+              "next": "ending_quiet",
+              "response": "Ali is glad, but Bilal still looks worried."
+            },
+            {
+              "id": "keep_secret",
+              "label": "Hide it and say nothing",
+              "points": 0,
+              "next": "ending_secret",
+              "response": "Secrets make the classroom feel heavy."
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "endings": [
+    {
+      "id": "ending_honest",
+      "title": "Truth wins",
+      "text": "Professor Aslam nods. Bilal apologises. Ali shares a spare eraser. Everyone feels lighter.",
+      "outro_cutscene": {
+        "shots": [
+          {
+            "camera": "two_shot",
+            "duration": 1.5,
+            "look_at": "Bilal",
+            "look_at_b": "Ali",
+            "actors": [
+              { "id": "Bilal", "spot": "desk_row_1", "anim": "talk", "face": "Ali" },
+              { "id": "Ali", "spot": "desk_row_2", "anim": "laugh", "face": "Bilal" }
+            ],
+            "line": {
+              "speaker": "Bilal",
+              "text": "I am sorry, Ali. Next time I will ask first."
+            }
+          },
+          {
+            "camera": "wide",
+            "duration": 1.4,
+            "look_at": "Professor Aslam",
+            "actors": [
+              { "id": "Professor Aslam", "spot": "teacher_desk", "anim": "talk" }
+            ],
+            "line": {
+              "speaker": "Professor Aslam",
+              "text": "MashaAllah. Honesty is a bright pencil — it writes a clean day."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "ending_quiet",
+      "title": "Quiet kindness",
+      "text": "Ali has his pencil, but Bilal never said sorry out loud.",
+      "outro_cutscene": {
+        "shots": [
+          {
+            "camera": "closeup",
+            "duration": 1.4,
+            "look_at": "Ali",
+            "actors": [{ "id": "Ali", "spot": "desk_row_2", "anim": "idle" }],
+            "line": {
+              "speaker": "Ali",
+              "text": "Shukriya, Yusuf. I can write again."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "ending_secret",
+      "title": "A heavy secret",
+      "text": "The pencil stays hidden. Ali looks sad. Professor Aslam waits.",
+      "outro_cutscene": {
+        "shots": [
+          {
+            "camera": "wide",
+            "duration": 1.4,
+            "look_at": "Ali",
+            "look_at_b": "Professor Aslam",
+            "actors": [
+              { "id": "Ali", "spot": "desk_row_2", "anim": "sad" },
+              { "id": "Professor Aslam", "spot": "teacher_desk", "anim": "idle" }
+            ],
+            "line": {
+              "speaker": "Narrator",
+              "text": "Sometimes the bravest step is telling the truth."
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "reflection_question": "Why does telling the truth help friends feel safe?",
+  "parent_note": "Ask your child when it felt hard to be honest, and praise one brave choice today."
+}

@@ -62,6 +62,41 @@ let lastStatus: AgentStatus = 'unknown'
 let lastCause: FallbackCause = 'unknown'
 let lastReason = 'Checking the agent…'
 
+/** Backoff when /session/prepare or /session/start fails: 2s → 5s → 15s → stop. */
+const SESSION_BACKOFF_MS = [2000, 5000, 15000] as const
+
+type SessionGate = {
+  failCount: number
+  nextAllowedAt: number
+  stopped: boolean
+}
+
+const prepareGate: SessionGate = { failCount: 0, nextAllowedAt: 0, stopped: false }
+const startGate: SessionGate = { failCount: 0, nextAllowedAt: 0, stopped: false }
+
+function sessionGateAllows(gate: SessionGate): boolean {
+  if (gate.stopped) return false
+  return Date.now() >= gate.nextAllowedAt
+}
+
+function sessionGateOk(gate: SessionGate): void {
+  gate.failCount = 0
+  gate.nextAllowedAt = 0
+  gate.stopped = false
+}
+
+function sessionGateFail(gate: SessionGate, label: string): void {
+  const delay = SESSION_BACKOFF_MS[gate.failCount]
+  gate.failCount += 1
+  if (delay == null) {
+    gate.stopped = true
+    console.warn(`[AgentClient] ${label}: backoff exhausted — stopping retries`)
+    return
+  }
+  gate.nextAllowedAt = Date.now() + delay
+  console.warn(`[AgentClient] ${label}: backing off ${delay / 1000}s (attempt ${gate.failCount})`)
+}
+
 export function plainReason(cause: FallbackCause, detail?: string): string {
   switch (cause) {
     case 'ok':
@@ -231,6 +266,9 @@ export function createAgentClient(baseUrl = AGENT_API_BASE): AgentClient {
     },
 
     async prepareSession(hero: HeroId, childId = DEFAULT_CHILD_ID) {
+      if (!sessionGateAllows(prepareGate)) {
+        return { ok: false, prepared: false }
+      }
       try {
         const res = await fetchWithTimeout(
           `${root}/session/prepare`,
@@ -241,10 +279,15 @@ export function createAgentClient(baseUrl = AGENT_API_BASE): AgentClient {
           },
           AGENT_TIMEOUT_MS,
         )
-        if (!res.ok) return { ok: false, prepared: false }
+        if (!res.ok) {
+          sessionGateFail(prepareGate, 'session/prepare')
+          return { ok: false, prepared: false }
+        }
         const data = (await res.json()) as { prepared?: boolean; ok?: boolean }
+        sessionGateOk(prepareGate)
         return { ok: true, prepared: Boolean(data.prepared ?? data.ok) }
       } catch {
+        sessionGateFail(prepareGate, 'session/prepare')
         return { ok: false, prepared: false }
       }
     },
@@ -253,6 +296,14 @@ export function createAgentClient(baseUrl = AGENT_API_BASE): AgentClient {
       hero: HeroId,
       childId = DEFAULT_CHILD_ID,
     ): Promise<{ recipe: SceneRecipe; fromFallback: boolean; cause: FallbackCause; reason: string }> {
+      if (!sessionGateAllows(startGate)) {
+        const cause: FallbackCause = 'http_error'
+        lastStatus = 'backup'
+        lastCause = cause
+        lastReason = 'Agent retries paused — using backup'
+        const recipe = await loadFallbackRecipe()
+        return { recipe, fromFallback: true, cause, reason: lastReason }
+      }
       try {
         const res = await fetchWithTimeout(`${root}/session/start`, {
           method: 'POST',
@@ -282,6 +333,7 @@ export function createAgentClient(baseUrl = AGENT_API_BASE): AgentClient {
             cause: 'schema' as FallbackCause,
           })
         }
+        sessionGateOk(startGate)
         const fromFallback = Boolean(
           data.fallback_used || String(recipe.recipe_id || '').startsWith('fallback'),
         )
@@ -298,6 +350,7 @@ export function createAgentClient(baseUrl = AGENT_API_BASE): AgentClient {
         lastReason = 'Agent story ready'
         return { recipe, fromFallback: false, cause: 'ok', reason: lastReason }
       } catch (err) {
+        sessionGateFail(startGate, 'session/start')
         const cause =
           (err as { cause?: FallbackCause }).cause || classifyError(err)
         const reason = plainReason(cause)

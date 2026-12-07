@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generated_at": "2026-12-06T14:19:17.287Z",
+  "generated_at": "2026-12-07T17:35:30.083Z",
   "type_actions": {
     "bench": [
       "sit",
@@ -114,6 +114,16 @@
           "x": -2,
           "y": 0,
           "z": 1
+        },
+        "yard_calf_pen": {
+          "x": 2,
+          "y": 0,
+          "z": -2
+        },
+        "yard_path_area": {
+          "x": 0,
+          "y": 0,
+          "z": 0
         }
       },
       "objects": [
@@ -220,6 +230,22 @@
           "meshName": "tree"
         },
         {
+          "id": "coop",
+          "type": "shelf",
+          "place": "outdoor",
+          "position": {
+            "x": 5,
+            "y": 0,
+            "z": 3
+          },
+          "actions": [
+            "look",
+            "inspect",
+            "open"
+          ],
+          "source": "override"
+        },
+        {
           "id": "outdoor_gate_home",
           "type": "door",
           "place": "outdoor",
@@ -280,10 +306,13 @@
             "yard_centre",
             "coop",
             "water_bowl",
-            "doggi_kennel"
+            "doggi_kennel",
+            "yard_calf_pen",
+            "yard_path_area"
           ],
           "object_ids": [
             "outdoor_tree_3",
+            "coop",
             "outdoor_water_bowl"
           ],
           "hint": "Yard animal pen is waiting for you!"
@@ -306,12 +335,15 @@
             "coop",
             "water_bowl",
             "doggi_kennel",
-            "billu_basket"
+            "billu_basket",
+            "yard_calf_pen",
+            "yard_path_area"
           ],
           "object_ids": [
             "outdoor_door_1",
             "outdoor_door_1000",
             "outdoor_tree_1001",
+            "coop",
             "outdoor_gate_home",
             "outdoor_tree_main",
             "outdoor_water_bowl"
@@ -332,9 +364,12 @@
             "yard_centre",
             "coop",
             "water_bowl",
-            "doggi_kennel"
+            "doggi_kennel",
+            "yard_calf_pen",
+            "yard_path_area"
           ],
           "object_ids": [
+            "coop",
             "outdoor_water_bowl"
           ],
           "hint": "Water bowl is waiting for you!"
@@ -352,7 +387,9 @@
             "door",
             "path",
             "yard_centre",
-            "billu_basket"
+            "billu_basket",
+            "yard_calf_pen",
+            "yard_path_area"
           ],
           "object_ids": [
             "outdoor_door_1",
@@ -456,6 +493,11 @@
           "x": -2.2,
           "y": 0,
           "z": -1.6
+        },
+        "living_room_sofa_area": {
+          "x": 0,
+          "y": 0,
+          "z": 0.35
         }
       },
       "objects": [
@@ -767,7 +809,8 @@
             "living_room_sofa",
             "living_room_armchair",
             "living_room_table",
-            "billu_basket"
+            "billu_basket",
+            "living_room_sofa_area"
           ],
           "object_ids": [
             "home_shelf_1",
@@ -816,7 +859,8 @@
             "living_room_sofa",
             "living_room_armchair",
             "living_room_table",
-            "billu_basket"
+            "billu_basket",
+            "living_room_sofa_area"
           ],
           "object_ids": [
             "home_shelf_1",
@@ -864,7 +908,8 @@
             "door_rooms",
             "living_room_sofa",
             "living_room_armchair",
-            "living_room_table"
+            "living_room_table",
+            "living_room_sofa_area"
           ],
           "object_ids": [
             "home_shelf_2",
@@ -1066,6 +1111,11 @@
           "x": 2.8,
           "y": 0,
           "z": 8.2
+        },
+        "kitchen_counter_area": {
+          "x": 2.5,
+          "y": 0,
+          "z": 7.5
         }
       },
       "objects": [
@@ -1233,7 +1283,8 @@
             "counter",
             "kitchen_counter",
             "kitchen_table",
-            "kitchen_sink"
+            "kitchen_sink",
+            "kitchen_counter_area"
           ],
           "object_ids": [
             "kitchen_table_1000",
@@ -1259,7 +1310,8 @@
           "spots": [
             "counter",
             "kitchen_counter",
-            "kitchen_sink"
+            "kitchen_sink",
+            "kitchen_counter_area"
           ],
           "object_ids": [
             "kitchen_counter_1001",
@@ -1285,7 +1337,8 @@
             "counter",
             "kitchen_counter",
             "kitchen_table",
-            "kitchen_sink"
+            "kitchen_sink",
+            "kitchen_counter_area"
           ],
           "object_ids": [
             "kitchen_table_1000",
@@ -1339,6 +1392,11 @@
           "x": 5.3,
           "y": 0,
           "z": 6
+        },
+        "mosque_prayer_area": {
+          "x": 5.3,
+          "y": 0,
+          "z": 6
         }
       },
       "objects": [
@@ -1357,6 +1415,23 @@
           ],
           "source": "spot",
           "meshName": "prayer_mat"
+        },
+        {
+          "id": "mosque_shelf",
+          "type": "shelf",
+          "place": "mosque",
+          "position": {
+            "x": 3.5,
+            "y": 0,
+            "z": 1
+          },
+          "actions": [
+            "look",
+            "put_item",
+            "take_item",
+            "inspect"
+          ],
+          "source": "override"
         },
         {
           "id": "mosque_gate",
@@ -1418,10 +1493,12 @@
             "entrance",
             "prayer_mat",
             "mihrab",
-            "prayer_hall"
+            "prayer_hall",
+            "mosque_prayer_area"
           ],
           "object_ids": [
             "mosque_prayer_mat_1000",
+            "mosque_shelf",
             "mosque_prayer_mat"
           ],
           "hint": "Prayer mats is waiting for you!"
@@ -1438,7 +1515,8 @@
           "spots": [
             "entrance",
             "prayer_mat",
-            "prayer_hall"
+            "prayer_hall",
+            "mosque_prayer_area"
           ],
           "object_ids": [
             "mosque_prayer_mat_1000",
@@ -1500,6 +1578,16 @@
           "x": 5,
           "y": 0,
           "z": 3
+        },
+        "shop_front": {
+          "x": 5,
+          "y": 0,
+          "z": 3
+        },
+        "park_fountain_area": {
+          "x": -6,
+          "y": 0,
+          "z": 2.8
         }
       },
       "objects": [
@@ -1514,6 +1602,38 @@
           },
           "actions": [
             "look"
+          ],
+          "source": "override"
+        },
+        {
+          "id": "change_coins",
+          "type": "shelf",
+          "place": "city",
+          "position": {
+            "x": 5.5,
+            "y": 0.9,
+            "z": 1.2
+          },
+          "actions": [
+            "look",
+            "inspect",
+            "pick_up"
+          ],
+          "source": "override"
+        },
+        {
+          "id": "lost_wallet",
+          "type": "shelf",
+          "place": "city",
+          "position": {
+            "x": -6,
+            "y": 0.05,
+            "z": 2
+          },
+          "actions": [
+            "look",
+            "inspect",
+            "pick_up"
           ],
           "source": "override"
         },
@@ -1579,10 +1699,12 @@
             "uncle_saeed_shop_counter",
             "city_street",
             "city_market",
-            "safe_shop"
+            "safe_shop",
+            "shop_front"
           ],
           "object_ids": [
             "city_uncle_saeed_counter",
+            "change_coins",
             "city_car_near",
             "city_market_shelf"
           ],
@@ -1606,10 +1728,14 @@
             "city_street",
             "city_market",
             "city_park",
-            "safe_shop"
+            "safe_shop",
+            "shop_front",
+            "park_fountain_area"
           ],
           "object_ids": [
             "city_uncle_saeed_counter",
+            "change_coins",
+            "lost_wallet",
             "city_market_shelf",
             "city_park_bench"
           ],
@@ -1632,10 +1758,14 @@
             "city_street",
             "city_market",
             "city_park",
-            "safe_shop"
+            "safe_shop",
+            "shop_front",
+            "park_fountain_area"
           ],
           "object_ids": [
             "city_uncle_saeed_counter",
+            "change_coins",
+            "lost_wallet",
             "city_market_shelf",
             "city_park_bench"
           ],
@@ -1741,6 +1871,26 @@
           "x": 14,
           "y": 0,
           "z": 24.5
+        },
+        "classroom_bin": {
+          "x": 3.2,
+          "y": 0,
+          "z": 2.4
+        },
+        "class_bin": {
+          "x": 3.2,
+          "y": 0,
+          "z": 2.4
+        },
+        "bilal_bag": {
+          "x": 1.2,
+          "y": 0,
+          "z": -1.2
+        },
+        "school_desk_area": {
+          "x": 0.1,
+          "y": 0,
+          "z": 0
         }
       },
       "objects": [
@@ -2012,6 +2162,54 @@
           "source": "override"
         },
         {
+          "id": "bilal_bag",
+          "type": "shelf",
+          "place": "school",
+          "position": {
+            "x": 1.2,
+            "y": 0,
+            "z": -1.2
+          },
+          "actions": [
+            "look",
+            "inspect",
+            "pick_up",
+            "open"
+          ],
+          "source": "override"
+        },
+        {
+          "id": "wrapper_clue",
+          "type": "shelf",
+          "place": "school",
+          "position": {
+            "x": 0.1,
+            "y": 0,
+            "z": -1.6
+          },
+          "actions": [
+            "look",
+            "inspect"
+          ],
+          "source": "override"
+        },
+        {
+          "id": "class_bin",
+          "type": "shelf",
+          "place": "school",
+          "position": {
+            "x": 3.2,
+            "y": 0,
+            "z": 2.4
+          },
+          "actions": [
+            "look",
+            "inspect",
+            "put_item"
+          ],
+          "source": "override"
+        },
+        {
           "id": "school_yard_bench_1",
           "type": "bench",
           "place": "school",
@@ -2107,7 +2305,9 @@
             "desk_row_5",
             "professor_aslam_teacher_desk",
             "aunty_amina_board",
-            "entrance"
+            "entrance",
+            "bilal_bag",
+            "school_desk_area"
           ],
           "object_ids": [
             "school_door_1000",
@@ -2120,7 +2320,9 @@
             "school_desk_1007",
             "school_classroom_door",
             "school_teacher_desk",
-            "school_board_front"
+            "school_board_front",
+            "bilal_bag",
+            "wrapper_clue"
           ],
           "hint": "Classroom desks is waiting for you!"
         },
@@ -2142,7 +2344,9 @@
             "desk_row_4",
             "window_side",
             "professor_aslam_teacher_desk",
-            "aunty_amina_board"
+            "aunty_amina_board",
+            "bilal_bag",
+            "school_desk_area"
           ],
           "object_ids": [
             "school_desk_1001",
@@ -2152,7 +2356,9 @@
             "school_desk_1005",
             "school_desk_1006",
             "school_teacher_desk",
-            "school_board_front"
+            "school_board_front",
+            "bilal_bag",
+            "wrapper_clue"
           ],
           "hint": "Classroom board is waiting for you!"
         },
@@ -2744,6 +2950,23 @@
       ],
       "spot": "tree",
       "kind": "tree"
+    },
+    {
+      "id": "coop",
+      "type": "shelf",
+      "place": "outdoor",
+      "position": {
+        "x": 5,
+        "y": 0,
+        "z": 3
+      },
+      "actions": [
+        "look",
+        "inspect",
+        "open"
+      ],
+      "spot": "shelf",
+      "kind": "shelf"
     },
     {
       "id": "outdoor_gate_home",
@@ -3345,6 +3568,24 @@
       "kind": "prayer_mat"
     },
     {
+      "id": "mosque_shelf",
+      "type": "shelf",
+      "place": "mosque",
+      "position": {
+        "x": 3.5,
+        "y": 0,
+        "z": 1
+      },
+      "actions": [
+        "look",
+        "put_item",
+        "take_item",
+        "inspect"
+      ],
+      "spot": "shelf",
+      "kind": "shelf"
+    },
+    {
       "id": "mosque_gate",
       "type": "gate",
       "place": "mosque",
@@ -3406,6 +3647,40 @@
       ],
       "spot": "counter",
       "kind": "counter"
+    },
+    {
+      "id": "change_coins",
+      "type": "shelf",
+      "place": "city",
+      "position": {
+        "x": 5.5,
+        "y": 0.9,
+        "z": 1.2
+      },
+      "actions": [
+        "look",
+        "inspect",
+        "pick_up"
+      ],
+      "spot": "shelf",
+      "kind": "shelf"
+    },
+    {
+      "id": "lost_wallet",
+      "type": "shelf",
+      "place": "city",
+      "position": {
+        "x": -6,
+        "y": 0.05,
+        "z": 2
+      },
+      "actions": [
+        "look",
+        "inspect",
+        "pick_up"
+      ],
+      "spot": "shelf",
+      "kind": "shelf"
     },
     {
       "id": "city_car_near",
@@ -3724,6 +3999,57 @@
       ],
       "spot": "board",
       "kind": "board"
+    },
+    {
+      "id": "bilal_bag",
+      "type": "shelf",
+      "place": "school",
+      "position": {
+        "x": 1.2,
+        "y": 0,
+        "z": -1.2
+      },
+      "actions": [
+        "look",
+        "inspect",
+        "pick_up",
+        "open"
+      ],
+      "spot": "shelf",
+      "kind": "shelf"
+    },
+    {
+      "id": "wrapper_clue",
+      "type": "shelf",
+      "place": "school",
+      "position": {
+        "x": 0.1,
+        "y": 0,
+        "z": -1.6
+      },
+      "actions": [
+        "look",
+        "inspect"
+      ],
+      "spot": "shelf",
+      "kind": "shelf"
+    },
+    {
+      "id": "class_bin",
+      "type": "shelf",
+      "place": "school",
+      "position": {
+        "x": 3.2,
+        "y": 0,
+        "z": 2.4
+      },
+      "actions": [
+        "look",
+        "inspect",
+        "put_item"
+      ],
+      "spot": "shelf",
+      "kind": "shelf"
     },
     {
       "id": "school_yard_bench_1",
@@ -4083,12 +4409,12 @@
   ],
   "counts": {
     "outdoor": {
-      "objects": 10,
-      "spots": 9
+      "objects": 11,
+      "spots": 11
     },
     "home": {
       "objects": 18,
-      "spots": 17
+      "spots": 18
     },
     "home_rooms": {
       "objects": 6,
@@ -4096,19 +4422,19 @@
     },
     "kitchen": {
       "objects": 10,
-      "spots": 6
+      "spots": 7
     },
     "mosque": {
-      "objects": 4,
-      "spots": 6
+      "objects": 5,
+      "spots": 7
     },
     "city": {
-      "objects": 4,
-      "spots": 9
+      "objects": 6,
+      "spots": 11
     },
     "school": {
-      "objects": 21,
-      "spots": 18
+      "objects": 24,
+      "spots": 22
     },
     "bedroom": {
       "objects": 11,

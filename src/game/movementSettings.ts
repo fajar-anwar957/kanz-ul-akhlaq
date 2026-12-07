@@ -29,13 +29,13 @@ export const movementSettings = {
   /** Soft floor under world if mesh collision fails (m below spawn) */
   fallResetY: -20,
 
-  /** Third-person camera — outdoors */
-  cameraDistance: 3,
-  cameraHeight: 1.8,
-  cameraLookAtHeight: 1.1,
-  /** Third-person camera — indoors (closer) */
-  cameraDistanceIndoor: 2.2,
-  cameraHeightIndoor: 1.5,
+  /** Third-person camera — outdoors (full body + a little room, not in walls) */
+  cameraDistance: 4.4,
+  cameraHeight: 2.55,
+  cameraLookAtHeight: 1.05,
+  /** Third-person camera — indoors (closer, still full body) */
+  cameraDistanceIndoor: 2.9,
+  cameraHeightIndoor: 1.95,
   cameraLookAtHeightIndoor: 1.05,
 }
 

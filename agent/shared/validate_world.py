@@ -227,28 +227,8 @@ def validate_world(
                             f"(normally_in={sorted(normal)}; set guest_visit or may_visit)"
                         )
 
-        narration = (scene.get("narration") or "").lower()
-        # Narration must not invent benches/sofas/etc. missing from this place
-        inventable = {
-            "bench": "bench",
-            "sofa": "sofa",
-            "couch": "sofa",
-            "armchair": "chair",
-            "chair": "chair",
-            "bed": "bed",
-            "sink": "sink",
-            "tap": "tap",
-            "blackboard": "board",
-            "whiteboard": "board",
-            "prayer mat": "prayer_mat",
-        }
-        for word, typ in inventable.items():
-            if word in narration and typ not in by_type and f"{place}_{typ}" not in objs:
-                # allow if any object of that type exists
-                if typ not in by_type:
-                    problems.append(
-                        f"scene {sid}: narration mentions '{word}' but {place} has no {typ}"
-                    )
+        # Soft furniture words in narration are scrubbed by sanitize_recipe —
+        # do not hard-fail the whole episode (wastes a full AI pipeline).
 
         for scene_ref, step in _walk_steps([scene]):
             stype = step.get("type")
@@ -280,6 +260,32 @@ def validate_world(
                             f"scene {sid}: step {stype} uses spot/target '{spot}' "
                             f"missing from {place}"
                         )
+
+            # v3 find / inspect grounding
+            if stype == "find":
+                for hid in step.get("hiding_spots") or []:
+                    if isinstance(hid, str) and hid not in objs and hid not in spots:
+                        problems.append(
+                            f"scene {sid}: find hiding_spot '{hid}' not in {place}"
+                        )
+                correct = step.get("correct")
+                if isinstance(correct, str) and correct not in objs and correct not in spots:
+                    problems.append(
+                        f"scene {sid}: find correct '{correct}' not in {place}"
+                    )
+                for clue in step.get("clues") or []:
+                    if isinstance(clue, dict):
+                        at = clue.get("at")
+                        if isinstance(at, str) and at not in objs and at not in spots:
+                            problems.append(
+                                f"scene {sid}: find clue at '{at}' not in {place}"
+                            )
+            if stype == "inspect":
+                insp = step.get("object") or step.get("object_id") or step.get("target")
+                if isinstance(insp, str) and insp not in objs and insp not in spots:
+                    problems.append(
+                        f"scene {sid}: inspect object '{insp}' not in {place}"
+                    )
 
             if obj_id and obj_id not in objs:
                 problems.append(

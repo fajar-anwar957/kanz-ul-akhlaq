@@ -304,7 +304,8 @@ export function createPlayer(
       lastPosXZ = { x: pos0.x, z: pos0.z }
     }
 
-    if (stuckTime >= 1.2) {
+    // Held input but no progress for 2s → nudge free (mosque / furniture traps)
+    if (stuckTime >= 2) {
       const feet = { x: pos0.x, y: pos0.y - centerOff, z: pos0.z }
       const free = findFreeNear(world, feet)
       if (free) {

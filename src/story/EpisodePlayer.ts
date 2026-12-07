@@ -1,0 +1,1816 @@
+import * as THREE from 'three'
+import type { UIController } from '../ui/ui'
+import type { WorldManager } from '../world/WorldManager'
+import type { PlayerController } from '../engine/player'
+import type { CameraRig } from '../engine/camera'
+import type { InputController } from '../engine/input'
+import { sound } from '../audio/sound'
+import { gameState } from '../state/gameState'
+import type { PlayEvent } from '../agent/types'
+import type { AgentClient } from '../agent/AgentClient'
+import { mapSpotName, resolvePlayablePlace } from '../agent/normalizeRecipe'
+import { createNpcActor, type NpcActor, isChildCharacter } from '../game/npcActor'
+import type { HeroActions, HeroActionEvent } from '../game/heroActions'
+import type { ActionFeedback } from '../game/actionFeedback'
+import { createStoryOverlay, type StoryOverlay } from './StoryOverlay'
+import { applyShotPose, easeInOutCubic } from './cinematicFraming'
+import { runStoryFeature } from './FeatureRegistry'
+import {
+  isEpisodeV3,
+  type Cutscene,
+  type CutsceneShot,
+  type EpisodeEnding,
+  type EpisodeScene,
+  type EpisodeStep,
+  type EpisodeV3,
+} from './types'
+import { normalizeLibraryEpisode } from './normalizeLibraryEpisode'
+import { createStoryPropRuntime, type StoryPropRuntime } from './storyProps'
+import { fetchFirstVerifiedHadith, showHadithAndReflection } from './HadithCard'
+import { getLoggedStandIns } from '../game/characterModels'
+
+export interface EpisodePlayerDeps {
+  worldManager: WorldManager
+  getPlayer: () => PlayerController | null
+  camera: CameraRig
+  ui: UIController
+  input: InputController
+  agent: AgentClient
+  scene: THREE.Scene
+  goToArea: (areaId: string, entrySpot?: string) => Promise<void>
+  heroActions: HeroActions
+  actionFeedback?: ActionFeedback
+}
+
+export interface EpisodePlayer {
+  start(episode: EpisodeV3): Promise<void>
+  update(dt: number): void
+  isActive(): boolean
+  getEvents(): PlayEvent[]
+  getNpc(id: string): NpcActor | undefined
+  setStoryNpcHook(cb: ((n: number) => void) | null): void
+  /** Current story phase for proof screenshots. */
+  getPhase(): string
+  dispose(): void
+}
+
+type RuntimePhase =
+  | 'idle'
+  | 'starting'
+  | 'intro'
+  | 'problem_card'
+  | 'glide'
+  | 'playing'
+  | 'talk'
+  | 'find'
+  | 'choice'
+  | 'outro'
+  | 'done'
+
+interface HideSpot {
+  name: string
+  pos: THREE.Vector3
+  mesh: THREE.Mesh
+  isCorrect: boolean
+  isClue: boolean
+  searched: boolean
+}
+
+export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
+  let episode: EpisodeV3 | null = null
+  let active = false
+  let phase: RuntimePhase = 'idle'
+  let sceneIndex = 0
+  let stepIndex = 0
+  let events: PlayEvent[] = []
+  let startedAt = 0
+  let points = 0
+  let chosenEnding: string | null = null
+  let overlay: StoryOverlay | null = null
+  let npcRoot = new THREE.Group()
+  const npcs = new Map<string, NpcActor>()
+  let onStoryNpcCount: ((n: number) => void) | null = null
+  let marker: THREE.Group | null = null
+  let guideArrow: THREE.ArrowHelper | null = null
+  let awaitingHeroAction: EpisodeStep | null = null
+  let heroActionUnsub: (() => void) | null = null
+  let followCharacterId: string | null = null
+  let followDest: THREE.Vector3 | null = null
+  let talkingCharacterId: string | null = null
+  let cutsceneSkip = false
+  let cutsceneDone: (() => void) | null = null
+  let shotElapsed = 0
+  let shotIndex = 0
+  let activeShots: CutsceneShot[] = []
+  let panT = 0
+  let hideSpots: HideSpot[] = []
+  let findItemMesh: THREE.Object3D | null = null
+  let nearHide: HideSpot | null = null
+  let controlLocked = true
+  let revealAnimT = -1
+  let revealMesh: THREE.Object3D | null = null
+  let storyProps: StoryPropRuntime | null = null
+  let sitHoldUntil = 0
+  let sitHoldStep: EpisodeStep | null = null
+  let valueScores: Record<string, number> = {}
+  /** Finished step keys (`scene:index`) — never re-arm. */
+  const completedStepKeys = new Set<string>()
+  let stepBusy = false
+  let shotVoiceEnded = true
+  let shotVoiceEndAt = 0
+
+  function log(type: string, extra: Partial<PlayEvent> = {}): void {
+    events.push({
+      t: (performance.now() - startedAt) / 1000,
+      type,
+      ...extra,
+    })
+  }
+
+  function getOverlay(): StoryOverlay {
+    if (!overlay) overlay = createStoryOverlay()
+    return overlay
+  }
+
+  function placeScale(): number {
+    const cur = deps.worldManager.current
+    if (!cur) return 1
+    const place = deps.worldManager.loader.getPlace(cur.placeId)
+    if (!place) return 1
+    return deps.worldManager.loader.placeScale(place, cur.view)
+  }
+
+  function scalePos(p: { x: number; y: number; z: number }): { x: number; y: number; z: number } {
+    const s = placeScale()
+    if (s === 1) return { ...p }
+    return { x: p.x * s, y: p.y * s, z: p.z * s }
+  }
+
+  function resolveSpot(
+    placeId: string,
+    spotName: string,
+  ): { x: number; y: number; z: number; name: string } | null {
+    const spots = deps.worldManager.spotsForArea(placeId)
+    if (!spots.length) return null
+    const wanted = mapSpotName(spotName).toLowerCase()
+    const exact = spots.find(
+      (s) =>
+        s.label.toLowerCase() === wanted ||
+        s.id.toLowerCase() === wanted ||
+        s.id.toLowerCase().endsWith(`_${wanted}`) ||
+        s.label.toLowerCase() === spotName.toLowerCase(),
+    )
+    if (exact) return { ...scalePos(exact.position), name: exact.label }
+    const hit = spots.find(
+      (s) => s.id.toLowerCase().includes(wanted) || s.label.toLowerCase().includes(wanted),
+    )
+    if (hit) return { ...scalePos(hit.position), name: hit.label }
+    const fallback = spots[0]
+    return { ...scalePos(fallback.position), name: fallback.label }
+  }
+
+  function getNpc(id: string): NpcActor | undefined {
+    if (!id) return undefined
+    const direct = npcs.get(id)
+    if (direct) return direct
+    const lower = id.toLowerCase()
+    for (const [k, v] of npcs) {
+      if (k.toLowerCase() === lower) return v
+    }
+    return undefined
+  }
+
+  function subjectOf(id: string | undefined | null): { position: THREE.Vector3; height: number } | null {
+    if (!id) return null
+    if (/^hero$/i.test(id)) {
+      const hero = deps.getPlayer()
+      if (!hero) return null
+      return { position: hero.getPosition().clone(), height: 1.35 }
+    }
+    const npc = getNpc(id)
+    if (!npc) return null
+    return { position: npc.root.position.clone(), height: 1.35 }
+  }
+
+  function clearMarker(): void {
+    if (marker) {
+      marker.parent?.remove(marker)
+      marker.traverse((o) => {
+        if (o instanceof THREE.Mesh) {
+          o.geometry.dispose()
+          const m = o.material
+          if (Array.isArray(m)) m.forEach((x) => x.dispose())
+          else m.dispose()
+        }
+      })
+      marker = null
+    }
+    if (guideArrow) {
+      deps.scene.remove(guideArrow)
+      guideArrow.dispose()
+      guideArrow = null
+    }
+  }
+
+  function showMarkerAt(pos: { x: number; y: number; z: number }, floatY = 2.15): void {
+    clearMarker()
+    const g = new THREE.Group()
+    g.name = 'recipe-glow-marker'
+    // Keep the star at the goal — never on Yusuf/Mariyam's head
+    let x = pos.x
+    let z = pos.z
+    const hero = deps.getPlayer()
+    if (hero) {
+      const hp = hero.getPosition()
+      if (Math.hypot(x - hp.x, z - hp.z) < 0.9) {
+        const facing = hero.character.root.rotation.y
+        x = hp.x + Math.sin(facing) * 1.6
+        z = hp.z + Math.cos(facing) * 1.6
+      }
+    }
+    const starMat = new THREE.MeshBasicMaterial({
+      color: 0xffd54f,
+      transparent: true,
+      opacity: 0.95,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+    })
+    const shape = new THREE.Shape()
+    for (let i = 0; i < 10; i++) {
+      const ang = (i * Math.PI) / 5 - Math.PI / 2
+      const r = i % 2 === 0 ? 0.38 : 0.16
+      const sx = Math.cos(ang) * r
+      const sy = Math.sin(ang) * r
+      if (i === 0) shape.moveTo(sx, sy)
+      else shape.lineTo(sx, sy)
+    }
+    shape.closePath()
+    const star = new THREE.Mesh(new THREE.ShapeGeometry(shape), starMat)
+    star.name = 'goal-star'
+    star.position.y = floatY
+    const ring = new THREE.Mesh(
+      new THREE.RingGeometry(0.35, 0.55, 28),
+      new THREE.MeshBasicMaterial({
+        color: 0xffe082,
+        transparent: true,
+        opacity: 0.7,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+      }),
+    )
+    ring.rotation.x = -Math.PI / 2
+    ring.position.y = 0.06
+    g.add(ring, star)
+    g.position.set(x, pos.y, z)
+    g.userData.baseFloatY = floatY
+    g.userData.bob = 0
+    marker = g
+    deps.scene.add(marker)
+  }
+
+  function clearNpcs(): void {
+    for (const a of npcs.values()) a.dispose()
+    npcs.clear()
+    npcRoot.clear()
+    onStoryNpcCount?.(0)
+  }
+
+  function clearFindVisuals(): void {
+    for (const h of hideSpots) {
+      deps.scene.remove(h.mesh)
+      h.mesh.geometry.dispose()
+      ;(h.mesh.material as THREE.Material).dispose()
+    }
+    hideSpots = []
+    if (findItemMesh) {
+      deps.scene.remove(findItemMesh)
+      findItemMesh = null
+    }
+    revealMesh = null
+    revealAnimT = -1
+    getOverlay().hideSearch()
+    getOverlay().hideClue()
+    nearHide = null
+  }
+
+  function charName(ch: { name?: string; id?: string }): string {
+    return String(ch.name || ch.id || 'friend')
+  }
+
+  function ensureStoryProps(): StoryPropRuntime {
+    if (!storyProps) storyProps = createStoryPropRuntime(deps.scene, deps.heroActions)
+    return storyProps
+  }
+
+  async function spawnEpisodeProps(placeId: string): Promise<void> {
+    if (!episode?.props?.length) return
+    const runtime = ensureStoryProps()
+    await runtime.spawn(episode.props, placeId, (at) => {
+      // Nested prop ids resolve after parent spawn; world spots via resolveSpot
+      const nested = runtime.get(at)
+      if (nested) {
+        return {
+          x: nested.mesh.position.x,
+          y: nested.mesh.position.y,
+          z: nested.mesh.position.z,
+        }
+      }
+      return resolveSpot(placeId, at)
+    })
+  }
+
+  async function spawnCast(
+    list: Array<{ name?: string; id?: string; spot: string; anim?: string; animation?: string; state?: string; feeling?: string }>,
+  ): Promise<void> {
+    clearNpcs()
+    if (!list.length || !episode) return
+    const placeId = deps.worldManager.current?.placeId ?? episode.place
+    npcRoot = new THREE.Group()
+    npcRoot.name = 'story-npcs'
+    deps.scene.add(npcRoot)
+    const floorY = deps.worldManager.floorY
+    const hero = deps.getPlayer()?.getPosition()
+    const seen = new Set<string>()
+
+    for (const ch of list) {
+      const id = charName(ch)
+      if (/^hero$/i.test(id)) continue
+      const key = id.trim().toLowerCase()
+      if (seen.has(key)) continue
+      seen.add(key)
+      const spot = resolveSpot(placeId, ch.spot)
+      if (!spot) continue
+      let x = spot.x
+      let z = spot.z
+      // Keep >=0.8 m from hero and already-placed cast
+      const blockers: Array<{ x: number; z: number }> = []
+      if (hero) blockers.push({ x: hero.x, z: hero.z })
+      for (const other of npcs.values()) {
+        blockers.push({ x: other.root.position.x, z: other.root.position.z })
+      }
+      for (let attempt = 0; attempt < 12; attempt++) {
+        const clash = blockers.find((o) => Math.hypot(x - o.x, z - o.z) < 0.8)
+        if (!clash) break
+        const ang = (attempt / 12) * Math.PI * 2
+        x = clash.x + Math.cos(ang) * 1.6
+        z = clash.z + Math.sin(ang) * 1.6
+      }
+      // Snap out of furniture / TV unit / sofa interiors
+      const cleared = deps.worldManager.findClearStand({ x, y: floorY, z })
+      x = cleared.x
+      z = cleared.z
+      const actor = await createNpcActor(id, { x, y: floorY, z }, { child: isChildCharacter(id) })
+      if (!actor) continue
+      if (hero) actor.root.lookAt(hero.x, floorY, hero.z)
+      const anim = String(ch.anim || ch.animation || ch.state || ch.feeling || 'idle').toLowerCase()
+      applyAnim(actor, anim)
+      npcRoot.add(actor.root)
+      npcs.set(id, actor)
+    }
+    onStoryNpcCount?.(npcs.size)
+    const standIns = getLoggedStandIns()
+    if (standIns.length) {
+      console.info('[EpisodePlayer] cast stand-ins used:', standIns.join(', '))
+    }
+  }
+
+  function applyAnim(actor: NpcActor, anim: string): void {
+    if (anim.includes('sit')) actor.setBehavior({ kind: 'sit' })
+    else if (anim.includes('wave')) actor.play('wave')
+    else if (anim.includes('talk')) actor.play('talk')
+    else if (anim.includes('surpris')) actor.react('surprised')
+    else if (anim.includes('laugh') || anim.includes('happy')) actor.react('laugh')
+    else if (anim.includes('sad') || anim.includes('upset') || anim.includes('worried')) actor.react('sad')
+    else if (anim.includes('nod')) actor.play('nod')
+    else if (anim.includes('point')) actor.play('point')
+    else actor.setBehavior({ kind: 'idle' })
+  }
+
+  function placeActorsForShot(shot: CutsceneShot): void {
+    if (!episode) return
+    const placeId = deps.worldManager.current?.placeId ?? episode.place
+    const floorY = deps.worldManager.floorY
+    for (const a of shot.actors || []) {
+      const npc = getNpc(a.id)
+      if (!npc) continue
+      if (a.spot) {
+        const spot = resolveSpot(placeId, a.spot)
+        if (spot) {
+          const cleared = deps.worldManager.findClearStand({
+            x: spot.x,
+            y: floorY,
+            z: spot.z,
+          })
+          npc.root.position.set(cleared.x, floorY, cleared.z)
+        }
+      }
+      if (a.anim) applyAnim(npc, a.anim)
+      const faceId = a.face || (shot.line && shot.line.speaker === a.id ? shot.look_at_b || 'hero' : undefined)
+      if (faceId) {
+        const other = subjectOf(faceId)
+        if (other) npc.root.lookAt(other.position.x, floorY, other.position.z)
+      }
+      if (shot.line && shot.line.speaker.toLowerCase() === a.id.toLowerCase()) {
+        npc.play('talk')
+        const listener =
+          subjectOf(a.face || shot.look_at_b || shot.look_at || 'hero') || subjectOf('hero')
+        if (listener) npc.root.lookAt(listener.position.x, floorY, listener.position.z)
+      }
+    }
+  }
+
+  function frameShot(shot: CutsceneShot, pan = 0): void {
+    const lookA =
+      subjectOf(shot.pan_from || shot.look_at || shot.actors?.[0]?.id) ||
+      subjectOf(shot.actors?.[0]?.id) ||
+      subjectOf('hero')
+    const lookB =
+      subjectOf(shot.pan_to || shot.look_at_b || shot.actors?.[1]?.id) ||
+      (shot.camera === 'two_shot' || shot.camera === 'over_shoulder' || shot.camera === 'pan'
+        ? subjectOf('hero')
+        : null)
+    if (!lookA) return
+    applyShotPose(deps.camera, shot.camera, lookA, lookB, pan)
+  }
+
+  async function playCutscene(cut: Cutscene | undefined | null): Promise<void> {
+    if (!cut?.shots?.length) return
+    const ov = getOverlay()
+    phase = cut === episode?.intro_cutscene ? 'intro' : 'outro'
+    ;(window as unknown as { __storyPhase?: string }).__storyPhase = phase
+    controlLocked = true
+    gameState.setPhase('dialogue')
+    ov.setLetterbox(true)
+    cutsceneSkip = false
+    activeShots = cut.shots
+    shotIndex = 0
+    shotElapsed = 0
+    panT = 0
+
+    ov.showSkip(() => {
+      cutsceneSkip = true
+    })
+
+    // Self-driven ticker so cutscenes advance even when the main loop is in
+    // testDrive mode (which skips recipePlayer.update while awaiting start()).
+    await new Promise<void>((resolve) => {
+      cutsceneDone = resolve
+      const first = activeShots[0]
+      if (first) {
+        placeActorsForShot(first)
+        frameShot(first, 0)
+        beginShotVoice(first, ov)
+      }
+      let last = performance.now()
+      const tick = (now: number) => {
+        if (!cutsceneDone) return
+        const dt = Math.min(0.05, (now - last) / 1000)
+        last = now
+        updateCutscene(dt)
+        // Keep NPCs breathing during the await
+        const hero = deps.getPlayer()
+        const budget = { used: 0, max: 6 }
+        for (const actor of npcs.values()) {
+          actor.update(dt, {
+            heroPos: hero?.getPosition() || new THREE.Vector3(),
+            camPos: deps.camera.camera.position,
+            talking:
+              talkingCharacterId !== null &&
+              actor.id.toLowerCase() === talkingCharacterId.toLowerCase(),
+            follow: false,
+            animateBudget: budget,
+          })
+        }
+        if (cutsceneDone !== null) requestAnimationFrame(tick)
+      }
+      requestAnimationFrame(tick)
+    })
+
+    ov.hideSkip()
+    ov.hideSubtitle()
+    ov.setLetterbox(false)
+    cutsceneDone = null
+    activeShots = []
+  }
+
+  function beginShotVoice(shot: CutsceneShot, ov: StoryOverlay): void {
+    shotVoiceEnded = true
+    shotVoiceEndAt = 0
+    if (!shot.line) return
+    shotVoiceEnded = false
+    shotVoiceEndAt = 0
+    ov.showSubtitle(
+      shot.line.speaker,
+      shot.line.text,
+      shot.line.portrait || shot.line.speaker,
+      true,
+      () => {
+        shotVoiceEnded = true
+        shotVoiceEndAt = shotElapsed
+      },
+    )
+    const speaker = getNpc(shot.line.speaker)
+    speaker?.play('talk')
+  }
+
+  function advanceCutsceneShot(): void {
+    const ov = getOverlay()
+    ov.hideSubtitle()
+    shotIndex += 1
+    shotElapsed = 0
+    panT = 0
+    shotVoiceEnded = true
+    shotVoiceEndAt = 0
+    if (shotIndex >= activeShots.length || cutsceneSkip) {
+      cutsceneSkip = false
+      const done = cutsceneDone
+      cutsceneDone = null
+      done?.()
+      return
+    }
+    const shot = activeShots[shotIndex]
+    placeActorsForShot(shot)
+    frameShot(shot, 0)
+    beginShotVoice(shot, ov)
+  }
+
+  function updateCutscene(dt: number): void {
+    if (!activeShots.length) return
+    if (cutsceneSkip) {
+      advanceCutsceneShot()
+      return
+    }
+    const shot = activeShots[shotIndex]
+    if (!shot) {
+      advanceCutsceneShot()
+      return
+    }
+    shotElapsed += dt
+    const dur = Math.max(1.2, Number(shot.duration) || 3.2)
+    if (shot.camera === 'pan') {
+      panT = Math.min(1, shotElapsed / dur)
+      frameShot(shot, easeInOutCubic(panT))
+    }
+    // Advance after max(duration, voice length); hard cap duration + 4s
+    if (shotElapsed < dur) return
+    const voiceLen = shotVoiceEnded ? shotVoiceEndAt : Number.POSITIVE_INFINITY
+    const target = Math.min(Math.max(dur, voiceLen), dur + 4)
+    if (shotElapsed >= target) advanceCutsceneShot()
+  }
+
+  async function showProblemAndGlide(): Promise<void> {
+    if (!episode) return
+    phase = 'problem_card'
+    ;(window as unknown as { __storyPhase?: string }).__storyPhase = 'problem_card'
+    controlLocked = true
+    const card = episode.problem_card || {
+      title: episode.title || 'Adventure',
+      goal: episode.goal || episode.intro_text || 'Be kind and help!',
+    }
+    await getOverlay().showProblemCard(card.title, card.goal)
+
+    const hero = deps.getPlayer()
+    if (hero) {
+      setPhase('glide')
+      deps.camera.glideToFollow(hero.character.root, 1.4)
+      // Wait until glide finishes
+      await new Promise<void>((resolve) => {
+        const start = performance.now()
+        const tick = () => {
+          if (!deps.camera.isGliding() || performance.now() - start > 4000) {
+            deps.camera.endCinematicMode()
+            resolve()
+            return
+          }
+          requestAnimationFrame(tick)
+        }
+        requestAnimationFrame(tick)
+      })
+    } else {
+      deps.camera.endCinematicMode()
+    }
+    controlLocked = false
+    gameState.setPhase('playing')
+    setPhase('playing')
+    deps.ui.showHud()
+    deps.ui.setTaskPanel({
+      title: episode.title,
+      goal: card.goal,
+      step: 1,
+      total: Math.max(1, episode.scenes.length),
+    })
+  }
+
+  function setPhase(next: RuntimePhase): void {
+    phase = next
+    ;(window as unknown as { __storyPhase?: string }).__storyPhase = next
+  }
+
+  function spotsFromCutscenes(): Map<string, { spot: string; anim?: string }> {
+    const map = new Map<string, { spot: string; anim?: string }>()
+    const collect = (cut: Cutscene | undefined | null) => {
+      for (const shot of cut?.shots || []) {
+        for (const a of shot.actors || []) {
+          if (!a.id || !a.spot) continue
+          if (!map.has(a.id.toLowerCase())) {
+            map.set(a.id.toLowerCase(), { spot: a.spot, anim: a.anim })
+          }
+        }
+      }
+    }
+    collect(episode?.intro_cutscene)
+    for (const e of episode?.endings || []) collect(e.outro_cutscene)
+    return map
+  }
+
+  function sceneCast(scene: EpisodeScene): Array<{
+    name?: string
+    id?: string
+    spot: string
+    anim?: string
+    animation?: string
+    state?: string
+    feeling?: string
+  }> {
+    if (scene.characters?.length) return scene.characters
+    const fromShots = spotsFromCutscenes()
+    if (episode?.cast?.length) {
+      const rows = episode.cast.map((c) => {
+        const name = c.name || c.id || 'friend'
+        const hit = fromShots.get(name.toLowerCase())
+        const spot = c.spot || hit?.spot || 'entrance'
+        return {
+          name,
+          id: c.id || name,
+          spot,
+          anim: c.anim || hit?.anim,
+          feeling: c.feeling,
+        }
+      })
+      return rows
+    }
+    if (fromShots.size) {
+      return [...fromShots.entries()].map(([id, v]) => ({
+        name: id,
+        id,
+        spot: v.spot,
+        anim: v.anim,
+      }))
+    }
+    return episode?.characters || []
+  }
+
+  function stepKey(si = sceneIndex, sti = stepIndex): string {
+    return `${si}:${sti}`
+  }
+
+  async function beginScene(index: number): Promise<void> {
+    if (!episode) return
+    sceneIndex = index
+    stepIndex = 0
+    stepBusy = false
+    for (const k of [...completedStepKeys]) {
+      if (k.startsWith(`${index}:`)) completedStepKeys.delete(k)
+    }
+    clearMarker()
+    clearFindVisuals()
+    followCharacterId = null
+    followDest = null
+    talkingCharacterId = null
+    awaitingHeroAction = null
+    deps.heroActions.setInteractFilter(null)
+
+    const scene = episode.scenes[index]
+    if (!scene) {
+      await finishWithEnding(null)
+      return
+    }
+    if (scene.is_ending) {
+      await finishWithEnding(scene.id)
+      return
+    }
+
+    const cast = sceneCast(scene)
+    const playable = resolvePlayablePlace(scene.place || episode.place, {
+      spots: cast.map((c) => c.spot),
+      characters: cast.map((c) => ({ id: charName(c), spot: c.spot })),
+    })
+    const current = deps.worldManager.current?.placeId
+    if (playable && playable !== current) {
+      try {
+        await deps.goToArea(playable)
+      } catch (err) {
+        console.warn(`[EpisodePlayer] place "${playable}" failed`, err)
+      }
+    }
+
+    await spawnCast(cast)
+    const placeNow = deps.worldManager.current?.placeId ?? episode.place
+    await spawnEpisodeProps(placeNow)
+
+    if (scene.goal) {
+      deps.ui.setTaskPanel({
+        title: episode.title,
+        goal: scene.goal,
+        step: index + 1,
+        total: Math.max(1, episode.scenes.length),
+      })
+    }
+
+    void runCurrentStep()
+  }
+
+  async function runCurrentStep(): Promise<void> {
+    if (!episode) return
+    const scene = episode.scenes[sceneIndex]
+    if (!scene) {
+      await finishWithEnding(null)
+      return
+    }
+    const steps = scene.steps ?? []
+    if (stepIndex >= steps.length) {
+      const nextId = scene.next
+      if (nextId && nextId !== 'end') {
+        // Ending id?
+        const ending = episode.endings?.find((e) => e.id === nextId)
+        if (ending) {
+          await finishWithEnding(ending.id)
+          return
+        }
+        const idx = episode.scenes.findIndex((s) => s.id === nextId)
+        await beginScene(idx >= 0 ? idx : sceneIndex + 1)
+      } else if (sceneIndex + 1 < episode.scenes.length) {
+        await beginScene(sceneIndex + 1)
+      } else {
+        await finishWithEnding(chosenEnding)
+      }
+      return
+    }
+    await activateStep(steps[stepIndex])
+  }
+
+  function completeStep(step: EpisodeStep): void {
+    const cur = episode?.scenes[sceneIndex]?.steps?.[stepIndex]
+    if (!cur || cur !== step) return
+    const key = stepKey()
+    if (completedStepKeys.has(key)) return
+    completedStepKeys.add(key)
+    stepBusy = false
+    log('step_done', { step: step.type, target: step.target ?? step.spot })
+    clearMarker()
+    awaitingHeroAction = null
+    deps.heroActions.setInteractFilter(null)
+    talkingCharacterId = null
+    document.body.classList.remove('story-talking')
+    sound.play('star', 0.55)
+    sound.play('correct', 0.35)
+    const player = deps.getPlayer()
+    if (player && deps.actionFeedback) {
+      deps.actionFeedback.sparkleAt(player.getPosition().clone().add(new THREE.Vector3(0, 0.15, 0)))
+    }
+    deps.ui.showGoalComplete()
+    stepIndex += 1
+    void runCurrentStep()
+  }
+
+  function waitDialogueDismiss(): Promise<void> {
+    return new Promise((resolve) => {
+      const btn = document.querySelector('#btn-dialogue-next')
+      if (!btn) {
+        window.setTimeout(resolve, 900)
+        return
+      }
+      const handler = () => {
+        btn.removeEventListener('click', handler)
+        resolve()
+      }
+      btn.addEventListener('click', handler)
+    })
+  }
+
+  function frameTalk(speakerId: string): void {
+    const hero = deps.getPlayer()
+    if (!hero) return
+    const heroPos = hero.getPosition()
+    const npc = getNpc(speakerId)
+    talkingCharacterId = npc?.id ?? null
+    if (npc) {
+      const npcPos = npc.root.position
+      npc.root.lookAt(heroPos.x, npcPos.y, heroPos.z)
+      hero.character.faceDirection(npcPos.x - heroPos.x, npcPos.z - heroPos.z)
+      npc.play('talk')
+      applyShotPose(
+        deps.camera,
+        'two_shot',
+        { position: heroPos.clone(), height: 1.35 },
+        { position: npcPos.clone(), height: 1.35 },
+      )
+    }
+  }
+
+  function clearTalkCamera(): void {
+    talkingCharacterId = null
+    deps.camera.endCinematicMode()
+    const hero = deps.getPlayer()
+    if (hero) deps.camera.snapTo(hero.character.root)
+  }
+
+  async function playTalkLines(
+    character: string,
+    lines: Array<{ speaker?: string; text: string; portrait?: string }>,
+    inlineChoices?: EpisodeStep['options'],
+  ): Promise<void> {
+    setPhase('talk')
+    controlLocked = true
+    gameState.setPhase('dialogue')
+    document.body.classList.add('story-talking')
+    deps.heroActions.setInteractFilter(null)
+    frameTalk(character)
+
+    for (const line of lines) {
+      const speaker = (line.speaker || character).trim()
+      if (speaker && !/^hero$/i.test(speaker) && !/^narrator$/i.test(speaker)) {
+        frameTalk(speaker)
+      } else {
+        // Keep NPC facing the hero even on hero/narrator lines
+        const npc = getNpc(character)
+        const hero = deps.getPlayer()
+        if (npc && hero) {
+          const hp = hero.getPosition()
+          npc.root.lookAt(hp.x, npc.root.position.y, hp.z)
+        }
+      }
+      deps.ui.showDialogue({
+        speaker: /^hero$/i.test(speaker) ? undefined : speaker || undefined,
+        portrait: line.portrait || ( /^hero$/i.test(speaker) ? undefined : speaker || undefined),
+        text: line.text,
+        narrator: !speaker || /^narrator$/i.test(speaker),
+      })
+      await waitDialogueDismiss()
+    }
+
+    deps.ui.hideDialogue()
+
+    if (inlineChoices?.length) {
+      setPhase('choice')
+      gameState.setPhase('choice')
+      const pick = await getOverlay().showBigChoices(
+        'What do you say?',
+        inlineChoices.map((o) => ({ id: o.id, label: o.label })),
+      )
+      const opt = inlineChoices.find((o) => o.id === pick)
+      if (opt) {
+        points += opt.points ?? 0
+        if (opt.ending) chosenEnding = opt.ending
+        if (opt.response) {
+          deps.ui.showDialogue({ text: opt.response, narrator: true })
+          gameState.setPhase('dialogue')
+          await waitDialogueDismiss()
+          deps.ui.hideDialogue()
+        }
+        if (opt.next && opt.next !== 'end') {
+          clearTalkCamera()
+          document.body.classList.remove('story-talking')
+          controlLocked = false
+          gameState.setPhase('playing')
+          setPhase('playing')
+          const ending = episode?.endings?.find((e) => e.id === opt.next)
+          if (ending) {
+            await finishWithEnding(ending.id)
+            return
+          }
+          const idx = episode?.scenes.findIndex((s) => s.id === opt.next) ?? -1
+          if (idx >= 0) {
+            await beginScene(idx)
+            return
+          }
+        }
+      }
+    }
+
+    clearTalkCamera()
+    document.body.classList.remove('story-talking')
+    controlLocked = false
+    gameState.setPhase('playing')
+    setPhase('playing')
+  }
+
+  async function activateStep(step: EpisodeStep): Promise<void> {
+    if (!episode) return
+    if (completedStepKeys.has(stepKey())) {
+      stepIndex += 1
+      void runCurrentStep()
+      return
+    }
+    const placeId = deps.worldManager.current?.placeId ?? episode.place
+    clearMarker()
+    clearFindVisuals()
+    awaitingHeroAction = null
+    followCharacterId = null
+    stepBusy = false
+    deps.heroActions.setInteractFilter(null)
+    setPhase('playing')
+
+    switch (step.type) {
+      case 'go_to': {
+        const spot = resolveSpot(placeId, step.spot ?? 'table')
+        if (spot) {
+          showMarkerAt(spot)
+          deps.ui.setTask(`Go to the ${spot.name}`)
+        } else {
+          completeStep(step)
+        }
+        break
+      }
+      case 'talk': {
+        const charId = step.character || step.target || 'friend'
+        deps.ui.setTask(`Talk to ${charId}`)
+        showMarkerOnCharacter(charId)
+        deps.heroActions.setInteractFilter({ action: 'talk', characterId: charId })
+        // Stored — update() watches proximity + interact
+        awaitingHeroAction = step
+        break
+      }
+      case 'find': {
+        setPhase('find')
+        await setupFind(step, placeId)
+        break
+      }
+      case 'inspect': {
+        const targetName = step.object || step.spot || step.target || step.at || 'table'
+        const prop = storyProps?.get(targetName)
+        if (prop) {
+          showMarkerAt({
+            x: prop.mesh.position.x,
+            y: prop.mesh.position.y,
+            z: prop.mesh.position.z,
+          })
+          deps.ui.setTask(step.hint || `Look at the ${prop.catalog?.name || prop.prop}`)
+          awaitingHeroAction = step
+          deps.heroActions.setInteractFilter({
+            action: 'inspect',
+            spot: prop.at,
+          })
+          break
+        }
+        const spot = resolveSpot(placeId, targetName)
+        if (spot) {
+          showMarkerAt(spot)
+          deps.ui.setTask(step.hint || `Look at the ${spot.name}`)
+          awaitingHeroAction = step
+        } else {
+          completeStep(step)
+        }
+        break
+      }
+      case 'activity': {
+        const fid = step.feature || step.feature_id || step.activity || ''
+        deps.ui.setTask(step.hint || 'Try the activity')
+        await runStoryFeature(fid, step as unknown as Record<string, unknown>)
+        completeStep(step)
+        break
+      }
+      case 'sit':
+      case 'stand':
+      case 'stand_up':
+      case 'jump':
+      case 'wave':
+      case 'give':
+      case 'give_item':
+      case 'pick_up':
+      case 'place':
+      case 'put_down': {
+        const spotName = step.spot || step.at || step.target
+        const itemId = step.item
+        if (step.type === 'place' || step.type === 'put_down') {
+          // Marker on the place target — never on the carried item
+          if (spotName) {
+            const spot = resolveSpot(placeId, spotName)
+            if (spot) showMarkerAt(spot)
+          }
+        } else if (itemId && storyProps?.get(itemId)) {
+          const sp = storyProps.get(itemId)!
+          if (step.type === 'pick_up' && !sp.revealed && sp.hiddenIn) {
+            storyProps.reveal(itemId)
+          }
+          showMarkerAt({
+            x: sp.mesh.position.x,
+            y: sp.mesh.position.y,
+            z: sp.mesh.position.z,
+          })
+        } else if (spotName) {
+          const spot = resolveSpot(placeId, spotName)
+          if (spot) showMarkerAt(spot)
+        }
+        const labels: Record<string, string> = {
+          sit: 'Sit (E)',
+          stand: 'Stand up (E)',
+          stand_up: 'Stand up (E)',
+          jump: 'Jump (Space)',
+          wave: 'Wave (Q)',
+          give: 'Give the item (E)',
+          give_item: 'Give the item (E)',
+          pick_up: 'Pick it up (E)',
+          place: 'Place it here (E)',
+          put_down: 'Put it down (E)',
+        }
+        deps.ui.setTask(step.hint || labels[step.type] || step.type)
+        awaitingHeroAction = step
+        sitHoldStep = null
+        sitHoldUntil = 0
+        const action =
+          step.type === 'stand'
+            ? 'stand_up'
+            : step.type === 'give_item'
+              ? 'give'
+              : step.type === 'place'
+                ? 'put_down'
+                : step.type
+        if (step.type === 'wave' || step.type === 'jump') {
+          deps.heroActions.setInteractFilter(null)
+        } else {
+          deps.heroActions.setInteractFilter({
+            action,
+            spot: step.spot || step.at || step.target,
+            characterId:
+              step.type === 'place' || step.type === 'put_down'
+                ? undefined
+                : step.character || step.to || step.target,
+          })
+        }
+        break
+      }
+      case 'follow': {
+        const charId = step.character || step.target || 'Bilal'
+        followCharacterId = charId
+        const spot = resolveSpot(placeId, step.spot || 'door')
+        const npc = getNpc(charId)
+        if (spot) {
+          followDest = new THREE.Vector3(spot.x, spot.y, spot.z)
+          showMarkerAt(spot)
+          deps.ui.setTask(`Follow ${charId}`)
+          npc?.walkTo({ x: spot.x, y: spot.y, z: spot.z })
+        } else {
+          deps.ui.setTask(`Stay close to ${charId}`)
+          npc?.setBehavior({ kind: 'follow' })
+          window.setTimeout(() => {
+            if (followCharacterId === charId) {
+              followCharacterId = null
+              completeStep(step)
+            }
+          }, 7000)
+        }
+        break
+      }
+      case 'choice': {
+        setPhase('choice')
+        controlLocked = true
+        gameState.setPhase('choice')
+        const prompt = step.prompt || step.text || 'What will you do?'
+        const options = step.options || []
+        const pick = await getOverlay().showBigChoices(
+          prompt,
+          options.map((o) => ({ id: o.id, label: o.label })),
+        )
+        const opt = options.find((o) => o.id === pick)
+        log('choice_made', { choice_id: pick, step: 'choice' })
+        if (opt) {
+          if (opt.set) {
+            for (const [k, v] of Object.entries(opt.set)) {
+              valueScores[k] = (valueScores[k] || 0) + Number(v || 0)
+            }
+            log('value_set', { choice_id: pick, detail: JSON.stringify(valueScores) })
+          }
+          const setPts = opt.set
+            ? Object.values(opt.set).reduce((a, b) => a + Math.max(0, Number(b) || 0), 0)
+            : 0
+          points += opt.points ?? setPts
+          if ((opt.points ?? setPts) > 0) {
+            gameState.addStars(Math.max(1, Math.round((opt.points ?? setPts) / 3)))
+            deps.ui.setStars(gameState.stars, true)
+            sound.play('reward')
+          } else sound.play('wrong_soft')
+          if (opt.ending) chosenEnding = opt.ending
+          if (opt.response) {
+            deps.ui.showDialogue({ text: opt.response, narrator: true })
+            gameState.setPhase('dialogue')
+            await waitDialogueDismiss()
+            deps.ui.hideDialogue()
+          }
+          controlLocked = false
+          gameState.setPhase('playing')
+          setPhase('playing')
+          const nextId = opt.next
+          if (!nextId || nextId === 'end') {
+            await finishWithEnding(opt.ending || chosenEnding)
+            return
+          }
+          const ending = episode.endings?.find((e) => e.id === nextId)
+          if (ending || /^end_/i.test(nextId)) {
+            await finishWithEnding(ending?.id || nextId)
+            return
+          }
+          const idx = episode.scenes.findIndex((s) => s.id === nextId)
+          if (idx >= 0) {
+            await beginScene(idx)
+            return
+          }
+          await finishWithEnding(opt.ending || chosenEnding || nextId)
+          return
+        }
+        controlLocked = false
+        gameState.setPhase('playing')
+        setPhase('playing')
+        completeStep(step)
+        break
+      }
+      case 'narrate': {
+        deps.ui.showDialogue({
+          text: step.text || '',
+          speaker: step.speaker,
+          narrator: !step.speaker,
+        })
+        gameState.setPhase('dialogue')
+        await waitDialogueDismiss()
+        deps.ui.hideDialogue()
+        gameState.setPhase('playing')
+        completeStep(step)
+        break
+      }
+      case 'spot_the_problem': {
+        // Treat as find/inspect hybrid for v2 compatibility inside v3
+        const spot = resolveSpot(placeId, step.target || step.spot || 'table')
+        if (spot) {
+          showMarkerAt(spot)
+          deps.ui.setTask(step.hint || 'Find what is wrong')
+          awaitingHeroAction = { ...step, type: 'inspect' }
+        } else completeStep(step)
+        break
+      }
+      default:
+        completeStep(step)
+    }
+  }
+
+  function showMarkerOnCharacter(characterId: string): void {
+    const npc = getNpc(characterId)
+    if (!npc) return
+    const p = npc.root.position
+    showMarkerAt({ x: p.x, y: p.y, z: p.z }, 2.35)
+  }
+
+  async function setupFind(step: EpisodeStep, placeId: string): Promise<void> {
+    clearFindVisuals()
+    const spots = step.spots?.length
+      ? step.spots
+      : [step.spot, step.correct, step.target].filter(Boolean) as string[]
+    const correct = step.correct || spots[spots.length - 1] || ''
+    const clues = new Set([
+      ...(step.clue_spots || []).map((s) => s.toLowerCase()),
+      ...Object.keys(step.clue_texts || {}),
+    ])
+    deps.ui.setTask(step.hint || `Find the ${step.item || 'item'}`)
+
+    for (const name of spots) {
+      const resolved = resolveSpot(placeId, name)
+      if (!resolved) continue
+      const isCorrect = name.toLowerCase() === correct.toLowerCase()
+      const isClue = clues.has(name.toLowerCase())
+      const geo = new THREE.SphereGeometry(0.28, 16, 16)
+      const mat = new THREE.MeshBasicMaterial({
+        color: 0x80deea,
+        transparent: true,
+        opacity: 0.0,
+        depthWrite: false,
+      })
+      const mesh = new THREE.Mesh(geo, mat)
+      mesh.position.set(resolved.x, resolved.y + 0.35, resolved.z)
+      mesh.name = `find-hide-${name}`
+      deps.scene.add(mesh)
+      hideSpots.push({
+        name,
+        pos: new THREE.Vector3(resolved.x, resolved.y, resolved.z),
+        mesh,
+        isCorrect,
+        isClue,
+        searched: false,
+      })
+    }
+    awaitingHeroAction = step
+  }
+
+  async function searchNearHide(step: EpisodeStep, hide: HideSpot): Promise<void> {
+    if (hide.searched) return
+    hide.searched = true
+    getOverlay().hideSearch()
+    const clueForSpot =
+      step.clue_texts?.[hide.name.toLowerCase()] ||
+      (hide.isClue ? step.clue_text : undefined)
+    if (!hide.isCorrect && clueForSpot) {
+      await getOverlay().showClue(clueForSpot)
+      for (const n of npcs.values()) n.react('surprised')
+      return
+    }
+    if (hide.isCorrect) {
+      // Prefer real story prop mesh if present
+      let revealed: THREE.Object3D | null = null
+      if (step.item && storyProps) {
+        revealed = storyProps.reveal(step.item)
+        if (revealed) {
+          revealed.position.copy(hide.pos)
+          revealed.position.y += 0.25
+          findItemMesh = revealed
+          revealMesh = revealed
+        }
+      }
+      if (!revealed) {
+        const item = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.04, 0.04, 0.55, 8),
+          new THREE.MeshStandardMaterial({ color: 0xffeb3b, roughness: 0.35 }),
+        )
+        item.position.copy(hide.pos)
+        item.position.y += 0.2
+        item.rotation.z = Math.PI / 2
+        item.name = 'find-reveal-item'
+        deps.scene.add(item)
+        findItemMesh = item
+        revealMesh = item
+      }
+      revealAnimT = 0
+      sound.play('reward')
+      for (const n of npcs.values()) n.react('laugh')
+      deps.actionFeedback?.sparkleAt(hide.pos.clone().add(new THREE.Vector3(0, 0.5, 0)))
+      if (step.item) deps.heroActions.setCarriedItem(step.item)
+      window.setTimeout(() => {
+        clearFindVisuals()
+        completeStep(step)
+      }, 1200)
+      return
+    }
+    await getOverlay().showClue(clueForSpot || 'Nothing here… try another spot.')
+    for (const n of npcs.values()) {
+      if (Math.random() < 0.5) n.react('sad')
+    }
+  }
+
+  function startTalkStep(step: EpisodeStep, characterId?: string): void {
+    if (stepBusy || completedStepKeys.has(stepKey())) return
+    if (episode?.scenes[sceneIndex]?.steps?.[stepIndex] !== step) return
+    stepBusy = true
+    awaitingHeroAction = null
+    deps.heroActions.setInteractFilter(null)
+    const charId = step.character || step.target || characterId || 'friend'
+    const lines =
+      step.lines?.length
+        ? step.lines
+        : [{ speaker: charId, text: step.text || 'Assalamu alaikum!' }]
+    void (async () => {
+      await playTalkLines(charId, lines, step.options)
+      completeStep(step)
+    })()
+  }
+
+  function finishPlaceStep(step: EpisodeStep): void {
+    if (stepBusy || completedStepKeys.has(stepKey())) return
+    if (episode?.scenes[sceneIndex]?.steps?.[stepIndex] !== step) return
+    stepBusy = true
+    awaitingHeroAction = null
+    deps.heroActions.setInteractFilter(null)
+    const itemId = step.item || deps.heroActions.getCarriedItem() || ''
+    const placeId = deps.worldManager.current?.placeId ?? episode?.place ?? 'home'
+    const at = step.at || step.spot || step.target
+    const spot = at ? resolveSpot(placeId, at) : null
+    if (itemId && spot && storyProps?.get(itemId)) {
+      storyProps.placeOnTarget(itemId, spot, 0.05)
+    }
+    deps.actionFeedback?.clearCarried()
+    deps.heroActions.setCarriedItem(null)
+    if (spot) deps.actionFeedback?.celebratePlace(new THREE.Vector3(spot.x, spot.y, spot.z))
+    points += step.points ?? 3
+    completeStep(step)
+  }
+
+  function onHeroAction(ev: HeroActionEvent): void {
+    if (!awaitingHeroAction || !active || stepBusy) return
+    const step = awaitingHeroAction
+    if (completedStepKeys.has(stepKey())) return
+    const t = step.type
+    const match =
+      (t === 'sit' && ev.type === 'sit') ||
+      ((t === 'stand' || t === 'stand_up') && ev.type === 'stand_up') ||
+      (t === 'wave' && ev.type === 'wave') ||
+      (t === 'jump' && ev.type === 'jump') ||
+      (t === 'pick_up' && ev.type === 'pick_up') ||
+      ((t === 'give' || t === 'give_item') && ev.type === 'give') ||
+      ((t === 'place' || t === 'put_down') &&
+        (ev.type === 'put_down' || ev.type === 'place')) ||
+      (t === 'inspect' && ev.type === 'inspect') ||
+      (t === 'talk' && ev.type === 'talk')
+    if (!match) return
+    if (t === 'talk') {
+      startTalkStep(step, ev.characterId)
+      return
+    }
+    if (t === 'place' || t === 'put_down') {
+      finishPlaceStep(step)
+      return
+    }
+    if (t === 'inspect') {
+      void (async () => {
+        awaitingHeroAction = null
+        deps.heroActions.setInteractFilter(null)
+        const targetName = step.object || step.spot || step.target || ''
+        // Nested prop inside bag etc.
+        const nested = episode?.props?.find((p) => p.at === targetName)
+        if (nested && storyProps) {
+          storyProps.reveal(nested.id)
+          deps.heroActions.setCarriedItem(nested.id)
+        }
+        const body =
+          step.reveal_text ||
+          step.text ||
+          'You look closely. It seems important.'
+        deps.ui.showDialogue({ text: body, narrator: true })
+        gameState.setPhase('dialogue')
+        await waitDialogueDismiss()
+        deps.ui.hideDialogue()
+        gameState.setPhase('playing')
+        points += step.points ?? 3
+        completeStep(step)
+      })()
+      return
+    }
+    if (t === 'sit' && step.hold_seconds && step.hold_seconds > 0) {
+      // Start hold timer — complete when still seated long enough (update watches)
+      sitHoldStep = step
+      sitHoldUntil = performance.now() + step.hold_seconds * 1000
+      deps.ui.setTask(step.hint || `Stay seated… (${step.hold_seconds}s)`)
+      awaitingHeroAction = step
+      return
+    }
+    awaitingHeroAction = null
+    deps.heroActions.setInteractFilter(null)
+    if (ev.type === 'pick_up') {
+      const itemId = ev.item || step.item || 'item'
+      const player = deps.getPlayer()
+      if (player && storyProps?.get(itemId)) {
+        storyProps.attachToHand(itemId, player.character.root)
+        deps.heroActions.setCarriedItem(itemId)
+      } else if (player && deps.actionFeedback) {
+        deps.actionFeedback.attachCarried(itemId, player.character.root)
+      }
+    }
+    if (ev.type === 'give') {
+      const itemId = ev.item || step.item || deps.heroActions.getCarriedItem() || ''
+      const npc = getNpc(ev.characterId || step.to || step.character || step.target || '')
+      if (itemId && npc && storyProps?.get(itemId)) {
+        storyProps.attachToNpc(itemId, npc.root)
+        npc.play('talk')
+      }
+      deps.actionFeedback?.clearCarried()
+      deps.heroActions.setCarriedItem(null)
+    }
+    points += step.points ?? 3
+    completeStep(step)
+  }
+
+  function pickEnding(id: string | null): EpisodeEnding | null {
+    if (!episode?.endings?.length) return null
+    if (id) {
+      const hit = episode.endings.find((e) => e.id === id)
+      if (hit) return hit
+    }
+    return episode.endings[0]
+  }
+
+  async function finishWithEnding(endingId: string | null): Promise<void> {
+    if (!episode) return
+    const ending = pickEnding(endingId || chosenEnding)
+    clearMarker()
+    clearFindVisuals()
+    controlLocked = true
+
+    if (ending?.outro_cutscene?.shots?.length) {
+      await playCutscene(ending.outro_cutscene)
+    } else if (ending?.text) {
+      deps.ui.showDialogue({
+        text: ending.text,
+        narrator: true,
+      })
+      gameState.setPhase('dialogue')
+      await waitDialogueDismiss()
+      deps.ui.hideDialogue()
+    }
+
+    // Reflection moment: verified hadith card (skip silently if none verified)
+    const hadith = await fetchFirstVerifiedHadith(deps.agent, episode.hadith_ids)
+    await showHadithAndReflection({
+      hadith,
+      reflectionQuestion: episode.reflection_question,
+      minThinkSeconds: 5,
+    })
+
+    active = false
+    setPhase('done')
+    clearNpcs()
+    storyProps?.clear()
+    log('adventure_end')
+    if (Object.keys(valueScores).length) {
+      log('value_scores', { detail: JSON.stringify(valueScores) })
+    }
+
+    await deps.agent.sendEvents(episode.recipe_id, events)
+    const end = await deps.agent.endSession(episode.recipe_id)
+    const stars = Math.max(
+      1,
+      Math.min(5, Math.round((end.points || points) / 2) || gameState.stars || 1),
+    )
+    gameState.setPhase('reward')
+    deps.ui.hideHud()
+    getOverlay().dispose()
+    overlay = null
+    const q = end.question || episode.reflection_question || ''
+    const mission = episode.real_life_mission ? `\n\nTry at home: ${episode.real_life_mission}` : ''
+    const body = q
+      ? `${end.reflection_text}\n\n${q}${mission}`
+      : `${end.reflection_text || ending?.text || ''}${mission}`
+    deps.ui.showReward(stars, episode.value ?? 'Kindness', ending?.title || 'Well done!', body)
+    sound.play('level_complete')
+  }
+
+  function updateGuideArrow(dt: number): void {
+    const player = deps.getPlayer()
+    if (!player || !marker) {
+      getOverlay().setScreenArrow(0, 0, false)
+      return
+    }
+    const pos = player.getPosition()
+    const target = marker.position
+    const dx = target.x - pos.x
+    const dz = target.z - pos.z
+    const dist = Math.hypot(dx, dz)
+    // World arrow
+    if (dist > 1.2) {
+      if (!guideArrow) {
+        const dir = new THREE.Vector3(dx, 0, dz).normalize()
+        guideArrow = new THREE.ArrowHelper(
+          dir,
+          pos.clone().add(new THREE.Vector3(0, 1.3, 0)),
+          1.2,
+          0xffca28,
+          0.32,
+          0.22,
+        )
+        deps.scene.add(guideArrow)
+      } else {
+        const dir = new THREE.Vector3(dx, 0, dz).normalize()
+        guideArrow.position.copy(pos).add(new THREE.Vector3(0, 1.3, 0))
+        guideArrow.setDirection(dir)
+      }
+    } else if (guideArrow) {
+      deps.scene.remove(guideArrow)
+      guideArrow.dispose()
+      guideArrow = null
+    }
+
+    // Screen-space chevron toward marker
+    const cam = deps.camera.camera
+    const projected = target.clone()
+    projected.y += 1.2
+    projected.project(cam)
+    const x = (projected.x * 0.5 + 0.5) * window.innerWidth
+    const y = (-projected.y * 0.5 + 0.5) * window.innerHeight
+    const onScreen = projected.z < 1 && x > 0 && x < window.innerWidth && y > 0 && y < window.innerHeight
+    getOverlay().setScreenArrow(x, Math.max(40, y - 30), dist > 1.4 && onScreen)
+
+    // Pulse marker
+    marker.userData.bob = ((marker.userData.bob as number) || 0) + dt
+    const baseY = (marker.userData.baseFloatY as number) || 2.15
+    const star = marker.getObjectByName('goal-star')
+    if (star) {
+      star.position.y = baseY + Math.sin(marker.userData.bob * 3) * 0.12
+      star.lookAt(cam.position.x, marker.position.y + baseY, cam.position.z)
+    }
+  }
+
+  function updateFind(dt: number): void {
+    const step = episode?.scenes[sceneIndex]?.steps?.[stepIndex]
+    if (!step || step.type !== 'find') return
+    const player = deps.getPlayer()
+    if (!player) return
+    const pos = player.getPosition()
+    let nearest: HideSpot | null = null
+    let best = 1.35
+    for (const h of hideSpots) {
+      const d = pos.distanceTo(h.pos)
+      // Glow when near
+      const mat = h.mesh.material as THREE.MeshBasicMaterial
+      if (d < 2.2 && !h.searched) {
+        mat.opacity = THREE.MathUtils.lerp(mat.opacity, 0.55, 1 - Math.exp(-6 * dt))
+        mat.color.setHex(h.isClue ? 0xfff176 : 0x4dd0e1)
+      } else {
+        mat.opacity = THREE.MathUtils.lerp(mat.opacity, 0.0, 1 - Math.exp(-4 * dt))
+      }
+      if (d < best && !h.searched) {
+        best = d
+        nearest = h
+      }
+    }
+    nearHide = nearest
+    if (nearest) {
+      getOverlay().showSearch(() => {
+        void searchNearHide(step, nearest!)
+      })
+    } else {
+      getOverlay().hideSearch()
+    }
+
+    if (revealAnimT >= 0 && revealMesh) {
+      revealAnimT += dt
+      revealMesh.position.y = nearHide
+        ? nearHide.pos.y + 0.2 + revealAnimT * 0.8
+        : revealMesh.position.y + dt * 0.8
+      revealMesh.rotation.y += dt * 4
+      revealMesh.scale.setScalar(1 + Math.sin(revealAnimT * 8) * 0.08)
+    }
+  }
+
+  return {
+    async start(next: EpisodeV3): Promise<void> {
+      const normalized =
+        normalizeLibraryEpisode(next, String(next.hero || 'Yusuf')) || next
+      if (!isEpisodeV3(normalized)) {
+        // Accept episode_id-only library payloads after normalize
+        if (!normalized || !Array.isArray((normalized as EpisodeV3).scenes)) {
+          console.warn('[EpisodePlayer] not a v3 episode')
+          return
+        }
+      }
+      const ready = normalized as EpisodeV3
+      if (!ready.recipe_id && ready.episode_id) ready.recipe_id = ready.episode_id
+      episode = ready
+      events = []
+      points = 0
+      chosenEnding = null
+      valueScores = {}
+      sitHoldStep = null
+      sitHoldUntil = 0
+      completedStepKeys.clear()
+      stepBusy = false
+      document.body.classList.remove('story-talking')
+      startedAt = performance.now()
+      active = true
+      controlLocked = true
+      setPhase('starting')
+      heroActionUnsub?.()
+      heroActionUnsub = deps.heroActions.on(onHeroAction)
+      getOverlay()
+
+      const first = ready.scenes[0]
+      const cast = sceneCast(first || { id: 's0', characters: [] })
+      const place = resolvePlayablePlace(first?.place || next.place || 'school', {
+        spots: cast.map((c) => c.spot),
+        characters: cast.map((c) => ({ id: charName(c), spot: c.spot })),
+      })
+
+      deps.ui.showLoading("Preparing today's adventure…")
+      deps.ui.setLoadingProgress(0.45)
+      try {
+        await deps.goToArea(place)
+      } catch {
+        await deps.goToArea('home_interior')
+      }
+      deps.ui.setLoadingProgress(1)
+      deps.ui.hideLoading()
+      deps.ui.setStars(gameState.stars)
+
+      // Place cast before intro so shots can frame them
+      await spawnCast(
+        cast.length
+          ? cast
+          : (ready.cast || [])
+              .filter((c) => c.spot)
+              .map((c) => ({ name: c.name, spot: c.spot!, anim: c.anim, feeling: c.feeling })),
+      )
+      await spawnEpisodeProps(deps.worldManager.current?.placeId || place)
+
+      // Park hero slightly aside so cutscene can show the cast
+      const hero = deps.getPlayer()
+      if (hero && ready.intro_cutscene?.shots?.[0]) {
+        const placeId = deps.worldManager.current?.placeId || place
+        const entrance = resolveSpot(placeId, 'classroom_door') || resolveSpot(placeId, 'entrance')
+        if (entrance) {
+          hero.setPosition(entrance.x + 0.8, hero.getPosition().y, entrance.z + 0.8)
+        }
+      }
+
+      log('adventure_start', { detail: ready.recipe_id })
+      await playCutscene(ready.intro_cutscene)
+      await showProblemAndGlide()
+      await beginScene(0)
+    },
+
+    update(dt: number): void {
+      if (!active || !episode) return
+      deps.actionFeedback?.update(dt)
+
+      // Sit hold_seconds: child must remain seated
+      if (sitHoldStep && sitHoldUntil > 0) {
+        if (!deps.heroActions.isSitting()) {
+          sitHoldUntil = performance.now() + (sitHoldStep.hold_seconds || 5) * 1000
+          deps.ui.setTask(sitHoldStep.hint || 'Sit and stay still…')
+        } else if (performance.now() >= sitHoldUntil) {
+          const done = sitHoldStep
+          sitHoldStep = null
+          sitHoldUntil = 0
+          awaitingHeroAction = null
+          deps.heroActions.setInteractFilter(null)
+          points += done.points ?? 3
+          completeStep(done)
+        } else {
+          const left = Math.ceil((sitHoldUntil - performance.now()) / 1000)
+          deps.ui.setTask(`${sitHoldStep.hint || 'Stay seated…'} (${left}s)`)
+        }
+      }
+
+      if (phase === 'intro' || phase === 'outro') {
+        updateCutscene(dt)
+        // Still animate NPCs during cutscene
+        const hero = deps.getPlayer()
+        const budget = { used: 0, max: 6 }
+        for (const actor of npcs.values()) {
+          actor.update(dt, {
+            heroPos: hero?.getPosition() || new THREE.Vector3(),
+            camPos: deps.camera.camera.position,
+            talking: talkingCharacterId !== null && actor.id.toLowerCase() === talkingCharacterId.toLowerCase(),
+            follow: false,
+            animateBudget: budget,
+          })
+        }
+        return
+      }
+
+      const player = deps.getPlayer()
+      if (!player) return
+      const pos = player.getPosition()
+
+      // During glide, keep following blend alive
+      if (phase === 'glide' || deps.camera.isGliding()) {
+        deps.camera.follow(player.character.root, dt)
+      } else if (!deps.camera.isCinematic()) {
+        // Follow is normally driven by main loop; when cinematic talk, skip
+      } else if (phase === 'talk') {
+        // keep framed
+      }
+
+      const budget = { used: 0, max: 5 }
+      for (const actor of npcs.values()) {
+        const isTalk =
+          talkingCharacterId !== null &&
+          actor.id.toLowerCase() === talkingCharacterId.toLowerCase()
+        const isFollow =
+          followCharacterId !== null &&
+          actor.id.toLowerCase() === followCharacterId.toLowerCase()
+
+        // Follow: wait if child falls behind
+        if (isFollow && followDest) {
+          const distHero = actor.root.position.distanceTo(pos)
+          if (distHero > 3.2) {
+            // Pause walk — face the hero
+            actor.setBehavior({ kind: 'idle' })
+            actor.root.lookAt(pos.x, actor.root.position.y, pos.z)
+          } else if (actor.root.position.distanceTo(followDest) > 0.45) {
+            actor.walkTo({ x: followDest.x, y: followDest.y, z: followDest.z })
+          }
+        }
+
+        actor.update(dt, {
+          heroPos: pos,
+          camPos: deps.camera.camera.position,
+          talking: isTalk,
+          follow: isFollow && !followDest,
+          animateBudget: budget,
+        })
+      }
+
+      if (controlLocked && phase !== 'find') return
+
+      updateGuideArrow(dt)
+
+      const scene = episode.scenes[sceneIndex]
+      const step = scene?.steps?.[stepIndex]
+      if (!step) return
+
+      if (step.type === 'go_to' && marker) {
+        if (pos.distanceTo(marker.position) < 1.15) {
+          sound.play('chime', 0.4)
+          completeStep(step)
+          return
+        }
+      }
+
+      if (step.type === 'inspect' || (step.type === 'spot_the_problem' && awaitingHeroAction)) {
+        if (marker && pos.distanceTo(marker.position) < 1.3) {
+          if (deps.input.consumeInteract() || deps.heroActions.consumeActionButton()) {
+            const text = step.text || step.hint || 'You take a closer look.'
+            void (async () => {
+              awaitingHeroAction = null
+              deps.ui.showDialogue({ text, narrator: true })
+              gameState.setPhase('dialogue')
+              await waitDialogueDismiss()
+              deps.ui.hideDialogue()
+              gameState.setPhase('playing')
+              completeStep(step)
+            })()
+          }
+        }
+      }
+
+      if (step.type === 'find') updateFind(dt)
+
+      if (step.type === 'talk' && awaitingHeroAction === step && !stepBusy) {
+        const charId = step.character || step.target || ''
+        const npc = getNpc(charId)
+        const near = npc
+          ? pos.distanceTo(npc.root.position) < 1.85
+          : marker
+            ? pos.distanceTo(marker.position) < 1.85
+            : false
+        if (near && (deps.input.consumeInteract() || deps.heroActions.consumeActionButton())) {
+          // Direct story talk — never heroActions.doTalk (avoids re-arm / ambient line)
+          startTalkStep(step, charId)
+        }
+      }
+
+      if (
+        (step.type === 'place' || step.type === 'put_down') &&
+        awaitingHeroAction === step &&
+        !stepBusy
+      ) {
+        const placeId = deps.worldManager.current?.placeId ?? episode.place
+        const at = step.at || step.spot || step.target
+        const spot = at ? resolveSpot(placeId, at) : null
+        const near =
+          spot != null &&
+          pos.distanceTo(new THREE.Vector3(spot.x, spot.y, spot.z)) < 1.7
+        if (near && (deps.input.consumeInteract() || deps.heroActions.consumeActionButton())) {
+          finishPlaceStep(step)
+        }
+      }
+
+      if (awaitingHeroAction === step && !stepBusy) {
+        if (step.type === 'wave' && deps.input.consumeWave()) deps.heroActions.tryWave()
+        if (step.type === 'jump' && deps.input.consumeJump()) deps.heroActions.tryJump()
+        if (
+          (step.type === 'sit' ||
+            step.type === 'stand' ||
+            step.type === 'stand_up' ||
+            step.type === 'pick_up' ||
+            step.type === 'give' ||
+            step.type === 'give_item') &&
+          (deps.input.consumeInteract() || deps.heroActions.consumeActionButton())
+        ) {
+          deps.heroActions.tryInteract()
+        }
+      }
+
+      if (step.type === 'follow' && followCharacterId) {
+        const npc = getNpc(followCharacterId)
+        if (npc && followDest) {
+          if (pos.distanceTo(followDest) < 1.35 && npc.root.position.distanceTo(followDest) < 1.6) {
+            followCharacterId = null
+            followDest = null
+            sound.play('chime', 0.4)
+            completeStep(step)
+          }
+        } else if (marker && pos.distanceTo(marker.position) < 1.25) {
+          followCharacterId = null
+          completeStep(step)
+        }
+      }
+    },
+
+    isActive: () => active,
+    getEvents: () => [...events],
+    getNpc,
+    setStoryNpcHook(cb) {
+      onStoryNpcCount = cb
+    },
+    getPhase: () => phase,
+    dispose(): void {
+      active = false
+      stepBusy = false
+      document.body.classList.remove('story-talking')
+      clearMarker()
+      clearFindVisuals()
+      clearNpcs()
+      awaitingHeroAction = null
+      deps.heroActions.setInteractFilter(null)
+      heroActionUnsub?.()
+      heroActionUnsub = null
+      overlay?.dispose()
+      overlay = null
+      deps.camera.endCinematicMode()
+    },
+  }
+}

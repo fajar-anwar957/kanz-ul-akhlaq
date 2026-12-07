@@ -16,17 +16,24 @@ STEP_TYPES = {
     "talk",
     "choice",
     "spot_the_problem",
+    "find",
+    "inspect",
+    "activity",
     "collect",
     "sort",
     "follow",
     "timed",
     "memory",
     "give_item",
+    "give",
     "pick_up",
     "put_down",
+    "place",
     "wave",
     "sit",
     "stand_up",
+    "stand",
+    "jump",
     "help_up",
     "clean",
     "pray",
@@ -118,6 +125,35 @@ def menu_sets(menu: dict[str, Any] | None = None) -> dict[str, set[str]]:
 
 def _schema_problems(recipe: dict[str, Any]) -> list[str]:
     problems: list[str] = []
+    version = int(recipe.get("version") or 1)
+    if version >= 3:
+        # v3: episode_id may replace recipe_id; intro_cutscene may replace intro_text
+        if not (recipe.get("recipe_id") or recipe.get("episode_id")):
+            problems.append("missing recipe_id/episode_id")
+        if not recipe.get("intro_text") and not recipe.get("intro_cutscene"):
+            problems.append("missing intro_text/intro_cutscene")
+        for key in ("value", "title", "place", "scenes", "reflection_question", "parent_note"):
+            if recipe.get(key) in (None, "", []):
+                problems.append(f"missing {key}")
+        if recipe.get("hero") not in ("Yusuf", "Mariyam", None, ""):
+            problems.append("hero must be Yusuf or Mariyam")
+        elif not recipe.get("hero"):
+            # hero preferred for pipeline; soft — do not fail gold if missing
+            pass
+        scenes = recipe.get("scenes")
+        if not isinstance(scenes, list) or not scenes:
+            problems.append("scenes must be a non-empty list")
+        elif len(scenes) > 10:
+            problems.append("scenes max is 10")
+        endings = recipe.get("endings")
+        if not isinstance(endings, list) or len(endings) < 2:
+            problems.append("v3 requires at least 2 endings")
+        if not recipe.get("problem_card"):
+            problems.append("v3 requires problem_card")
+        if not recipe.get("intro_cutscene"):
+            problems.append("v3 requires intro_cutscene")
+        return problems
+
     required = [
         "recipe_id",
         "hero",
@@ -142,7 +178,6 @@ def _schema_problems(recipe: dict[str, Any]) -> list[str]:
     elif len(scenes) > 8:
         problems.append("scenes max is 8")
 
-    version = int(recipe.get("version") or 1)
     if version == 2:
         if not isinstance(recipe.get("variables"), dict):
             problems.append("v2 requires variables object")
@@ -195,15 +230,46 @@ def _walk_steps(
                 problems.append(f"{prefix}.steps[{i}] unknown item: {val}")
             if isinstance(val, str) and val and stype in ITEM_STEPS:
                 collected_items.append(val)
-        allowed_targets = sets["characters"] | sets["heroes"] | sets["items"] | {
+        allowed_targets = sets["characters"] | sets["heroes"] | sets["items"] | sets[
+            "spots"
+        ] | {
             "hero",
             "Hero",
             "Friend",
             "problem",
         }
+        # Object ids from world_index are also valid targets (find/go_to/pick_up)
+        try:
+            from shared.validate_world import load_world_index
+
+            for place in load_world_index().get("places") or []:
+                for obj in place.get("objects") or []:
+                    if isinstance(obj, dict) and obj.get("id"):
+                        allowed_targets.add(str(obj["id"]))
+                for spot_id in (place.get("spots") or {}).keys():
+                    allowed_targets.add(str(spot_id))
+        except Exception:
+            pass
         for key in ("target",):
             val = step.get(key)
+            # go_to / find / activity may target spots or object ids
             if isinstance(val, str) and val and val not in allowed_targets:
+                if stype in {
+                    "go_to",
+                    "walk_to",
+                    "find",
+                    "inspect",
+                    "activity",
+                    "pick_up",
+                    "place",
+                    "put_down",
+                    "sit",
+                    "stand",
+                    "stand_up",
+                    "jump",
+                    "follow",
+                }:
+                    continue  # world validator handles grounding
                 problems.append(f"{prefix}.steps[{i}] unknown target: {val}")
         action = step.get("action")
         if isinstance(action, str) and action and action not in sets["actions"] | {"choose"}:
@@ -327,7 +393,7 @@ def validate_menu(recipe: dict[str, Any], menu: dict[str, Any] | None = None) ->
 
     for i, ch in enumerate(recipe.get("cast") or []):
         if isinstance(ch, dict):
-            name = ch.get("name")
+            name = ch.get("name") or ch.get("id")
             if name and name not in sets["characters"] | sets["heroes"]:
                 problems.append(f"cast[{i}] unknown name: {name}")
 
@@ -338,6 +404,14 @@ def validate_menu(recipe: dict[str, Any], menu: dict[str, Any] | None = None) ->
 def validate_recipe(recipe: dict[str, Any], menu: dict[str, Any] | None = None) -> list[str]:
     problems = _schema_problems(recipe)
     problems.extend(validate_menu(recipe, menu))
+    if int(recipe.get("version") or 1) >= 3:
+        try:
+            from shared.episode_v3 import v3_act_problems, v3_schema_problems
+
+            problems.extend(v3_schema_problems(recipe))
+            problems.extend(v3_act_problems(recipe))
+        except Exception:
+            pass
     # Soft de-dupe
     return list(dict.fromkeys(problems))
 

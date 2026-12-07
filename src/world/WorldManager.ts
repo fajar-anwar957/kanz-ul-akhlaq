@@ -98,6 +98,20 @@ export class WorldManager {
     return this.data.spots.filter((s) => s.areaId === areaId || s.areaId === base)
   }
 
+  /** Nearest free floor point if a spot is inside / behind furniture. */
+  findClearStand(stand: { x: number; y: number; z: number }): {
+    x: number
+    y: number
+    z: number
+  } {
+    const cleared = clearSpawn(
+      this.physics,
+      { x: stand.x, y: this.floorY, z: stand.z },
+      this.current?.worldColliders?.bounds,
+    )
+    return { x: cleared.x, y: this.floorY, z: cleared.z }
+  }
+
   findSpot(id: string, areaId?: string): SpotDef | undefined {
     const direct = this.data.spots.find((s) => s.id === id)
     if (direct) return direct
@@ -354,18 +368,27 @@ export class WorldManager {
       }
     }
 
-    // Chickens (+ cow) in the home yard
-    if (this.current?.placeId === 'home' && this.current.view === 'exterior') {
-      const yard = {
-        x: -3.2,
-        y: this.floorY,
-        z: 7.5,
-      }
+    // Chickens (+ cow) in the home yard / outdoor yard
+    const isHomeYard =
+      this.current?.placeId === 'home' && this.current.view === 'exterior'
+    const isOutdoorYard = this.current?.placeId === 'outdoor'
+    if (isHomeYard || isOutdoorYard) {
+      const yard = isOutdoorYard
+        ? { x: 5.0, y: this.floorY, z: 3.6 }
+        : { x: -3.2, y: this.floorY, z: 7.5 }
+      const cowAt = isOutdoorYard
+        ? { x: 4.0, y: this.floorY, z: 2.4 }
+        : { x: yard.x - 2.2, y: this.floorY, z: yard.z + 0.6 }
       const [flock, cow] = await Promise.all([
         createChickenFlock(this.scene, yard, 3, this.physics),
-        spawnYardCow(this.scene, { x: yard.x - 2.2, y: this.floorY, z: yard.z + 0.6 }),
+        spawnYardCow(this.scene, cowAt),
       ])
-      if (this.current?.placeId === 'home' && this.current.view === 'exterior') {
+      if (
+        (isHomeYard &&
+          this.current?.placeId === 'home' &&
+          this.current.view === 'exterior') ||
+        (isOutdoorYard && this.current?.placeId === 'outdoor')
+      ) {
         this.chickens = flock
         this.yardCow = cow
       } else {

@@ -32,9 +32,34 @@
           "x": -2,
           "y": 0,
           "z": 1
+        },
+        "yard_calf_pen": {
+          "x": 2,
+          "y": 0,
+          "z": -2
+        },
+        "yard_path_area": {
+          "x": 0,
+          "y": 0,
+          "z": 0
         }
       },
       "objects": [
+        {
+          "id": "coop",
+          "type": "shelf",
+          "position": {
+            "x": 5,
+            "y": 0,
+            "z": 3
+          },
+          "actions": [
+            "look",
+            "inspect",
+            "open"
+          ],
+          "spot": "coop"
+        },
         {
           "id": "outdoor_gate_home",
           "type": "door",
@@ -102,6 +127,11 @@
           "x": -2.2,
           "y": 0,
           "z": -1.6
+        },
+        "living_room_sofa_area": {
+          "x": 0,
+          "y": 0,
+          "z": 0.35
         }
       },
       "objects": [
@@ -250,6 +280,11 @@
           "x": 2.8,
           "y": 0,
           "z": 8.2
+        },
+        "kitchen_counter_area": {
+          "x": 2.5,
+          "y": 0,
+          "z": 7.5
         }
       },
       "objects": [
@@ -352,9 +387,30 @@
           "x": 5.3,
           "y": 0,
           "z": 0
+        },
+        "mosque_prayer_area": {
+          "x": 5.3,
+          "y": 0,
+          "z": 6
         }
       },
       "objects": [
+        {
+          "id": "mosque_shelf",
+          "type": "shelf",
+          "position": {
+            "x": 3.5,
+            "y": 0,
+            "z": 1.0
+          },
+          "actions": [
+            "look",
+            "put_item",
+            "take_item",
+            "inspect"
+          ],
+          "spot": "mihrab"
+        },
         {
           "id": "mosque_gate",
           "type": "gate",
@@ -433,6 +489,16 @@
           "x": -6.5,
           "y": 0,
           "z": 2.5
+        },
+        "shop_front": {
+          "x": 5,
+          "y": 0,
+          "z": 3
+        },
+        "park_fountain_area": {
+          "x": -6,
+          "y": 0,
+          "z": 2.8
         }
       },
       "objects": [
@@ -447,6 +513,36 @@
           "actions": [
             "look"
           ]
+        },
+        {
+          "id": "change_coins",
+          "type": "shelf",
+          "position": {
+            "x": 5.5,
+            "y": 0.9,
+            "z": 1.2
+          },
+          "actions": [
+            "look",
+            "inspect",
+            "pick_up"
+          ],
+          "spot": "uncle_saeed_shop_counter"
+        },
+        {
+          "id": "lost_wallet",
+          "type": "shelf",
+          "position": {
+            "x": -6,
+            "y": 0.05,
+            "z": 2
+          },
+          "actions": [
+            "look",
+            "inspect",
+            "pick_up"
+          ],
+          "spot": "park"
         },
         {
           "id": "city_car_near",
@@ -648,7 +744,11 @@
         "yard_bench_3": { "x": 8, "y": 0, "z": -14 },
         "yard_bench_4": { "x": -10, "y": 0, "z": -10 },
         "professor_aslam_teacher_desk": { "x": -3.5, "y": 0, "z": 0.4 },
-        "aunty_amina_board": { "x": 0.8, "y": 0, "z": -3.4 }
+        "aunty_amina_board": { "x": 0.8, "y": 0, "z": -3.4 },
+        "classroom_bin": { "x": 3.2, "y": 0, "z": 2.4 },
+        "class_bin": { "x": 3.2, "y": 0, "z": 2.4 },
+        "bilal_bag": { "x": 1.2, "y": 0, "z": -1.2 },
+        "school_desk_area": { "x": 0.1, "y": 0, "z": 0 }
       },
       "objects": [
         {
@@ -669,6 +769,27 @@
           "type": "board",
           "position": { "x": 0.1, "y": 0, "z": -3.6 },
           "actions": ["look", "write"]
+        },
+        {
+          "id": "bilal_bag",
+          "type": "shelf",
+          "position": { "x": 1.2, "y": 0, "z": -1.2 },
+          "actions": ["look", "inspect", "pick_up", "open"],
+          "spot": "bilal_bag"
+        },
+        {
+          "id": "wrapper_clue",
+          "type": "shelf",
+          "position": { "x": 0.1, "y": 0, "z": -1.6 },
+          "actions": ["look", "inspect"],
+          "spot": "desk_row_2"
+        },
+        {
+          "id": "class_bin",
+          "type": "shelf",
+          "position": { "x": 3.2, "y": 0, "z": 2.4 },
+          "actions": ["look", "inspect", "put_item"],
+          "spot": "classroom_bin"
         },
         {
           "id": "school_yard_bench_1",

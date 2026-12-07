@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import type RAPIER from '@dimforge/rapier3d-compat'
 import { createNpcActor, type NpcActor } from './npcActor'
+import { characterHasModel } from './characterModels'
 import { sound } from '../audio/sound'
 
 type PlaceAmbient = 'birds' | 'kitchen' | 'playground' | 'city' | 'mosque' | 'soft'
@@ -17,7 +18,8 @@ interface BgNpcDef {
 }
 
 /**
- * Background cast — ONLY people who belong in that place.
+ * Background cast — ONLY real-model characters who belong in that place.
+ * No capsule dummies. Characters without GLBs are omitted.
  * Story recipes spawn their own cast; when storyNpcCount > 0 we skip ambient.
  */
 const PLACE_CAST: Record<string, { ambient: PlaceAmbient; npcs: BgNpcDef[] }> = {
@@ -46,11 +48,7 @@ const PLACE_CAST: Record<string, { ambient: PlaceAmbient; npcs: BgNpcDef[] }> = 
         behavior: 'sit',
         spots: [{ x: -2.2, z: -1.6 }],
       },
-      {
-        id: 'Dada Jan',
-        behavior: 'sit',
-        spots: [{ x: -2.4, z: -0.8 }],
-      },
+      // Dada Jan needs a model — omitted
       {
         id: 'Aunty Amina',
         child: false,
@@ -62,16 +60,12 @@ const PLACE_CAST: Record<string, { ambient: PlaceAmbient; npcs: BgNpcDef[] }> = 
   },
   home_rooms: {
     ambient: 'soft',
-    npcs: [
-      {
-        id: 'Dadi Jan',
-        behavior: 'idle',
-        spots: [{ x: -0.8, z: -1.5 }],
-      },
-    ],
+    // Dadi Jan needs a model — empty ambient cast
+    npcs: [],
   },
   kitchen: {
     ambient: 'kitchen',
+    // Ammi needs a model
     npcs: [],
   },
   city: {
@@ -109,52 +103,58 @@ const PLACE_CAST: Record<string, { ambient: PlaceAmbient; npcs: BgNpcDef[] }> = 
         behavior: 'idle',
         spots: [{ x: -2.0, z: 2.0 }],
       },
-      {
-        id: 'Aunty Amina',
-        child: false,
-        modelUrl: '/models/aunty_amina.glb',
-        behavior: 'idle',
-        spots: [{ x: -2.5, z: 1.0 }],
-      },
     ],
   },
   mosque_interior: {
     ambient: 'mosque',
-    npcs: [
-      {
-        id: 'worshipper',
-        behavior: 'sit',
-        spots: [{ x: -1.5, z: -2 }],
-      },
-      {
-        id: 'elder',
-        behavior: 'idle',
-        spots: [{ x: 1.2, z: -3 }],
-      },
-    ],
+    // No generic worshipper/elder dummies
+    npcs: [],
   },
   outdoor: {
     ambient: 'birds',
     npcs: [
+      // Animals first so the 3-slot ambient budget always includes them
+      {
+        id: 'cow',
+        modelUrl: '/models/cow.glb',
+        height: 1.1,
+        behavior: 'idle',
+        absolute: true,
+        spots: [{ x: 4.0, z: 2.4 }],
+      },
+      {
+        id: 'hen',
+        modelUrl: '/models/chicken.glb',
+        height: 0.35,
+        behavior: 'patrol',
+        absolute: true,
+        spots: [
+          { x: 5.0, z: 3.6 },
+          { x: 5.6, z: 4.1 },
+          { x: 4.5, z: 4.0 },
+        ],
+      },
+      {
+        id: 'hen2',
+        modelUrl: '/models/chicken.glb',
+        height: 0.35,
+        behavior: 'patrol',
+        absolute: true,
+        spots: [
+          { x: 5.8, z: 3.2 },
+          { x: 4.8, z: 3.0 },
+        ],
+      },
       {
         id: 'Doggi',
         modelUrl: '/models/doggi.glb',
         height: 0.6,
         behavior: 'patrol',
+        absolute: true,
         spots: [
-          { x: 2, z: 1 },
-          { x: -1.5, z: 2 },
-          { x: 3, z: 3 },
-        ],
-      },
-      {
-        id: 'Bilal',
-        child: true,
-        modelUrl: '/models/bilal.glb',
-        behavior: 'patrol',
-        spots: [
-          { x: -2, z: 1 },
-          { x: 1, z: -1 },
+          { x: 1.5, z: 1.0 },
+          { x: -1.0, z: 2.0 },
+          { x: 2.0, z: 3.5 },
         ],
       },
     ],
@@ -292,21 +292,56 @@ export function createLivingWorld(scene: THREE.Scene): LivingWorld {
     sound.startPlaceAmbient(ambient)
 
     if (!def) return
-    if (storyNpcCount > 0) return
+    // Yard animals still spawn during a story — kids expect the calf and hens
+    const yardAnimals = id === 'outdoor' || id === 'home'
+    if (storyNpcCount > 0 && !yardAnimals) return
 
-    const room = Math.max(1, MAX_ANIMATED - Math.min(2, storyNpcCount))
-    const pick = def.npcs.slice(0, Math.min(3, room))
+    const room = Math.max(
+      yardAnimals ? 4 : 1,
+      MAX_ANIMATED - Math.min(2, storyNpcCount),
+    )
+    const seen = new Set<string>()
+    const pick: BgNpcDef[] = []
+    for (const n of def.npcs) {
+      const key = n.id.trim().toLowerCase()
+      if (seen.has(key)) continue
+      if (!characterHasModel(n.id, n.modelUrl)) {
+        console.warn(`[livingWorld] skip ambient "${n.id}" — needs a model`)
+        continue
+      }
+      seen.add(key)
+      pick.push(n)
+      const cap = yardAnimals ? 4 : Math.min(3, room)
+      if (pick.length >= cap) break
+    }
+
+    const MIN_SEP = 0.8
+    const occupied: Array<{ x: number; z: number }> = [{ x: spawn.x, z: spawn.z }]
 
     for (const n of pick) {
       if (disposed) return
       const origin = n.spots[0]
-      const pos = n.absolute
+      let pos = n.absolute
         ? { x: origin.x, y: floorY, z: origin.z }
         : {
             x: spawn.x + origin.x,
             y: floorY,
             z: spawn.z + origin.z,
           }
+      // Keep ≥0.8 m from hero spawn and other NPCs
+      for (let attempt = 0; attempt < 12; attempt++) {
+        const clash = occupied.find(
+          (o) => Math.hypot(pos.x - o.x, pos.z - o.z) < MIN_SEP,
+        )
+        if (!clash) break
+        const ang = (attempt / 12) * Math.PI * 2
+        pos = {
+          x: clash.x + Math.cos(ang) * MIN_SEP,
+          y: floorY,
+          z: clash.z + Math.sin(ang) * MIN_SEP,
+        }
+      }
+      occupied.push({ x: pos.x, z: pos.z })
 
       try {
         const actor = await createNpcActor(n.id, pos, {
@@ -315,6 +350,7 @@ export function createLivingWorld(scene: THREE.Scene): LivingWorld {
           height: n.height,
           physics: physics ?? undefined,
         })
+        if (!actor) continue
         root.add(actor.root)
         if (n.behavior === 'patrol') {
           const points = n.spots.map((s) =>
@@ -322,7 +358,11 @@ export function createLivingWorld(scene: THREE.Scene): LivingWorld {
               ? { x: s.x, y: floorY, z: s.z }
               : { x: spawn.x + s.x, y: floorY, z: spawn.z + s.z },
           )
-          actor.setBehavior({ kind: 'patrol', points, speed: /doggi|billu/i.test(n.id) ? 1.4 : 1.1 })
+          actor.setBehavior({
+            kind: 'patrol',
+            points,
+            speed: /doggi|billu|hen|chicken/i.test(n.id) ? 1.4 : 1.1,
+          })
         } else if (n.behavior === 'sit') {
           actor.setBehavior({ kind: 'sit' })
         } else {

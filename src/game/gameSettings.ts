@@ -17,7 +17,7 @@ export interface GameSettings {
 export const DEFAULT_SETTINGS: GameSettings = {
   walkSpeedMult: 1,
   runSpeedMult: 1,
-  cameraDistance: 0.55, // 0 = near, 1 = far (mapped to zoom range)
+  cameraDistance: 0.72, // 0 = near, 1 = far (mapped to zoom range) — prefer full-body
   lookSensitivity: 0.55,
   invertY: false,
   sfxVolume: 0.8,

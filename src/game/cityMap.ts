@@ -14,6 +14,8 @@ export interface CityMapPlace {
   position: THREE.Vector3
   locked: boolean
   taskHint: string
+  /** One-line description shown on the place popup. */
+  description: string
   /** World Y for sticker float (building top). */
   stickerY: number
 }
@@ -44,6 +46,7 @@ const PLACE_DEFS: Array<Omit<CityMapPlace, 'position' | 'stickerY'>> = [
     icon: 'home',
     locked: false,
     taskHint: 'Enter the living room',
+    description: 'Our family living room — say salam and help at home.',
   },
   {
     id: 'yard',
@@ -52,6 +55,7 @@ const PLACE_DEFS: Array<Omit<CityMapPlace, 'position' | 'stickerY'>> = [
     icon: 'calf',
     locked: false,
     taskHint: 'Visit the animals',
+    description: 'The calf pen and chicken coop behind the house.',
   },
   {
     id: 'mosque',
@@ -60,6 +64,7 @@ const PLACE_DEFS: Array<Omit<CityMapPlace, 'position' | 'stickerY'>> = [
     icon: 'mosque',
     locked: false,
     taskHint: 'Visit the mosque courtyard',
+    description: 'A quiet courtyard and prayer hall for the neighbourhood.',
   },
   {
     id: 'park',
@@ -68,6 +73,7 @@ const PLACE_DEFS: Array<Omit<CityMapPlace, 'position' | 'stickerY'>> = [
     icon: 'tree',
     locked: false,
     taskHint: 'Play by the fountain plaza',
+    description: 'Trees, a fountain, and space to play with friends.',
   },
   {
     id: 'city',
@@ -76,6 +82,7 @@ const PLACE_DEFS: Array<Omit<CityMapPlace, 'position' | 'stickerY'>> = [
     icon: 'shop',
     locked: false,
     taskHint: 'Walk the main road and shops',
+    description: 'Shops and the busy main road through town.',
   },
   {
     id: 'school',
@@ -84,6 +91,7 @@ const PLACE_DEFS: Array<Omit<CityMapPlace, 'position' | 'stickerY'>> = [
     icon: 'book',
     locked: false,
     taskHint: 'Learn in the classroom',
+    description: 'The classroom where Professor Aslam teaches.',
   },
 ]
 
@@ -127,9 +135,10 @@ export function createCityMap(
     <div id="city-map-stickers" class="city-map-stickers"></div>
     <div id="city-map-card" class="city-map-card hidden" role="dialog">
       <button type="button" class="city-map-card-close" aria-label="Close">×</button>
-      <div class="city-map-card-icon" id="city-map-card-icon"></div>
+      <div class="city-map-card-icon" id="city-map-card-icon" aria-hidden="true"></div>
       <h3 id="city-map-card-title">Place</h3>
-      <p id="city-map-card-task">Today's task</p>
+      <p id="city-map-card-desc" class="city-map-card-desc">Description</p>
+      <p id="city-map-card-task" class="city-map-card-task">Today's task</p>
       <button type="button" class="btn btn-play" id="city-map-card-enter">Enter</button>
     </div>
   `
@@ -138,6 +147,7 @@ export function createCityMap(
   const stickersEl = overlay.querySelector('#city-map-stickers') as HTMLElement
   const cardEl = overlay.querySelector('#city-map-card') as HTMLElement
   const cardTitle = overlay.querySelector('#city-map-card-title') as HTMLElement
+  const cardDesc = overlay.querySelector('#city-map-card-desc') as HTMLElement
   const cardTask = overlay.querySelector('#city-map-card-task') as HTMLElement
   const cardIcon = overlay.querySelector('#city-map-card-icon') as HTMLElement
   const cardEnter = overlay.querySelector('#city-map-card-enter') as HTMLButtonElement
@@ -199,6 +209,7 @@ export function createCityMap(
   function showCard(place: CityMapPlace): void {
     selected = place
     cardTitle.textContent = place.label
+    cardDesc.textContent = place.description
     cardTask.textContent = place.locked ? 'Coming soon' : place.taskHint
     cardIcon.textContent = ICON_EMOJI[place.icon]
     cardEnter.disabled = place.locked

@@ -1,235 +1,882 @@
 {
-  "version": 2,
-  "recipe_id": "example-doggi-plants",
+  "version": 3,
+  "episode_id": "gold-doggi-garden",
+  "recipe_id": "gold-doggi-garden",
   "hero": "Yusuf",
+  "title": "Doggi and the Dug-up Garden",
   "value": "kindness_to_animals",
-  "title": "Dogi and the garden holes",
   "place": "outdoor",
-  "main_mechanic": "choice",
-  "intro_text": "New mint plants lie sideways in the yard. Dogi's paws are muddy.",
-  "goal": "Check the yard with Abbu",
-  "twist": {
-    "scene_id": "s3",
-    "description": "The coop gate stands open — Yusuf forgot to latch it after feeding the hen."
-  },
+  "zone": "yard_path_area",
+  "main_mechanic": "quest",
+  "intro_text": "Fix the garden and be kind to Doggi",
+  "goal": "Fix the garden and be kind to Doggi",
   "cast": [
     {
-      "name": "Dogi",
-      "goal": "shake off mud and rest",
-      "feeling": "excited",
-      "secret": "he chased the hen through the gate Yusuf left open"
+      "id": "Doggi",
+      "role_in_story": "family dog who dug the flower patch",
+      "feeling": "guilty",
+      "secret_or_reason": "He buried a biscuit bone and forgot the flowers"
     },
     {
-      "name": "Abbu",
-      "goal": "save the new plants",
-      "feeling": "tired",
-      "secret": "he saw the open gate latch swinging"
+      "id": "Abbu",
+      "role_in_story": "asks for help fixing the garden without yelling",
+      "feeling": "frustrated but fair",
+      "secret_or_reason": "He planted the marigolds with Yusuf last week"
     },
     {
-      "name": "Hen",
-      "goal": "peck grain in peace",
-      "feeling": "flustered",
-      "secret": "she ran circles around the mint bed"
+      "id": "Hamza",
+      "role_in_story": "younger brother who wants to scold Doggi",
+      "feeling": "angry",
+      "secret_or_reason": "He stepped in mud and blames the dog"
     }
   ],
-  "variables": { "trust": 0, "friendship": 0, "courage": 0 },
+  "intro_cutscene": {
+    "shots": [
+      {
+        "shot": "wide",
+        "focus": "Doggi",
+        "duration_s": 3,
+        "actors": [
+          {
+            "id": "Abbu",
+            "spot": "garden_corner",
+            "anim": "idle"
+          },
+          {
+            "id": "Hamza",
+            "spot": "yard_centre",
+            "anim": "idle"
+          },
+          {
+            "id": "Doggi",
+            "spot": "garden_corner",
+            "anim": "idle"
+          }
+        ],
+        "lines": []
+      },
+      {
+        "shot": "two_shot",
+        "focus": "Abbu",
+        "duration_s": 3,
+        "actors": [
+          {
+            "id": "Abbu",
+            "spot": "garden_corner",
+            "anim": "talk"
+          },
+          {
+            "id": "Hamza",
+            "spot": "yard_centre",
+            "anim": "idle"
+          }
+        ],
+        "lines": [
+          {
+            "speaker": "Abbu",
+            "text": "The garden corner is dug up again.",
+            "emotion": "tired"
+          }
+        ]
+      },
+      {
+        "shot": "closeup",
+        "focus": "Hamza",
+        "duration_s": 3,
+        "actors": [
+          {
+            "id": "Hamza",
+            "spot": "garden_corner",
+            "anim": "talk"
+          },
+          {
+            "id": "Doggi",
+            "spot": "yard_centre",
+            "anim": "idle"
+          }
+        ],
+        "lines": [
+          {
+            "speaker": "Hamza",
+            "text": "Bad Doggi! Look at the mud!",
+            "emotion": "angry"
+          }
+        ]
+      },
+      {
+        "shot": "over_shoulder",
+        "focus": "Doggi",
+        "duration_s": 3,
+        "actors": [
+          {
+            "id": "Doggi",
+            "spot": "garden_corner",
+            "anim": "talk"
+          },
+          {
+            "id": "Abbu",
+            "spot": "yard_centre",
+            "anim": "idle"
+          }
+        ],
+        "lines": [
+          {
+            "speaker": "Doggi",
+            "text": "*soft whine*",
+            "emotion": "guilty"
+          }
+        ]
+      },
+      {
+        "shot": "pan",
+        "focus": "Abbu",
+        "duration_s": 3,
+        "actors": [
+          {
+            "id": "Abbu",
+            "spot": "garden_corner",
+            "anim": "talk"
+          },
+          {
+            "id": "Hamza",
+            "spot": "yard_centre",
+            "anim": "idle"
+          }
+        ],
+        "lines": [
+          {
+            "speaker": "Abbu",
+            "text": "Help me replant — and speak kindly to Doggi.",
+            "emotion": "calm"
+          }
+        ]
+      }
+    ]
+  },
+  "problem_card": {
+    "title": "Dug-up garden",
+    "goal": "Fix the garden and be kind to Doggi"
+  },
+  "variables": {
+    "trust": 0,
+    "friendship": 0,
+    "courage": 0
+  },
+  "twist": {
+    "scene_id": "s_choice",
+    "description": "Doggi dug to hide a biscuit bone — he was not trying to ruin Abbu's flowers."
+  },
   "scenes": [
     {
       "id": "s1",
+      "zone": "yard_path_area",
+      "activity_zone": "yard_path_area",
       "place": "outdoor",
-      "goal": "Walk to the yard centre",
-      "narration": "Soil clumps dot the path. The tree throws thin shade on the water bowl.",
+      "goal": "Meet the problem",
+      "goal_text": "Meet the problem and listen",
+      "narration": "Fix the garden and be kind to Doggi",
       "characters": [
-        { "name": "Dogi", "spot": "yard_centre", "state": "muddy" },
-        { "name": "Abbu", "spot": "path", "state": "concerned" }
+        {
+          "name": "Doggi",
+          "spot": "garden_corner",
+          "state": "idle"
+        },
+        {
+          "name": "Abbu",
+          "spot": "yard_centre",
+          "state": "idle"
+        },
+        {
+          "name": "Hamza",
+          "spot": "path",
+          "state": "idle"
+        }
       ],
       "dialogue": [
-        { "speaker": "Abbu", "text": "Assalamu alaikum, Yusuf. Who dug my mint?" },
-        { "speaker": "hero", "text": "Wa alaikum assalam, Abbu. Dogi was running — I see holes." },
-        { "speaker": "Dogi", "text": "Woof…" },
-        { "speaker": "Abbu", "text": "Dogs dig when they chase. Who left the coop gate loose?" },
-        { "speaker": "hero", "text": "My tummy tightens. I fed the hen before Maghrib." },
-        { "speaker": "Hen", "text": "Bawk!" }
+        {
+          "speaker": "Abbu",
+          "text": "The garden corner is dug up again."
+        }
       ],
       "steps": [
-        { "type": "go_to", "spot": "yard_centre" },
-        { "type": "talk", "character": "Abbu" }
+        {
+          "type": "go_to",
+          "target": "garden_corner",
+          "spot": "garden_corner"
+        },
+        {
+          "type": "talk",
+          "with": "Abbu",
+          "character": "Abbu",
+          "lines": [
+            {
+              "speaker": "Abbu",
+              "text": "The garden corner is dug up again.",
+              "emotion": "worried"
+            },
+            {
+              "speaker": "hero",
+              "text": "I can help.",
+              "emotion": "kind"
+            }
+          ]
+        },
+        {
+          "type": "pick_up",
+          "item": "gift",
+          "spot": "garden_corner",
+          "target": "outdoor_garden_patch"
+        }
       ],
       "next": "s2"
     },
     {
       "id": "s2",
+      "zone": "yard_path_area",
+      "activity_zone": "yard_path_area",
       "place": "outdoor",
-      "goal": "Look at the open gate by the coop",
-      "narration": "The gate creaks on one hinge. Paw prints lead from the coop to the path.",
+      "goal": "Investigate",
+      "goal_text": "Investigate with clues",
+      "narration": "Clues appear if you look slowly. Watch for the gift and any gift of kindness.",
       "characters": [
-        { "name": "Hen", "spot": "coop", "state": "ruffled" },
-        { "name": "Dogi", "spot": "path", "state": "guilty" }
+        {
+          "name": "Doggi",
+          "spot": "garden_corner",
+          "state": "watching"
+        },
+        {
+          "name": "Abbu",
+          "spot": "yard_centre",
+          "state": "watching"
+        }
       ],
       "dialogue": [
-        { "speaker": "hero", "text": "The latch is not clicked. That is my job after grain." },
-        { "speaker": "Abbu", "text": "Dogi followed a flapping hen. Plants paid the price." },
-        { "speaker": "Dogi", "text": "Whine…" },
-        { "speaker": "hero", "text": "He is not bad — he was excited." },
-        { "speaker": "Abbu", "text": "Kindness to animals includes closing gates." },
-        { "speaker": "Hen", "text": "Bawk bawk!" }
-      ],
-      "steps": [
-        { "type": "go_to", "spot": "coop" },
-        { "type": "open", "spot": "gate", "hint": "Check the latch" }
-      ],
-      "next": "s3"
-    },
-    {
-      "id": "s3",
-      "place": "outdoor",
-      "goal": "Choose what to tell Abbu",
-      "is_twist": true,
-      "narration": "Abbu holds a small mint seedling. Dogi sits, ears low, waiting.",
-      "characters": [
-        { "name": "Abbu", "spot": "path", "state": "listening" },
-        { "name": "Dogi", "spot": "yard_centre", "state": "sorry" }
-      ],
-      "dialogue": [
-        { "speaker": "Abbu", "text": "Beta, tell me how the yard looked when you came." },
-        { "speaker": "Dogi", "text": "Woof." },
-        { "speaker": "hero", "text": "I could blame Dogi — or admit the gate." },
-        { "speaker": "Abbu", "text": "Animals need honest keepers." }
+        {
+          "speaker": "Abbu",
+          "text": "Look carefully."
+        }
       ],
       "steps": [
         {
+          "type": "inspect",
+          "object": "outdoor_garden_patch",
+          "reveal_text": "Muddy paws lead from the kennel."
+        },
+        {
+          "type": "find",
+          "item": "gift",
+          "hiding_spots": [
+            "outdoor_garden_patch",
+            "outdoor_kennel",
+            "outdoor_water_bowl",
+            "outdoor_tree_main",
+            "outdoor_coop"
+          ],
+          "correct": "outdoor_garden_patch",
+          "clues": [
+            {
+              "at": "outdoor_kennel",
+              "text": "Muddy paws lead from the kennel."
+            },
+            {
+              "at": "outdoor_water_bowl",
+              "text": "Water is splashed — Doggi drank in a hurry."
+            },
+            {
+              "at": "outdoor_garden_patch",
+              "text": "A biscuit bone peeks from the loose soil."
+            },
+            {
+              "at": "outdoor_tree_main",
+              "text": "Fresh dig marks near the roots."
+            }
+          ]
+        },
+        {
+          "type": "place",
+          "item": "gift",
+          "spot": "garden_corner",
+          "target": "outdoor_garden_patch"
+        },
+        {
+          "type": "follow",
+          "who": "Doggi",
+          "to": "garden_corner",
+          "character": "Doggi",
+          "spot": "garden_corner"
+        }
+      ],
+      "next": "s_choice"
+    },
+    {
+      "id": "s_choice",
+      "zone": "yard_path_area",
+      "activity_zone": "yard_path_area",
+      "place": "outdoor",
+      "goal": "Moral choice",
+      "goal_text": "Face the dilemma",
+      "is_twist": true,
+      "narration": "Doggi dug to hide a biscuit bone — he was not trying to ruin Abbu's flowers.",
+      "characters": [
+        {
+          "name": "Doggi",
+          "spot": "garden_corner",
+          "state": "waiting"
+        },
+        {
+          "name": "Abbu",
+          "spot": "yard_centre",
+          "state": "waiting"
+        },
+        {
+          "name": "Hamza",
+          "spot": "path",
+          "state": "waiting"
+        }
+      ],
+      "dialogue": [
+        {
+          "speaker": "Abbu",
+          "text": "What will you choose?"
+        }
+      ],
+      "steps": [
+        {
+          "type": "talk",
+          "with": "Abbu",
+          "character": "Abbu"
+        },
+        {
           "type": "choice",
-          "prompt": "What will you do for Dogi and the plants?",
-          "text": "What will you do for Dogi and the plants?",
+          "prompt": "Hamza wants to shout at Doggi. What do you do?",
           "options": [
             {
-              "id": "tell_truth",
-              "text": "Admit you left the gate open and fix it",
-              "next": "s4_tell_truth",
-              "points": { "kindness_to_animals": 3 },
-              "set": { "trust": 2, "courage": 1 },
-              "response": "Abbu nods — waiting, not angry."
+              "id": "kind_train",
+              "text": "Show Hamza how to guide Doggi gently and replant together",
+              "next": "end_kind_dog",
+              "set": {
+                "friendship": 1
+              },
+              "points": {
+                "kindness_to_animals": 3
+              }
             },
             {
-              "id": "blame_dogi",
-              "text": "Say Dogi dug because he is naughty",
-              "next": "s4_blame",
-              "points": {},
-              "set": {},
-              "response": "Dogi's tail stops wagging."
+              "id": "explain",
+              "text": "Explain Doggi was hiding a bone, then fix the soil",
+              "next": "end_explain",
+              "set": {
+                "trust": 1
+              },
+              "points": {
+                "kindness_to_animals": 2
+              }
             },
             {
-              "id": "fix_quiet",
-              "text": "Latch the gate and replant without speaking",
-              "next": "s4_fix_quiet",
-              "points": { "kindness_to_animals": 1 },
+              "id": "scold",
+              "text": "Join Hamza in scolding so Doggi learns fast",
+              "next": "end_scold",
               "set": {},
-              "response": "Your hands work fast, your voice stays small."
+              "points": {}
             }
           ]
         }
       ]
     },
     {
-      "id": "s4_tell_truth",
+      "id": "end_kind_dog",
+      "zone": "yard_path_area",
+      "activity_zone": "yard_path_area",
       "place": "outdoor",
-      "goal": "Replant with Abbu and calm Dogi",
+      "goal": "Show Hamza how to guide Doggi gently and replant together",
+      "goal_text": "Show Hamza how to guide Doggi gently and replant together",
+      "is_ending": true,
+      "narration": "Show Hamza how to guide Doggi gently and replant together",
       "characters": [
-        { "name": "Abbu", "spot": "path", "state": "proud" },
-        { "name": "Dogi", "spot": "yard_centre", "state": "calm" }
-      ],
-      "dialogue": [
-        { "speaker": "hero", "text": "Abbu, I forgot the gate. Dogi chased the hen. I am sorry." },
-        { "speaker": "Abbu", "text": "Thank you for truth. Now we rescue mint together." },
-        { "speaker": "hero", "text": "Sit, Dogi. Good boy. No more holes." },
-        { "speaker": "Dogi", "text": "Woof!" },
-        { "speaker": "Abbu", "text": "Wash his paws at the path. Gentle hose." },
-        { "speaker": "hero", "text": "Kindness is latch, water, and patience." }
-      ],
-      "steps": [
-        { "type": "clean", "spot": "path", "hint": "Wash Dogi's paws" },
         {
-          "type": "narrate",
-          "text": "Mint stands straight again. Dogi leans on your knee — muddy but forgiven."
+          "name": "Doggi",
+          "spot": "garden_corner",
+          "state": "idle"
         }
       ],
-      "is_ending": true
+      "dialogue": [
+        {
+          "speaker": "Doggi",
+          "text": "Thank you for thinking carefully."
+        }
+      ],
+      "steps": [
+        {
+          "type": "wave",
+          "character": "Doggi",
+          "spot": "garden_corner"
+        }
+      ]
     },
     {
-      "id": "s4_blame",
+      "id": "end_explain",
+      "zone": "yard_path_area",
+      "activity_zone": "yard_path_area",
       "place": "outdoor",
-      "goal": "Make things right with Dogi",
+      "goal": "Explain Doggi was hiding a bone, then fix the soil",
+      "goal_text": "Explain Doggi was hiding a bone, then fix the soil",
+      "is_ending": true,
+      "narration": "Explain Doggi was hiding a bone, then fix the soil",
       "characters": [
-        { "name": "Abbu", "spot": "coop", "state": "gentle" },
-        { "name": "Dogi", "spot": "door", "state": "sad" }
-      ],
-      "dialogue": [
-        { "speaker": "Abbu", "text": "The latch was open, Yusuf. I saw it swing." },
-        { "speaker": "hero", "text": "I blamed Dogi because I felt ashamed." },
-        { "speaker": "Abbu", "text": "He cannot click gates. You can." },
-        { "speaker": "hero", "text": "Sorry, Dogi. I will close the coop every time." },
-        { "speaker": "Dogi", "text": "Whine… woof." },
-        { "speaker": "Abbu", "text": "Replant one mint each. Words and hands together." }
-      ],
-      "steps": [
-        { "type": "talk", "character": "Dogi" },
         {
-          "type": "narrate",
-          "text": "Dogi's tail wags once, careful. Truth felt late but still warm."
+          "name": "Doggi",
+          "spot": "garden_corner",
+          "state": "idle"
         }
       ],
-      "is_ending": true
+      "dialogue": [
+        {
+          "speaker": "Doggi",
+          "text": "Thank you for thinking carefully."
+        }
+      ],
+      "steps": [
+        {
+          "type": "wave",
+          "character": "Doggi",
+          "spot": "garden_corner"
+        }
+      ]
     },
     {
-      "id": "s4_fix_quiet",
+      "id": "end_scold",
+      "zone": "yard_path_area",
+      "activity_zone": "yard_path_area",
       "place": "outdoor",
-      "goal": "Speak up while you work",
+      "goal": "Join Hamza in scolding so Doggi learns fast",
+      "goal_text": "Join Hamza in scolding so Doggi learns fast",
+      "is_ending": true,
+      "narration": "Join Hamza in scolding so Doggi learns fast",
       "characters": [
-        { "name": "Abbu", "spot": "path", "state": "watching" },
-        { "name": "Hen", "spot": "coop", "state": "calm" }
-      ],
-      "dialogue": [
-        { "speaker": "hero", "text": "Gate is latched. Mint is back in soil." },
-        { "speaker": "Abbu", "text": "Good hands. What about honest words?" },
-        { "speaker": "hero", "text": "I left the gate open earlier. I should have said." },
-        { "speaker": "Abbu", "text": "MashaAllah. Animals trust keepers who admit mistakes." },
-        { "speaker": "hero", "text": "Dogi gets extra water — he ran hard." },
-        { "speaker": "Abbu", "text": "Kindness to Dogi and the hen — same duty." }
-      ],
-      "steps": [
-        { "type": "go_to", "spot": "yard_centre" },
-        { "type": "talk", "character": "Abbu" },
         {
-          "type": "narrate",
-          "text": "The yard smells like wet earth. The gate click sounds like a promise."
+          "name": "Doggi",
+          "spot": "garden_corner",
+          "state": "idle"
         }
       ],
-      "is_ending": true
+      "dialogue": [
+        {
+          "speaker": "Doggi",
+          "text": "Thank you for thinking carefully."
+        }
+      ],
+      "steps": [
+        {
+          "type": "wave",
+          "character": "Doggi",
+          "spot": "garden_corner"
+        }
+      ]
     }
   ],
   "endings": [
     {
-      "id": "tell_truth",
-      "title": "Open gate, open heart",
-      "summary": "You admitted the gate mistake and replanted mint with Abbu.",
-      "reflection": "Kindness to animals includes honest care, not just petting.",
-      "text": "Dogi's paws are clean. The hen pecks safely inside the coop."
+      "id": "end_kind_dog",
+      "title": "Show Hamza how to guide Doggi gently and replant",
+      "text": "Show Hamza how to guide Doggi gently and replant",
+      "value_change": {
+        "kindness_to_animals": 2
+      },
+      "outro_cutscene": {
+        "shots": [
+          {
+            "shot": "wide",
+            "focus": "Doggi",
+            "duration_s": 3,
+            "actors": [
+              {
+                "id": "Doggi",
+                "spot": "garden_corner",
+                "anim": "idle"
+              },
+              {
+                "id": "Yusuf",
+                "spot": "yard_centre",
+                "anim": "idle"
+              },
+              {
+                "id": "Abbu",
+                "spot": "garden_corner",
+                "anim": "idle"
+              }
+            ],
+            "lines": []
+          },
+          {
+            "shot": "two_shot",
+            "focus": "Doggi",
+            "duration_s": 3,
+            "actors": [
+              {
+                "id": "Doggi",
+                "spot": "garden_corner",
+                "anim": "talk"
+              },
+              {
+                "id": "Yusuf",
+                "spot": "yard_centre",
+                "anim": "idle"
+              }
+            ],
+            "lines": [
+              {
+                "speaker": "Doggi",
+                "text": "Show Hamza how to guide Doggi gently and replant together",
+                "emotion": "warm"
+              }
+            ]
+          },
+          {
+            "shot": "closeup",
+            "focus": "Doggi",
+            "duration_s": 3,
+            "actors": [
+              {
+                "id": "Doggi",
+                "spot": "garden_corner",
+                "anim": "talk"
+              },
+              {
+                "id": "Yusuf",
+                "spot": "yard_centre",
+                "anim": "idle"
+              }
+            ],
+            "lines": [
+              {
+                "speaker": "Doggi",
+                "text": "We learned something.",
+                "emotion": "thoughtful"
+              }
+            ]
+          },
+          {
+            "shot": "over_shoulder",
+            "focus": "Yusuf",
+            "duration_s": 3,
+            "actors": [
+              {
+                "id": "Yusuf",
+                "spot": "garden_corner",
+                "anim": "talk"
+              },
+              {
+                "id": "Abbu",
+                "spot": "yard_centre",
+                "anim": "idle"
+              }
+            ],
+            "lines": [
+              {
+                "speaker": "Yusuf",
+                "text": "I will remember this.",
+                "emotion": "hopeful"
+              }
+            ]
+          },
+          {
+            "shot": "pan",
+            "focus": "Abbu",
+            "duration_s": 3,
+            "actors": [
+              {
+                "id": "Abbu",
+                "spot": "garden_corner",
+                "anim": "talk"
+              },
+              {
+                "id": "Doggi",
+                "spot": "yard_centre",
+                "anim": "idle"
+              }
+            ],
+            "lines": [
+              {
+                "speaker": "Abbu",
+                "text": "Assalamu alaikum.",
+                "emotion": "kind"
+              }
+            ]
+          }
+        ]
+      }
     },
     {
-      "id": "blame",
-      "title": "Fair to Dogi",
-      "summary": "You blamed Dogi first, then told Abbu the truth about the latch.",
-      "reflection": "Blaming a pet hides our own jobs.",
-      "text": "Dogi forgives faster than mint grows — but you will latch the gate."
+      "id": "end_explain",
+      "title": "Explain Doggi was hiding a bone, then fix the so",
+      "text": "Explain Doggi was hiding a bone, then fix the so",
+      "value_change": {
+        "kindness_to_animals": 1
+      },
+      "outro_cutscene": {
+        "shots": [
+          {
+            "shot": "wide",
+            "focus": "Doggi",
+            "duration_s": 3,
+            "actors": [
+              {
+                "id": "Doggi",
+                "spot": "garden_corner",
+                "anim": "idle"
+              },
+              {
+                "id": "Yusuf",
+                "spot": "yard_centre",
+                "anim": "idle"
+              },
+              {
+                "id": "Abbu",
+                "spot": "garden_corner",
+                "anim": "idle"
+              }
+            ],
+            "lines": []
+          },
+          {
+            "shot": "two_shot",
+            "focus": "Doggi",
+            "duration_s": 3,
+            "actors": [
+              {
+                "id": "Doggi",
+                "spot": "garden_corner",
+                "anim": "talk"
+              },
+              {
+                "id": "Yusuf",
+                "spot": "yard_centre",
+                "anim": "idle"
+              }
+            ],
+            "lines": [
+              {
+                "speaker": "Doggi",
+                "text": "Explain Doggi was hiding a bone, then fix the soil",
+                "emotion": "warm"
+              }
+            ]
+          },
+          {
+            "shot": "closeup",
+            "focus": "Doggi",
+            "duration_s": 3,
+            "actors": [
+              {
+                "id": "Doggi",
+                "spot": "garden_corner",
+                "anim": "talk"
+              },
+              {
+                "id": "Yusuf",
+                "spot": "yard_centre",
+                "anim": "idle"
+              }
+            ],
+            "lines": [
+              {
+                "speaker": "Doggi",
+                "text": "We learned something.",
+                "emotion": "thoughtful"
+              }
+            ]
+          },
+          {
+            "shot": "over_shoulder",
+            "focus": "Yusuf",
+            "duration_s": 3,
+            "actors": [
+              {
+                "id": "Yusuf",
+                "spot": "garden_corner",
+                "anim": "talk"
+              },
+              {
+                "id": "Abbu",
+                "spot": "yard_centre",
+                "anim": "idle"
+              }
+            ],
+            "lines": [
+              {
+                "speaker": "Yusuf",
+                "text": "I will remember this.",
+                "emotion": "hopeful"
+              }
+            ]
+          },
+          {
+            "shot": "pan",
+            "focus": "Abbu",
+            "duration_s": 3,
+            "actors": [
+              {
+                "id": "Abbu",
+                "spot": "garden_corner",
+                "anim": "talk"
+              },
+              {
+                "id": "Doggi",
+                "spot": "yard_centre",
+                "anim": "idle"
+              }
+            ],
+            "lines": [
+              {
+                "speaker": "Abbu",
+                "text": "Assalamu alaikum.",
+                "emotion": "kind"
+              }
+            ]
+          }
+        ]
+      }
     },
     {
-      "id": "fix_quiet",
-      "title": "Hands then words",
-      "summary": "You fixed the gate and plants, then admitted you forgot the latch.",
-      "reflection": "Actions help animals; honesty helps trust.",
-      "text": "Abbu ruffles your hair. The yard is peaceful again."
+      "id": "end_scold",
+      "title": "Join Hamza in scolding so Doggi learns fast",
+      "text": "Join Hamza in scolding so Doggi learns fast",
+      "value_change": {
+        "kindness_to_animals": 1
+      },
+      "outro_cutscene": {
+        "shots": [
+          {
+            "shot": "wide",
+            "focus": "Doggi",
+            "duration_s": 3,
+            "actors": [
+              {
+                "id": "Doggi",
+                "spot": "garden_corner",
+                "anim": "idle"
+              },
+              {
+                "id": "Yusuf",
+                "spot": "yard_centre",
+                "anim": "idle"
+              },
+              {
+                "id": "Abbu",
+                "spot": "garden_corner",
+                "anim": "idle"
+              }
+            ],
+            "lines": []
+          },
+          {
+            "shot": "two_shot",
+            "focus": "Doggi",
+            "duration_s": 3,
+            "actors": [
+              {
+                "id": "Doggi",
+                "spot": "garden_corner",
+                "anim": "talk"
+              },
+              {
+                "id": "Yusuf",
+                "spot": "yard_centre",
+                "anim": "idle"
+              }
+            ],
+            "lines": [
+              {
+                "speaker": "Doggi",
+                "text": "Join Hamza in scolding so Doggi learns fast",
+                "emotion": "warm"
+              }
+            ]
+          },
+          {
+            "shot": "closeup",
+            "focus": "Doggi",
+            "duration_s": 3,
+            "actors": [
+              {
+                "id": "Doggi",
+                "spot": "garden_corner",
+                "anim": "talk"
+              },
+              {
+                "id": "Yusuf",
+                "spot": "yard_centre",
+                "anim": "idle"
+              }
+            ],
+            "lines": [
+              {
+                "speaker": "Doggi",
+                "text": "We learned something.",
+                "emotion": "thoughtful"
+              }
+            ]
+          },
+          {
+            "shot": "over_shoulder",
+            "focus": "Yusuf",
+            "duration_s": 3,
+            "actors": [
+              {
+                "id": "Yusuf",
+                "spot": "garden_corner",
+                "anim": "talk"
+              },
+              {
+                "id": "Abbu",
+                "spot": "yard_centre",
+                "anim": "idle"
+              }
+            ],
+            "lines": [
+              {
+                "speaker": "Yusuf",
+                "text": "I will remember this.",
+                "emotion": "hopeful"
+              }
+            ]
+          },
+          {
+            "shot": "pan",
+            "focus": "Abbu",
+            "duration_s": 3,
+            "actors": [
+              {
+                "id": "Abbu",
+                "spot": "garden_corner",
+                "anim": "talk"
+              },
+              {
+                "id": "Doggi",
+                "spot": "yard_centre",
+                "anim": "idle"
+              }
+            ],
+            "lines": [
+              {
+                "speaker": "Abbu",
+                "text": "Assalamu alaikum.",
+                "emotion": "kind"
+              }
+            ]
+          }
+        ]
+      }
     }
   ],
-  "reflection_question": "What jobs keep yard animals safe besides feeding them?",
-  "parent_note": "Yusuf practised kindness to animals in the yard: admitting he left the gate open and caring for Dogi, the hen, and the plants."
+  "reflection_question": "How can we correct an animal without being harsh?",
+  "parent_note": "Talk about guiding pets with calm voices after a mess.",
+  "reasoning_card": {
+    "acts": [
+      "intro_cutscene",
+      "investigate",
+      "moral_choice"
+    ],
+    "gold": true
+  }
 }

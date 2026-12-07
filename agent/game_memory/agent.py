@@ -12,6 +12,8 @@ from datetime import date
 from pathlib import Path
 from typing import Any
 
+from shared.atomic_json import atomic_write_json, load_json_file
+
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 STORE_DIR = ROOT / "output" / "game_memory"
@@ -41,9 +43,15 @@ def default_memory(child_id: str, hero: str = "Yusuf") -> dict[str, Any]:
 def load(child_id: str, hero: str = "Yusuf") -> dict[str, Any]:
     path = _path(child_id)
     if path.exists():
-        data = json.loads(path.read_text(encoding="utf-8"))
-        if hero:
-            data["hero"] = hero
+        data = load_json_file(path, default=None, recover=True)
+        if isinstance(data, dict):
+            if hero:
+                data["hero"] = hero
+            data.setdefault("child_id", child_id)
+            return data
+        # Unrecoverable — start fresh rather than 500
+        data = default_memory(child_id, hero)
+        save(data)
         return data
     data = default_memory(child_id, hero)
     save(data)
@@ -52,10 +60,7 @@ def load(child_id: str, hero: str = "Yusuf") -> dict[str, Any]:
 
 def save(memory: dict[str, Any]) -> None:
     STORE_DIR.mkdir(parents=True, exist_ok=True)
-    _path(memory["child_id"]).write_text(
-        json.dumps(memory, ensure_ascii=False, indent=2) + "\n",
-        encoding="utf-8",
-    )
+    atomic_write_json(_path(memory["child_id"]), memory)
 
 
 def brief_for_designers(memory: dict[str, Any]) -> dict[str, Any]:

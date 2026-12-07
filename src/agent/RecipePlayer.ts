@@ -15,6 +15,8 @@ import type { HeroActions, HeroActionEvent } from '../game/heroActions'
 import type { ActionFeedback } from '../game/actionFeedback'
 import type { InspectorController } from '../game/agentInspector'
 import type { ActivityZoneRef } from './types'
+import { createEpisodePlayer, isEpisodeV3, type EpisodePlayer } from '../story'
+import type { EpisodeV3 } from '../story/types'
 
 export interface RecipePlayerDeps {
   worldManager: WorldManager
@@ -38,6 +40,8 @@ export interface RecipePlayer {
   getNpc(id: string): NpcActor | undefined
   /** Tell the living-world system how many story NPCs are animating. */
   setStoryNpcHook(cb: ((n: number) => void) | null): void
+  /** Story phase when playing a v3 episode (for tests / proof). */
+  getStoryPhase(): string | null
   dispose(): void
 }
 
@@ -97,6 +101,27 @@ export function createRecipePlayer(deps: RecipePlayerDeps): RecipePlayer {
   let outsideZoneHintAt = 0
   let stepDoneCount = 0
   let worldIndexZones: Record<string, ActivityZoneRef[]> | null = null
+  /** v3 cartoon player — used when recipe.version >= 3 */
+  let episodePlayer: EpisodePlayer | null = null
+
+  function ensureEpisodePlayer(): EpisodePlayer {
+    if (!episodePlayer) {
+      episodePlayer = createEpisodePlayer({
+        worldManager: deps.worldManager,
+        getPlayer: deps.getPlayer,
+        camera: deps.camera,
+        ui: deps.ui,
+        input: deps.input,
+        agent: deps.agent,
+        scene: deps.scene,
+        goToArea: deps.goToArea,
+        heroActions: deps.heroActions,
+        actionFeedback: deps.actionFeedback,
+      })
+      if (onStoryNpcCount) episodePlayer.setStoryNpcHook(onStoryNpcCount)
+    }
+    return episodePlayer
+  }
 
   async function loadWorldZones(): Promise<void> {
     if (worldIndexZones) return
@@ -302,11 +327,27 @@ export function createRecipePlayer(deps: RecipePlayerDeps): RecipePlayer {
     }
   }
 
-  function showMarkerAt(pos: { x: number; y: number; z: number }, floatY = 2.15): void {
+  function showMarkerAt(
+    pos: { x: number; y: number; z: number },
+    floatY = 2.15,
+    opts?: { allowOnHero?: boolean },
+  ): void {
     clearMarker()
     const g = new THREE.Group()
     g.name = 'recipe-glow-marker'
-    // Floating star above the GOAL — never parented to the hero
+    // Floating star marks a GOAL spot — never sit on Yusuf/Mariyam's head
+    let x = pos.x
+    let z = pos.z
+    const hero = deps.getPlayer()
+    if (hero && !opts?.allowOnHero) {
+      const hp = hero.getPosition()
+      const d = Math.hypot(x - hp.x, z - hp.z)
+      if (d < 0.9) {
+        const facing = hero.character.root.rotation.y
+        x = hp.x + Math.sin(facing) * 1.6
+        z = hp.z + Math.cos(facing) * 1.6
+      }
+    }
     const starMat = new THREE.MeshBasicMaterial({
       color: 0xffd54f,
       transparent: true,
@@ -319,10 +360,10 @@ export function createRecipePlayer(deps: RecipePlayerDeps): RecipePlayer {
     for (let i = 0; i < spikes * 2; i++) {
       const ang = (i * Math.PI) / spikes - Math.PI / 2
       const r = i % 2 === 0 ? 0.38 : 0.16
-      const x = Math.cos(ang) * r
-      const y = Math.sin(ang) * r
-      if (i === 0) shape.moveTo(x, y)
-      else shape.lineTo(x, y)
+      const sx = Math.cos(ang) * r
+      const sy = Math.sin(ang) * r
+      if (i === 0) shape.moveTo(sx, sy)
+      else shape.lineTo(sx, sy)
     }
     shape.closePath()
     const star = new THREE.Mesh(new THREE.ShapeGeometry(shape), starMat)
@@ -352,7 +393,7 @@ export function createRecipePlayer(deps: RecipePlayerDeps): RecipePlayer {
     ring.rotation.x = -Math.PI / 2
     ring.position.y = 0.06
     g.add(ring, glow, star)
-    g.position.set(pos.x, pos.y, pos.z)
+    g.position.set(x, pos.y, z)
     g.userData.bob = 0
     g.userData.baseFloatY = floatY
     marker = g
@@ -360,6 +401,8 @@ export function createRecipePlayer(deps: RecipePlayerDeps): RecipePlayer {
   }
 
   function showMarkerOnCharacter(characterId: string): void {
+    // Never put the goal star on the playable heroes
+    if (/^(hero|yusuf|mariyam)$/i.test(characterId.trim())) return
     const npc = getNpc(characterId)
     if (!npc) return
     const p = npc.root.position
@@ -424,11 +467,16 @@ export function createRecipePlayer(deps: RecipePlayerDeps): RecipePlayer {
           z = pushed.z
         }
 
+        if (npcs.has(ch.id) || [...npcs.keys()].some((k) => k.toLowerCase() === ch.id.toLowerCase())) {
+          continue
+        }
+
         const actor = await createNpcActor(
           ch.id,
           { x, y: floorY, z },
           { child: isChildCharacter(ch.id) },
         )
+        if (!actor) continue
         if (hero) {
           actor.root.lookAt(hero.x, floorY, hero.z)
         }
@@ -1094,6 +1142,10 @@ export function createRecipePlayer(deps: RecipePlayerDeps): RecipePlayer {
   }
 
   function update(dt: number): void {
+    if (episodePlayer?.isActive()) {
+      episodePlayer.update(dt)
+      return
+    }
     if (!active || !recipe) return
     const player = deps.getPlayer()
     if (!player) return
@@ -1155,6 +1207,9 @@ export function createRecipePlayer(deps: RecipePlayerDeps): RecipePlayer {
 
     if (awaitingChoice) return
 
+    const scene = recipe.scenes[sceneIndex]
+    const step = scene?.steps?.[stepIndex]
+
     // Pulse / bob the goal star (stays at the goal, never on the hero)
     if (marker) {
       const t = performance.now() * 0.005
@@ -1165,15 +1220,24 @@ export function createRecipePlayer(deps: RecipePlayerDeps): RecipePlayer {
       const bobY = Math.sin(marker.userData.bob * 3) * 0.12
       const star = marker.getObjectByName('goal-star')
       const glow = marker.getObjectByName('goal-glow')
+      // If the marker drifts onto Yusuf/Mariyam, nudge it forward off the head
+      const onHero = Math.hypot(marker.position.x - pos.x, marker.position.z - pos.z) < 0.7
+      if (onHero && step?.type !== 'go_to' && step?.type !== 'follow' && step?.type !== 'clean') {
+        const facing = player.character.root.rotation.y
+        marker.position.x = pos.x + Math.sin(facing) * 1.5
+        marker.position.z = pos.z + Math.cos(facing) * 1.5
+      }
       if (star) {
         star.position.y = baseY + bobY
+        star.visible = !(onHero && (step?.type === 'talk' || !step))
         star.lookAt(cam.x, marker.position.y + baseY, cam.z)
       }
-      if (glow) glow.position.y = baseY + bobY
+      if (glow) {
+        glow.position.y = baseY + bobY
+        glow.visible = star?.visible !== false
+      }
     }
 
-    const scene = recipe.scenes[sceneIndex]
-    const step = scene?.steps?.[stepIndex]
     if (!step) return
 
     if (step.type === 'go_to' && marker) {
@@ -1268,6 +1332,22 @@ export function createRecipePlayer(deps: RecipePlayerDeps): RecipePlayer {
 
   return {
     async start(next: SceneRecipe): Promise<void> {
+      // Version 3+ → cartoon EpisodePlayer; v2/v1 keep this legacy player.
+      const ver = Number((next as { version?: number }).version ?? 0)
+      if (ver >= 3 || isEpisodeV3(next)) {
+        active = false
+        clearMarker()
+        clearNpcs()
+        heroActionUnsub?.()
+        heroActionUnsub = null
+        const ep = ensureEpisodePlayer()
+        await ep.start(next as unknown as EpisodeV3)
+        return
+      }
+
+      // Ensure any prior v3 session is cleared
+      episodePlayer?.dispose()
+
       recipe = next
       events = []
       hintsUsed = 0
@@ -1327,11 +1407,20 @@ export function createRecipePlayer(deps: RecipePlayerDeps): RecipePlayer {
     },
 
     update,
-    isActive: () => active,
-    getEvents: () => [...events],
-    getNpc,
+    isActive: () => active || Boolean(episodePlayer?.isActive()),
+    getEvents: () => (episodePlayer?.isActive() ? episodePlayer.getEvents() : [...events]),
+    getNpc(id) {
+      if (episodePlayer?.isActive()) return episodePlayer.getNpc(id)
+      return getNpc(id)
+    },
     setStoryNpcHook(cb) {
       onStoryNpcCount = cb
+      episodePlayer?.setStoryNpcHook(cb)
+    },
+    getStoryPhase() {
+      if (episodePlayer?.isActive()) return episodePlayer.getPhase()
+      if (active) return 'legacy'
+      return null
     },
     dispose(): void {
       active = false
@@ -1344,6 +1433,8 @@ export function createRecipePlayer(deps: RecipePlayerDeps): RecipePlayer {
       deps.actionFeedback?.clearCarried()
       heroActionUnsub?.()
       heroActionUnsub = null
+      episodePlayer?.dispose()
+      episodePlayer = null
     },
   }
 }

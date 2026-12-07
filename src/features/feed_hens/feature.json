@@ -1,0 +1,10 @@
+{
+  "id": "feed_hens",
+  "title": "Feed the hens",
+  "goal": "Bring hen feed to the coop and feed the hens",
+  "hint": "Pick up the feed bag, then use it at the coop.",
+  "place": "outdoor",
+  "zone": "yard_calf_pen",
+  "object_ids": ["outdoor_water_bowl"],
+  "duration_sec": 75
+}

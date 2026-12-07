@@ -52,20 +52,20 @@ AGENT_MODEL_ENV: dict[str, tuple[str, str]] = {
 
 # Tight reply budgets (output tokens) — keeps TPD under control
 AGENT_MAX_TOKENS: dict[str, int] = {
-    "fajar_coach": 600,
-    "ayesha_story": 900,
-    "fatima_quest": 900,
-    "areeba_action": 900,
-    "aneeqa_spot": 700,
-    "khadija_memory": 900,
-    "story_designer": 1200,
-    "story_designer_fix": 1000,
-    "game_mechanic_designer": 1800,
-    "game_mechanic_designer_fix": 1600,
-    "game_mechanic_revise": 1600,
-    "dialogue_writer": 1000,
-    "critic": 900,
-    "live_director": 500,
+    "fajar_coach": 400,
+    "ayesha_story": 550,
+    "fatima_quest": 920,
+    "areeba_action": 700,
+    "aneeqa_spot": 820,
+    "khadija_memory": 500,
+    "story_designer": 600,
+    "story_designer_fix": 500,
+    "game_mechanic_designer": 800,
+    "game_mechanic_designer_fix": 700,
+    "game_mechanic_revise": 700,
+    "dialogue_writer": 500,
+    "critic": 450,
+    "live_director": 300,
 }
 
 PROVIDERS = {
@@ -336,7 +336,8 @@ def _gemini_native(
         "contents": [{"role": "user", "parts": [{"text": user}]}],
         "generationConfig": {
             "temperature": temperature,
-            "maxOutputTokens": max_tokens,
+            # Gemini flash/lite may spend budget on internal tokens; keep headroom.
+            "maxOutputTokens": max(int(max_tokens), 2048),
         },
     }
     if system:

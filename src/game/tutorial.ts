@@ -136,7 +136,7 @@ export function createTutorial(deps: TutorialDeps): TutorialController {
     index++
     talkShown = false
     if (index >= STEPS.length) {
-      finish()
+      finish(true)
       return
     }
     const s = step()
@@ -169,13 +169,13 @@ export function createTutorial(deps: TutorialDeps): TutorialController {
     render()
   }
 
-  function finish(): void {
+  function finish(openMap: boolean): void {
     active = false
     setTutorialDone(hero, true)
     deps.hidePanel()
     deps.hideChoices()
     deps.hideDialogue()
-    deps.onComplete()
+    if (openMap) deps.onComplete()
   }
 
   function start(h: HeroId): void {
@@ -191,7 +191,8 @@ export function createTutorial(deps: TutorialDeps): TutorialController {
 
   function skip(): void {
     if (!active) return
-    finish()
+    // Stay in the current room — do not open the city map
+    finish(false)
   }
 
   function notify(event: 'open' | 'sit' | 'talk' | 'map' | 'look' | 'move'): void {
@@ -234,7 +235,7 @@ export function createTutorial(deps: TutorialDeps): TutorialController {
     } else if (s.id === 'map') {
       if (flags.map || deps.didOpenMap()) {
         deps.openMap()
-        finish()
+        finish(true)
       }
     }
   }

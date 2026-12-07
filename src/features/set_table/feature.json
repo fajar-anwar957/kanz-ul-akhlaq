@@ -1,0 +1,10 @@
+{
+  "id": "set_table",
+  "title": "Set the table",
+  "goal": "Place plates and cups on the kitchen table",
+  "hint": "Pick items from the counter, then place them on the table.",
+  "place": "kitchen",
+  "zone": "kitchen_table_area",
+  "object_ids": ["kitchen_table", "kitchen_counter"],
+  "duration_sec": 90
+}

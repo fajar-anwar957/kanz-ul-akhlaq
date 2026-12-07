@@ -167,6 +167,18 @@ async function main(): Promise<void> {
     },
     endTalkFrame: () => endCinematic(camera),
     setGamePhase: (phase) => gameState.setPhase(phase),
+    promptsBlocked: () => {
+      if (tutorial?.isActive()) return true
+      if (cityMap?.isActive()) return true
+      if (gameState.phase === 'choice' || gameState.phase === 'paused') return true
+      if (gameState.phase === 'map' || gameState.phase === 'dialogue') return true
+      if (document.querySelector('#choice-popup:not(.hidden)')) return true
+      if (document.querySelector('#city-map-card:not(.hidden)')) return true
+      if (document.querySelector('#hero-inspect-popup')) return true
+      if (document.querySelector('#tutorial-host:not(.hidden) .tutorial-panel')) return true
+      if (document.querySelector('.overlay-panel:not(.hidden), .screen:not(.hidden)')) return true
+      return false
+    },
   })
   void heroActions.loadIndex()
   heroActions.on((ev) => {
@@ -210,6 +222,41 @@ async function main(): Promise<void> {
     onPlay: () => {
       gameState.setPhase('hero')
       ui.showHeroSelect()
+    },
+    onOpenLibrary: () => {
+      void (async () => {
+        try {
+          const res = await fetch(`${agent.baseUrl}/library`)
+          const data = (await res.json()) as {
+            episodes?: Array<{ id: string; title: string; value: string; place: string }>
+          }
+          ui.showLibrary(data.episodes || [])
+        } catch (err) {
+          console.warn('[library] list failed', err)
+          ui.showLibrary([])
+        }
+      })()
+    },
+    onPlayLibraryEpisode: (episodeId) => {
+      void (async () => {
+        try {
+          const res = await fetch(`${agent.baseUrl}/library/${encodeURIComponent(episodeId)}`)
+          if (!res.ok) throw new Error(`library ${res.status}`)
+          const recipe = await res.json()
+          if (!player || !recipePlayer) {
+            await beginAdventure(
+              String(recipe.hero || 'yusuf').toLowerCase() === 'mariyam' ? 'mariyam' : 'yusuf',
+            )
+          }
+          if (!recipePlayer) return
+          livingWorld.setStoryNpcCount(1)
+          cityMap?.hide()
+          ui.hideAllScreens()
+          await recipePlayer.start(recipe)
+        } catch (err) {
+          console.warn('[library] play failed', err)
+        }
+      })()
     },
     onOpenSettings: () => {
       settingsFrom =
@@ -1038,9 +1085,10 @@ async function main(): Promise<void> {
     gameState.setPhase('map')
     ui.hideAllScreens()
     map.show({ storyPlaceId: story })
-    // Brighter board-game lighting
+    // Clear board-game look — no green haze / bloom wash on the overview
     gameScene.setSky('#87CEEB')
-    gameScene.scene.fog = new THREE.FogExp2('#C9E4F5', 0.008)
+    gameScene.scene.fog = null
+    gameScene.postFx.setMapLook(true)
   }
 
   async function enterPlaceFromMap(place: CityMapPlace): Promise<void> {
@@ -1048,6 +1096,7 @@ async function main(): Promise<void> {
     cityMap?.hide()
     if (character) character.root.visible = true
     if (worldManager?.current?.root) worldManager.current.root.visible = true
+    gameScene.postFx.setMapLook(false)
     gameScene.scene.fog = new THREE.Fog('#C9E4F5', 28, 90)
     mapOpenedFlag = true
     tutorial?.notify('map')
@@ -1214,6 +1263,7 @@ async function main(): Promise<void> {
     cityMap?.hide()
     if (character) character.root.visible = true
     if (worldManager.current?.root) worldManager.current.root.visible = true
+    gameScene.postFx.setMapLook(false)
     gameScene.scene.fog = new THREE.Fog('#C9E4F5', 28, 90)
     endCinematic(camera)
     playing = false
@@ -1673,6 +1723,188 @@ async function main(): Promise<void> {
       }
     },
   }
+
+  // STORY HOOKS
+  {
+    void import('./story').then((story) => {
+      story.registerStoryFeature('pencil_cheer', async () => {
+        sound.play('reward')
+        ui.showHint('You found a cheerful way to help!')
+      })
+      story.registerStoryFeature('classroom_look', async () => {
+        ui.showHint('You look carefully around the classroom.')
+      })
+    })
+
+    const testApi = (
+      window as unknown as {
+        __test?: Record<string, unknown>
+      }
+    ).__test
+    if (testApi) {
+      const origStep = testApi.step as (n?: number, render?: boolean) => void
+      testApi.step = (n = 1, render = false) => {
+        origStep(n, render)
+        // testDrive skips recipe updates — drive the story player here
+        if (recipePlayer?.isActive()) {
+          const steps = Math.max(1, Math.floor(n))
+          for (let i = 0; i < steps; i++) {
+            const placeId = gameState.currentAreaId ?? worldManager?.current?.placeId ?? null
+            heroActions.update(FIXED_DT, placeId)
+            recipePlayer.update(FIXED_DT)
+            if (player) camera.follow(player.character.root, FIXED_DT)
+          }
+          if (render) {
+            gameScene.renderer.render(gameScene.scene, camera.camera)
+          }
+        }
+      }
+      testApi.storyPhase = () =>
+        (window as unknown as { __storyPhase?: string }).__storyPhase ??
+        recipePlayer?.getStoryPhase?.() ??
+        null
+      testApi.skipStoryCutscene = () => {
+        const btn = document.querySelector('#story-overlay-root .so-skip') as HTMLButtonElement | null
+        btn?.click()
+      }
+      testApi.storyContinue = () => {
+        ;(document.querySelector('#story-overlay-root .so-card-btn') as HTMLButtonElement | null)?.click()
+        ;(document.querySelector('#btn-dialogue-next') as HTMLButtonElement | null)?.click()
+        ;(document.querySelector('#story-overlay-root .so-clue button') as HTMLButtonElement | null)?.click()
+        ;(document.querySelector('#story-overlay-root .so-search') as HTMLButtonElement | null)?.click()
+      }
+      testApi.storyPickChoice = (index = 0) => {
+        const btns = document.querySelectorAll('#story-overlay-root .so-opt')
+        const btn = btns[index] as HTMLButtonElement | undefined
+        btn?.click()
+        return Boolean(btn)
+      }
+      testApi.storySnapToMarker = () => {
+        const marker = gameScene.scene.getObjectByName('recipe-glow-marker')
+        if (!marker || !player) return false
+        const p = marker.position
+        player.setPosition(p.x, player.getPosition().y, p.z)
+        return true
+      }
+      testApi.storyTeleport = (x: number, z: number) => {
+        if (!player) return false
+        player.setPosition(x, player.getPosition().y, z)
+        return true
+      }
+      testApi.storySearch = () => {
+        ;(document.querySelector('#story-overlay-root .so-search') as HTMLButtonElement | null)?.click()
+        return Boolean(document.querySelector('#story-overlay-root .so-search.on'))
+      }
+      /** Count soft-capsule dummy NPC figures (not hero, not debug poles). */
+      testApi.capsuleProbe = () => {
+        const hits: Array<{ name: string; type: string; path: string }> = []
+        gameScene.scene.traverse((obj) => {
+          if (!(obj instanceof THREE.Mesh)) return
+          const type = obj.geometry?.type || ''
+          if (type !== 'CapsuleGeometry') return
+          const chain: string[] = []
+          let p: THREE.Object3D | null = obj
+          let skip = false
+          let npcRoot: THREE.Object3D | null = null
+          while (p) {
+            chain.push(p.name || p.type)
+            if (/height-marker|debug|city-map/i.test(p.name || '')) skip = true
+            if (p === character?.root || /^(hero|character)/i.test(p.name || '') || p.userData?.isHero) {
+              skip = true
+            }
+            if (/^npc-/i.test(p.name || '') || p.userData?.characterId) npcRoot = p
+            p = p.parent
+          }
+          if (skip) return
+          if (npcRoot && npcRoot.userData?.modelUrl) return
+          if (
+            !npcRoot &&
+            !chain.some((n) => /living-world|recipe-npcs|story-npcs|^npc-/i.test(n))
+          ) {
+            return
+          }
+          hits.push({
+            name: obj.name || npcRoot?.name || 'capsule',
+            type,
+            path: chain.slice(0, 6).join(' > '),
+          })
+        })
+        const modeledIds: string[] = []
+        gameScene.scene.traverse((obj) => {
+          if (obj.userData?.characterId && obj.userData?.modelUrl) {
+            modeledIds.push(String(obj.userData.characterId))
+          }
+        })
+        return {
+          capsuleCount: hits.length,
+          hits,
+          livingIds: livingWorld.getActors().map((a) => a.id),
+          modeledIds,
+          needsModels: ['Ammi', 'Abbu', 'Dada Jan', 'Dadi Jan', 'Ali'],
+        }
+      }
+      testApi.playEpisode = async (path = '/test_episodes/pencil.json') => {
+        ;(window as unknown as { __storyPhase?: string }).__storyPhase = 'booting'
+        const res = await fetch(path).catch(() => null)
+        if (!res || !res.ok) return { ok: false, error: `missing ${path}` }
+        const recipe = await res.json()
+        // Prefer an already-booted adventure (proof scripts call beginAdventure first)
+        if (!player || !recipePlayer) {
+          await beginAdventure(
+            String(recipe.hero || 'yusuf').toLowerCase() === 'mariyam' ? 'mariyam' : 'yusuf',
+          )
+        }
+        if (!recipePlayer) return { ok: false, error: 'no player' }
+        livingWorld.setStoryNpcCount(1)
+        cityMap?.hide()
+        ;(window as unknown as { __storyPhase?: string }).__storyPhase = 'starting'
+        const startPromise = recipePlayer.start(recipe)
+        // Expose phase while start() awaits cutscenes / loads
+        const sync = window.setInterval(() => {
+          const p = recipePlayer?.getStoryPhase?.()
+          if (p) (window as unknown as { __storyPhase?: string }).__storyPhase = p
+        }, 100)
+        try {
+          await startPromise
+        } finally {
+          window.clearInterval(sync)
+        }
+        ;(window as unknown as { __storyPhase?: string }).__storyPhase =
+          recipePlayer.getStoryPhase?.() ?? 'playing'
+        return {
+          ok: true,
+          title: recipe.title,
+          place: recipe.place,
+          version: recipe.version,
+          phase: recipePlayer.getStoryPhase?.(),
+        }
+      }
+    }
+
+    // Optional: ?episode=/test_episodes/pencil.json
+    const episodePath = new URLSearchParams(window.location.search).get('episode')
+    if (episodePath) {
+      void (async () => {
+        const w = window as unknown as {
+          __test?: {
+            ready?: () => boolean
+            finishIntro?: () => void
+            playEpisode?: (p?: string) => Promise<unknown>
+          }
+        }
+        await new Promise<void>((resolve) => {
+          const tick = () => {
+            if (w.__test?.ready?.()) resolve()
+            else requestAnimationFrame(tick)
+          }
+          tick()
+        })
+        w.__test?.finishIntro?.()
+        await w.__test?.playEpisode?.(episodePath)
+      })()
+    }
+  }
+  // END STORY HOOKS
 
   // —— Loop ——
   function frame(): void {

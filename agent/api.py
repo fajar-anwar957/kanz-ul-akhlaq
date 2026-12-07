@@ -18,6 +18,12 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
+from library.loader import (
+    get_episode as library_get_episode,
+    get_hadith as library_get_hadith,
+    list_episodes as library_list_episodes,
+    load_library,
+)
 from orchestrator import (
     TEAM_AGENTS_META,
     build_play_timeline,
@@ -102,9 +108,40 @@ class TtsBody(BaseModel):
     speaker: str | None = None
 
 
+@app.on_event("startup")
+def _startup_library() -> None:
+    try:
+        load_library()
+    except Exception as exc:
+        print(f"[library] startup load failed (non-fatal): {exc}")
+
+
 @app.get("/health")
 def health() -> dict[str, Any]:
     return {"status": "ok", "review_mode": review_mode_enabled()}
+
+
+@app.get("/library")
+def library_list() -> dict[str, Any]:
+    """List authored library episodes (id, title, value, place)."""
+    return {"episodes": library_list_episodes()}
+
+
+@app.get("/library/{episode_id}")
+def library_get(episode_id: str) -> dict[str, Any]:
+    ep = library_get_episode(episode_id)
+    if ep is None:
+        raise HTTPException(status_code=404, detail="episode not found")
+    return ep
+
+
+@app.get("/hadith/{hadith_id}")
+def hadith_get(hadith_id: str) -> dict[str, Any]:
+    """Return a hadith/ayah ONLY when verified is true."""
+    entry = library_get_hadith(hadith_id, require_verified=True)
+    if entry is None:
+        raise HTTPException(status_code=404, detail="hadith not found or not verified")
+    return entry
 
 
 @app.post("/tts")
@@ -149,7 +186,23 @@ def session_start(body: StartBody) -> dict[str, Any]:
     try:
         return start_session(body.child_id, body.hero)
     except Exception as exc:
-        raise HTTPException(status_code=500, detail=str(exc)) from exc
+        # Corrupted memory JSON must never 500 the game — recover via fallback
+        detail = str(exc)
+        if "Extra data" in detail or "JSON" in detail or "Expecting" in detail:
+            from orchestrator import load_fallback_recipe, load_menu, _pick_value, _normalize_hero
+            from game_memory.agent import load as load_memory, default_memory, save as save_memory
+
+            hero = _normalize_hero(body.hero)
+            try:
+                memory = load_memory(body.child_id, hero)
+            except Exception:
+                memory = default_memory(body.child_id, hero)
+                save_memory(memory)
+            menu = load_menu()
+            value = _pick_value(memory, menu)
+            recipe = load_fallback_recipe(value, hero, reason=f"memory_recover:{detail[:80]}")
+            return recipe
+        raise HTTPException(status_code=500, detail=detail) from exc
 
 
 @app.post("/session/events")
@@ -167,12 +220,14 @@ def session_end(body: EndBody) -> dict[str, Any]:
         "reflection_text": result.get("reflection_text")
         or "Thanks for playing. Come back tomorrow!",
         "points": int(result.get("points") or 0),
+        "parent_report": result.get("parent_report"),
     }
 
 
 @app.get("/parent/report/{child_id}")
-def parent_report(child_id: str) -> dict[str, Any]:
-    return get_parent_report(child_id)
+def parent_report(child_id: str, period: str = "episode") -> dict[str, Any]:
+    """Parent report JSON. period=episode|day|week (default episode)."""
+    return get_parent_report(child_id, period=period)
 
 
 # —— Story review desk ——

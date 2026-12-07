@@ -271,8 +271,7 @@ def run(message):
 
     1. load training and library   2. build instructions   3. call Grok
     4. parse JSON                   5. self-check
-    6. If there are problems, send the message again PLUS the list of problems,
-       and ask Grok to fix them. Try at most 2 times in total.
+    6. If there are problems, one re-search round only (2 LLM calls max).
     7. Return the answer as a dict. If it is still wrong, add the problems under
        "_self_check_problems" so the tester can see them.
     This retry is what makes your helper an AGENT: it checks and fixes its own work.
@@ -286,6 +285,7 @@ def run(message):
     output = None
     problems = []
 
+    # At most 1 re-search round (initial + one fix).
     for _ in range(2):
         text = call_gemini(instructions, current_message, model)
         output = parse_json(text)

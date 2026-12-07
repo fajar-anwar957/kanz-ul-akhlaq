@@ -1,0 +1,10 @@
+{
+  "id": "water_plants",
+  "title": "Water the plants",
+  "goal": "Water the garden plants",
+  "hint": "Pick up the watering can, then place water at each plant in the garden corner.",
+  "place": "outdoor",
+  "zone": "yard_path_area",
+  "object_ids": ["outdoor_tree_main", "outdoor_tree_2"],
+  "duration_sec": 85
+}
