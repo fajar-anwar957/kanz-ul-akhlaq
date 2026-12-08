@@ -171,12 +171,57 @@ function eyePose(
   return { position: pos, lookAt: look }
 }
 
+export interface ShotOptions {
+  /** True when the lens at `pos` sees `look` with no wall in between and stays inside the room. */
+  clear?: (pos: THREE.Vector3, look: THREE.Vector3) => boolean
+  /** Everyone in the shot, for wide shots. */
+  group?: FrameSubject[]
+}
+
+/** Small subjects (a kitten, a hen) are filmed from a grown-up's eye height, looking down. */
+function isSmall(a: FrameSubject): boolean {
+  return (a.height ?? 1.25) < 0.8
+}
+
+/** Turn a pose around its look point until the lens has a clear view. */
+function clearPose(
+  base: { position: THREE.Vector3; lookAt: THREE.Vector3 },
+  clear: ShotOptions['clear'],
+): { position: THREE.Vector3; lookAt: THREE.Vector3 } {
+  if (!clear || clear(base.position, base.lookAt)) return base
+  const look = base.lookAt
+  const off = new THREE.Vector3().subVectors(base.position, look)
+  const flat = Math.hypot(off.x, off.z) || 2.5
+  const yaw0 = Math.atan2(off.x, off.z)
+  const angles = [35, -35, 70, -70, 110, -110, 150, -150, 180]
+  const dists = [flat, flat * 0.75, Math.max(1.4, flat * 0.55)]
+  for (const d of dists) {
+    for (const deg of [0, ...angles]) {
+      const yaw = yaw0 + THREE.MathUtils.degToRad(deg)
+      const pos = new THREE.Vector3(look.x + Math.sin(yaw) * d, base.position.y, look.z + Math.cos(yaw) * d)
+      if (clear(pos, look)) return { position: pos, lookAt: look.clone() }
+    }
+  }
+  return base
+}
+
 /** Compute a cinematic world pose for the given shot type. */
 export function computeShotPose(
   kind: CutsceneCamera,
   a: FrameSubject,
   b: FrameSubject | null,
   panT = 0,
+  opts: ShotOptions = {},
+): { position: THREE.Vector3; lookAt: THREE.Vector3 } {
+  return clearPose(rawShotPose(kind, a, b, panT, opts), opts.clear)
+}
+
+function rawShotPose(
+  kind: CutsceneCamera,
+  a: FrameSubject,
+  b: FrameSubject | null,
+  panT: number,
+  opts: ShotOptions,
 ): { position: THREE.Vector3; lookAt: THREE.Vector3 } {
   if (kind === 'pan') {
     const from = facePoint(a)
@@ -189,7 +234,32 @@ export function computeShotPose(
     const dist = THREE.MathUtils.clamp(2.4 + span * 0.35, 2, 4)
     const mid = new THREE.Vector3(look.x, a.position.y, look.z)
     const pos = mid.clone().addScaledVector(back, dist)
-    pos.y = look.y
+    pos.y = Math.max(look.y, a.position.y + 1.1)
+    return { position: pos, lookAt: look }
+  }
+
+  if (kind === 'wide' && opts.group && opts.group.length > 1) {
+    // Everyone in frame: aim at the middle of the group, step back by its spread.
+    const c = new THREE.Vector3()
+    for (const g of opts.group) c.add(g.position)
+    c.multiplyScalar(1 / opts.group.length)
+    let spread = 0
+    for (const g of opts.group) spread = Math.max(spread, Math.hypot(g.position.x - c.x, g.position.z - c.z))
+    const look = new THREE.Vector3(c.x, a.position.y + 0.95, c.z)
+    const face = faceDir(a.yaw)
+    const d = THREE.MathUtils.clamp(2.6 + spread * 1.3, 3, 6)
+    const pos = look.clone().addScaledVector(face, d)
+    pos.y = a.position.y + 1.6
+    return { position: pos, lookAt: look }
+  }
+
+  if (isSmall(a)) {
+    const face = faceDir(a.yaw)
+    const look = a.position.clone()
+    look.y += (a.height ?? 0.3) * 0.6
+    const d = kind === 'wide' ? 2.6 : 1.7
+    const pos = a.position.clone().addScaledVector(face, d)
+    pos.y = a.position.y + 1.2
     return { position: pos, lookAt: look }
   }
 
@@ -213,8 +283,9 @@ export function applyShotPose(
   b: FrameSubject | null,
   panT = 0,
   worldRoot?: THREE.Object3D | null,
+  opts: ShotOptions = {},
 ): void {
-  const pose = computeShotPose(kind, a, b, panT)
+  const pose = computeShotPose(kind, a, b, panT, opts)
   camera.setWorldPose(pose.position, pose.lookAt)
   if (worldRoot) {
     fadeOccludersBetween(pose.position, pose.lookAt, worldRoot)

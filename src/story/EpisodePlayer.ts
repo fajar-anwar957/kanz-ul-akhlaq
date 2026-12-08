@@ -689,8 +689,25 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
     return null
   }
 
+  /** A real person (not a pet or the narrator) is the best thing to point a lens at. */
+  function personIn(ids: Array<string | undefined>): string | undefined {
+    for (const id of ids) {
+      const s = id ? subjectOf(id) : null
+      if (s && s.height >= 0.8) return id
+    }
+    return undefined
+  }
+
   function frameShot(shot: CutsceneShot, pan = 0): void {
-    const speaker = shot.line?.speaker
+    const rawSpeaker = shot.line?.speaker
+    // The narrator has no body: film the people in the shot instead.
+    const speaker = rawSpeaker && subjectOf(rawSpeaker) ? rawSpeaker : undefined
+    const actorIds = (shot.actors || []).map((x) => x.id)
+    const narrated = Boolean(rawSpeaker && !speaker)
+    if (narrated && shot.camera !== 'pan' && !shot.look_at) {
+      const who = personIn(actorIds)
+      if (who) shot = { ...shot, look_at: who }
+    }
     const focusId =
       shot.camera === 'pan'
         ? shot.pan_from || speaker || shot.look_at
@@ -708,8 +725,55 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
         ? subjectOf('hero')
         : null)
     if (!lookA) return
+    const group = actorIds.map((id) => subjectOf(id)).filter((s): s is NonNullable<typeof s> => Boolean(s))
+    const room = storyRoom()
+    // Bodies that must not stand between the lens and the face (everyone except the one we film).
+    const bodies: THREE.Vector3[] = []
+    for (const n of npcs.values()) bodies.push(n.root.position)
+    const heroNow = deps.getPlayer()
+    if (heroNow) bodies.push(heroNow.getPosition())
+    const blocksView = (pos: THREE.Vector3, look: THREE.Vector3): boolean => {
+      const seg = new THREE.Vector3(look.x - pos.x, 0, look.z - pos.z)
+      const len = seg.length()
+      if (len < 0.01) return false
+      seg.multiplyScalar(1 / len)
+      for (const b of bodies) {
+        if (Math.hypot(b.x - lookA.position.x, b.z - lookA.position.z) < 0.3) continue
+        const t = (b.x - pos.x) * seg.x + (b.z - pos.z) * seg.z
+        if (t < 0.2 || t > len - 0.3) continue
+        const px = pos.x + seg.x * t
+        const pz = pos.z + seg.z * t
+        if (Math.hypot(b.x - px, b.z - pz) < 0.38) return true
+      }
+      return false
+    }
+    const clear = (pos: THREE.Vector3, look: THREE.Vector3): boolean => {
+      if (Math.abs(pos.x - room.cx) > room.hx + 0.2 || Math.abs(pos.z - room.cz) > room.hz + 0.2) return false
+      if (blocksView(pos, look)) return false
+      return !deps.camera.wallBetween(pos, look)
+    }
     // Whole scene so walls and props in front of the actors fade.
-    applyShotPose(deps.camera, shot.camera, lookA, lookB, pan, deps.scene)
+    applyShotPose(deps.camera, shot.camera, lookA, lookB, pan, deps.scene, { clear, group })
+    // A one-person closeup: the speaker turns to the lens so we never film the back of a head.
+    if (shot.camera === 'closeup' && focusId && (shot.actors || []).length <= 1) {
+      const cam = deps.camera.camera.position
+      if (isHeroId(focusId)) {
+        const hero = deps.getPlayer()
+        const p = hero?.getPosition()
+        if (hero && p) hero.setFacing(Math.atan2(cam.x - p.x, cam.z - p.z))
+      } else {
+        getNpc(focusId)?.faceSpot(cam.x, cam.z)
+      }
+    }
+    const cam = deps.camera.camera
+    ;(window as unknown as { __lastShot?: unknown }).__lastShot = {
+      kind: shot.camera,
+      focusId,
+      actors: (shot.actors || []).map((x) => `${x.id}@${x.spot}`).join(' '),
+      line: (shot.line?.text || '').slice(0, 30),
+      a: { x: +lookA.position.x.toFixed(2), y: +lookA.position.y.toFixed(2), z: +lookA.position.z.toFixed(2), h: lookA.height, yaw: +lookA.yaw.toFixed(2) },
+      cam: { x: +cam.position.x.toFixed(2), y: +cam.position.y.toFixed(2), z: +cam.position.z.toFixed(2) },
+    }
   }
 
   async function blockShot(shot: CutsceneShot): Promise<void> {
@@ -2897,6 +2961,12 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
       ;(window as unknown as { __storyStep?: () => unknown }).__storyStep = () => {
         const st = episode?.scenes[sceneIndex]?.steps?.[stepIndex]
         return { scene: sceneIndex, step: stepIndex, type: st?.type, busy: stepBusy, walking: walkingToGoal, rescue: walkRescue, searching: searchingHide }
+      }
+      ;(window as unknown as { __probeSpot?: (n: string) => unknown }).__probeSpot = (n: string) => {
+        const placeId = deps.worldManager.current?.placeId ?? episode?.place ?? 'home'
+        const r = resolveSpot(placeId, n)
+        const c = r ? deps.worldManager.findClearStand({ x: r.x, y: deps.worldManager.floorY, z: r.z }) : null
+        return { placeId, mapped: mapSpotName(n), r, c: c ? { x: +c.x.toFixed(2), z: +c.z.toFixed(2) } : null }
       }
       ;(window as unknown as { __storySpots?: () => unknown }).__storySpots = () => {
         const placeId = deps.worldManager.current?.placeId ?? episode?.place ?? 'home'

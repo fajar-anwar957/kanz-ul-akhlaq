@@ -228,13 +228,13 @@ export function buildProblemIntroCutscene(ep: EpisodeV3): Cutscene {
   return { shots }
 }
 
-/** True when intro is missing or too short to show the problem. */
+/** True only when there is no intro at all. An authored intro is never thrown away. */
 export function introNeedsRebuild(cut: Cutscene | undefined | null): boolean {
   const n = cut?.shots?.length ?? 0
-  return n < 4
+  return n < 1
 }
 
-/** Ensure episode has a 4+ shot problem-acting intro; strip Aslam. */
+/** Ensure episode has a problem-acting intro; strip Aslam. */
 export function ensureProblemIntro(ep: EpisodeV3): EpisodeV3 {
   let out = stripProfessorAslam(ep)
   // Clean cast ids
@@ -255,15 +255,20 @@ export function ensureProblemIntro(ep: EpisodeV3): EpisodeV3 {
   if (introNeedsRebuild(out.intro_cutscene)) {
     out = { ...out, intro_cutscene: buildProblemIntroCutscene(out) }
   } else if (out.intro_cutscene?.shots) {
-    // Ensure at least one emotional anim in opening shots
-    const hasEmotion = out.intro_cutscene.shots.some((s) =>
-      (s.actors || []).some((a) =>
-        /cry|worried|happy|angry|thinking|sad/i.test(a.anim || ''),
-      ),
-    )
+    // Keep the writer's shots. If nobody shows a feeling, give the last non-hero actor a worried face.
+    const shots = out.intro_cutscene.shots
+    const feeling = /cry|worried|happy|angry|thinking|sad|surpris|scared|laugh/i
+    const hasEmotion = shots.some((s) => (s.actors || []).some((a) => feeling.test(a.anim || '')))
     if (!hasEmotion) {
-      const rebuilt = buildProblemIntroCutscene(out)
-      out = { ...out, intro_cutscene: rebuilt }
+      const copy = shots.map((s) => ({ ...s, actors: (s.actors || []).map((a) => ({ ...a })) }))
+      for (let i = copy.length - 1; i >= 0; i--) {
+        const actor = copy[i].actors?.find((a) => !/^(hero|yusuf|mariyam)$/i.test(a.id))
+        if (actor) {
+          actor.anim = 'worried'
+          break
+        }
+      }
+      out = { ...out, intro_cutscene: { ...out.intro_cutscene, shots: copy } }
     }
   }
   if (!out.problem_card) {
