@@ -104,6 +104,8 @@ export function createFollowCamera(): CameraRig {
   const currentPos = new THREE.Vector3(0, 5, 8)
   const currentLook = new THREE.Vector3(0, 1.0, 0)
   const raycaster = new THREE.Raycaster()
+  // Sprites crash a raycast that has no camera, so give it one.
+  raycaster.camera = new THREE.PerspectiveCamera()
   const pivot = new THREE.Vector3()
   const head = new THREE.Vector3()
   const ideal = new THREE.Vector3()

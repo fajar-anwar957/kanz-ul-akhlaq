@@ -27,6 +27,7 @@ import {
   type CutsceneShot,
   type EpisodeEnding,
   type EpisodeScene,
+  type EpisodeSceneAction,
   type EpisodeStep,
   type EpisodeV3,
 } from './types'
@@ -37,6 +38,12 @@ import { fetchFirstVerifiedHadith, showHadithAndReflection } from './HadithCard'
 import { getLoggedStandIns } from '../game/characterModels'
 import { getPropCatalogEntry, loadPropModel, loadPropsCatalog } from '../game/heroProps'
 import { preloadVoiceLines } from './lineVoice'
+
+/** Step types that get big action cards instead of key prompts. */
+const CARD_STEP_TYPES = new Set([
+  'talk', 'find', 'inspect', 'spot_the_problem', 'go_to', 'sit', 'stand', 'stand_up',
+  'jump', 'wave', 'give', 'give_item', 'pick_up', 'place', 'put_down',
+])
 
 export interface EpisodePlayerDeps {
   worldManager: WorldManager
@@ -127,6 +134,9 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
   /** Finished step keys (`scene:index`) — never re-arm. */
   const completedStepKeys = new Set<string>()
   let stepBusy = false
+  let searchingHide = false
+  /** Extra scene actions already used, as sceneIndex:id, so they are offered once. */
+  const usedSceneActions = new Set<string>()
   let shotVoiceEnded = true
   /** performance.now() when the current shot's voice finished. */
   let shotVoiceEndMs = 0
@@ -310,6 +320,8 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
     const star = new THREE.Mesh(new THREE.ShapeGeometry(shape), starMat)
     star.name = 'goal-star'
     star.position.y = floatY
+    // Action cards show the way now; a big floating star blocks the view.
+    star.visible = false
     const ring = new THREE.Mesh(
       new THREE.RingGeometry(0.35, 0.55, 28),
       new THREE.MeshBasicMaterial({
@@ -1304,6 +1316,7 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
     deps.heroActions.setInteractFilter(null)
     getOverlay().hideActionPrompt()
     getOverlay().hideSearch()
+    getOverlay().hideActionCards()
     talkingCharacterId = null
     document.body.classList.remove('story-talking')
     sound.play('star', 0.55)
@@ -1669,6 +1682,7 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
       return
     }
     if (t === 'inspect' || t === 'spot_the_problem') {
+      stepBusy = true
       void (async () => {
         const text = step.reveal_text || step.text || step.hint || 'You take a closer look.'
         await playSpokenLine('narrator', text)
@@ -1820,6 +1834,7 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
     stepBusy = false
     deps.heroActions.setInteractFilter(null)
     getOverlay().hideActionPrompt()
+    getOverlay().hideActionCards()
     setPhase('playing')
     refreshStoryBanner()
 
@@ -2054,6 +2069,9 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
       default:
         completeStep(step)
     }
+    if (CARD_STEP_TYPES.has(step.type) && isCurrentStep(step) && !stepBusy) {
+      void offerStepCards(step)
+    }
   }
 
   function showMarkerOnCharacter(characterId: string): void {
@@ -2164,6 +2182,15 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
   async function searchNearHide(step: EpisodeStep, hide: HideSpot): Promise<void> {
     if (hide.searched) return
     hide.searched = true
+    searchingHide = true
+    try {
+      await searchHideInner(step, hide)
+    } finally {
+      searchingHide = false
+    }
+  }
+
+  async function searchHideInner(step: EpisodeStep, hide: HideSpot): Promise<void> {
     getOverlay().hideSearch()
     const clueForSpot =
       step.clue_texts?.[hide.name.toLowerCase()] ||
@@ -2230,8 +2257,240 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
         : [{ speaker: charId, text: step.text || 'Assalamu alaikum!' }]
     void (async () => {
       await playTalkLines(charId, lines, step.options)
-      completeStep(step)
+      if (step.say_options?.length && isCurrentStep(step)) {
+        await runSayOptions(step, charId)
+      }
+      if (isCurrentStep(step)) completeStep(step)
     })()
+  }
+
+  // ---------------------------------------------------------------------------
+  // Action cards: clear options instead of "Talk (E)", the star and the hand.
+  // The hero walks there by himself after the child taps a card.
+  // ---------------------------------------------------------------------------
+
+  function isCurrentStep(step: EpisodeStep): boolean {
+    return Boolean(active && episode?.scenes[sceneIndex]?.steps?.[stepIndex] === step && !completedStepKeys.has(stepKey()))
+  }
+
+  function castDisplay(id: string | undefined): string {
+    const raw = String(id || '').trim()
+    if (!raw) return 'your friend'
+    if (/^(hero|yusuf|mariyam)$/i.test(raw)) return heroDisplayName()
+    const hit = episode?.cast?.find(
+      (c) => String(c.id || '').toLowerCase() === raw.toLowerCase() || String(c.name || '').toLowerCase() === raw.toLowerCase(),
+    )
+    const name = hit ? charName(hit) : raw.replace(/[_-]+/g, ' ')
+    return name.replace(/\b\w/g, (c) => c.toUpperCase())
+  }
+
+  function spotDisplay(name: string | undefined): string {
+    const raw = String(name || '').trim()
+    if (!raw) return 'that spot'
+    if (storyProps?.get(raw) || episode?.props?.some((p) => p.id === raw)) return itemDisplayName(raw)
+    const low = raw.toLowerCase()
+    const row = low.match(/^desk[_-]?row[_-]?(\d+)$/)
+    if (row) return `desks in row ${row[1]}`
+    const named: Record<string, string> = {
+      teacher_desk: "teacher's desk",
+      board_front: 'board',
+      board: 'board',
+      sofa: 'sofa',
+      tv: 'TV',
+    }
+    if (named[low]) return named[low]
+    return raw.replace(/[_-]+/g, ' ').trim()
+  }
+
+  function mainCardFor(step: EpisodeStep): { label: string; icon: string } | null {
+    const who = castDisplay(stepCharacter(step))
+    const where = spotDisplay(step.object || step.spot || step.at || stepTarget(step))
+    switch (step.type) {
+      case 'talk':
+        return { label: `Go to ${who} and talk`, icon: '💬' }
+      case 'inspect':
+      case 'spot_the_problem':
+        return { label: `Look at the ${where}`, icon: '🔍' }
+      case 'go_to':
+        return { label: `Go to the ${where}`, icon: '🚶' }
+      case 'sit':
+        return { label: 'Sit down', icon: '🪑' }
+      case 'stand':
+      case 'stand_up':
+        return { label: 'Stand up', icon: '🧍' }
+      case 'pick_up':
+        return { label: `Pick up ${itemDisplayName(step.item)}`, icon: '✋' }
+      case 'place':
+      case 'put_down':
+        return { label: `Put it on the ${where}`, icon: '📥' }
+      case 'give':
+      case 'give_item':
+        return { label: `Give it to ${who}`, icon: '🎁' }
+      case 'wave':
+        return { label: stepCharacter(step) ? `Wave to ${who}` : 'Wave', icon: '👋' }
+      case 'jump':
+        return { label: 'Jump', icon: '🦘' }
+      default:
+        return null
+    }
+  }
+
+  function waitForStepIdle(step: EpisodeStep, maxMs = 20000): Promise<void> {
+    const started = performance.now()
+    return new Promise((resolve) => {
+      const check = () => {
+        const idle =
+          !walkingToGoal &&
+          walkRescue === 'none' &&
+          !stepBusy &&
+          !searchingHide &&
+          sitHoldStep !== step
+        if (!isCurrentStep(step) || idle || performance.now() - started > maxMs) {
+          resolve()
+          return
+        }
+        window.setTimeout(check, 150)
+      }
+      window.setTimeout(check, 150)
+    })
+  }
+
+  async function offerStepCards(step: EpisodeStep): Promise<void> {
+    const scene = episode?.scenes[sceneIndex]
+    const extrasUsed = usedSceneActions
+    let tries = 0
+    while (isCurrentStep(step) && !stepBusy && tries < 12) {
+      tries += 1
+      const cards: Array<{ id: string; label: string; icon?: string }> = []
+      const advancing = scene?.actions?.find((a) => a.advances)
+      if (step.type === 'find') {
+        for (const h of hideSpots) {
+          if (h.searched) continue
+          cards.push({ id: `hide:${h.name}`, label: `Search the ${spotDisplay(h.name)}`, icon: '🔍' })
+        }
+      } else {
+        const main = mainCardFor(step)
+        if (main) {
+          cards.push({
+            id: 'main',
+            label: advancing?.label || main.label,
+            icon: advancing?.icon || main.icon,
+          })
+        }
+      }
+      for (const a of scene?.actions || []) {
+        if (a.advances || extrasUsed.has(`${sceneIndex}:${a.id}`)) continue
+        if (cards.length >= 4) break
+        cards.push({ id: `extra:${a.id}`, label: a.label, icon: a.icon || '✨' })
+      }
+      if (!cards.length) return
+      const prompt =
+        step.type === 'find'
+          ? findPrompt(step)
+          : step.hint || scene?.goal || 'What will you do?'
+      const pick = await getOverlay().showActionCards(prompt, cards)
+      if (!pick || !isCurrentStep(step)) return
+      log('action_card', { choice_id: pick, step: step.type })
+
+      if (pick.startsWith('extra:')) {
+        const action = scene?.actions?.find((a) => `extra:${a.id}` === pick)
+        if (!action) continue
+        extrasUsed.add(`${sceneIndex}:${action.id}`)
+        await playSceneAction(action)
+        continue
+      }
+
+      if (pick.startsWith('hide:')) {
+        const hide = hideSpots.find((h) => `hide:${h.name}` === pick)
+        if (!hide) continue
+        showMarkerAt({ x: hide.pos.x, y: hide.pos.y, z: hide.pos.z }, 1.8)
+        beginGoalWalk(step)
+        await waitForStepIdle(step)
+        continue
+      }
+
+      // Main card
+      if (step.type === 'wave') {
+        deps.heroActions.tryWave()
+      } else if (step.type === 'jump') {
+        deps.heroActions.tryJump()
+      } else if (!marker) {
+        // Nothing to walk to (talk to someone off screen, sit or stand in place)
+        arriveAndAct(step)
+      } else {
+        beginGoalWalk(step)
+      }
+      await waitForStepIdle(step)
+      if (!isCurrentStep(step)) return
+      // Give a moment for an action to register before showing the cards again
+      await new Promise((r) => window.setTimeout(r, 600))
+    }
+  }
+
+  function findPrompt(step: EpisodeStep): string {
+    const n = itemDisplayName(step.item)
+    return /'s /.test(n) ? `Where could ${n} be?` : `Where could the ${n.toLowerCase()} be?`
+  }
+
+  async function playSceneAction(action: EpisodeSceneAction): Promise<void> {
+    const target = action.target
+    const npc = target ? getNpc(target) : null
+    controlLocked = true
+    if (npc) {
+      document.body.classList.add('story-talking')
+      frameTalk(target!)
+    }
+    for (const line of action.lines || []) {
+      const speaker = (line.speaker || target || 'narrator').trim()
+      if (speaker && !/^(hero|narrator)$/i.test(speaker) && getNpc(speaker)) frameTalk(speaker)
+      if (line.emotion) {
+        const actor = getNpc(speaker)
+        if (actor) applyAnim(actor, line.emotion)
+      }
+      await playSpokenLine(speaker, line.text)
+    }
+    if (action.clue) await getOverlay().showClue(action.clue)
+    if (npc) {
+      clearTalkCamera()
+      document.body.classList.remove('story-talking')
+    }
+    lockStoryMotion()
+    gameState.setPhase('playing')
+  }
+
+  async function runSayOptions(step: EpisodeStep, charId: string): Promise<void> {
+    let options = [...(step.say_options || [])]
+    const toneIcon: Record<string, string> = { kind: '😊', honest: '🤝', unkind: '😠', rude: '😠', shy: '🙈' }
+    document.body.classList.add('story-talking')
+    frameTalk(charId)
+    while (options.length && isCurrentStep(step)) {
+      const pick = await getOverlay().showActionCards(
+        'What will you say?',
+        options.map((o) => ({ id: o.id, label: o.text, icon: o.icon || toneIcon[String(o.tone || '').toLowerCase()] || '💬' })),
+      )
+      if (!pick || !isCurrentStep(step)) break
+      const opt = options.find((o) => o.id === pick)
+      if (!opt) break
+      log('say_choice', { choice_id: opt.id, detail: opt.tone || '' })
+      await playSpokenLine('hero', opt.text)
+      if (opt.reaction?.text) {
+        const who = opt.reaction.speaker || charId
+        const actor = getNpc(who)
+        if (actor) {
+          frameTalk(who)
+          if (opt.reaction.emotion) applyAnim(actor, opt.reaction.emotion)
+        }
+        await playSpokenLine(who, opt.reaction.text)
+      }
+      if (opt.tone === 'kind' || opt.tone === 'honest') points += 1
+      if (!opt.retry) break
+      options = options.filter((o) => o.id !== opt.id)
+    }
+    clearTalkCamera()
+    document.body.classList.remove('story-talking')
+    lockStoryMotion()
+    gameState.setPhase('playing')
+    setPhase('playing')
   }
 
   function finishPlaceStep(step: EpisodeStep): void {
@@ -2350,6 +2609,7 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
     clearMarker()
     clearFindVisuals()
     getOverlay().hideActionPrompt()
+    getOverlay().hideActionCards()
     controlLocked = true
 
     if (ending?.outro_cutscene?.shots?.length) {
@@ -2423,7 +2683,8 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
     if (projected.z > 1) y = window.innerHeight - 140
     x = THREE.MathUtils.clamp(x, 56, window.innerWidth - 56)
     y = THREE.MathUtils.clamp(y, 88, window.innerHeight - 88)
-    const showHand = phase === 'playing' || phase === 'find'
+    // Action cards replace the tapping hand during stories.
+    const showHand = false
     getOverlay().setScreenArrow(x, y - 36, showHand)
 
     // Pulse marker
@@ -2550,6 +2811,7 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
 
   return {
     async start(next: EpisodeV3): Promise<void> {
+      usedSceneActions.clear()
       const normalized =
         normalizeLibraryEpisode(next, String(next.hero || 'Yusuf')) || next
       if (!isEpisodeV3(normalized)) {

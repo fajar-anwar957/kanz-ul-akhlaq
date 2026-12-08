@@ -27,11 +27,11 @@
       "anim": "idle"
     },
     {
-      "name": "Professor Aslam",
+      "name": "Teacher Amina",
       "role_in_story": "teacher watching kindly",
       "goal": "start the lesson on time",
       "feeling": "patient",
-      "secret": "he already spotted the pencil tip under a desk",
+      "secret": "she already spotted the pencil tip under a desk",
       "spot": "teacher_desk",
       "anim": "idle"
     }
@@ -41,15 +41,29 @@
       {
         "camera": "wide",
         "duration": 1.6,
-        "look_at": "Professor Aslam",
+        "look_at": "Teacher Amina",
         "look_at_b": "Ali",
         "actors": [
-          { "id": "Professor Aslam", "spot": "teacher_desk", "anim": "idle" },
-          { "id": "Ali", "spot": "desk_row_2", "anim": "sad", "face": "Professor Aslam" },
-          { "id": "Bilal", "spot": "desk_row_1", "anim": "idle", "face": "Ali" }
+          {
+            "id": "Teacher Amina",
+            "spot": "teacher_desk",
+            "anim": "idle"
+          },
+          {
+            "id": "Ali",
+            "spot": "desk_row_2",
+            "anim": "sad",
+            "face": "Teacher Amina"
+          },
+          {
+            "id": "Bilal",
+            "spot": "desk_row_1",
+            "anim": "idle",
+            "face": "Ali"
+          }
         ],
         "line": {
-          "speaker": "Professor Aslam",
+          "speaker": "Teacher Amina",
           "text": "Children, take out your pencils. We begin in a moment."
         }
       },
@@ -58,7 +72,12 @@
         "duration": 1.5,
         "look_at": "Ali",
         "actors": [
-          { "id": "Ali", "spot": "desk_row_2", "anim": "sad", "face": "Bilal" }
+          {
+            "id": "Ali",
+            "spot": "desk_row_2",
+            "anim": "sad",
+            "face": "Bilal"
+          }
         ],
         "line": {
           "speaker": "Ali",
@@ -71,8 +90,18 @@
         "look_at": "Ali",
         "look_at_b": "Bilal",
         "actors": [
-          { "id": "Ali", "spot": "desk_row_2", "anim": "talk", "face": "Bilal" },
-          { "id": "Bilal", "spot": "desk_row_1", "anim": "idle", "face": "Ali" }
+          {
+            "id": "Ali",
+            "spot": "desk_row_2",
+            "anim": "talk",
+            "face": "Bilal"
+          },
+          {
+            "id": "Bilal",
+            "spot": "desk_row_1",
+            "anim": "idle",
+            "face": "Ali"
+          }
         ],
         "line": {
           "speaker": "Bilal",
@@ -82,14 +111,24 @@
       {
         "camera": "over_shoulder",
         "duration": 1.4,
-        "look_at": "Professor Aslam",
+        "look_at": "Teacher Amina",
         "look_at_b": "Ali",
         "actors": [
-          { "id": "Ali", "spot": "desk_row_2", "anim": "idle", "face": "Professor Aslam" },
-          { "id": "Professor Aslam", "spot": "teacher_desk", "anim": "talk", "face": "Ali" }
+          {
+            "id": "Ali",
+            "spot": "desk_row_2",
+            "anim": "idle",
+            "face": "Teacher Amina"
+          },
+          {
+            "id": "Teacher Amina",
+            "spot": "teacher_desk",
+            "anim": "talk",
+            "face": "Ali"
+          }
         ],
         "line": {
-          "speaker": "Professor Aslam",
+          "speaker": "Teacher Amina",
           "text": "Yusuf, will you help Ali search with honest eyes?"
         }
       }
@@ -105,27 +144,91 @@
       "place": "school",
       "goal": "Talk to Ali, then search the desks",
       "characters": [
-        { "name": "Ali", "spot": "desk_row_2", "state": "worried" },
-        { "name": "Bilal", "spot": "desk_row_1", "state": "nervous" },
-        { "name": "Professor Aslam", "spot": "teacher_desk", "state": "watching" }
+        {
+          "name": "Ali",
+          "spot": "desk_row_2",
+          "state": "worried"
+        },
+        {
+          "name": "Bilal",
+          "spot": "desk_row_1",
+          "state": "nervous"
+        },
+        {
+          "name": "Teacher Amina",
+          "spot": "teacher_desk",
+          "state": "watching"
+        }
       ],
       "steps": [
-        { "type": "go_to", "spot": "desk_row_2", "hint": "Walk over to Ali" },
+        {
+          "type": "go_to",
+          "spot": "desk_row_2",
+          "hint": "Walk over to Ali"
+        },
         {
           "type": "talk",
           "character": "Ali",
           "lines": [
-            { "speaker": "Ali", "text": "Assalamu alaikum, Yusuf. I cannot find my pencil." },
-            { "speaker": "hero", "text": "Wa alaikum assalam. We will look carefully." },
-            { "speaker": "Ali", "text": "Bilal was drawing near the desks yesterday…" }
+            {
+              "speaker": "Ali",
+              "text": "Assalamu alaikum, Yusuf. I cannot find my pencil."
+            },
+            {
+              "speaker": "hero",
+              "text": "Wa alaikum assalam. We will look carefully."
+            },
+            {
+              "speaker": "Ali",
+              "text": "Bilal was drawing near the desks yesterday…"
+            }
+          ],
+          "say_options": [
+            {
+              "id": "kind",
+              "text": "Don't worry Ali, I will help you look.",
+              "tone": "kind",
+              "reaction": {
+                "speaker": "Ali",
+                "text": "Really? Jazak Allah, Yusuf!",
+                "emotion": "happy"
+              }
+            },
+            {
+              "id": "rude",
+              "text": "That's your problem, not mine.",
+              "tone": "unkind",
+              "reaction": {
+                "speaker": "Ali",
+                "text": "Oh... okay.",
+                "emotion": "cry"
+              }
+            },
+            {
+              "id": "ask",
+              "text": "Where did you last see it?",
+              "tone": "honest",
+              "reaction": {
+                "speaker": "Ali",
+                "text": "In class yesterday. Bilal was sitting next to me.",
+                "emotion": "thinking"
+              }
+            }
           ]
         },
         {
           "type": "find",
           "item": "pencil",
-          "spots": ["desk_row_1", "desk_row_3", "teacher_desk", "board_front"],
+          "spots": [
+            "desk_row_1",
+            "desk_row_3",
+            "teacher_desk",
+            "board_front"
+          ],
           "correct": "desk_row_3",
-          "clue_spots": ["board_front"],
+          "clue_spots": [
+            "board_front"
+          ],
           "clue_text": "Chalk dust near the board… and a tiny pencil mark pointing to the back desks!",
           "hint": "Search the glowing spots. Try the board for a clue."
         },
@@ -133,8 +236,14 @@
           "type": "talk",
           "character": "Bilal",
           "lines": [
-            { "speaker": "Bilal", "text": "You found it under my desk. I… I borrowed it." },
-            { "speaker": "hero", "text": "Thank you for telling me, Bilal." }
+            {
+              "speaker": "Bilal",
+              "text": "You found it under my desk. I… I borrowed it."
+            },
+            {
+              "speaker": "hero",
+              "text": "Thank you for telling me, Bilal."
+            }
           ]
         },
         {
@@ -143,7 +252,7 @@
           "options": [
             {
               "id": "honest_return",
-              "label": "Give it back and tell Professor Aslam the truth",
+              "label": "Give it back and tell Teacher Amina the truth",
               "points": 10,
               "next": "ending_honest",
               "response": "Honesty feels light. Ali smiles."
@@ -164,6 +273,26 @@
             }
           ]
         }
+      ],
+      "actions": [
+        {
+          "id": "ask_teacher",
+          "label": "Ask Teacher Amina",
+          "icon": "👩‍🏫",
+          "target": "Teacher Amina",
+          "lines": [
+            {
+              "speaker": "Teacher Amina",
+              "text": "Look carefully near the desks, Yusuf. Small things roll away."
+            }
+          ]
+        },
+        {
+          "id": "look_around",
+          "label": "Look around the class",
+          "icon": "👀",
+          "clue": "Something yellow is shining near the desks."
+        }
       ]
     }
   ],
@@ -171,7 +300,7 @@
     {
       "id": "ending_honest",
       "title": "Truth wins",
-      "text": "Professor Aslam nods. Bilal apologises. Ali shares a spare eraser. Everyone feels lighter.",
+      "text": "Teacher Amina nods. Bilal apologises. Ali shares a spare eraser. Everyone feels lighter.",
       "outro_cutscene": {
         "shots": [
           {
@@ -180,8 +309,18 @@
             "look_at": "Bilal",
             "look_at_b": "Ali",
             "actors": [
-              { "id": "Bilal", "spot": "desk_row_1", "anim": "talk", "face": "Ali" },
-              { "id": "Ali", "spot": "desk_row_2", "anim": "laugh", "face": "Bilal" }
+              {
+                "id": "Bilal",
+                "spot": "desk_row_1",
+                "anim": "talk",
+                "face": "Ali"
+              },
+              {
+                "id": "Ali",
+                "spot": "desk_row_2",
+                "anim": "laugh",
+                "face": "Bilal"
+              }
             ],
             "line": {
               "speaker": "Bilal",
@@ -191,12 +330,16 @@
           {
             "camera": "wide",
             "duration": 1.4,
-            "look_at": "Professor Aslam",
+            "look_at": "Teacher Amina",
             "actors": [
-              { "id": "Professor Aslam", "spot": "teacher_desk", "anim": "talk" }
+              {
+                "id": "Teacher Amina",
+                "spot": "teacher_desk",
+                "anim": "talk"
+              }
             ],
             "line": {
-              "speaker": "Professor Aslam",
+              "speaker": "Teacher Amina",
               "text": "MashaAllah. Honesty is a bright pencil — it writes a clean day."
             }
           }
@@ -213,7 +356,13 @@
             "camera": "closeup",
             "duration": 1.4,
             "look_at": "Ali",
-            "actors": [{ "id": "Ali", "spot": "desk_row_2", "anim": "idle" }],
+            "actors": [
+              {
+                "id": "Ali",
+                "spot": "desk_row_2",
+                "anim": "idle"
+              }
+            ],
             "line": {
               "speaker": "Ali",
               "text": "Shukriya, Yusuf. I can write again."
@@ -225,17 +374,25 @@
     {
       "id": "ending_secret",
       "title": "A heavy secret",
-      "text": "The pencil stays hidden. Ali looks sad. Professor Aslam waits.",
+      "text": "The pencil stays hidden. Ali looks sad. Teacher Amina waits.",
       "outro_cutscene": {
         "shots": [
           {
             "camera": "wide",
             "duration": 1.4,
             "look_at": "Ali",
-            "look_at_b": "Professor Aslam",
+            "look_at_b": "Teacher Amina",
             "actors": [
-              { "id": "Ali", "spot": "desk_row_2", "anim": "sad" },
-              { "id": "Professor Aslam", "spot": "teacher_desk", "anim": "idle" }
+              {
+                "id": "Ali",
+                "spot": "desk_row_2",
+                "anim": "sad"
+              },
+              {
+                "id": "Teacher Amina",
+                "spot": "teacher_desk",
+                "anim": "idle"
+              }
             ],
             "line": {
               "speaker": "Narrator",

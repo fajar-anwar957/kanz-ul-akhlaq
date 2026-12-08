@@ -2128,6 +2128,8 @@ async function main(): Promise<void> {
   // —— Loop ——
   function frame(): void {
     requestAnimationFrame(frame)
+    // Stories have no joystick, so the movement tutorial must not sit on top of them.
+    if (tutorial?.isActive() && document.body.classList.contains('story-playing')) tutorial.skip()
     if (testDrive) {
       // Tests own physics via __test.step — still drive map camera + draw
       if (cityMap?.isActive() && gameState.phase === 'map') {
@@ -2304,6 +2306,8 @@ const OCCLUDE_NAME =
 const occludePrev = new WeakMap<THREE.Material, { transparent: boolean; opacity: number; depthWrite: boolean }>()
 const occludeActive = new Set<THREE.Material>()
 const occludeRay = new THREE.Raycaster()
+// Sprites crash a raycast that has no camera, so give it one.
+occludeRay.camera = new THREE.PerspectiveCamera()
 const occludeDir = new THREE.Vector3()
 const occludeLook = new THREE.Vector3()
 let occludeTick = 0

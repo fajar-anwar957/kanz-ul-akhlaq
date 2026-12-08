@@ -73,6 +73,22 @@ function ensureStyles(): void {
 #${ROOT_ID} .so-hand{position:absolute;z-index:7;width:76px;height:76px;margin:-78px 0 0 -38px;border:0;padding:0;background:transparent;font-size:58px;line-height:1;pointer-events:auto;display:none;cursor:pointer;filter:drop-shadow(0 3px 2px rgba(0,0,0,.4));animation:so-hand-bob .7s ease-in-out infinite}
 #${ROOT_ID} .so-hand.on{display:block}
 @keyframes so-hand-bob{50%{transform:translateY(10px)}}
+#${ROOT_ID} .so-cards{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);z-index:6;width:min(980px,96vw);display:none;flex-direction:column;align-items:center;gap:12px;pointer-events:none}
+#${ROOT_ID} .so-cards.on{display:flex}
+#${ROOT_ID} .so-cards-prompt{pointer-events:none;padding:8px 18px;border-radius:999px;background:rgba(10,12,20,.72);color:#fff;font-size:22px;font-weight:800;text-shadow:0 1px 3px rgba(0,0,0,.4)}
+#${ROOT_ID} .so-cards-row{display:flex;flex-wrap:wrap;justify-content:center;gap:14px;width:100%}
+#${ROOT_ID} .so-acard{pointer-events:auto;display:flex;align-items:center;gap:12px;min-height:74px;max-width:420px;flex:1 1 240px;padding:14px 20px;border:3px solid rgba(255,255,255,.85);border-radius:22px;font-size:21px;font-weight:800;line-height:1.2;color:#3e2723;text-align:left;cursor:pointer;background:linear-gradient(180deg,#fffde7,#ffd54f);box-shadow:0 10px 22px rgba(0,0,0,.28);opacity:0;transform:translateY(30px);animation:so-card-in .42s cubic-bezier(.2,.8,.2,1) forwards}
+#${ROOT_ID} .so-acard:nth-child(2){background:linear-gradient(180deg,#e8f5e9,#81c784);animation-delay:.07s}
+#${ROOT_ID} .so-acard:nth-child(3){background:linear-gradient(180deg,#e3f2fd,#64b5f6);animation-delay:.14s}
+#${ROOT_ID} .so-acard:nth-child(4){background:linear-gradient(180deg,#fce4ec,#f48fb1);animation-delay:.21s}
+#${ROOT_ID} .so-acard:hover{filter:brightness(1.06);transform:translateY(-2px)}
+#${ROOT_ID} .so-acard:active{transform:scale(.97)}
+#${ROOT_ID} .so-acard-icon{font-size:36px;flex-shrink:0;width:44px;text-align:center}
+body.story-playing .action-prompt,
+body.story-playing #btn-action-prompt,
+body.story-playing #story-overlay-root .so-hand,
+body.story-playing #story-overlay-root .so-search,
+body.story-playing #story-overlay-root .so-action{display:none!important}
 body:has(#dialogue:not(.hidden)) #btn-action-prompt,
 body.story-talking #btn-action-prompt{display:none!important;visibility:hidden!important;pointer-events:none!important}
 `
@@ -119,6 +135,15 @@ export interface StoryOverlay {
   setScreenArrow(x: number, y: number, visible: boolean): void
   /** Tap on the hand icon (same as tapping the glowing goal). */
   setGoalTap(onTap: (() => void) | null): void
+  /**
+   * Big friendly action cards at the bottom ("Go to Shamma and ask").
+   * Resolves with the chosen card id, or null if the cards were hidden.
+   */
+  showActionCards(
+    prompt: string,
+    cards: Array<{ id: string; label: string; icon?: string }>,
+  ): Promise<string | null>
+  hideActionCards(): void
   dispose(): void
 }
 
@@ -150,6 +175,7 @@ export function createStoryOverlay(): StoryOverlay {
       <div class="so-choices-prompt"></div>
     </div></div>
     <button type="button" class="so-hand" aria-label="Tap the glowing spot">👆</button>
+    <div class="so-cards"><div class="so-cards-prompt"></div><div class="so-cards-row"></div></div>
   `
   document.body.appendChild(root)
 
@@ -177,6 +203,10 @@ export function createStoryOverlay(): StoryOverlay {
   const choicesInner = root.querySelector('.so-choices-inner') as HTMLElement
   const choicesPrompt = root.querySelector('.so-choices-prompt') as HTMLElement
   const hand = root.querySelector('.so-hand') as HTMLButtonElement
+  const cardsEl = root.querySelector('.so-cards') as HTMLElement
+  const cardsPrompt = root.querySelector('.so-cards-prompt') as HTMLElement
+  const cardsRow = root.querySelector('.so-cards-row') as HTMLElement
+  let cardsResolve: ((id: string | null) => void) | null = null
   let goalTap: (() => void) | null = null
   hand.addEventListener('click', (ev) => {
     ev.preventDefault()
@@ -383,7 +413,53 @@ export function createStoryOverlay(): StoryOverlay {
     setGoalTap(onTap) {
       goalTap = onTap
     },
+    showActionCards(prompt, cards) {
+      // A new set of cards replaces any set still on screen.
+      if (cardsResolve) {
+        const prev = cardsResolve
+        cardsResolve = null
+        prev(null)
+      }
+      return new Promise((resolve) => {
+        cardsResolve = resolve
+        cardsPrompt.textContent = prompt
+        cardsPrompt.style.display = prompt ? '' : 'none'
+        cardsRow.innerHTML = ''
+        cards.forEach((card, index) => {
+          const btn = document.createElement('button')
+          btn.type = 'button'
+          btn.className = 'so-acard'
+          const icon = document.createElement('span')
+          icon.className = 'so-acard-icon'
+          icon.textContent = card.icon || choiceIcon(card.label, index)
+          const label = document.createElement('span')
+          label.textContent = card.label
+          btn.append(icon, label)
+          btn.addEventListener('click', (ev) => {
+            ev.preventDefault()
+            ev.stopPropagation()
+            if (!cardsResolve) return
+            const done = cardsResolve
+            cardsResolve = null
+            cardsEl.classList.remove('on')
+            done(card.id)
+          })
+          cardsRow.appendChild(btn)
+        })
+        cardsEl.classList.add('on')
+      })
+    },
+    hideActionCards() {
+      cardsEl.classList.remove('on')
+      if (cardsResolve) {
+        const prev = cardsResolve
+        cardsResolve = null
+        prev(null)
+      }
+    },
     dispose() {
+      cardsEl.classList.remove('on')
+      cardsResolve = null
       stopVoice()
       stopCachedVoice()
       document.body.classList.remove('cutscene-active')

@@ -14,6 +14,9 @@ function easeInOutCubic(t: number): number {
 }
 
 const fadeRay = new THREE.Raycaster()
+// Sprites (name labels, icons) crash a raycast that has no camera, so give it one.
+const fadeRayCam = new THREE.PerspectiveCamera()
+fadeRay.camera = fadeRayCam
 const fadeDir = new THREE.Vector3()
 const spanSize = new THREE.Vector3()
 const spanScale = new THREE.Vector3()
@@ -96,6 +99,9 @@ export function fadeOccludersBetween(
   }
   fadeDir.multiplyScalar(1 / dist)
   fadeRay.set(camPos, fadeDir)
+  fadeRayCam.position.copy(camPos)
+  fadeRayCam.lookAt(focus)
+  fadeRayCam.updateMatrixWorld(true)
   fadeRay.near = 0.12
   fadeRay.far = Math.max(0.2, dist - 0.25)
   const hits = fadeRay.intersectObject(worldRoot, true)

@@ -6,6 +6,9 @@ import type {
   Cutscene,
   CutsceneShot,
   EpisodeChoiceOption,
+  EpisodeDialogueLine,
+  EpisodeSayOption,
+  EpisodeSceneAction,
   EpisodeStep,
   EpisodeV3,
 } from './types'
@@ -70,6 +73,71 @@ function normalizeOption(raw: Record<string, unknown>, index: number): EpisodeCh
     ending: raw.ending ? String(raw.ending) : undefined,
     set: set as Record<string, number> | undefined,
   }
+}
+
+function normalizeDialogue(raw: unknown): EpisodeDialogueLine[] | undefined {
+  if (!Array.isArray(raw)) return undefined
+  return (raw as Array<Record<string, unknown>>).map((l) => ({
+    speaker: l.speaker ? String(l.speaker) : undefined,
+    text: String(l.text || ''),
+    portrait: l.portrait ? String(l.portrait) : undefined,
+    emotion: l.emotion ? String(l.emotion) : l.anim ? String(l.anim) : undefined,
+  }))
+}
+
+function normalizeSayOptions(raw: unknown): EpisodeSayOption[] | undefined {
+  if (!Array.isArray(raw) || !raw.length) return undefined
+  const out: EpisodeSayOption[] = []
+  ;(raw as unknown[]).forEach((o, i) => {
+    const r = asRecord(o)
+    if (!r) return
+    const text = String(r.text || r.label || r.say || '').trim()
+    if (!text) return
+    const reactRaw = r.reaction
+    let reaction: EpisodeSayOption['reaction']
+    if (typeof reactRaw === 'string') reaction = { text: reactRaw }
+    else {
+      const rr = asRecord(reactRaw)
+      if (rr && (rr.text || rr.line)) {
+        reaction = {
+          speaker: rr.speaker ? String(rr.speaker) : undefined,
+          text: String(rr.text || rr.line),
+          emotion: rr.emotion ? String(rr.emotion) : undefined,
+        }
+      }
+    }
+    const tone = r.tone ? String(r.tone).toLowerCase() : undefined
+    out.push({
+      id: String(r.id || `say_${i}`),
+      text,
+      tone,
+      icon: r.icon ? String(r.icon) : undefined,
+      reaction,
+      retry: typeof r.retry === 'boolean' ? r.retry : tone === 'unkind',
+    })
+  })
+  return out.length ? out : undefined
+}
+
+function normalizeActions(raw: unknown): EpisodeSceneAction[] | undefined {
+  if (!Array.isArray(raw) || !raw.length) return undefined
+  const out: EpisodeSceneAction[] = []
+  ;(raw as unknown[]).forEach((a, i) => {
+    const r = asRecord(a)
+    if (!r) return
+    const label = String(r.label || r.text || '').trim()
+    if (!label) return
+    out.push({
+      id: String(r.id || `act_${i}`),
+      label,
+      icon: r.icon ? String(r.icon) : undefined,
+      target: r.target ? String(r.target) : undefined,
+      lines: normalizeDialogue(r.lines),
+      clue: r.clue ? String(r.clue) : undefined,
+      advances: Boolean(r.advances),
+    })
+  })
+  return out.length ? out : undefined
 }
 
 function normalizeStep(raw: Record<string, unknown>): EpisodeStep {
@@ -147,6 +215,7 @@ function normalizeStep(raw: Record<string, unknown>): EpisodeStep {
     at: raw.at ? String(raw.at) : undefined,
     to: raw.to ? String(raw.to) : undefined,
     with: raw.with ? String(raw.with) : undefined,
+    say_options: normalizeSayOptions(raw.say_options),
   }
 }
 
@@ -208,6 +277,7 @@ export function normalizeLibraryEpisode(raw: unknown, hero = 'Yusuf'): EpisodeV3
       steps,
       next: sc.next ? String(sc.next) : undefined,
       is_ending: Boolean(sc.is_ending),
+      actions: normalizeActions(sc.actions),
     }
   })
 

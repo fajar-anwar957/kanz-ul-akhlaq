@@ -87,6 +87,8 @@ export interface EpisodeDialogueLine {
   speaker?: string
   text: string
   portrait?: string
+  /** Optional face for the speaker: happy, sad, cry, worried, angry, thinking. */
+  emotion?: string
 }
 
 export type EpisodeStepType =
@@ -109,6 +111,30 @@ export type EpisodeStepType =
   | 'choice'
   | 'narrate'
   | 'spot_the_problem'
+
+/** A reply the hero can choose during a talk (kind, curious or unkind). */
+export interface EpisodeSayOption {
+  id: string
+  text: string
+  tone?: string
+  icon?: string
+  /** What the other character says back, and how they feel. */
+  reaction?: { speaker?: string; text: string; emotion?: string }
+  /** Show the replies again after this one (used for unkind replies). */
+  retry?: boolean
+}
+
+/** Something the child can choose to do in a scene ("Go to Shamma and ask"). */
+export interface EpisodeSceneAction {
+  id: string
+  label: string
+  icon?: string
+  target?: string
+  lines?: EpisodeDialogueLine[]
+  clue?: string
+  /** True for the action that moves the story on (it labels the main card). */
+  advances?: boolean
+}
 
 export interface EpisodeStep {
   type: EpisodeStepType
@@ -142,6 +168,7 @@ export interface EpisodeStep {
   to?: string
   /** Talk / wave / give partner (library episodes use `with`). */
   with?: string
+  say_options?: EpisodeSayOption[]
   /** Activity: registered feature id. */
   feature?: string
   feature_id?: string
@@ -168,6 +195,7 @@ export interface EpisodeScene {
   steps?: EpisodeStep[]
   next?: string
   is_ending?: boolean
+  actions?: EpisodeSceneAction[]
 }
 
 export interface EpisodeEnding {
