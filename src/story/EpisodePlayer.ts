@@ -135,6 +135,8 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
   const completedStepKeys = new Set<string>()
   let stepBusy = false
   let searchingHide = false
+  /** Bumped on every new step so an old card loop never shows its cards again. */
+  let cardsToken = 0
   /** Extra scene actions already used, as sceneIndex:id, so they are offered once. */
   const usedSceneActions = new Set<string>()
   let shotVoiceEnded = true
@@ -199,8 +201,13 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
     placeId: string,
     spotName: string,
   ): { x: number; y: number; z: number; name: string } | null {
-    const spots = deps.worldManager.spotsForArea(placeId)
-    if (!spots.length) return null
+    const all = deps.worldManager.spotsForArea(placeId)
+    if (!all.length) return null
+    // Spots measured from the real room (home_sofa, home_tv) win over the old
+    // template-room spots (sofa, bed, desk) that do not match the furniture.
+    const base = placeId.replace(/_interior$/, '').toLowerCase()
+    const real = all.filter((s) => s.id.toLowerCase().startsWith(`${base}_`))
+    const spots = [...real, ...all.filter((s) => !real.includes(s))]
     const wanted = mapSpotName(spotName).toLowerCase()
     const exact = spots.find(
       (s) =>
@@ -1653,6 +1660,12 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
     hero?.clearNavigateTarget()
     hero?.setMovementLocked(true)
     const t = step.type
+    if (step.lesson && t !== 'talk' && t !== 'find' && t !== 'inspect') {
+      // A hands-on lesson step from the writers' room: arriving and doing it is enough.
+      stepBusy = true
+      void finishLessonStep(step)
+      return
+    }
     if (t === 'go_to' || t === 'follow') {
       followCharacterId = null
       followDest = null
@@ -1835,6 +1848,7 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
     deps.heroActions.setInteractFilter(null)
     getOverlay().hideActionPrompt()
     getOverlay().hideActionCards()
+    cardsToken += 1
     setPhase('playing')
     refreshStoryBanner()
 
@@ -1991,6 +2005,8 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
         break
       }
       case 'choice': {
+        await offerSceneMenu(step)
+        if (!isCurrentStep(step)) break
         const prompt = step.prompt || step.text || 'What will you do?'
         const think =
           step.text && step.text !== prompt ? step.text : 'Hmm… what should I do?'
@@ -2230,6 +2246,7 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
       for (const n of npcs.values()) n.react('laugh')
       deps.actionFeedback?.sparkleAt(hide.pos.clone().add(new THREE.Vector3(0, 0.5, 0)))
       if (step.item) deps.heroActions.setCarriedItem(step.item)
+      stepBusy = true // found it: no more cards while the reveal plays
       window.setTimeout(() => {
         clearFindVisuals()
         completeStep(step)
@@ -2358,8 +2375,10 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
   async function offerStepCards(step: EpisodeStep): Promise<void> {
     const scene = episode?.scenes[sceneIndex]
     const extrasUsed = usedSceneActions
+    const token = cardsToken
     let tries = 0
-    while (isCurrentStep(step) && !stepBusy && tries < 12) {
+    let mainTries = 0
+    while (isCurrentStep(step) && token === cardsToken && !stepBusy && tries < 12) {
       tries += 1
       const cards: Array<{ id: string; label: string; icon?: string }> = []
       const advancing = scene?.actions?.find((a) => a.advances)
@@ -2370,11 +2389,17 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
         }
       } else {
         const main = mainCardFor(step)
+        const who = String(stepCharacter(step) || stepTarget(step) || '').toLowerCase()
+        const forwardFits = Boolean(
+          step.type === 'talk' && advancing && who && String(advancing.target || '').toLowerCase() === who,
+        )
+        const hint = (step.hint || '').trim()
+        const hintLabel = step.lesson && hint && hint.length <= 64 ? hint : ''
         if (main) {
           cards.push({
             id: 'main',
-            label: advancing?.label || main.label,
-            icon: advancing?.icon || main.icon,
+            label: forwardFits ? advancing!.label : hintLabel || main.label,
+            icon: forwardFits ? advancing!.icon || main.icon : main.icon,
           })
         }
       }
@@ -2387,9 +2412,9 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
       const prompt =
         step.type === 'find'
           ? findPrompt(step)
-          : step.hint || scene?.goal || 'What will you do?'
+          : (step.lesson ? scene?.goal : step.hint) || scene?.goal || 'What will you do?'
       const pick = await getOverlay().showActionCards(prompt, cards)
-      if (!pick || !isCurrentStep(step)) return
+      if (!pick || !isCurrentStep(step) || token !== cardsToken) return
       log('action_card', { choice_id: pick, step: step.type })
 
       if (pick.startsWith('extra:')) {
@@ -2420,8 +2445,15 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
       } else {
         beginGoalWalk(step)
       }
+      mainTries += 1
       await waitForStepIdle(step)
       if (!isCurrentStep(step)) return
+      if (mainTries >= 2 && !stepBusy) {
+        // Never leave a child stuck tapping the same card.
+        log('step_forced', { step: step.type })
+        completeStep(step)
+        return
+      }
       // Give a moment for an action to register before showing the cards again
       await new Promise((r) => window.setTimeout(r, 600))
     }
@@ -2430,6 +2462,49 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
   function findPrompt(step: EpisodeStep): string {
     const n = itemDisplayName(step.item)
     return /'s /.test(n) ? `Where could ${n} be?` : `Where could the ${n.toLowerCase()} be?`
+  }
+
+  async function finishLessonStep(step: EpisodeStep): Promise<void> {
+    const hero = deps.getPlayer()
+    const who = stepCharacter(step)
+    const npc = who ? getNpc(who) : null
+    if (npc && hero) {
+      const hp = hero.getPosition()
+      hero.character.faceDirection(npc.root.position.x - hp.x, npc.root.position.z - hp.z)
+    }
+    const lesson = String(step.lesson || '').toLowerCase()
+    if (lesson === 'sit_with' || step.type === 'sit') {
+      deps.heroActions.tryInteract()
+    } else {
+      hero?.character.playAction(lesson === 'comfort' || lesson === 'talk' ? 'wave' : 'talk')
+    }
+    if (npc) applyAnim(npc, lesson === 'comfort' || lesson === 'give' || lesson === 'sit_with' ? 'happy' : 'thinking')
+    sound.play('chime', 0.4)
+    await new Promise((r) => window.setTimeout(r, 1100))
+    points += step.points ?? 3
+    stepBusy = false
+    if (isCurrentStep(step)) completeStep(step)
+  }
+
+  /** Before a dilemma: the scene menu (look at someone, think). The forward card opens the choice. */
+  async function offerSceneMenu(step: EpisodeStep): Promise<void> {
+    const scene = episode?.scenes[sceneIndex]
+    const actions = scene?.actions || []
+    if (!actions.some((a) => a.advances)) return
+    for (let guard = 0; guard < 6 && isCurrentStep(step); guard++) {
+      const cards = actions
+        .filter((a) => a.advances || !usedSceneActions.has(`${sceneIndex}:${a.id}`))
+        .slice(0, 4)
+        .map((a) => ({ id: a.id, label: a.label, icon: a.icon || (a.advances ? '🤔' : '✨') }))
+      if (!cards.length) return
+      const pick = await getOverlay().showActionCards(scene?.goal || 'What will you do?', cards)
+      const action = actions.find((a) => a.id === pick)
+      if (!action || !isCurrentStep(step)) return
+      log('action_card', { choice_id: action.id, step: 'choice_menu' })
+      usedSceneActions.add(`${sceneIndex}:${action.id}`)
+      await playSceneAction(action)
+      if (action.advances) return
+    }
   }
 
   async function playSceneAction(action: EpisodeSceneAction): Promise<void> {
@@ -2460,7 +2535,7 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
 
   async function runSayOptions(step: EpisodeStep, charId: string): Promise<void> {
     let options = [...(step.say_options || [])]
-    const toneIcon: Record<string, string> = { kind: '😊', honest: '🤝', unkind: '😠', rude: '😠', shy: '🙈' }
+    const toneIcon: Record<string, string> = { kind: '😊', honest: '🤝', curious: '🤔', unkind: '😠', rude: '😠', shy: '🙈' }
     document.body.classList.add('story-talking')
     frameTalk(charId)
     while (options.length && isCurrentStep(step)) {
@@ -2482,7 +2557,7 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
         }
         await playSpokenLine(who, opt.reaction.text)
       }
-      if (opt.tone === 'kind' || opt.tone === 'honest') points += 1
+      if (opt.tone === 'kind' || opt.tone === 'honest' || opt.tone === 'curious') points += 1
       if (!opt.retry) break
       options = options.filter((o) => o.id !== opt.id)
     }
@@ -2812,6 +2887,26 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
   return {
     async start(next: EpisodeV3): Promise<void> {
       usedSceneActions.clear()
+      // Test hook: where the story cast is standing (used by automated play tests).
+      ;(window as unknown as { __storyCast?: () => unknown }).__storyCast = () =>
+        [...npcs.values()].map((n) => ({
+          id: n.id,
+          x: +n.root.position.x.toFixed(2),
+          z: +n.root.position.z.toFixed(2),
+        }))
+      ;(window as unknown as { __storyStep?: () => unknown }).__storyStep = () => {
+        const st = episode?.scenes[sceneIndex]?.steps?.[stepIndex]
+        return { scene: sceneIndex, step: stepIndex, type: st?.type, busy: stepBusy, walking: walkingToGoal, rescue: walkRescue, searching: searchingHide }
+      }
+      ;(window as unknown as { __storySpots?: () => unknown }).__storySpots = () => {
+        const placeId = deps.worldManager.current?.placeId ?? episode?.place ?? 'home'
+        return deps.worldManager.spotsForArea(placeId).map((s) => ({
+          id: s.id,
+          label: s.label,
+          x: +s.position.x.toFixed(2),
+          z: +s.position.z.toFixed(2),
+        }))
+      }
       const normalized =
         normalizeLibraryEpisode(next, String(next.hero || 'Yusuf')) || next
       if (!isEpisodeV3(normalized)) {

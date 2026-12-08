@@ -143,6 +143,8 @@ export interface EpisodeStep {
   target?: string
   item?: string
   hint?: string
+  /** Director lesson steps: help, comfort, give, bring, fix, switch_off, share, sit_with, talk. */
+  lesson?: string
   text?: string
   prompt?: string
   speaker?: string

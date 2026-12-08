@@ -637,12 +637,20 @@ def v3_act_problems(recipe: dict[str, Any]) -> list[str]:
                 continue
             name = str(scene.get("id") or "scene")
             problems.extend(scene_action_problems(scene.get("actions"), label=name))
-            for step in scene.get("steps") or []:
-                if isinstance(step, dict) and is_two_way_talk(step):
-                    who = str(step.get("with") or "someone")
-                    problems.extend(
-                        say_option_problems(step.get("say_options"), label=f"{name} talk with {who}")
-                    )
+        # Reply choices belong on the important talk, not on every talk.
+        talks = [
+            (str(scene.get("id") or "scene"), step)
+            for scene in recipe.get("scenes") or []
+            if isinstance(scene, dict)
+            for step in scene.get("steps") or []
+            if isinstance(step, dict) and is_two_way_talk(step)
+        ]
+        with_options = [(n, s) for n, s in talks if s.get("say_options")]
+        if talks and not with_options:
+            problems.append("need say_options on at least one important talk")
+        for name, step in with_options:
+            who = str(step.get("with") or "someone")
+            problems.extend(say_option_problems(step.get("say_options"), label=f"{name} talk with {who}"))
     return problems
 
 

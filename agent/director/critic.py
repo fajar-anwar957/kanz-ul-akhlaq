@@ -84,7 +84,7 @@ Score the story from 1 to 10. An 8 is the lowest score that can pass. Be strict.
 cliffhanger: Act 1 ends on the unresolved problem. Nothing is fixed, confessed, or forgiven before the choice. The hero only wonders.
 emotion: a warm opening, the hurt is on screen, and the tempting ending is gentle and sad. The wrong choice is not rewarded.
 dialogue: natural lines of 6 to 18 words, a child-friendly voice, and a clear personality for each person. One word only for Oh, No, or Wait.
-choices: the three options are clearly different actions the hero might take. Each scene has 2 or 3 menu actions: one moves the story forward, the others return to the menu. Each important talk has say_options kind, curious, and unkind. An unkind reply gets a gentle sad reaction, then the hero can try again. Score choices below 8 when the menu or the say options are missing.
+choices: the three options are clearly different actions the hero might take. Each scene has 2 or 3 menu actions: one moves the story forward, the others return to the menu. Each important talk has say_options kind, curious, and unkind. An unkind reply gets a gentle sad reaction, then the hero can try again. Score choices below 8 when the menu or the say options are missing. Score choices below 8 when Act 2 already does what a choice option does, or when the choice question is no longer true after Act 2 (for example Act 2 gives the remote back and the choice asks whether to give it back).
 Act 2 activities must fit the parent's problem: """ + LESSON_LABEL + """. A find or a hidden item only when something was really lost or hidden. Score dialogue below 8 when an Act 2 activity does not fit.
 islamic: MashaAllah is praise, InshaAllah is the future, JazakAllah is thanks, SubhanAllah is wonder. Never used about something bad.
 Reply with only this JSON object. Each score is an integer such as 8, never a fraction.
@@ -155,6 +155,13 @@ def review(
         problems["act2"].append("The hero must speak and react in act 2.")
     if _act_resolved(shots2) or _confessed(shots2):
         problems["act2"].append("Act 2 must leave the problem open. Nobody confesses before the hero chooses.")
+    spoiled = _spoils_kind_choice(plan, shots2)
+    if spoiled:
+        problems["act2"].append(
+            "Act 2 already does the kind choice ("
+            + spoiled
+            + "). Keep that for the choice. In Act 2 the hero only comforts, sits with, or helps around the problem."
+        )
     _note_misuse(shots1, problems["act1"])
     _note_misuse(shots2, problems["act2"])
     parent_text = _parent_text(listener)
@@ -449,7 +456,10 @@ def _rewrite_for(scores: dict[str, int], flags: dict[str, Any]) -> list[str]:
         if "act1" not in rewrite and "act3" not in rewrite:
             add("act1")
     if scores["dialogue"] < 8:
-        add(_worst_lines(flags["line_counts"]))
+        worst = _worst_lines(flags["line_counts"])
+        # Only rewrite an act for its lines when it really has bad lines.
+        if (flags["line_counts"].get(worst) or (0, 0))[0] > 0:
+            add(worst)
         if not flags["exchanges_ok"] or not flags["activities_ok"]:
             add("act2")
         for act in flags["focus_acts"]:
@@ -665,6 +675,35 @@ def _shows_feeling(shots: list[dict[str, Any]]) -> bool:
     return False
 
 
+_BIG_STEPS = (
+    (re.compile(r"\bsorry\b", re.I), "saying sorry"),
+    (re.compile(r"\bgiv\w*\b[^.!?]{0,30}\bback\b|\breturn\w*\b", re.I), "giving it back"),
+    (re.compile(r"\btruth\b|\bconfess\w*\b|\bit was me\b", re.I), "telling the truth"),
+)
+
+
+def _spoils_kind_choice(plan: dict[str, Any], shots: list[dict[str, Any]]) -> str:
+    """Name the big step if Act 2 lines already do what the kind option does."""
+    kind = next(
+        (str(o.get("text") or "") for o in plan.get("options") or [] if isinstance(o, dict) and o.get("kind") == "kind"),
+        "",
+    )
+    if not kind:
+        return ""
+    # "Hamza never said sorry" keeps the problem open, so skip lines with a "not".
+    spoken = " ".join(
+        str(line.get("text") or "")
+        for shot in shots
+        for line in shot.get("lines") or []
+        if isinstance(line, dict)
+        and not re.search(r"\b(never|not|no|still)\b|n't\b", str(line.get("text") or ""), re.I)
+    )
+    for pattern, name in _BIG_STEPS:
+        if pattern.search(kind) and pattern.search(spoken):
+            return name
+    return ""
+
+
 def _act_resolved(shots: list[dict[str, Any]]) -> bool:
     return bool(_RESOLVED.search(shot_text(shots)))
 
@@ -774,9 +813,15 @@ def _prop_names() -> list[str]:
     return names
 
 
+# Small comfort things a child can bring or share are never an invented mystery.
+_COMFORT = re.compile(r"\b(tea|cup|water|plate|cake|biscuit|book|teddy|blanket|pillow)\b", re.I)
+
+
 def _foreign_prop(text: str, what: str, names: list[str]) -> str:
     low = what.lower()
     for name in names:
+        if _COMFORT.search(name):
+            continue
         if re.search(rf"\b{re.escape(name)}\b", text, re.I) and name not in low:
             return name
     return ""

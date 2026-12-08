@@ -7,11 +7,6 @@ import * as THREE from 'three'
 
 /** Characters that still need authored GLBs (stand-ins used until then). */
 export const CHARACTERS_NEEDING_MODELS = [
-  'Ammi',
-  'Abbu',
-  'Dada Jan',
-  'Dadi Jan',
-  'Hamza',
   'Zara',
   'Uncle Jameel',
   'Ali',
@@ -30,52 +25,10 @@ export interface StandInProfile {
 
 /**
  * Age/gender-matched stand-ins. Ammi and Dadi Jan must NOT share Aunty Amina.
- * Hamza = child bilal scaled down.
- * Dada Jan uses Uncle Saeed (animated) — never a static T-pose model.
+ * Ammi, Abbu and Hamza have their own models now.
+ * Dada Jan and Dadi Jan now have their own rigged models (dada_jan.glb, dadi_jan.glb).
  */
 export const STAND_IN_PROFILES: Record<string, StandInProfile> = {
-  ammi: {
-    modelKey: 'mariyam',
-    modelLabel: 'Mariyam (adult-scaled mother)',
-    scale: 1.15,
-    tint: '#C4785A',
-  },
-  abbu: {
-    modelKey: 'uncle_saeed',
-    modelLabel: 'Uncle Saeed',
-    scale: 1,
-    tint: '#6B8F71',
-  },
-  'dada jan': {
-    modelKey: 'uncle_saeed',
-    modelLabel: 'Uncle Saeed (elder tint)',
-    scale: 0.96,
-    tint: '#A09070',
-  },
-  dada_jan: {
-    modelKey: 'uncle_saeed',
-    modelLabel: 'Uncle Saeed (elder tint)',
-    scale: 0.96,
-    tint: '#A09070',
-  },
-  'dadi jan': {
-    modelKey: 'aunty_amina',
-    modelLabel: 'Aunty Amina (elder tint)',
-    scale: 0.94,
-    tint: '#B8A0C8',
-  },
-  dadi_jan: {
-    modelKey: 'aunty_amina',
-    modelLabel: 'Aunty Amina (elder tint)',
-    scale: 0.94,
-    tint: '#B8A0C8',
-  },
-  hamza: {
-    modelKey: 'bilal',
-    modelLabel: 'Bilal (child 0.85)',
-    scale: 0.85,
-    tint: '#4FC3F7',
-  },
   zara: {
     modelKey: 'shamma',
     modelLabel: 'Shamma',
@@ -123,6 +76,16 @@ const MODEL_BY_KEY: Record<string, string> = {
   'teacher amina': '/models/aunty_amina.glb',
   uncle_saeed: '/models/uncle_saeed.glb',
   'uncle saeed': '/models/uncle_saeed.glb',
+  // Family models built by Ayesha (rigged: Idle, Walk, Wave, Picking, Carrying, Kneeling, Jump)
+  dada_jan: '/models/dada_jan.glb',
+  'dada jan': '/models/dada_jan.glb',
+  dadi_jan: '/models/dadi_jan.glb',
+  'dadi jan': '/models/dadi_jan.glb',
+  ahmad: '/models/ahmad.glb',
+  // Textured models; skeleton and animations fitted from the family rigs above
+  ammi: '/models/ammi.glb',
+  abbu: '/models/abbu.glb',
+  hamza: '/models/hamza.glb',
 
   // Animals
   billu: '/models/billu.glb',

@@ -39,6 +39,8 @@ Act 1 beats, in this order. Exactly these four ideas:
 4) the hero notices and wonders what to do
 Act 1 ends on that unresolved problem. Nothing is fixed, confessed, or forgiven. The hero does not decide yet.
 Act 2 is hands-on repair of THIS parent's problem, not a mystery.
+Act 2 never does what a choice option does. If the kind option is "give the remote back", nobody gives it back in Act 2. The choice question must still be true after Act 2.
+Act 2 steps are small kind things around the problem (comfort, sit with, bring tea, switch off). The big step (sorry, giving back, telling the truth) waits for the choice.
 Write at least 2 hands-on steps that FIT the lesson. Each step is one of: """ + LESSON_LABEL + """.
 The steps must be what this child can really do about what the parent said: help, comfort, give, bring, fix, switch off, share, sit with, or talk.
 If the parent said a child would not switch off the TV, the steps are switch off the TV and sit with the person who was hurt. They are not a search for a hidden toy.

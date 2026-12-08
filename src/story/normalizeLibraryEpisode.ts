@@ -85,6 +85,25 @@ function normalizeDialogue(raw: unknown): EpisodeDialogueLine[] | undefined {
   }))
 }
 
+/** Agent icons are words (talk, ask, look...). Turn them into friendly emoji. */
+const ICON_WORDS: Record<string, string> = {
+  talk: '💬',
+  ask: '❓',
+  look: '👀',
+  go: '🚶',
+  help: '🤝',
+  give: '🎁',
+  sit: '🪑',
+  kind: '😊',
+  curious: '🤔',
+  unkind: '😠',
+}
+
+function iconEmoji(raw: string): string {
+  const key = raw.trim().toLowerCase()
+  return ICON_WORDS[key] || raw
+}
+
 function normalizeSayOptions(raw: unknown): EpisodeSayOption[] | undefined {
   if (!Array.isArray(raw) || !raw.length) return undefined
   const out: EpisodeSayOption[] = []
@@ -106,14 +125,17 @@ function normalizeSayOptions(raw: unknown): EpisodeSayOption[] | undefined {
         }
       }
     }
-    const tone = r.tone ? String(r.tone).toLowerCase() : undefined
+    // Agent writes kind: kind | curious | unkind and try_again: true
+    const toneRaw = r.tone || r.kind
+    const tone = toneRaw ? String(toneRaw).toLowerCase() : undefined
+    const retryRaw = typeof r.retry === 'boolean' ? r.retry : r.try_again
     out.push({
       id: String(r.id || `say_${i}`),
       text,
       tone,
-      icon: r.icon ? String(r.icon) : undefined,
+      icon: r.icon ? iconEmoji(String(r.icon)) : undefined,
       reaction,
-      retry: typeof r.retry === 'boolean' ? r.retry : tone === 'unkind',
+      retry: typeof retryRaw === 'boolean' ? retryRaw : tone === 'unkind',
     })
   })
   return out.length ? out : undefined
@@ -127,14 +149,16 @@ function normalizeActions(raw: unknown): EpisodeSceneAction[] | undefined {
     if (!r) return
     const label = String(r.label || r.text || '').trim()
     if (!label) return
+    // Agent menu rows use forward + happens.{lines|clue}
+    const happens = asRecord(r.happens) || {}
     out.push({
       id: String(r.id || `act_${i}`),
       label,
-      icon: r.icon ? String(r.icon) : undefined,
+      icon: r.icon ? iconEmoji(String(r.icon)) : undefined,
       target: r.target ? String(r.target) : undefined,
-      lines: normalizeDialogue(r.lines),
-      clue: r.clue ? String(r.clue) : undefined,
-      advances: Boolean(r.advances),
+      lines: normalizeDialogue(r.lines ?? happens.lines),
+      clue: r.clue ? String(r.clue) : happens.clue ? String(happens.clue) : undefined,
+      advances: Boolean(r.advances ?? r.forward),
     })
   })
   return out.length ? out : undefined
@@ -185,6 +209,7 @@ function normalizeStep(raw: Record<string, unknown>): EpisodeStep {
           : undefined,
     item: raw.item ? String(raw.item) : undefined,
     hint: raw.hint ? String(raw.hint) : undefined,
+    lesson: raw.lesson ? String(raw.lesson) : undefined,
     text: raw.text
       ? String(raw.text)
       : raw.reveal_text

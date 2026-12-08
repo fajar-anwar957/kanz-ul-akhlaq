@@ -110,6 +110,7 @@ clue_steps: one object per clue. type is "find" or "inspect". at is that clue's 
     user += (
         """
 Write ACT 2 only. The problem is still open. Do not confess, forgive, or finish it before the choice.
+Never do in Act 2 what a choice option does. Read the CHOICE above: if an option gives something back or says sorry, nobody does that in Act 2. The last shot must still match the choice question.
 Show the hands-on ACTIONS. Each one must fit what the parent said.
 Fit means """
         + LESSON_LABEL

@@ -68,7 +68,7 @@ def assemble(
             "place": plan["place"],
             "zone": plan["zone"],
             "activity_zone": plan["zone"],
-            "goal_text": plan["beats"][1] if len(plan["beats"]) > 1 else listener["what_happened"],
+            "goal_text": _play_goal(act2, plan, listener),
             "cutscene": {"shots": [_public_shot(s, names) for s in (act2.get("shots") or [])]},
             "characters": scene_characters,
             "steps": play_steps,
@@ -146,6 +146,15 @@ def assemble(
         "variables": {"trust": 0, "friendship": 0, "courage": 0},
         "twist": {"scene_id": "s2", "description": listener["what_happened"][:160]},
     }
+    cast_ids = [c["id"] for c in cast]
+    fallback_spot = plan["stand_spots"][0] if plan.get("stand_spots") else "table"
+    reframed = _frame_speakers(intro, hero_name, cast_ids, spots, fallback_spot)
+    for sc in scenes:
+        reframed += _frame_speakers((sc.get("cutscene") or {}).get("shots") or [], hero_name, cast_ids, spots, fallback_spot)
+    for ending in endings:
+        reframed += _frame_speakers(ending["outro_cutscene"]["shots"], hero_name, cast_ids, spots, fallback_spot)
+    if reframed:
+        print(f"[director] camera now looks at the speaker in {reframed} places", flush=True)
     ensure_ids(episode)
     problems = v3_schema_problems(episode) + v3_act_problems(episode)
     episode["validator_problems"] = problems
@@ -159,6 +168,15 @@ def assemble(
         + moved_note,
     )
     return episode, thinking
+
+
+def _play_goal(act2: dict[str, Any], plan: dict[str, Any], listener: dict[str, Any]) -> str:
+    """What the child is trying to do on the play scene, not a line from Act 1."""
+    for action in act2.get("actions") or plan.get("actions") or []:
+        if isinstance(action, dict) and str(action.get("text") or "").strip():
+            return str(action["text"]).strip()
+    hurt = str(listener.get("hurt_or_sad") or "").strip()
+    return f"Help make it right. {hurt}".strip() if hurt else "Help make it right."
 
 
 def _public_shot(shot: dict[str, Any], names: dict[str, str] | None = None) -> dict[str, Any]:
@@ -398,31 +416,99 @@ def _public_menu(rows: Any, names: dict[str, str]) -> list[dict[str, Any]]:
 
 
 def _attach_say_options(steps: list[dict[str, Any]], options: Any, names: dict[str, str]) -> None:
+    """Put the hero's reply choices on ONE talk: the talk with the person who reacts.
+
+    The writer names who reacts (reaction.speaker). Putting the same replies on every
+    talk made the wrong person answer (Hamza saying Dadi Jan's lines).
+    """
     if not isinstance(options, list) or len(options) < 2:
         return
-    for step in steps:
-        if not is_two_way_talk(step):
+    talks = [s for s in steps if is_two_way_talk(s)]
+    if not talks:
+        return
+    reactors: list[str] = []
+    for row in options:
+        if isinstance(row, dict) and isinstance(row.get("reaction"), dict):
+            who = str(row["reaction"].get("speaker") or "").strip()
+            if who and who.lower() not in {"hero", "yusuf", "mariyam"}:
+                reactors.append(who)
+    target = max(set(reactors), key=reactors.count) if reactors else ""
+    chosen = next(
+        (s for s in talks if target and str(s.get("with") or "").lower() == target.lower()),
+        None,
+    )
+    if chosen is None:
+        chosen = next(
+            (
+                s
+                for s in talks
+                if target
+                and any(str(line.get("speaker") or "").lower() == target.lower() for line in s.get("lines") or [] if isinstance(line, dict))
+            ),
+            None,
+        )
+    if chosen is None:
+        chosen = talks[-1]
+    partner = target or str(chosen.get("with") or "")
+    stamped = []
+    for row in options:
+        if not isinstance(row, dict):
             continue
-        partner = str(step.get("with") or "")
-        stamped = []
-        for row in options:
-            if not isinstance(row, dict):
-                continue
-            reaction = row.get("reaction") if isinstance(row.get("reaction"), dict) else {}
-            stamped.append(
-                {
-                    "kind": row.get("kind"),
-                    "text": _plain_speech(str(row.get("text") or ""), names),
-                    "reaction": {
-                        "speaker": partner or reaction.get("speaker"),
-                        "text": _plain_speech(str(reaction.get("text") or ""), names),
-                        "emotion": reaction.get("emotion"),
-                    },
-                    "try_again": row.get("kind") == "unkind",
-                }
-            )
-        if len(stamped) >= 2:
-            step["say_options"] = stamped
+        reaction = row.get("reaction") if isinstance(row.get("reaction"), dict) else {}
+        stamped.append(
+            {
+                "kind": row.get("kind"),
+                "text": _plain_speech(str(row.get("text") or ""), names),
+                "reaction": {
+                    "speaker": partner or reaction.get("speaker"),
+                    "text": _plain_speech(str(reaction.get("text") or ""), names),
+                    "emotion": reaction.get("emotion"),
+                },
+                "try_again": row.get("kind") == "unkind",
+            }
+        )
+    if len(stamped) >= 2:
+        chosen["say_options"] = stamped
+        if target and not chosen.get("with"):
+            chosen["with"] = target
+
+
+def _frame_speakers(
+    shots: list[dict[str, Any]],
+    hero_name: str,
+    cast_ids: list[str],
+    spots: dict[str, str],
+    fallback_spot: str,
+) -> int:
+    """The camera looks at whoever is talking, and that person is in the shot.
+
+    Wide and pan shots keep their focus. Returns how many shots were changed.
+    """
+    lowered = {c.lower(): c for c in cast_ids}
+    changed = 0
+    for shot in shots:
+        lines = [l for l in shot.get("lines") or [] if isinstance(l, dict) and str(l.get("text") or "").strip()]
+        if not lines:
+            continue
+        raw = str(lines[0].get("speaker") or "").strip()
+        if raw.lower() in {hero_name.lower(), "hero", "yusuf", "mariyam"}:
+            speaker = "hero"
+        elif raw.lower() in lowered:
+            speaker = lowered[raw.lower()]
+        else:
+            continue
+        actors = shot.setdefault("actors", [])
+        if not any(str(a.get("id") or "") == speaker for a in actors if isinstance(a, dict)):
+            spot = spots.get(speaker) or (actors[0].get("spot") if actors else None) or fallback_spot
+            actors.append({"id": speaker, "spot": spot, "anim": "talk"})
+            changed += 1
+        kind = str(shot.get("shot") or "").lower()
+        if kind in {"wide", "pan"}:
+            continue
+        if shot.get("focus") != speaker:
+            shot["focus"] = speaker
+            changed += 1
+    return changed
 
 
 def _lesson_step(

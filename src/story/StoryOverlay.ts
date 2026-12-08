@@ -365,12 +365,18 @@ export function createStoryOverlay(): StoryOverlay {
       return new Promise((resolve) => {
         clueText.textContent = text
         clue.classList.add('on')
+        // Closes by itself after reading time. A tap closes it sooner.
+        const words = text.trim().split(/\s+/).filter(Boolean).length
+        const ms = Math.min(7000, 2200 + words * 320)
+        let timer = 0
         const done = () => {
+          window.clearTimeout(timer)
           clueBtn.removeEventListener('click', done)
           clue.classList.remove('on')
           resolve()
         }
         clueBtn.addEventListener('click', done)
+        timer = window.setTimeout(done, ms)
       })
     },
     hideClue() {
