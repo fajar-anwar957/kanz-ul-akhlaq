@@ -165,6 +165,7 @@ def run_writers_room(
         episode["thinking"] = thinking
         memory = load_memory(child_id, hero)
         set_prepared(memory, episode)
+        _save_for_review(episode, child_id=child_id, hero=hero, critique=critique)
         seconds = round(time.time() - started, 1)
         return {
             "ok": True,
@@ -187,6 +188,29 @@ def run_writers_room(
         except Exception:
             pass
         raise
+
+
+def _save_for_review(episode: dict[str, Any], *, child_id: str, hero: str, critique: dict[str, Any]) -> None:
+    """Show writers' room stories on the Story Review page. Never fail the episode."""
+    try:
+        from shared.recipe_store import save_generated_recipe
+
+        scores = critique.get("scores") or {}
+        avg = round(sum(scores.values()) / len(scores), 1) if scores else None
+        recipe = dict(episode)
+        recipe.setdefault("recipe_id", episode.get("episode_id"))
+        recipe["critic_score"] = avg
+        recipe["agents_ran"] = ["listener", "planner", "scene_writer_1", "scene_writer_2", "scene_writer_3", "critic", "assembler"]
+        recipe["groq_calls"] = int((episode.get("token_usage") or {}).get("calls") or 0)
+        save_generated_recipe(
+            recipe,
+            child_id=child_id,
+            hero=hero,
+            agent_outputs={"writers_room": episode.get("thinking") or []},
+            reasoning={"why": episode.get("parent_message"), "thinking": episode.get("thinking") or []},
+        )
+    except Exception as exc:
+        print(f"[director] review save skipped: {exc}", flush=True)
 
 
 def _prewarm_voices(episode: dict[str, Any]) -> bool:

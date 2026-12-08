@@ -330,7 +330,7 @@ function renderStoryMap(recipe: Recipe): string {
       </article>`
     })
     .join('')}</div>
-    ${recipe.twist ? `<p><strong>Twist:</strong> ${escapeHtml(String(recipe.twist))}</p>` : ''}`
+    ${recipe.twist ? `<p><strong>Twist:</strong> ${escapeHtml(twistText(recipe.twist))}</p>` : ''}`
 }
 
 function renderReadable(recipe: Recipe): string {
@@ -692,7 +692,7 @@ function render(): void {
                       <h3>${escapeHtml(r.title || r.recipe_id)}</h3>
                       <div class="meta">
                         <span class="badge ${escapeHtml(r.status || 'new')}">${escapeHtml(r.status || 'new')}</span>
-                        ${r.fallback_used ? '<span class="badge fallback">FALLBACK</span>' : '<span class="badge ok">AGENT</span>'}
+                        ${sourceBadge(r)}
                         <span>${escapeHtml((r.value || '').replace(/_/g, ' ') || '—')}</span>
                         <span>★ ${scoreLabel(r.critic_score)}</span>
                         <span>${escapeHtml(r.date || '')}</span>
@@ -792,6 +792,30 @@ function render(): void {
   }
 }
 
+function twistText(raw: unknown): string {
+  if (raw && typeof raw === 'object') {
+    const o = raw as { description?: string; text?: string }
+    return String(o.description || o.text || '')
+  }
+  return String(raw || '')
+}
+
+/** Where a story came from. Library stories are hand-written backups, not agent work. */
+function sourceOf(r: { source?: string; fallback_used?: boolean; agents_ran?: string[] }): string {
+  const src = String(r.source || '').toLowerCase()
+  if (src) return src
+  if ((r.agents_ran || []).includes('library_pick')) return 'library'
+  return r.fallback_used ? 'fallback' : 'agent'
+}
+
+function sourceBadge(r: { source?: string; fallback_used?: boolean; agents_ran?: string[] }): string {
+  const src = sourceOf(r)
+  if (src === 'director') return '<span class="badge ok" title="Written live by the writers\' room">WRITERS\' ROOM</span>'
+  if (src === 'library') return '<span class="badge fallback" title="Hand-written backup story, no agent wrote it">LIBRARY</span>'
+  if (src === 'fallback') return '<span class="badge fallback">FALLBACK</span>'
+  return '<span class="badge ok">AGENT</span>'
+}
+
 function renderDetail(record: ReviewRecord): string {
   const recipe = record.recipe || {}
   return `
@@ -799,7 +823,9 @@ function renderDetail(record: ReviewRecord): string {
     <div class="meta">
       <span class="badge ${escapeHtml(record.status || 'new')}">${escapeHtml(record.status || 'new')}</span>
       ${
-        record.fallback_used
+        sourceOf(record) === 'director' || sourceOf(record) === 'library'
+          ? sourceBadge(record)
+          : record.fallback_used
           ? `<span class="badge fallback">FALLBACK</span>${
               (record as { fallback_kind?: string }).fallback_kind
                 ? ` <span class="meta">(${escapeHtml(String((record as { fallback_kind?: string }).fallback_kind))})</span>`

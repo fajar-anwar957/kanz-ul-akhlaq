@@ -36,6 +36,7 @@ def episode(monkeypatch):
     monkeypatch.setattr(pipeline, "_prewarm_voices", lambda ep: False)
     monkeypatch.setattr(pipeline, "load_memory", lambda child_id, hero: {})
     monkeypatch.setattr(pipeline, "set_prepared", lambda memory, ep: None)
+    monkeypatch.setattr(pipeline, "_save_for_review", lambda ep, **kw: None)
     # The critic may also call the LLM; route it to the same replay.
     import director.critic as critic
 

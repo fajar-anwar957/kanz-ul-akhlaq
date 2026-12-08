@@ -67,6 +67,8 @@ def build_record(
         "pipeline_ms": int(recipe.get("pipeline_ms") or 0),
         "fallback_used": bool(recipe.get("fallback_used")),
         "fallback_reason": recipe.get("fallback_reason"),
+        # director = written live by the writers' room, library = hand-written backup
+        "source": story_source(recipe),
         "critic_score": recipe.get("critic_score"),
         "critic_notes": recipe.get("critic_notes") or {},
         "reasoning": reasoning or recipe.get("reasoning") or {},
@@ -81,6 +83,19 @@ def build_record(
         "reviewed_at": None,
         "recipe": recipe,
     }
+
+
+def story_source(recipe: dict[str, Any], record: Optional[dict[str, Any]] = None) -> str:
+    """Where a story came from: director, library, fallback or agent (older pipeline)."""
+    src = str(recipe.get("source") or "").lower()
+    ran = list((record or {}).get("agents_ran") or recipe.get("agents_ran") or [])
+    if src == "director":
+        return "director"
+    if src == "library" or "library_pick" in ran:
+        return "library"
+    if recipe.get("fallback_used") or (record or {}).get("fallback_used"):
+        return "fallback"
+    return "agent"
 
 
 def save_record(record: dict[str, Any]) -> dict[str, Any]:
@@ -147,6 +162,7 @@ def list_summaries() -> list[dict[str, Any]]:
                 "critic_score": r.get("critic_score"),
                 "fallback_used": bool(r.get("fallback_used")),
                 "fallback_reason": r.get("fallback_reason"),
+                "source": r.get("source") or story_source(r.get("recipe") or {}, r),
                 "groq_calls": r.get("groq_calls"),
                 "pipeline_ms": r.get("pipeline_ms"),
                 "has_reasoning": bool(r.get("reasoning")),
