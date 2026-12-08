@@ -144,8 +144,8 @@ def v3_schema_problems(recipe: dict[str, Any]) -> list[str]:
                 problems.append(f"cast[{i}] needs role_in_story")
 
     intro_shots = _shots(recipe.get("intro_cutscene"))
-    if not (4 <= len(intro_shots) <= 7):
-        problems.append(f"intro_cutscene needs 4-7 shots (found {len(intro_shots)})")
+    if not (12 <= len(intro_shots) <= 30):
+        problems.append(f"intro_cutscene needs 12-30 shots (found {len(intro_shots)})")
     problems.extend(cutscene_problems(recipe.get("intro_cutscene"), label="intro_cutscene"))
 
     endings = recipe.get("endings") or []
@@ -161,6 +161,11 @@ def v3_schema_problems(recipe: dict[str, Any]) -> list[str]:
             if not ending.get("outro_cutscene"):
                 problems.append(f"endings[{i}] missing outro_cutscene")
             else:
+                n_out = len(_shots(ending.get("outro_cutscene")))
+                if not (4 <= n_out <= 10):
+                    problems.append(
+                        f"endings[{i}] outro_cutscene needs 4-10 shots (found {n_out})"
+                    )
                 problems.extend(
                     cutscene_problems(
                         ending.get("outro_cutscene"), label=f"endings[{i}].outro_cutscene"

@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js'
 import RAPIER from '@dimforge/rapier3d-compat'
 import { fitCharacterHeight } from '../engine/character'
 import { characterHeights, capsuleCenterOffset, capsuleHalfHeight } from './movementSettings'
@@ -82,6 +83,39 @@ const MODEL_URLS: Record<string, string> = {
   hen: '/models/chicken.glb',
 }
 
+type LoadedGltf = Awaited<ReturnType<typeof loadGltf>>
+const gltfCache = new Map<string, Promise<LoadedGltf>>()
+
+function loadCachedGltf(url: string): Promise<LoadedGltf> {
+  let hit = gltfCache.get(url)
+  if (!hit) {
+    hit = loadGltf(url).catch((err) => {
+      gltfCache.delete(url)
+      throw err
+    })
+    gltfCache.set(url, hit)
+  }
+  return hit
+}
+
+/** Warm cast GLBs so the first shot does not hitch. Safe to call more than once. */
+export async function preloadNpcModels(ids: string[]): Promise<void> {
+  const urls = new Set<string>()
+  for (const id of ids) {
+    const url = resolveCharacterModelUrl(id)
+    if (url) urls.add(url)
+  }
+  await Promise.all(
+    [...urls].map(async (url) => {
+      try {
+        await loadCachedGltf(url)
+      } catch {
+        /* A missing model is skipped when the cast is spawned. */
+      }
+    }),
+  )
+}
+
 const CHILD_IDS = /bilal|yusuf|mariyam|hamza|hiba|zara|shamma|ali|friend|classmate|brother|sister/i
 const ANIMAL_IDS = /billu|doggi|dogi|hen|calf|cow|chicken|kitten|cat|dog\b/i
 const KITTEEN_IDS = /billu|kitten|cat\b/i
@@ -126,9 +160,20 @@ export interface NpcActor {
   /** Hide ambient copy while a story cast member with the same id is active. */
   setHidden(hidden: boolean): void
   play(anim: NpcAnim, fade?: number): void
-  /** Story emotions by name: cry | worried | happy | angry | thinking */
-  playEmotion(emotion: StoryEmotion, fade?: number): void
-  walkTo(spot: { x: number; y: number; z: number }, onArrive?: () => void): void
+  /** Story emotions by name: cry | worried | happy | angry | thinking. `hold` keeps the pose for a whole line. */
+  playEmotion(emotion: StoryEmotion, fade?: number, hold?: boolean): void
+  /** Face a ground point immediately (cutscene blocking). */
+  faceSpot(x: number, z: number): void
+  /**
+   * Hold story performance: no greetings, no idle fidgets.
+   * Walks and the current emotion stay until this is turned off.
+   */
+  setPerforming(on: boolean): void
+  walkTo(
+    spot: { x: number; y: number; z: number },
+    onArrive?: () => void,
+    maxSeconds?: number,
+  ): void
   stand(): void
   react(kind: 'surprised' | 'laugh' | 'sad' | StoryEmotion): void
   dispose(): void
@@ -194,9 +239,9 @@ export async function createNpcActor(
     return null
   }
 
-  let gltf
+  let gltf: LoadedGltf
   try {
-    gltf = await loadGltf(url)
+    gltf = await loadCachedGltf(url)
   } catch (err) {
     console.warn(`[npcActor] skip "${id}" — failed to load ${url}`, err)
     return null
@@ -205,7 +250,6 @@ export async function createNpcActor(
   // Never show a T-pose: models without clips are not spawned
   if (!gltf.animations || gltf.animations.length === 0) {
     console.warn(`[npcActor] skip "${id}" — no animations (would T-pose)`)
-    disposeObject(gltf.scene)
     return null
   }
 
@@ -214,6 +258,7 @@ export async function createNpcActor(
   root.userData.characterId = id
   root.userData.modelUrl = url
   root.position.set(spawn.x, spawn.y, spawn.z)
+  root.userData.storyHeight = targetHeight
 
   let npcBody: RAPIER.RigidBody | null = null
   const physics = opts?.physics ?? null
@@ -238,7 +283,7 @@ export async function createNpcActor(
   let currentAction: string | null = null
   let hips: THREE.Object3D | null = null
   const hipsBind = new THREE.Vector3()
-  const model = gltf.scene
+  const model = cloneSkinned(gltf.scene) as THREE.Group
   fitCharacterHeight(model, targetHeight)
   const standIn = applyStandInLook(id, model)
   const labelHeight = standIn ? targetHeight * standIn.scale : targetHeight
@@ -308,6 +353,10 @@ export async function createNpcActor(
   let nodTimer = 0
   let walkToTarget: { x: number; y: number; z: number } | null = null
   let walkToDone: (() => void) | null = null
+  let walkMaxSeconds = 0
+  let walkStartedAt = 0
+  let performing = false
+  let holdEmotion = false
   let talkPartner: THREE.Vector3 | null = null
   let facingYaw = 0
   let reactTimer = 0
@@ -344,7 +393,7 @@ export async function createNpcActor(
 
   function play(anim: NpcAnim, fade = 0.2): void {
     if (isStoryEmotion(anim)) {
-      playEmotion(anim, fade)
+      playEmotion(anim, fade, performing)
       return
     }
     if (anim === 'nod' && !actions.has('nod')) {
@@ -364,20 +413,17 @@ export async function createNpcActor(
     }
     if (anim === 'laugh' && !actions.has('laugh')) {
       anim = actions.has('talk') ? 'talk' : 'idle'
-      reactTimer = 1.4
-      // small happy bounce via procedural if no laugh clip
-      if (!actions.has('laugh')) {
-        procEmotion = 'happy'
-        procEmotionT = 0.7
-      }
+      reactTimer = performing ? 999 : 1.4
+      procEmotion = 'happy'
+      procEmotionT = performing ? 1e6 : 0.7
+      holdEmotion = performing || holdEmotion
     }
     if (anim === 'sad' && !actions.has('sad')) {
       anim = actions.has('sit') ? 'sit' : actions.has('idle') ? 'idle' : 'talk'
-      reactTimer = 1.6
-      if (!actions.has('sad')) {
-        procEmotion = 'cry'
-        procEmotionT = 1.8
-      }
+      reactTimer = performing ? 999 : 1.6
+      procEmotion = 'cry'
+      procEmotionT = performing ? 1e6 : 1.8
+      holdEmotion = performing || holdEmotion
     }
     if (anim === 'wave' && !actions.has('wave')) {
       procWaveT = 0.9
@@ -387,10 +433,18 @@ export async function createNpcActor(
     playClip(anim, fade)
   }
 
-  function playEmotion(emotion: StoryEmotion, fade = 0.25): void {
+  function playEmotion(emotion: StoryEmotion, fade = 0.25, hold = false): void {
+    holdEmotion = hold
     procEmotion = emotion
-    procEmotionT =
-      emotion === 'happy' ? 0.7 : emotion === 'cry' ? 2.4 : emotion === 'worried' ? 2.2 : 2.0
+    procEmotionT = hold
+      ? 1e6
+      : emotion === 'happy'
+        ? 0.7
+        : emotion === 'cry'
+          ? 2.4
+          : emotion === 'worried'
+            ? 2.2
+            : 2.0
     sobCooldown = 0
     // Prefer a matching clip when present
     const clipName =
@@ -444,6 +498,58 @@ export async function createNpcActor(
     talkPartner = pos
   }
 
+  function faceSpot(x: number, z: number): void {
+    const dx = x - root.position.x
+    const dz = z - root.position.z
+    if (Math.hypot(dx, dz) < 0.02) return
+    facingYaw = Math.atan2(dx, dz)
+    root.rotation.y = facingYaw
+  }
+
+  function setPerforming(on: boolean): void {
+    performing = on
+    if (!on) {
+      holdEmotion = false
+      if (procEmotionT > 0.6) procEmotionT = 0.6
+      walkMaxSeconds = 0
+    }
+  }
+
+  function stepWalk(dt: number, shouldAnimate: boolean): void {
+    if (!walkToTarget) return
+    const dx = walkToTarget.x - root.position.x
+    const dz = walkToTarget.z - root.position.z
+    const d = Math.hypot(dx, dz)
+    let sp = moveSpeed * 1.1
+    if (walkMaxSeconds > 0) {
+      const elapsed = (performance.now() - walkStartedAt) / 1000
+      const remain = Math.max(0.05, walkMaxSeconds - elapsed)
+      sp = Math.max(sp, d / remain)
+    }
+    const timedOut =
+      walkMaxSeconds > 0 && (performance.now() - walkStartedAt) / 1000 >= walkMaxSeconds
+    if (d < 0.28 || timedOut) {
+      root.position.set(walkToTarget.x, walkToTarget.y, walkToTarget.z)
+      const done = walkToDone
+      walkToTarget = null
+      walkToDone = null
+      walkMaxSeconds = 0
+      if (!performing) {
+        setBehavior({ kind: 'idle' })
+        if (shouldAnimate) play(animal && actions.has('sit') ? 'sit' : 'idle')
+      } else if (talkPartner) {
+        faceSpot(talkPartner.x, talkPartner.z)
+      }
+      done?.()
+    } else {
+      root.position.x += (dx / d) * sp * dt
+      root.position.z += (dz / d) * sp * dt
+      root.position.y = walkToTarget.y
+      faceToward(walkToTarget.x, walkToTarget.z, dt, 8)
+      if (shouldAnimate) play('walk')
+    }
+  }
+
   function faceToward(x: number, z: number, dt: number, turnSpeed = 6): void {
     const dx = x - root.position.x
     const dz = z - root.position.z
@@ -487,15 +593,16 @@ export async function createNpcActor(
   }
 
   function applyProcEmotion(dt: number): void {
-    if (!procEmotion || procEmotionT <= 0) {
-      if (procEmotion) {
+    if (!procEmotion) return
+    if (!holdEmotion) {
+      if (procEmotionT <= 0) {
         procEmotion = null
         resetProcBones()
+        return
       }
-      return
+      procEmotionT -= dt
     }
-    procEmotionT -= dt
-    const t = procEmotionT
+    const t = holdEmotion ? performance.now() * 0.001 : procEmotionT
     const e = procEmotion
     sobCooldown = Math.max(0, sobCooldown - dt)
 
@@ -531,12 +638,17 @@ export async function createNpcActor(
         rig.rightForeArm.bone.rotation.x = rig.rightForeArm.bind.x - 0.9
       }
     } else if (e === 'happy') {
-      // Small jump
-      const u = 1 - Math.max(0, t) / 0.7
-      root.position.y = homePos.y + Math.sin(Math.min(1, u) * Math.PI) * 0.28
-      if (rig.leftArm) rig.leftArm.bone.rotation.z = (rig.leftArm.bind.z || 0) + 0.6
-      if (rig.rightArm) rig.rightArm.bone.rotation.z = (rig.rightArm.bind.z || 0) - 0.6
-      if (t <= 0) root.position.y = homePos.y
+      if (holdEmotion) {
+        root.position.y = homePos.y + Math.abs(Math.sin(t * 8)) * 0.05
+        if (rig.leftArm) rig.leftArm.bone.rotation.z = (rig.leftArm.bind.z || 0) + 0.45
+        if (rig.rightArm) rig.rightArm.bone.rotation.z = (rig.rightArm.bind.z || 0) - 0.45
+      } else {
+        const u = 1 - Math.max(0, t) / 0.7
+        root.position.y = homePos.y + Math.sin(Math.min(1, u) * Math.PI) * 0.28
+        if (rig.leftArm) rig.leftArm.bone.rotation.z = (rig.leftArm.bind.z || 0) + 0.6
+        if (rig.rightArm) rig.rightArm.bone.rotation.z = (rig.rightArm.bind.z || 0) - 0.6
+        if (t <= 0) root.position.y = homePos.y
+      }
     } else if (e === 'angry') {
       // Arms crossed
       if (rig.spine) rig.spine.bone.rotation.x = rig.spine.bind.x - 0.06
@@ -572,7 +684,7 @@ export async function createNpcActor(
       }
     }
 
-    if (procEmotionT <= 0) {
+    if (!holdEmotion && procEmotionT <= 0) {
       procEmotion = null
       resetProcBones()
       if (e === 'happy') root.position.y = homePos.y
@@ -804,7 +916,7 @@ export async function createNpcActor(
 
     const shouldAnimate = distCam < 18 && opts.animateBudget.used < opts.animateBudget.max
 
-    stepAside(opts.heroPos, dt)
+    if (!performing) stepAside(opts.heroPos, dt)
     waveCooldown = Math.max(0, waveCooldown - dt)
     soundCooldown = Math.max(0, soundCooldown - dt)
 
@@ -817,9 +929,13 @@ export async function createNpcActor(
     const mode: NpcBehavior =
       opts.follow || behavior.kind === 'follow' ? { kind: 'follow' } : behavior
 
-    const greeting = !opts.talking && maybeGreetHero(opts.heroPos, dt, shouldAnimate)
+    const greeting =
+      !performing && !opts.talking && maybeGreetHero(opts.heroPos, dt, shouldAnimate)
 
-    if (opts.talking) {
+    if (performing) {
+      if (walkToTarget) stepWalk(dt, true)
+      else if (talkPartner) faceToward(talkPartner.x, talkPartner.z, dt, 8)
+    } else if (opts.talking) {
       faceToward(opts.heroPos.x, opts.heroPos.z, dt, 8)
       if (shouldAnimate) play('talk')
     } else if (greeting) {
@@ -875,25 +991,7 @@ export async function createNpcActor(
       }
       if (distHero < 5) faceToward(opts.heroPos.x, opts.heroPos.z, dt, 2)
     } else if (walkToTarget) {
-      const dx = walkToTarget.x - root.position.x
-      const dz = walkToTarget.z - root.position.z
-      const d = Math.hypot(dx, dz)
-      const sp = moveSpeed * 1.1
-      if (d < 0.3) {
-        root.position.y = walkToTarget.y
-        const done = walkToDone
-        walkToTarget = null
-        walkToDone = null
-        setBehavior({ kind: 'idle' })
-        if (shouldAnimate) play(animal && actions.has('sit') ? 'sit' : 'idle')
-        done?.()
-      } else {
-        root.position.x += (dx / d) * sp * dt
-        root.position.z += (dz / d) * sp * dt
-        root.position.y = walkToTarget.y
-        faceToward(walkToTarget.x, walkToTarget.z, dt)
-        if (shouldAnimate) play('walk')
-      }
+      stepWalk(dt, shouldAnimate)
     } else if (mode.kind === 'sit') {
       if (shouldAnimate) play(actions.has('sit') ? 'sit' : 'idle')
       if (distHero < 5) faceToward(opts.heroPos.x, opts.heroPos.z, dt, 3)
@@ -927,7 +1025,7 @@ export async function createNpcActor(
       if (distHero < 5) faceToward(opts.heroPos.x, opts.heroPos.z, dt, 3)
     }
 
-    if (shouldAnimate && mixer) {
+    if ((performing || shouldAnimate) && mixer) {
       opts.animateBudget.used++
       const act = currentAction ? actions.get(currentAction) : null
       if (act && (currentAction === 'walk' || currentAction === 'run' || currentAction === 'trot')) {
@@ -967,9 +1065,15 @@ export async function createNpcActor(
     }
   }
 
-  function walkTo(spot: { x: number; y: number; z: number }, onArrive?: () => void): void {
+  function walkTo(
+    spot: { x: number; y: number; z: number },
+    onArrive?: () => void,
+    maxSeconds?: number,
+  ): void {
     walkToTarget = { ...spot }
     walkToDone = onArrive ?? null
+    walkMaxSeconds = maxSeconds && maxSeconds > 0 ? maxSeconds : 0
+    walkStartedAt = performance.now()
     patrolWait = 0
   }
 
@@ -997,6 +1101,8 @@ export async function createNpcActor(
     setBehavior,
     setTalkPartner,
     setHidden,
+    faceSpot,
+    setPerforming,
     play,
     playEmotion,
     walkTo,

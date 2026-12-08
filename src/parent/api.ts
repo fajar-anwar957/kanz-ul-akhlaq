@@ -106,6 +106,17 @@ export const parentApi = {
   photoUrl: (photoId: string) => `${AGENT_API_BASE}/parent/photo-file/${photoId}`,
   deletePhoto: (photoId: string, parentId: string) =>
     req(`/parent/photos/${photoId}?parent_id=${encodeURIComponent(parentId)}`, { method: 'DELETE' }),
+  /** Writers' room. Returns a job_id when the team runs in the background. */
+  startDirectorEpisode: (body: { child_id: string; hero: string; parent_message: string }) =>
+    req<DirectorStart>('/director/episode', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
+  directorStatus: (jobId: string) =>
+    req<DirectorStatus>(`/director/status/${encodeURIComponent(jobId)}`),
+  /** Richer episode report: choice, timing, best moment, dinner question, mission. */
+  episodeReport: (childId: string) =>
+    req<EpisodeParentReport>(`/parent/report/${encodeURIComponent(childId)}?period=episode`),
 }
 
 export type ParentAccount = {
@@ -211,6 +222,11 @@ export type DailyReport = {
   reflection_question?: string
   parent_note?: string
   hadith?: ParentHadith | null
+  thought_seconds?: number
+  think_seconds?: number
+  best_moment_quote?: string
+  dinner_table_question?: string
+  real_life_mission?: string
   episode?: {
     title?: string
     value?: string
@@ -279,4 +295,86 @@ export type PhotoMeta = {
   filename: string
   content_type?: string
   created_at?: string
+}
+
+export type EpisodeChoice = {
+  what?: string
+  time?: string
+  t?: number
+  seconds?: number
+  thought_seconds?: number
+  think_seconds?: number
+  choice?: string
+  text?: string
+}
+
+/** GET /parent/report/{child_id}?period=episode */
+export type EpisodeParentReport = {
+  period?: string
+  ok?: boolean
+  summary?: string
+  story?: { title?: string; value?: string; problem?: string } | null
+  choices?: Array<string | EpisodeChoice>
+  best_moment_quote?: string
+  dinner_table_question?: string
+  reflection_question?: string
+  parent_note?: string
+  real_life_mission?: string | { task?: string; title?: string }
+  hadith?: ParentHadith | null
+  value?: string
+  thought_seconds?: number
+  think_seconds?: number
+  child_id?: string
+}
+
+export type DirectorAgentRow = {
+  id?: string
+  name?: string
+  role?: string
+  agent?: string
+  label?: string
+  stage?: string
+  status?: string
+  state?: string
+  phase?: string
+  thinking?: string
+  line?: string
+  message?: string
+  text?: string
+  lines?: string[]
+}
+
+export type DirectorEpisodeBrief = {
+  title?: string
+  value?: string
+  value_label?: string
+}
+
+/** POST /director/episode — job_id when work continues in the background. */
+export type DirectorStart = {
+  ok?: boolean
+  job_id?: string
+  id?: string
+  status?: string
+  state?: string
+  thinking?: string[] | string
+  episode?: DirectorEpisodeBrief
+  title?: string
+  story_title?: string
+  value?: string
+  value_label?: string
+  teaches?: string
+  saved_as_next_story?: boolean
+  error?: string
+  detail?: string
+  job?: { job_id?: string; id?: string; status?: string }
+  agents?: DirectorAgentRow[]
+  steps?: DirectorAgentRow[]
+}
+
+/** GET /director/status/{job_id} */
+export type DirectorStatus = DirectorStart & {
+  current?: string
+  current_agent?: string
+  thinking_line?: string
 }

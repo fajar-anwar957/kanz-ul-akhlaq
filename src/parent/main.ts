@@ -4,7 +4,12 @@ import {
   parentApi,
   type ChildProfile,
   type DailyReport,
+  type DirectorAgentRow,
+  type DirectorStart,
+  type DirectorStatus,
   type DraftProfile,
+  type EpisodeChoice,
+  type EpisodeParentReport,
   type NotificationItem,
   type ParentAccount,
   type ParentHadith,
@@ -38,6 +43,34 @@ let todayTask: TodayTaskResponse | null = null
 let photos: PhotoMeta[] = []
 let lastCheckNote = ''
 let missionDoneLocal = false
+let episodeReport: EpisodeParentReport | null = null
+
+const AGENT_DEFS = [
+  { id: 'listener', name: 'Listener' },
+  { id: 'planner', name: 'Planner' },
+  { id: 'scenes', name: 'Scene writers' },
+  { id: 'critic', name: 'Critic' },
+  { id: 'assembler', name: 'Assembler' },
+] as const
+
+type AgentId = (typeof AGENT_DEFS)[number]['id']
+type AgentPhase = 'waiting' | 'working' | 'done'
+type AgentCard = { id: AgentId; name: string; phase: AgentPhase; lines: string[] }
+
+let tellText = ''
+let tellBusy = false
+let jobId: string | null = null
+let jobError = ''
+let storyReady: { title: string; value: string } | null = null
+let liveChildId: string | null = null
+let agentCards: AgentCard[] = freshAgents()
+let liveTimer: number | null = null
+let pollToken = 0
+let sendToken = 0
+
+function freshAgents(): AgentCard[] {
+  return AGENT_DEFS.map((a) => ({ id: a.id, name: a.name, phase: 'waiting', lines: [] }))
+}
 
 function loadSession(): Session | null {
   try {
@@ -72,25 +105,30 @@ function verifiedHadith(h: ParentHadith | null | undefined): ParentHadith | null
 }
 
 function storyTitle(report: DailyReport | null): string {
-  if (!report) return ''
-  return (
-    report.story_title ||
-    report.episode?.title ||
-    report.played?.[0] ||
-    ''
-  )
+  const episodeTitle = episodeWasPlayed() ? episodeReport?.story?.title || '' : ''
+  if (!report) return episodeTitle
+  const own = report.story_title || report.episode?.title || ''
+  if (own) return own
+  if (episodeTitle) return episodeTitle
+  return report.played?.[0] || ''
 }
 
 function valuePractised(report: DailyReport | null): string {
-  if (!report) return ''
-  return (
-    report.value_label ||
-    report.value_practised ||
-    report.episode?.value_label ||
-    report.episode?.value ||
-    report.value_changes?.[0]?.label ||
-    ''
-  )
+  if (report) {
+    const fromReport =
+      report.value_label ||
+      report.value_practised ||
+      report.episode?.value_label ||
+      report.episode?.value ||
+      report.value_changes?.[0]?.label ||
+      ''
+    if (fromReport) return fromReport
+  }
+  if (episodeWasPlayed()) {
+    const raw = episodeReport?.story?.value || episodeReport?.value || ''
+    if (raw) return valueLabel(String(raw))
+  }
+  return ''
 }
 
 function whatHappenedLines(report: DailyReport | null): string[] {
@@ -116,8 +154,10 @@ function whatHappenedLines(report: DailyReport | null): string[] {
 }
 
 function reflectionQuestion(report: DailyReport | null): string {
-  if (!report) return ''
-  return report.reflection_question || report.episode?.reflection_question || ''
+  const own = report?.reflection_question || report?.episode?.reflection_question || ''
+  if (own) return own
+  if (!episodeWasPlayed()) return ''
+  return episodeReport?.dinner_table_question || episodeReport?.reflection_question || ''
 }
 
 function parentNote(report: DailyReport | null): string {
@@ -147,6 +187,13 @@ function missionTitle(): string {
   if (todayTask?.title) return todayTask.title
   const fromReport = daily?.real_life_tasks?.[0]?.task
   if (fromReport) return String(fromReport)
+  if (typeof daily?.real_life_mission === 'string' && daily.real_life_mission.trim()) {
+    return daily.real_life_mission.trim()
+  }
+  if (episodeWasPlayed()) {
+    const fromEpisode = episodeMission()
+    if (fromEpisode) return fromEpisode
+  }
   return ''
 }
 
@@ -186,6 +233,7 @@ async function loadSelectedExtras() {
     todayTask = null
     photos = []
     missionDoneLocal = false
+    episodeReport = null
     return
   }
   missionDoneLocal = false
@@ -206,6 +254,11 @@ async function loadSelectedExtras() {
     daily = await parentApi.dailyReport(selectedId)
   } catch {
     daily = null
+  }
+  try {
+    episodeReport = await parentApi.episodeReport(selectedId)
+  } catch {
+    episodeReport = null
   }
   try {
     weekly = await parentApi.weeklyReport(selectedId)
@@ -308,6 +361,8 @@ function render() {
     ${
       child
         ? `
+    ${renderTellKanz()}
+    <div id="live-agents" aria-live="polite">${renderLiveAgents()}</div>
     <nav class="tabs" aria-label="Parent sections">
       ${(['today', 'interview', 'mission', 'weekly', 'profile'] as Tab[])
         .map((t) => `<button type="button" class="tab ${tab === t ? 'on' : ''}" data-tab="${t}">${tabLabel(t)}</button>`)
@@ -397,6 +452,638 @@ function renderHadithBlock(h: ParentHadith): string {
     </section>`
 }
 
+function valueLabel(raw: string): string {
+  const text = raw.trim()
+  if (!text) return ''
+  const hit = meta?.values?.find(
+    (v) => v.id === text || v.label.toLowerCase() === text.toLowerCase(),
+  )
+  if (hit?.label) return hit.label
+  if (text.includes(' ')) return text
+  return text.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
+}
+
+function episodeWasPlayed(): boolean {
+  if (episodeReport?.story?.title) return true
+  if ((episodeReport?.choices || []).some((c) => choiceText(c))) return true
+  if (episodeReport?.best_moment_quote?.trim()) return true
+  return false
+}
+
+function episodeMission(): string {
+  const mission = episodeReport?.real_life_mission
+  if (typeof mission === 'string') return mission.trim()
+  if (mission && typeof mission === 'object') return String(mission.task || mission.title || '').trim()
+  return ''
+}
+
+function choiceText(c: unknown): string {
+  if (typeof c === 'string') return c.trim()
+  if (!c || typeof c !== 'object') return ''
+  const row = c as EpisodeChoice
+  return String(row.what || row.choice || row.text || '').trim()
+}
+
+function prettyChoice(raw: string): string {
+  const stripped = raw.replace(/^chose:\s*/i, '').trim()
+  const body =
+    stripped.includes('_') && !stripped.includes(' ') ? stripped.replace(/_/g, ' ') : stripped
+  if (!body) return ''
+  return body.charAt(0).toUpperCase() + body.slice(1)
+}
+
+function choiceSummaries(): string[] {
+  const out: string[] = []
+  const push = (raw: string) => {
+    const text = prettyChoice(raw)
+    if (text && !out.includes(text)) out.push(text)
+  }
+  for (const c of episodeReport?.choices || []) push(choiceText(c))
+  for (const c of daily?.choices || []) push(choiceText(c))
+  if (daily?.episode?.choice) push(daily.episode.choice)
+  return out.slice(0, 3)
+}
+
+function formatThought(seconds: number): string {
+  const s = Math.max(0, Math.round(seconds))
+  if (s < 60) return s === 1 ? '1 second' : `${s} seconds`
+  const m = Math.floor(s / 60)
+  const rem = s % 60
+  if (rem === 0) return m === 1 ? '1 minute' : `${m} minutes`
+  return `${m} min ${rem} sec`
+}
+
+function parseOffset(label: string): number | null {
+  const match = label.trim().match(/^\+(\d+):(\d{2})$/)
+  if (!match) return null
+  return Number(match[1]) * 60 + Number(match[2])
+}
+
+function thoughtLabel(): string {
+  const direct = episodeReport?.thought_seconds ?? episodeReport?.think_seconds ?? daily?.thought_seconds ?? daily?.think_seconds
+  if (typeof direct === 'number' && direct >= 0) return `They thought for ${formatThought(direct)}.`
+  for (const c of episodeReport?.choices || []) {
+    if (!c || typeof c !== 'object') continue
+    const row = c as EpisodeChoice
+    const secs = row.thought_seconds ?? row.think_seconds ?? row.seconds
+    if (typeof secs === 'number' && secs >= 0) return `They thought for ${formatThought(secs)}.`
+    if (typeof row.t === 'number' && row.t >= 0) return `They chose after ${formatThought(row.t)}.`
+    if (typeof row.time === 'string' && row.time.startsWith('+')) {
+      const parsed = parseOffset(row.time)
+      if (parsed !== null) return `They chose after ${formatThought(parsed)}.`
+    }
+    if (typeof row.time === 'string' && row.time.trim()) return `They answered at ${row.time.trim()}.`
+  }
+  return ''
+}
+
+function bestMoment(): string {
+  return (daily?.best_moment || daily?.episode?.best_moment || episodeReport?.best_moment_quote || '').trim()
+}
+
+function renderPlayFacts(): string {
+  const chosen = choiceSummaries()
+  const thought = thoughtLabel()
+  const best = bestMoment()
+  if (!chosen.length && !thought && !best) return ''
+  return `
+    <section class="report-card">
+      <h3>After they played</h3>
+      <dl class="play-facts">
+        <div>
+          <dt>What they chose</dt>
+          <dd>${
+            chosen.length
+              ? chosen.map((c) => `<span class="choice-line">${esc(c)}</span>`).join('')
+              : 'A choice is still on its way.'
+          }</dd>
+        </div>
+        <div>
+          <dt>How long they thought</dt>
+          <dd>${thought ? esc(thought) : 'Not recorded this time.'}</dd>
+        </div>
+        <div>
+          <dt>Best moment</dt>
+          <dd>${best ? esc(best) : 'It will show here after the story ends.'}</dd>
+        </div>
+      </dl>
+    </section>`
+}
+
+function matchAgent(label: string): AgentId | null {
+  const s = label.trim().toLowerCase()
+  if (!s) return null
+  if (s.startsWith('listener')) return 'listener'
+  if (s.startsWith('planner')) return 'planner'
+  if (s.startsWith('scene') || s.includes('scene writer')) return 'scenes'
+  if (s.startsWith('critic')) return 'critic'
+  if (s.startsWith('assembler') || s.startsWith('assemble')) return 'assembler'
+  return null
+}
+
+function phaseLabel(phase: AgentPhase): string {
+  if (phase === 'working') return 'Working'
+  if (phase === 'done') return 'Done'
+  return 'Waiting'
+}
+
+function pushLine(card: AgentCard, text: string) {
+  const line = text.trim()
+  if (!line) return
+  const last = card.lines[card.lines.length - 1]
+  if (last === line) return
+  if (last && (line.startsWith(last) || last.startsWith(line))) {
+    card.lines[card.lines.length - 1] = line
+    return
+  }
+  card.lines.push(line)
+  if (card.lines.length > 5) card.lines.shift()
+}
+
+function normalizePhase(raw: string): AgentPhase | null {
+  const s = raw.trim().toLowerCase()
+  if (!s) return null
+  if (['working', 'active', 'running', 'current', 'started', 'in_progress', 'in progress'].includes(s)) {
+    return 'working'
+  }
+  if (['done', 'complete', 'completed', 'finished', 'ready', 'success', 'succeeded'].includes(s)) {
+    return 'done'
+  }
+  if (['waiting', 'pending', 'queued', 'idle'].includes(s)) return 'waiting'
+  return null
+}
+
+function isFinished(status?: string): boolean {
+  const s = (status || '').trim().toLowerCase()
+  return ['done', 'complete', 'completed', 'ready', 'succeeded', 'success', 'finished'].includes(s)
+}
+
+function isFailed(status?: string): boolean {
+  const s = (status || '').trim().toLowerCase()
+  return ['error', 'failed', 'cancelled', 'canceled'].includes(s)
+}
+
+function isRunning(status?: string): boolean {
+  const s = (status || '').trim().toLowerCase()
+  return ['running', 'queued', 'working', 'started', 'pending', 'in_progress'].includes(s)
+}
+
+function pickJobId(data: DirectorStart): string {
+  return String(data.job_id || data.job?.job_id || data.job?.id || '').trim()
+}
+
+function pickReady(data: DirectorStart): { title: string; value: string } | null {
+  const title = String(data.episode?.title || data.title || data.story_title || '').trim()
+  const raw = String(
+    data.value_label || data.teaches || data.episode?.value_label || data.value || data.episode?.value || '',
+  ).trim()
+  if (!title && !raw) return null
+  return { title, value: raw ? valueLabel(raw) : '' }
+}
+
+function beginWaiting() {
+  agentCards = freshAgents()
+  agentCards[0].phase = 'working'
+  agentCards[0].lines = ['Listening to what you told us.']
+}
+
+function resetTell() {
+  stopLive()
+  sendToken += 1
+  tellText = ''
+  tellBusy = false
+  jobId = null
+  jobError = ''
+  storyReady = null
+  liveChildId = null
+  agentCards = freshAgents()
+}
+
+function stopLive() {
+  pollToken += 1
+  if (liveTimer !== null) {
+    window.clearTimeout(liveTimer)
+    liveTimer = null
+  }
+}
+
+function liveVisible(): boolean {
+  if (!liveChildId || liveChildId !== selectedId) return false
+  return (
+    tellBusy ||
+    !!storyReady ||
+    !!jobError ||
+    !!jobId ||
+    agentCards.some((a) => a.phase !== 'waiting' || a.lines.length > 0)
+  )
+}
+
+function renderTellKanz(): string {
+  return `
+    <section class="report-card tell-card">
+      <p class="section-kicker">Tell Kanz</p>
+      <h3 id="tell-heading">What happened today?</h3>
+      <form id="tell-form">
+        <textarea
+          id="tell-message"
+          name="message"
+          rows="3"
+          maxlength="2000"
+          placeholder="Hamza broke Dada Jan's glasses and hid them"
+          aria-labelledby="tell-heading"
+          ${tellBusy ? 'disabled' : ''}
+        >${esc(tellText)}</textarea>
+        <div class="tell-actions">
+          <button class="btn" type="submit" ${tellBusy ? 'disabled' : ''}>${tellBusy ? 'Working…' : 'Send'}</button>
+        </div>
+      </form>
+      <p class="error" id="tell-error">${esc(jobError)}</p>
+    </section>`
+}
+
+function renderReadyBanner(): string {
+  if (!storyReady) return ''
+  const title = storyReady.title.trim()
+  const value = storyReady.value.trim()
+  const headline = title ? `Tonight's story is ready: ${title}` : "Tonight's story is ready."
+  return `
+    <section class="ready-banner" role="status">
+      <h3>${esc(headline)}</h3>
+      ${value ? `<p class="teaches">It teaches <strong>${esc(value)}</strong>.</p>` : ''}
+    </section>`
+}
+
+function renderAgentCard(card: AgentCard): string {
+  return `
+    <article class="agent-card ${card.phase}" data-agent="${card.id}">
+      <div class="agent-head">
+        <span class="agent-dot" aria-hidden="true"></span>
+        <strong>${esc(card.name)}</strong>
+        <span class="agent-state">${phaseLabel(card.phase)}</span>
+      </div>
+      <div class="agent-lines">
+        ${card.lines.map((line) => `<p class="agent-thinking">${esc(line)}</p>`).join('')}
+      </div>
+    </article>`
+}
+
+function renderLiveAgents(): string {
+  if (!liveVisible()) return ''
+  return `
+    <div class="agent-list">
+      ${agentCards.map((card) => renderAgentCard(card)).join('')}
+    </div>
+    <div id="ready-slot">${renderReadyBanner()}</div>`
+}
+
+function paintAgents() {
+  const slot = document.querySelector('#live-agents')
+  if (!slot) return
+  if (!liveVisible()) {
+    slot.innerHTML = ''
+    return
+  }
+  if (!slot.querySelector('[data-agent="listener"]')) {
+    slot.innerHTML = renderLiveAgents()
+    return
+  }
+  for (const card of agentCards) {
+    const el = slot.querySelector(`[data-agent="${card.id}"]`)
+    if (!el) continue
+    el.classList.remove('waiting', 'working', 'done')
+    el.classList.add(card.phase)
+    const state = el.querySelector('.agent-state')
+    if (state) state.textContent = phaseLabel(card.phase)
+    const body = el.querySelector('.agent-lines')
+    if (body instanceof HTMLElement) {
+      const key = card.lines.join('\n')
+      if (body.dataset.lines !== key) {
+        body.dataset.lines = key
+        body.innerHTML = card.lines.map((line) => `<p class="agent-thinking">${esc(line)}</p>`).join('')
+      }
+    }
+  }
+  const readySlot = slot.querySelector('#ready-slot')
+  if (readySlot) {
+    const has = readySlot.querySelector('.ready-banner')
+    if (storyReady && !has) readySlot.innerHTML = renderReadyBanner()
+    if (!storyReady && has) readySlot.innerHTML = ''
+  }
+}
+
+function paintOrRender() {
+  if (!session || liveChildId !== selectedId) return
+  if (!document.querySelector('#live-agents')) return
+  paintAgents()
+  const errEl = document.querySelector('#tell-error')
+  if (errEl) errEl.textContent = jobError
+  const btn = document.querySelector('#tell-form button')
+  if (btn) {
+    btn.toggleAttribute('disabled', tellBusy)
+    btn.textContent = tellBusy ? 'Working…' : 'Send'
+  }
+  const area = document.querySelector('#tell-message')
+  if (area instanceof HTMLTextAreaElement) area.disabled = tellBusy
+}
+
+function applyThinkingList(lines: string[], finished: boolean) {
+  const next = freshAgents()
+  let last: AgentId | null = null
+  for (const line of lines) {
+    const text = line.trim()
+    if (!text) continue
+    const id = matchAgent(text)
+    if (!id) continue
+    const card = next.find((a) => a.id === id)
+    if (!card) continue
+    pushLine(card, text)
+    last = id
+  }
+  if (last) {
+    const idx = next.findIndex((a) => a.id === last)
+    next.forEach((card, i) => {
+      if (!card.lines.length) return
+      if (finished || i < idx) card.phase = 'done'
+      else if (i === idx) card.phase = 'working'
+    })
+  }
+  if (finished) {
+    for (const card of next) {
+      if (card.lines.length) card.phase = 'done'
+    }
+  }
+  agentCards = next
+}
+
+function applyAgentRows(rows: DirectorAgentRow[], finished: boolean) {
+  let lastActive: number | null = null
+  for (const row of rows) {
+    const id = matchAgent(String(row.name || row.role || row.agent || row.id || row.label || row.stage || ''))
+    if (!id) continue
+    const card = agentCards.find((a) => a.id === id)
+    if (!card) continue
+    const texts: string[] = []
+    const one = String(row.thinking || row.line || row.message || row.text || '').trim()
+    if (one) texts.push(one)
+    if (Array.isArray(row.lines)) {
+      for (const line of row.lines) {
+        const text = String(line || '').trim()
+        if (text) texts.push(text)
+      }
+    }
+    for (const text of texts) pushLine(card, text)
+    const phase = normalizePhase(String(row.status || row.state || row.phase || ''))
+    if (phase) card.phase = phase
+    if (card.phase === 'working' || phase === 'done' || texts.length) {
+      lastActive = agentCards.findIndex((a) => a.id === id)
+    }
+  }
+  if (finished) {
+    for (const card of agentCards) {
+      if (card.phase === 'working' || card.lines.length) card.phase = 'done'
+    }
+    return
+  }
+  const active = lastActive
+  if (!agentCards.some((a) => a.phase === 'working') && active !== null) {
+    agentCards.forEach((card, i) => {
+      if (i < active && card.lines.length) card.phase = 'done'
+      if (i === active) card.phase = 'working'
+    })
+  }
+}
+
+function finishReady(data: DirectorStart) {
+  for (const card of agentCards) {
+    if (card.phase === 'working' || card.lines.length) card.phase = 'done'
+  }
+  const ready = pickReady(data)
+  if (ready) storyReady = ready
+  else if (!storyReady) storyReady = { title: '', value: '' }
+  tellBusy = false
+}
+
+function stopWorking() {
+  for (const card of agentCards) {
+    if (card.phase !== 'working') continue
+    if (card.lines.length === 1 && card.lines[0] === 'Listening to what you told us.') {
+      card.lines = []
+      card.phase = 'waiting'
+    } else {
+      card.phase = 'done'
+    }
+  }
+}
+
+function applyStatus(data: DirectorStatus) {
+  const status = data.status || data.state || ''
+  if (isFailed(status) || data.ok === false) {
+    jobError = String(data.error || data.detail || 'The team paused. Try sending again.')
+    tellBusy = false
+    stopWorking()
+    paintOrRender()
+    return
+  }
+  const rows = data.agents || data.steps
+  const finished =
+    isFinished(status) ||
+    data.saved_as_next_story === true ||
+    (!!data.episode?.title && !isRunning(status))
+  if (Array.isArray(rows) && rows.length) {
+    applyAgentRows(rows, finished)
+  }
+  const thinkingLines = Array.isArray(data.thinking)
+    ? data.thinking.filter((line): line is string => typeof line === 'string' && !!line.trim())
+    : []
+  if (finished && thinkingLines.length && !rows?.length) {
+    const hadReal = agentCards.some((card) =>
+      card.lines.some((line) => line !== 'Listening to what you told us.'),
+    )
+    if (!hadReal) {
+      playReveal(thinkingLines, pickReady(data))
+      return
+    }
+  }
+  if (thinkingLines.length) {
+    if (!rows?.length) applyThinkingList(thinkingLines, finished)
+    else {
+      for (const line of thinkingLines) {
+        const id = matchAgent(line)
+        if (!id) continue
+        const card = agentCards.find((a) => a.id === id)
+        if (card && !card.lines.length) pushLine(card, line.trim())
+      }
+    }
+  } else if (!rows?.length) {
+    const who = String(data.current_agent || data.current || '')
+    const line = String(data.thinking_line || (typeof data.thinking === 'string' ? data.thinking : '')).trim()
+    const id = matchAgent(who) || matchAgent(line)
+    if (id) {
+      const idx = agentCards.findIndex((a) => a.id === id)
+      agentCards.forEach((card, n) => {
+        if (n < idx && card.phase === 'working') card.phase = 'done'
+      })
+      const card = agentCards[idx]
+      if (line) pushLine(card, line)
+      card.phase = finished ? 'done' : 'working'
+    }
+  }
+  if (finished) finishReady(data)
+  paintOrRender()
+}
+
+function playReveal(lines: string[], ready: { title: string; value: string } | null) {
+  stopLive()
+  const token = pollToken
+  agentCards = freshAgents()
+  let index = 0
+  const step = () => {
+    if (token !== pollToken) return
+    if (index >= lines.length) {
+      for (const card of agentCards) {
+        if (card.lines.length) card.phase = 'done'
+      }
+      storyReady = ready || { title: '', value: '' }
+      tellBusy = false
+      paintOrRender()
+      return
+    }
+    const line = lines[index].trim()
+    const id = matchAgent(line) || 'listener'
+    const idx = agentCards.findIndex((a) => a.id === id)
+    agentCards.forEach((card, n) => {
+      if (n < idx && card.phase === 'working') card.phase = 'done'
+    })
+    const card = agentCards[idx] || agentCards[0]
+    if (card.lines.length === 1 && card.lines[0] === 'Listening to what you told us.') {
+      card.lines = []
+    }
+    pushLine(card, line)
+    card.phase = 'working'
+    index += 1
+    paintOrRender()
+    liveTimer = window.setTimeout(step, 1000)
+  }
+  step()
+}
+
+function startPoll(id: string) {
+  stopLive()
+  const token = pollToken
+  jobId = id
+  let fails = 0
+  const tick = async () => {
+    if (token !== pollToken) return
+    try {
+      const data = await parentApi.directorStatus(id)
+      if (token !== pollToken) return
+      fails = 0
+      applyStatus(data)
+      if (token !== pollToken || storyReady || jobError) return
+      liveTimer = window.setTimeout(tick, 1000)
+    } catch (err) {
+      if (token !== pollToken) return
+      fails += 1
+      if (fails >= 2) {
+        jobError = err instanceof Error ? err.message : 'Could not reach the team.'
+        tellBusy = false
+        stopWorking()
+        paintOrRender()
+        return
+      }
+      liveTimer = window.setTimeout(tick, 1000)
+    }
+  }
+  void tick()
+}
+
+function handleDirectorStart(data: DirectorStart) {
+  if (data.ok === false) {
+    jobError = String(data.error || data.detail || 'The team could not start.')
+    tellBusy = false
+    agentCards = freshAgents()
+    render()
+    return
+  }
+  const id = pickJobId(data)
+  const lines = Array.isArray(data.thinking)
+    ? data.thinking.filter((line): line is string => typeof line === 'string' && !!line.trim())
+    : []
+  const ready = pickReady(data)
+  const status = data.status || data.state || data.job?.status || ''
+  const finishedAlready =
+    isFinished(status) ||
+    (!!data.episode && !isRunning(status) && (data.saved_as_next_story === true || data.ok === true || lines.length > 0))
+  if (id && !finishedAlready) {
+    jobId = id
+    if (lines.length) applyThinkingList(lines, false)
+    else beginWaiting()
+    startPoll(id)
+    paintOrRender()
+    return
+  }
+  if (lines.length) {
+    playReveal(lines, ready)
+    return
+  }
+  if (ready || data.episode) {
+    agentCards = freshAgents()
+    const assembler = agentCards[agentCards.length - 1]
+    assembler.phase = 'done'
+    assembler.lines = ['Assembler: saved this as the next story.']
+    storyReady = ready || { title: '', value: '' }
+    tellBusy = false
+    render()
+    return
+  }
+  if (id) {
+    jobId = id
+    beginWaiting()
+    startPoll(id)
+    paintOrRender()
+    return
+  }
+  jobError = 'The team did not start. Try again.'
+  tellBusy = false
+  agentCards = freshAgents()
+  render()
+}
+
+async function submitTell(child: ChildProfile) {
+  if (tellBusy) return
+  const message = tellText.trim()
+  if (!message) {
+    jobError = 'Write what happened, then send.'
+    render()
+    return
+  }
+  const token = ++sendToken
+  stopLive()
+  liveChildId = child.child_id
+  tellBusy = true
+  jobError = ''
+  storyReady = null
+  jobId = null
+  beginWaiting()
+  render()
+  try {
+    const data = await parentApi.startDirectorEpisode({
+      child_id: child.child_id,
+      hero: child.hero || 'Yusuf',
+      parent_message: message,
+    })
+    if (token !== sendToken) return
+    handleDirectorStart(data)
+  } catch (err) {
+    if (token !== sendToken) return
+    jobError = err instanceof Error ? err.message : String(err)
+    tellBusy = false
+    agentCards = freshAgents()
+    storyReady = null
+    render()
+  }
+}
+
 function renderEmptyToday(child: ChildProfile): string {
   return `
     <section class="report-shell empty-state">
@@ -406,7 +1093,7 @@ function renderEmptyToday(child: ChildProfile): string {
         When ${esc(child.name)} finishes today’s episode, you’ll see the choice they made,
         a dinner question, and a tiny home mission — all here, quietly.
       </p>
-      <p class="muted">Open the game, play a story, then refresh this page.</p>
+      <p class="muted">Tell Kanz what happened today, or open the game, play, then look here again.</p>
     </section>`
 }
 
@@ -441,6 +1128,8 @@ function renderToday(child: ChildProfile) {
           ${renderValueBars()}
         </div>
       </header>
+
+      ${renderPlayFacts()}
 
       <section class="report-card">
         <h3>What happened</h3>
@@ -692,6 +1381,7 @@ function splitList(raw: string) {
 
 function bindApp() {
   document.querySelector('#btn-signout')?.addEventListener('click', () => {
+    resetTell()
     saveSession(null)
     children = []
     selectedId = null
@@ -737,6 +1427,20 @@ function bindApp() {
       tab = ((el as HTMLElement).dataset.tab as Tab) || 'today'
       render()
     })
+  })
+
+  const tellForm = document.querySelector('#tell-form') as HTMLFormElement | null
+  tellForm?.addEventListener('input', (e) => {
+    const target = e.target
+    if (target instanceof HTMLTextAreaElement) tellText = target.value
+  })
+  tellForm?.addEventListener('submit', (e) => {
+    e.preventDefault()
+    const child = children.find((c) => c.child_id === selectedId)
+    if (!child) return
+    const area = tellForm.querySelector('textarea')
+    if (area instanceof HTMLTextAreaElement) tellText = area.value
+    void submitTell(child)
   })
 
   document.querySelector('#mission-tick')?.addEventListener('change', async (e) => {

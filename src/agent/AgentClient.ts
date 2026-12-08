@@ -37,6 +37,15 @@ export interface AgentClient {
     hero: HeroId,
     childId?: string,
   ): Promise<{ recipe: SceneRecipe; fromFallback: boolean; cause: FallbackCause; reason: string }>
+  /**
+   * Child path: the story already saved for this child (`from_prepare` on
+   * /session/start). If there isn't one, the agent fails, or it takes longer
+   * than 20 seconds, the next unplayed /library episode is used instead.
+   */
+  startTodayStory(
+    hero: HeroId,
+    childId?: string,
+  ): Promise<{ recipe: SceneRecipe; place: string; source: 'prepared' | 'library' }>
   /** Load an exact reviewed recipe by id (from /review/recipes/{id}). */
   fetchReviewedRecipe(recipeId: string): Promise<SceneRecipe | null>
   sendEvents(recipeId: string, events: PlayEvent[]): Promise<void>
@@ -179,6 +188,187 @@ async function loadFallbackRecipe(): Promise<SceneRecipe> {
     }
   }
   return builtInFallback()
+}
+
+/** How long "Play today's story" waits for the prepared story before the library. */
+const TODAY_STORY_MS = 20_000
+
+const LIBRARY_PLAYED_KEY = 'kanz.libraryPlayed'
+
+type RewardNote = {
+  baseUrl: string
+  question?: string
+  hadithIds: string[]
+}
+
+let rewardNote: RewardNote | null = null
+
+export interface NotedHadith {
+  arabic: string
+  english: string
+  reference: string
+}
+
+/** Remember reflection + hadith ids so the reward screen can show them. */
+export function noteStoryReward(recipe: unknown, baseUrl: string): void {
+  const r = recipe && typeof recipe === 'object' ? (recipe as Record<string, unknown>) : {}
+  const ids = Array.isArray(r.hadith_ids) ? r.hadith_ids.map((id) => String(id)) : []
+  rewardNote = {
+    baseUrl: String(baseUrl || '').replace(/\/$/, ''),
+    question: typeof r.reflection_question === 'string' ? r.reflection_question : undefined,
+    hadithIds: ids,
+  }
+}
+
+export function peekStoryQuestion(): string {
+  return rewardNote?.question?.trim() || ''
+}
+
+/** Hadith text only when /hadith says it is verified. Otherwise nothing. */
+export async function fetchNotedHadith(): Promise<NotedHadith | null> {
+  const note = rewardNote
+  if (!note?.hadithIds.length || !note.baseUrl) return null
+  for (const id of note.hadithIds) {
+    try {
+      const res = await fetchWithTimeout(
+        `${note.baseUrl}/hadith/${encodeURIComponent(id)}`,
+        { method: 'GET' },
+        8000,
+      )
+      if (!res.ok) continue
+      const data = (await res.json()) as NotedHadith & { verified?: boolean }
+      if (data.verified === false) continue
+      if (data.arabic && data.english) {
+        return {
+          arabic: String(data.arabic),
+          english: String(data.english),
+          reference: String(data.reference || ''),
+        }
+      }
+    } catch {
+      /* try the next id */
+    }
+  }
+  return null
+}
+
+function readPlayedLibraryIds(): string[] {
+  try {
+    const raw = localStorage.getItem(LIBRARY_PLAYED_KEY)
+    const parsed = raw ? (JSON.parse(raw) as unknown) : []
+    return Array.isArray(parsed) ? parsed.map((id) => String(id)) : []
+  } catch {
+    return []
+  }
+}
+
+function rememberPlayedLibraryId(id: string): void {
+  const ids = readPlayedLibraryIds()
+  if (!ids.includes(id)) ids.push(id)
+  try {
+    localStorage.setItem(LIBRARY_PLAYED_KEY, JSON.stringify(ids))
+  } catch {
+    /* private mode */
+  }
+}
+
+function storyPlaceOf(raw: Record<string, unknown>): string {
+  const scenes = Array.isArray(raw.scenes) ? raw.scenes : []
+  const first = scenes[0]
+  const fromScene =
+    first && typeof first === 'object' ? (first as Record<string, unknown>).place : undefined
+  const place = typeof fromScene === 'string' && fromScene ? fromScene : raw.place
+  return typeof place === 'string' && place ? place : 'home'
+}
+
+function asPlayableStory(data: unknown): Record<string, unknown> | null {
+  if (!data || typeof data !== 'object') return null
+  const root = data as Record<string, unknown>
+  const inner =
+    root.recipe && typeof root.recipe === 'object' && !Array.isArray(root.recipe)
+      ? (root.recipe as Record<string, unknown>)
+      : root
+  if (root.from_prepare === true) inner.from_prepare = true
+  const id = inner.recipe_id || inner.episode_id
+  if (typeof id !== 'string' || !Array.isArray(inner.scenes) || inner.scenes.length === 0) return null
+  if (typeof inner.recipe_id !== 'string') inner.recipe_id = id
+  if (typeof inner.place !== 'string' || !inner.place) inner.place = storyPlaceOf(inner)
+  return inner
+}
+
+function toSceneRecipe(raw: Record<string, unknown>): SceneRecipe {
+  const recipe = { ...(raw as unknown as SceneRecipe) }
+  recipe.recipe_id = String(raw.recipe_id || raw.episode_id || recipe.recipe_id)
+  recipe.place = storyPlaceOf(raw)
+  return recipe
+}
+
+async function fetchPreparedStory(
+  root: string,
+  hero: HeroId,
+  childId: string,
+): Promise<Record<string, unknown> | null> {
+  try {
+    const res = await fetchWithTimeout(
+      `${root}/session/start`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ child_id: childId, hero }),
+      },
+      TODAY_STORY_MS,
+    )
+    if (!res.ok) return null
+    const data = (await res.json()) as unknown
+    const recipe = asPlayableStory(data)
+    if (!recipe || recipe.from_prepare !== true) return null
+    return recipe
+  } catch {
+    return null
+  }
+}
+
+async function fetchNextLibraryStory(root: string): Promise<Record<string, unknown> | null> {
+  let episodes: Array<{ id: string }> = []
+  try {
+    const res = await fetchWithTimeout(`${root}/library`, { method: 'GET' }, 8000)
+    if (!res.ok) return null
+    const data = (await res.json()) as { episodes?: Array<{ id?: string }> }
+    episodes = (data.episodes || [])
+      .filter((ep) => ep && typeof ep.id === 'string' && ep.id)
+      .map((ep) => ({ id: String(ep.id) }))
+  } catch {
+    return null
+  }
+  if (!episodes.length) return null
+  const played = new Set(readPlayedLibraryIds())
+  let queue = episodes.filter((ep) => !played.has(ep.id))
+  if (!queue.length) {
+    try {
+      localStorage.removeItem(LIBRARY_PLAYED_KEY)
+    } catch {
+      /* ignore */
+    }
+    queue = episodes
+  }
+  const tries = queue.slice(0, 6)
+  for (const ep of tries) {
+    try {
+      const res = await fetchWithTimeout(
+        `${root}/library/${encodeURIComponent(ep.id)}`,
+        { method: 'GET' },
+        8000,
+      )
+      if (!res.ok) continue
+      const story = asPlayableStory(await res.json())
+      if (!story) continue
+      rememberPlayedLibraryId(ep.id)
+      return story
+    } catch {
+      /* try the next episode */
+    }
+  }
+  return null
 }
 
 function builtInFallback(): SceneRecipe {
@@ -360,6 +550,18 @@ export function createAgentClient(baseUrl = AGENT_API_BASE): AgentClient {
         lastReason = reason
         const recipe = await loadFallbackRecipe()
         return { recipe, fromFallback: true, cause, reason }
+      }
+    },
+
+    async startTodayStory(hero: HeroId, childId = DEFAULT_CHILD_ID) {
+      const prepared = await fetchPreparedStory(root, hero, childId)
+      const raw = prepared ?? (await fetchNextLibraryStory(root)) ?? (await loadFallbackRecipe())
+      const recipe = toSceneRecipe(raw as Record<string, unknown>)
+      noteStoryReward(recipe, root)
+      return {
+        recipe,
+        place: recipe.place,
+        source: prepared ? ('prepared' as const) : ('library' as const),
       }
     },
 

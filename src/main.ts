@@ -13,7 +13,7 @@ import { loadAllData, WorldManager } from './world/WorldManager'
 import { createIntro, type IntroController } from './game/intro'
 import { createDebugOverlay } from './game/debugOverlay'
 import { configureGltfLoader, loadGltf } from './world/gltfLoader'
-import { createAgentClient, type FallbackCause } from './agent/AgentClient'
+import { createAgentClient, noteStoryReward, type FallbackCause } from './agent/AgentClient'
 import { AGENT_LOADING_WAIT_MS, AGENT_RETRY_MS, DEFAULT_CHILD_ID } from './game/agentConfig'
 import { createAgentInspector } from './game/agentInspector'
 import { createActionFeedback } from './game/actionFeedback'
@@ -83,6 +83,12 @@ async function main(): Promise<void> {
   let lastAdventureHero: HeroId | null = null
   /** True while the current adventure was built by the agent (not a backup JSON). */
   let adventureFromAgent = false
+  /** Free play on the city map, only after "Explore the city". */
+  let cityExplore = false
+  /** First hero pick starts the story. "Change hero" only saves the choice. */
+  let heroPickMode: 'play' | 'change' = 'play'
+  let lastStory: SceneRecipe | null = null
+  let storyStarting = false
 
   function applyAgentStatus(
     fromFallback: boolean,
@@ -106,8 +112,17 @@ async function main(): Promise<void> {
     agentRetryTimer = window.setInterval(() => {
       void agent.health().then((ok) => {
         if (!ok) {
-          // Quiet retry — never clobber an AGENT badge for a live agent episode
-          if (!adventureFromAgent && !recipePlayer?.isActive()) {
+          // Quiet retry — never clobber an AGENT badge, and never show an
+          // error on the menu, hero pick, or reward screen.
+          const phase = gameState.phase
+          const quiet =
+            cityExplore ||
+            phase === 'menu' ||
+            phase === 'hero' ||
+            phase === 'reward' ||
+            phase === 'intro' ||
+            phase === 'settings'
+          if (!quiet && !adventureFromAgent && !recipePlayer?.isActive()) {
             const d = agent.getStatusDetail()
             ui.setAgentStatus('backup', d.reason)
           }
@@ -220,8 +235,14 @@ async function main(): Promise<void> {
 
   ui = createUI(uiRoot, {
     onPlay: () => {
-      gameState.setPhase('hero')
-      ui.showHeroSelect()
+      const saved = gameSettings.getSavedHero()
+      if (!saved) {
+        heroPickMode = 'play'
+        gameState.setPhase('hero')
+        ui.showHeroSelect()
+        return
+      }
+      void playTodaysStory(saved)
     },
     onOpenLibrary: () => {
       void (async () => {
@@ -241,22 +262,36 @@ async function main(): Promise<void> {
       void (async () => {
         try {
           const res = await fetch(`${agent.baseUrl}/library/${encodeURIComponent(episodeId)}`)
-          if (!res.ok) throw new Error(`library ${res.status}`)
-          const recipe = await res.json()
-          if (!player || !recipePlayer) {
-            await beginAdventure(
-              String(recipe.hero || 'yusuf').toLowerCase() === 'mariyam' ? 'mariyam' : 'yusuf',
-            )
-          }
-          if (!recipePlayer) return
-          livingWorld.setStoryNpcCount(1)
-          cityMap?.hide()
-          ui.hideAllScreens()
-          await recipePlayer.start(recipe)
+          if (!res.ok) return
+          const recipe = (await res.json()) as SceneRecipe & { hero?: string }
+          const hero: HeroId =
+            String(recipe.hero || gameSettings.getSavedHero() || 'yusuf').toLowerCase() === 'mariyam'
+              ? 'mariyam'
+              : 'yusuf'
+          gameSettings.saveHero(hero)
+          await launchStory(hero, recipe)
         } catch (err) {
           console.warn('[library] play failed', err)
         }
       })()
+    },
+    onCloseLibrary: () => {
+      ui.showSettings(settingsFrom)
+    },
+    onChangeHero: () => {
+      heroPickMode = 'change'
+      gameState.setPhase('hero')
+      ui.showHeroSelect()
+    },
+    onExploreCity: () => {
+      ui.holdOffReward()
+      cityExplore = true
+      ui.setCityExplore(true)
+      recipePlayer?.dispose()
+      recipePlayer = null
+      pendingRecipe = null
+      heroActions.setInteractFilter(null)
+      void openCityMapHome()
     },
     onOpenSettings: () => {
       settingsFrom =
@@ -287,9 +322,14 @@ async function main(): Promise<void> {
     onIntroPlay: () => {
       finishIntroToHero()
     },
-    onSelectHero: async (hero) => {
+    onSelectHero: (hero) => {
       gameSettings.saveHero(hero)
-      await beginAdventure(hero)
+      if (heroPickMode === 'change') {
+        heroPickMode = 'play'
+        ui.showSettings(settingsFrom)
+        return
+      }
+      void playTodaysStory(hero)
     },
     onEnterArea: async (areaId) => {
       await goToArea(areaId)
@@ -344,9 +384,8 @@ async function main(): Promise<void> {
       handleChoice(choice)
     },
     onRewardContinue: () => {
-      recipePlayer?.dispose()
-      recipePlayer = null
-      void openCityMapHome()
+      ui.holdOffReward()
+      void playAgain()
     },
     onToggleSound: (enabled) => {
       sound.setEnabled(enabled)
@@ -1119,6 +1158,150 @@ async function main(): Promise<void> {
     await goToArea(place.areaId)
   }
 
+  function placeOfStory(recipe: SceneRecipe): string {
+    return recipe.scenes?.[0]?.place || recipe.place || 'home'
+  }
+
+  async function spawnHeroForStory(hero: HeroId): Promise<boolean> {
+    if (!worldManager || !physics) return false
+    gameState.resetForNewPlay()
+    gameState.setHero(hero)
+    sceneStarted = false
+    awaitingResponse = false
+    pendingReward = false
+    walkedDistance = 0
+    lookAccum = 0
+    lastPosForWalk = null
+    stuckTimer = 0
+    mapOpenedFlag = false
+    recipePlayer?.dispose()
+    recipePlayer = null
+    pendingRecipe = null
+    cityMap?.hide()
+    ui.hideTutorialHost()
+    ui.hideDialogue()
+    ui.hideChoices()
+    if (player) {
+      player.dispose(physics)
+      player = null
+    }
+    if (character) {
+      gameScene.scene.remove(character.root)
+      character = null
+    }
+    character = new Character(hero)
+    gameScene.scene.add(character.root)
+    try {
+      await character.loadModel()
+    } catch (err) {
+      console.warn('[story] hero model failed', err)
+      return false
+    }
+    player = createPlayer(character, physics, worldManager.data.world.spawn)
+    lastAdventureHero = hero
+    character.root.visible = true
+    return true
+  }
+
+  function makeRecipePlayer(recipe: SceneRecipe): void {
+    if (!worldManager) return
+    recipePlayer = createRecipePlayer({
+      worldManager,
+      getPlayer: () => player,
+      camera,
+      ui,
+      input,
+      agent,
+      scene: gameScene.scene,
+      goToArea,
+      heroActions,
+      actionFeedback,
+      inspector,
+    })
+    recipePlayer.setStoryNpcHook((n) => livingWorld.setStoryNpcCount(n))
+    try {
+      inspector.setRecipe(recipe, {
+        source: 'AGENT',
+        reason: "Today's story",
+        cause: 'ok',
+      })
+    } catch (err) {
+      console.warn('[story] inspector skipped', err)
+    }
+  }
+
+  async function launchStory(hero: HeroId, recipe: SceneRecipe): Promise<void> {
+    if (storyStarting) return
+    storyStarting = true
+    cityExplore = false
+    ui.setCityExplore(false)
+    ui.setAgentStatus('hidden')
+    ui.showStoryLoading(placeOfStory(recipe))
+    try {
+      const ok = await spawnHeroForStory(hero)
+      if (!ok || !worldManager) {
+        ui.hideLoading()
+        gameState.setPhase('menu')
+        ui.showMenu()
+        return
+      }
+      lastStory = recipe
+      noteStoryReward(recipe, agent.baseUrl)
+      makeRecipePlayer(recipe)
+      await recipePlayer?.start(recipe)
+    } catch (err) {
+      console.warn('[story] could not start', err)
+      ui.hideLoading()
+      gameState.setPhase('menu')
+      ui.showMenu()
+    } finally {
+      storyStarting = false
+    }
+  }
+
+  async function playTodaysStory(hero: HeroId): Promise<void> {
+    if (storyStarting) return
+    storyStarting = true
+    cityExplore = false
+    ui.setCityExplore(false)
+    ui.setAgentStatus('hidden')
+    ui.showStoryLoading()
+    try {
+      const [started, ok] = await Promise.all([
+        agent.startTodayStory(hero, DEFAULT_CHILD_ID),
+        spawnHeroForStory(hero),
+      ])
+      if (!ok || !worldManager) {
+        ui.hideLoading()
+        gameState.setPhase('menu')
+        ui.showMenu()
+        return
+      }
+      adventureFromAgent = started.source === 'prepared'
+      ui.showStoryLoading(started.place)
+      lastStory = started.recipe
+      noteStoryReward(started.recipe, agent.baseUrl)
+      makeRecipePlayer(started.recipe)
+      await recipePlayer?.start(started.recipe)
+    } catch (err) {
+      console.warn('[story] could not start', err)
+      ui.hideLoading()
+      gameState.setPhase('menu')
+      ui.showMenu()
+    } finally {
+      storyStarting = false
+    }
+  }
+
+  async function playAgain(): Promise<void> {
+    const hero = (gameState.hero ?? gameSettings.getSavedHero() ?? 'yusuf') as HeroId
+    if (lastStory) {
+      await launchStory(hero, lastStory)
+      return
+    }
+    await playTodaysStory(hero)
+  }
+
   async function beginAdventure(hero: HeroId): Promise<void> {
     if (!worldManager || !physics) return
     gameState.resetForNewPlay()
@@ -1334,6 +1517,7 @@ async function main(): Promise<void> {
         })
       }
       ui.setStars(gameState.stars)
+      ui.setCityExplore(cityExplore)
     } catch (err) {
       console.warn('[goToArea] UI update skipped', err)
     }
@@ -1368,6 +1552,8 @@ async function main(): Promise<void> {
   function returnToMenu(): void {
     playing = false
     sceneStarted = false
+    cityExplore = false
+    ui.setCityExplore(false)
     recipePlayer?.dispose()
     recipePlayer = null
     heroActions.setInteractFilter(null)

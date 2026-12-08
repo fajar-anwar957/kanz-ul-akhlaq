@@ -108,6 +108,12 @@ class TtsBody(BaseModel):
     speaker: str | None = None
 
 
+class DirectorEpisodeBody(BaseModel):
+    child_id: str = Field(..., min_length=1)
+    hero: str = Field(..., min_length=1)
+    parent_message: str = Field(..., min_length=1, max_length=2000)
+
+
 @app.on_event("startup")
 def _startup_library() -> None:
     try:
@@ -179,6 +185,26 @@ def session_prepare(body: PrepareBody) -> dict[str, Any]:
         return prepare_session(body.child_id, body.hero)
     except Exception as exc:
         raise HTTPException(status_code=500, detail=str(exc)) from exc
+
+
+@app.post("/director/episode")
+def director_episode(body: DirectorEpisodeBody) -> dict[str, str]:
+    """Start the writers' room and return at once. Poll /director/status/{job_id}."""
+    from director.jobs import start_job
+
+    job_id = start_job(body.child_id, body.hero, body.parent_message)
+    return {"job_id": job_id}
+
+
+@app.get("/director/status/{job_id}")
+def director_status(job_id: str) -> dict[str, Any]:
+    """Live stage and thinking lines for a writers'-room job."""
+    from director.jobs import job_status
+
+    row = job_status(job_id)
+    if row is None:
+        raise HTTPException(status_code=404, detail="job not found")
+    return row
 
 
 @app.post("/session/start")

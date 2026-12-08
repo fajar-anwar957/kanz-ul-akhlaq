@@ -5,6 +5,8 @@ import type { CutsceneCamera } from './types'
 export interface FrameSubject {
   position: THREE.Vector3
   height?: number
+  /** Facing yaw in radians (atan2(dx, dz), matching the characters). */
+  yaw?: number
 }
 
 function easeInOutCubic(t: number): number {
@@ -44,13 +46,11 @@ export function fadeOccludersBetween(
   const hits = fadeRay.intersectObject(worldRoot, true)
   for (const h of hits) {
     if (!(h.object instanceof THREE.Mesh)) continue
-    // Keep characters solid
-    if (/npc|hero|character|story-npc/i.test(h.object.name || '')) continue
-    let skipChar = false
-    h.object.traverseAncestors((a) => {
-      if (/story-npcs|npc-|character/i.test(a.name || '')) skipChar = true
-    })
-    if (skipChar) continue
+    // Floors stay solid. Characters stay solid. Walls in front fade.
+    if (h.face && h.face.normal.y > 0.65) continue
+    if (/ground|floor|terrain|road/i.test(h.object.name || '')) continue
+    if (h.object instanceof THREE.SkinnedMesh) continue
+    if (isStoryCharacter(h.object)) continue
     const mats = Array.isArray(h.object.material) ? h.object.material : [h.object.material]
     for (const mat of mats) {
       if (!mat || !('opacity' in mat)) continue
@@ -76,6 +76,16 @@ export function fadeOccludersBetween(
   restoreFaded(hitThisFade)
 }
 
+function isStoryCharacter(obj: THREE.Object3D): boolean {
+  let cur: THREE.Object3D | null = obj
+  while (cur) {
+    if (cur.userData?.characterId) return true
+    if (/story-npcs|^npc-|hero|character/i.test(cur.name || '')) return true
+    cur = cur.parent
+  }
+  return false
+}
+
 function restoreFaded(except: Set<THREE.Material>): void {
   for (const [mat, prev] of fadedMats) {
     if (except.has(mat)) continue
@@ -91,6 +101,33 @@ export function clearShotOccluderFades(): void {
   restoreFaded(new Set())
 }
 
+function faceDir(yaw: number | undefined): THREE.Vector3 {
+  const y = yaw ?? 0
+  return new THREE.Vector3(Math.sin(y), 0, Math.cos(y))
+}
+
+function pairSide(a: FrameSubject, b: FrameSubject): THREE.Vector3 {
+  const side = new THREE.Vector3(b.position.x - a.position.x, 0, b.position.z - a.position.z)
+  if (side.lengthSq() < 0.0001) side.copy(faceDir(a.yaw))
+  if (side.lengthSq() < 0.0001) side.set(1, 0, 0)
+  return side.normalize()
+}
+
+/** Bust framing. The focus character's face sits in the centre. */
+function closeupPose(a: FrameSubject): { position: THREE.Vector3; lookAt: THREE.Vector3 } {
+  const ha = a.height ?? 1.25
+  const face = faceDir(a.yaw)
+  const right = new THREE.Vector3(-face.z, 0, face.x)
+  const look = a.position.clone()
+  look.y += ha * 0.78
+  const pos = a.position
+    .clone()
+    .addScaledVector(face, 1.32)
+    .addScaledVector(right, 0.16)
+  pos.y = a.position.y + ha * 0.74
+  return { position: pos, lookAt: look }
+}
+
 /** Compute a cinematic world pose for the given shot type. */
 export function computeShotPose(
   kind: CutsceneCamera,
@@ -98,101 +135,81 @@ export function computeShotPose(
   b: FrameSubject | null,
   panT = 0,
 ): { position: THREE.Vector3; lookAt: THREE.Vector3 } {
-  const ha = a.height ?? 1.2
+  const ha = a.height ?? 1.25
   const hb = b?.height ?? ha
-  const lookA = a.position.clone()
-  lookA.y += ha * 0.55
-  const lookB = b
-    ? b.position.clone().add(new THREE.Vector3(0, hb * 0.55, 0))
-    : lookA.clone()
+  const lookFace = a.position.clone()
+  lookFace.y += ha * 0.72
+
+  if (kind === 'closeup' || ((kind === 'two_shot' || kind === 'over_shoulder') && !b)) {
+    return closeupPose(a)
+  }
 
   if (kind === 'wide') {
-    const mid = lookA.clone().lerp(lookB, b ? 0.5 : 0)
-    mid.y = Math.max(lookA.y, lookB.y)
-    const side = new THREE.Vector3(1, 0, 0)
+    // Whole body of the focus, centred. A partner stays in frame beside them.
+    const look = a.position.clone()
+    look.y = a.position.y + ha * 0.48
     if (b) {
-      side.set(b.position.x - a.position.x, 0, b.position.z - a.position.z)
-      if (side.lengthSq() < 0.01) side.set(1, 0, 0)
-      side.normalize()
+      const side = pairSide(a, b)
+      const back = new THREE.Vector3(-side.z, 0, side.x)
+      const pair = Math.hypot(b.position.x - a.position.x, b.position.z - a.position.z)
+      const dist = Math.max(4.2, pair * 1.15 + 2.6)
+      const pos = look.clone().addScaledVector(back, dist)
+      pos.y = a.position.y + Math.max(ha, hb) * 0.42 + 0.35
+      return { position: pos, lookAt: look }
     }
-    const back = new THREE.Vector3(-side.z, 0, side.x)
-    const pos = mid
-      .clone()
-      .add(back.multiplyScalar(4.2))
-      .add(new THREE.Vector3(0, 1.8, 0))
-      .add(side.multiplyScalar(0.6))
-    return { position: pos, lookAt: mid }
+    const face = faceDir(a.yaw)
+    const dist = Math.max(4.1, ha * 3.05)
+    const pos = a.position.clone().addScaledVector(face, dist)
+    pos.y = a.position.y + ha * 0.42
+    return { position: pos, lookAt: look }
   }
 
   if (kind === 'two_shot' && b) {
-    // Bias look toward focus character A so they sit in the centre of frame
-    const look = lookA.clone().lerp(lookB, 0.28)
-    look.y = Math.max(lookA.y, lookB.y)
-    const side = new THREE.Vector3(b.position.x - a.position.x, 0, b.position.z - a.position.z)
-    if (side.lengthSq() < 0.01) side.set(1, 0, 0)
-    const pairDist = side.length()
-    side.normalize()
-    const right = new THREE.Vector3(-side.z, 0, side.x)
-    const left = right.clone().multiplyScalar(-1)
-    const dist = Math.max(2.4, Math.min(3.6, pairDist * 0.5 + 2.4))
-    const candR = look.clone().addScaledVector(right, dist).add(new THREE.Vector3(0, 0.55, 0))
-    const candL = look.clone().addScaledVector(left, dist).add(new THREE.Vector3(0, 0.55, 0))
-    // Prefer the side that keeps A more centred (camera not past B)
-    const score = (p: THREE.Vector3) => {
-      const toA = lookA.clone().sub(p)
-      const toB = lookB.clone().sub(p)
-      toA.y = 0
-      toB.y = 0
-      if (toA.lengthSq() < 0.01) return -1
-      toA.normalize()
-      toB.normalize()
-      // Higher when B is off to the side of the A look vector
-      return 1 - Math.abs(toA.dot(toB))
-    }
-    const pos = score(candR) >= score(candL) ? candR : candL
+    // Focus stays dead centre; the partner is beside them, both heads in frame.
+    const side = pairSide(a, b)
+    const back = new THREE.Vector3(-side.z, 0, side.x)
+    const pair = Math.hypot(b.position.x - a.position.x, b.position.z - a.position.z)
+    const dist = Math.max(3.05, pair * 1.5)
+    const look = lookFace.clone()
+    const pos = look.clone().addScaledVector(back, dist)
+    pos.y = a.position.y + ha * 0.62
     return { position: pos, lookAt: look }
-  }
-
-  if (kind === 'closeup') {
-    // Frontal bust shot — focus character fills the centre
-    const ang = 0.18
-    const pos = lookA.clone().add(
-      new THREE.Vector3(Math.sin(ang) * 1.05, 0.08, Math.cos(ang) * 1.05),
-    )
-    return { position: pos, lookAt: lookA }
   }
 
   if (kind === 'over_shoulder' && b) {
-    // Camera behind A looking at B
-    const dir = new THREE.Vector3().subVectors(b.position, a.position)
-    dir.y = 0
-    if (dir.lengthSq() < 0.01) dir.set(0, 0, 1)
+    // Shoulder is B. Focus A is centred, seen past B's shoulder.
+    const dir = new THREE.Vector3(a.position.x - b.position.x, 0, a.position.z - b.position.z)
+    if (dir.lengthSq() < 0.0001) dir.copy(faceDir(a.yaw))
+    if (dir.lengthSq() < 0.0001) dir.set(0, 0, 1)
     dir.normalize()
     const right = new THREE.Vector3(-dir.z, 0, dir.x)
-    const pos = a.position
-      .clone()
-      .add(new THREE.Vector3(0, ha * 0.85, 0))
-      .addScaledVector(dir, -0.55)
-      .addScaledVector(right, 0.35)
-    const look = lookB.clone()
-    return { position: pos, lookAt: look }
+    let back = 0.62
+    const gap = Math.hypot(a.position.x - b.position.x, a.position.z - b.position.z)
+    if (gap + back < 2.15) back += 2.15 - (gap + back)
+    const pos = b.position.clone().addScaledVector(dir, -back).addScaledVector(right, 0.36)
+    pos.y = b.position.y + hb * 0.8
+    return { position: pos, lookAt: lookFace }
   }
 
   if (kind === 'pan') {
-    const from = lookA
-    const to = lookB
-    const look = from.clone().lerp(to, easeInOutCubic(panT))
-    const side = new THREE.Vector3(to.x - from.x, 0, to.z - from.z)
-    if (side.lengthSq() < 0.01) side.set(1, 0, 0)
-    side.normalize()
+    // Camera stays put. Only the look target eases from A to B.
+    const from = a.position.clone()
+    from.y += ha * 0.58
+    const to = b ? b.position.clone() : from.clone()
+    if (b) to.y = b.position.y + hb * 0.58
+    const u = easeInOutCubic(THREE.MathUtils.clamp(panT, 0, 1))
+    const look = from.clone().lerp(to, u)
+    const side = pairSide(a, b ?? a)
     const back = new THREE.Vector3(-side.z, 0, side.x)
-    const pos = look.clone().add(back.multiplyScalar(3.2)).add(new THREE.Vector3(0, 1.4, 0))
+    const span = Math.hypot(to.x - from.x, to.z - from.z)
+    const dist = Math.max(4.0, span * 0.85 + 2.8)
+    const mid = from.clone().lerp(to, 0.5)
+    const pos = mid.clone().addScaledVector(back, dist)
+    pos.y = Math.max(from.y, to.y) + 0.15
     return { position: pos, lookAt: look }
   }
 
-  // Fallback: close framing on A
-  const pos = lookA.clone().add(new THREE.Vector3(1.15, 0.25, 1.25))
-  return { position: pos, lookAt: lookA }
+  return closeupPose(a)
 }
 
 export function applyShotPose(

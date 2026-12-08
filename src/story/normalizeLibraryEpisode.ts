@@ -63,6 +63,7 @@ function normalizeOption(raw: Record<string, unknown>, index: number): EpisodeCh
   return {
     id: String(raw.id || `opt_${index}`),
     label: String(raw.label || raw.text || `Choice ${index + 1}`),
+    icon: raw.icon ? String(raw.icon) : undefined,
     points: typeof raw.points === 'number' ? raw.points : undefined,
     next: raw.next ? String(raw.next) : undefined,
     response: raw.response ? String(raw.response) : undefined,

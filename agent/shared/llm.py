@@ -48,6 +48,11 @@ AGENT_MODEL_ENV: dict[str, tuple[str, str]] = {
     "game_mechanic_revise": ("MODEL_MECHANIC", DEFAULT_SMALL_MODEL),
     "dialogue_writer": ("MODEL_DIALOGUE", DEFAULT_SMALL_MODEL),
     "live_director": ("MODEL_LIVE", DEFAULT_SMALL_MODEL),
+    # Writers' room. Planner and scene writers stay on the big model (not flash-lite).
+    "director_listener": ("MODEL_STORY", DEFAULT_BIG_MODEL),
+    "director_planner": ("MODEL_STORY", DEFAULT_BIG_MODEL),
+    "director_scene": ("MODEL_STORY", DEFAULT_BIG_MODEL),
+    "director_critic": ("MODEL_STORY", DEFAULT_BIG_MODEL),
 }
 
 # Tight reply budgets (output tokens) — keeps TPD under control
@@ -66,7 +71,14 @@ AGENT_MAX_TOKENS: dict[str, int] = {
     "dialogue_writer": 500,
     "critic": 450,
     "live_director": 300,
+    "director_listener": 900,
+    "director_planner": 2800,
+    "director_scene": 5000,
+    "director_critic": 4000,
 }
+
+# Primary model for these agents must not be flash-lite. Fallback chain still applies.
+STRONG_AGENTS = frozenset({"director_planner", "director_scene", "director_critic"})
 
 PROVIDERS = {
     "groq": {
@@ -135,6 +147,16 @@ def episode_token_totals() -> dict[str, Any]:
     }
 
 
+def log_episode_total(label: str) -> dict[str, Any]:
+    """Write one line with the running episode's total tokens."""
+    totals = episode_token_totals()
+    _log(
+        f"episode_total label={label} tokens={totals['total_tokens']} "
+        f"calls={totals['calls']} by_agent={totals['by_agent']}"
+    )
+    return totals
+
+
 def print_token_table(title: str = "Tokens per agent") -> dict[str, Any]:
     totals = episode_token_totals()
     print(f"\n=== {title} ===")
@@ -196,12 +218,17 @@ def _cfg_for(provider: str, *, agent_name: str, explicit_model: Optional[str] = 
 
 def resolve_agent_model(agent_name: str, explicit: Optional[str] = None) -> str:
     if explicit:
-        return explicit
-    entry = AGENT_MODEL_ENV.get(agent_name)
-    if entry:
-        env_key, default = entry
-        return (os.getenv(env_key) or "").strip() or default
-    return (os.getenv("GROQ_MODEL") or "").strip() or DEFAULT_BIG_MODEL
+        model = explicit
+    else:
+        entry = AGENT_MODEL_ENV.get(agent_name)
+        if entry:
+            env_key, default = entry
+            model = (os.getenv(env_key) or "").strip() or default
+        else:
+            model = (os.getenv("GROQ_MODEL") or "").strip() or DEFAULT_BIG_MODEL
+    if agent_name in STRONG_AGENTS and "flash-lite" in model.lower():
+        return DEFAULT_BIG_MODEL
+    return model
 
 
 def smaller_fallback_model() -> str:
@@ -303,13 +330,13 @@ def _retry_after_seconds(exc: BaseException) -> float:
     return max(0.5, min(wait, MAX_RETRY_AFTER_SECONDS))
 
 
-def _client(cfg: dict[str, str]):
+def _client(cfg: dict[str, str], timeout: float | None = None):
     from openai import OpenAI
 
     return OpenAI(
         api_key=cfg["api_key"],
         base_url=cfg["base_url"],
-        timeout=DEFAULT_TIMEOUT,
+        timeout=DEFAULT_TIMEOUT if timeout is None else timeout,
     )
 
 
@@ -322,6 +349,7 @@ def _gemini_native(
     max_tokens: int,
     temperature: float,
     json_mode: bool,
+    timeout: float | None = None,
 ) -> tuple[str, int, int, int]:
     """Call Gemini via generateContent (OpenAI-compat often 404s on free keys)."""
     import urllib.error
@@ -352,7 +380,7 @@ def _gemini_native(
         method="POST",
     )
     try:
-        with urllib.request.urlopen(req, timeout=DEFAULT_TIMEOUT) as resp:
+        with urllib.request.urlopen(req, timeout=DEFAULT_TIMEOUT if timeout is None else timeout) as resp:
             payload = json.loads(resp.read().decode("utf-8"))
     except urllib.error.HTTPError as e:
         detail = e.read().decode("utf-8", errors="replace")[:240]
@@ -438,6 +466,20 @@ def _dry_mode() -> bool:
     return os.getenv("LLM_DRY", "").strip().lower() in ("1", "true", "yes")
 
 
+def _json_from_reasoning(message: Any) -> str:
+    """Some reasoning models leave the JSON in reasoning and content empty."""
+    reasoning = getattr(message, "reasoning", None) or ""
+    extra = getattr(message, "model_extra", None)
+    if not reasoning and isinstance(extra, dict):
+        reasoning = str(extra.get("reasoning") or extra.get("reasoning_content") or "")
+    reasoning = str(reasoning or "")
+    start = reasoning.rfind("{")
+    end = reasoning.rfind("}")
+    if start >= 0 and end > start:
+        return reasoning[start : end + 1].strip()
+    return ""
+
+
 def ask_llm(
     system: str,
     user: str,
@@ -447,6 +489,7 @@ def ask_llm(
     temperature: float = 0.4,
     agent_name: str = "unknown",
     model: Optional[str] = None,
+    timeout: float | None = None,
 ) -> str:
     """Call the shared LLM with provider fallback + cache. Never logs the API key."""
     budget = default_max_tokens(agent_name, max_tokens)
@@ -522,11 +565,12 @@ def ask_llm(
                         max_tokens=budget,
                         temperature=temperature,
                         json_mode=json_mode and not dropped_json,
+                        timeout=timeout,
                     )
                     if json_mode:
                         _parse_json(text)
                 else:
-                    client = _client(cfg)
+                    client = _client(cfg, timeout=timeout)
                     kwargs: dict[str, Any] = {
                         "model": use_model,
                         "messages": messages,
@@ -536,7 +580,10 @@ def ask_llm(
                     if json_mode and not dropped_json:
                         kwargs["response_format"] = {"type": "json_object"}
                     reply = client.chat.completions.create(**kwargs)
-                    text = (reply.choices[0].message.content or "").strip()
+                    message = reply.choices[0].message
+                    text = (message.content or "").strip()
+                    if not text:
+                        text = _json_from_reasoning(message)
                     if not text:
                         raise LLMError("LLM returned an empty response.")
 

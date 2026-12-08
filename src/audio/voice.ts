@@ -1,6 +1,7 @@
 /**
- * Natural dialogue voices via agent POST /tts (edge-tts).
- * Narration is text-only. No browser speechSynthesis fallback.
+ * Dialogue voices via agent POST /tts (edge-tts).
+ * One line at a time, a clip cache, and no wait longer than 3 s for audio.
+ * Narration is text-only. No browser speechSynthesis. No music.
  */
 import { gameSettings } from '../game/gameSettings'
 import { gameState } from '../state/gameState'
@@ -8,41 +9,74 @@ import { AGENT_API_BASE } from '../game/agentConfig'
 
 export type VoiceSpeaker = string
 
-/** Matches agent/tts.py VOICE_MAP — listed for the client summary. */
+/** Neural short names. Rate and pitch for each person are applied in agent/tts.py. */
 export const CHARACTER_VOICES: Record<string, string> = {
-  Yusuf: 'en-GB-MaisieNeural',
+  Yusuf: 'en-GB-ThomasNeural',
   Mariyam: 'en-GB-MaisieNeural',
+  Shamma: 'en-US-AnaNeural',
   Bilal: 'en-GB-ThomasNeural',
-  Shamma: 'en-GB-MaisieNeural',
+  Hamza: 'en-GB-ThomasNeural',
+  Zara: 'en-US-AnaNeural',
+  Ali: 'en-GB-ThomasNeural',
+  Hiba: 'en-GB-MaisieNeural',
   Ammi: 'en-IN-NeerjaNeural',
   Abbu: 'en-IN-PrabhatNeural',
   'Dada Jan': 'en-GB-RyanNeural',
-  'Dadi Jan': 'en-IN-NeerjaNeural',
-  'Aunty Amina': 'en-IN-NeerjaNeural',
-  'Uncle Saeed': 'en-IN-PrabhatNeural',
-  'Professor Aslam': 'en-GB-RyanNeural',
+  'Dadi Jan': 'en-GB-SoniaNeural',
+  'Aunty Amina': 'en-GB-LibbyNeural',
+  'Uncle Saeed': 'en-US-DavisNeural',
+  'Uncle Jameel': 'en-IE-ConnorNeural',
+  'Professor Aslam': 'en-US-ChristopherNeural',
+  'Ahmed Bhai': 'en-US-BrianNeural',
 }
 
-let audio: HTMLAudioElement | null = null
+const CLIP_WAIT_MS = 3000
+const CACHE_LIMIT = 400
+
+const clipCache = new Map<string, Blob>()
+let player: HTMLAudioElement | null = null
 let playToken = 0
 let objectUrl: string | null = null
+let fetchAbort: AbortController | null = null
+let waitTimer = 0
 
-export function stopVoice(): void {
-  playToken++
-  if (audio) {
-    try {
-      audio.pause()
-      audio.removeAttribute('src')
-      audio.load()
-    } catch {
-      /* ignore */
-    }
-    audio = null
+function sharedPlayer(): HTMLAudioElement {
+  if (!player) player = new Audio()
+  return player
+}
+
+function clearWait(): void {
+  if (waitTimer) {
+    window.clearTimeout(waitTimer)
+    waitTimer = 0
+  }
+}
+
+function haltPlayer(): void {
+  if (!player) return
+  player.onended = null
+  player.onerror = null
+  try {
+    player.pause()
+    player.removeAttribute('src')
+    player.load()
+  } catch {
+    /* ignore */
   }
   if (objectUrl) {
     URL.revokeObjectURL(objectUrl)
     objectUrl = null
   }
+}
+
+export function stopVoice(): void {
+  playToken++
+  clearWait()
+  if (fetchAbort) {
+    fetchAbort.abort()
+    fetchAbort = null
+  }
+  haltPlayer()
 }
 
 export function isVoiceEnabled(): boolean {
@@ -60,16 +94,66 @@ function voiceForSpeaker(speaker: string): string | undefined {
   }
   if (CHARACTER_VOICES[raw]) return CHARACTER_VOICES[raw]
   const lower = raw.toLowerCase()
-  for (const [k, v] of Object.entries(CHARACTER_VOICES)) {
-    if (lower.includes(k.toLowerCase())) return v
+  for (const [name, voice] of Object.entries(CHARACTER_VOICES)) {
+    if (lower.includes(name.toLowerCase())) return voice
   }
   return undefined
 }
 
+function cacheKey(text: string, speaker: string, voice: string | undefined): string {
+  return `${speaker}\n${voice || ''}\n${text}`
+}
+
+function rememberClip(key: string, blob: Blob): void {
+  if (clipCache.has(key)) clipCache.delete(key)
+  clipCache.set(key, blob)
+  while (clipCache.size > CACHE_LIMIT) {
+    const oldest = clipCache.keys().next().value
+    if (oldest === undefined) break
+    clipCache.delete(oldest)
+  }
+}
+
+function playClip(blob: Blob, token: number, done: () => void): void {
+  if (token !== playToken) return
+  const el = sharedPlayer()
+  try {
+    el.pause()
+  } catch {
+    /* ignore */
+  }
+  if (objectUrl) URL.revokeObjectURL(objectUrl)
+  objectUrl = URL.createObjectURL(blob)
+  el.src = objectUrl
+  el.volume = Math.max(0, Math.min(1, gameSettings.get().voiceVolume ?? 0.85))
+  const finish = () => {
+    if (token !== playToken) return
+    el.onended = null
+    el.onerror = null
+    done()
+  }
+  el.onended = finish
+  el.onerror = finish
+  void el.play().then(
+    () => {
+      if (token !== playToken) {
+        try {
+          el.pause()
+        } catch {
+          /* a newer line already owns the player */
+        }
+      }
+    },
+    () => {
+      if (token === playToken) done()
+    },
+  )
+}
+
 /**
- * Speak a dialogue line while it is on screen.
- * Narrator / empty speaker → text only (no audio).
- * If /tts is offline → text only (never speechSynthesis).
+ * Speak a dialogue line. The subtitle is already on screen.
+ * A second line stops the first so two clips never play together.
+ * If the clip is not ready within 3 s, call onEnd and leave the subtitle up.
  */
 export function speakLine(
   text: string,
@@ -83,19 +167,9 @@ export function speakLine(
   }
 
   const who = String(speaker || 'narrator').trim()
-  const isNarrator =
-    !who ||
-    /^narrator$/i.test(who) ||
-    who.toLowerCase() === 'narration'
+  const isNarrator = !who || /^narrator$/i.test(who) || who.toLowerCase() === 'narration'
 
-  // Narration: text only
-  if (isNarrator) {
-    stopVoice()
-    onEnd?.()
-    return
-  }
-
-  if (!isVoiceEnabled()) {
+  if (isNarrator || !isVoiceEnabled()) {
     stopVoice()
     onEnd?.()
     return
@@ -104,6 +178,29 @@ export function speakLine(
   stopVoice()
   const token = playToken
   const voice = voiceForSpeaker(who)
+  const key = cacheKey(cleaned, who, voice)
+  let settled = false
+  const done = () => {
+    if (settled || token !== playToken) return
+    settled = true
+    clearWait()
+    onEnd?.()
+  }
+
+  const cached = clipCache.get(key)
+  if (cached) {
+    playClip(cached, token, done)
+    return
+  }
+
+  let gaveUp = false
+  fetchAbort = new AbortController()
+  const signal = fetchAbort.signal
+  waitTimer = window.setTimeout(() => {
+    if (token !== playToken || settled) return
+    gaveUp = true
+    done()
+  }, CLIP_WAIT_MS)
 
   void (async () => {
     try {
@@ -111,41 +208,22 @@ export function speakLine(
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ text: cleaned, speaker: who, voice }),
+        signal,
       })
+      if (token !== playToken) return
       if (!res.ok) {
-        onEnd?.()
-        return
-      }
-      if (token !== playToken) {
-        onEnd?.()
+        if (!gaveUp) done()
         return
       }
       const buf = await res.arrayBuffer()
-      if (token !== playToken) {
-        onEnd?.()
-        return
-      }
+      if (token !== playToken) return
       const blob = new Blob([buf], { type: 'audio/mpeg' })
-      objectUrl = URL.createObjectURL(blob)
-      const el = new Audio(objectUrl)
-      audio = el
-      el.volume = Math.max(0, Math.min(1, gameSettings.get().voiceVolume ?? 0.85))
-      el.onended = () => {
-        if (token === playToken) {
-          stopVoice()
-          onEnd?.()
-        }
-      }
-      el.onerror = () => {
-        if (token === playToken) {
-          stopVoice()
-          onEnd?.()
-        }
-      }
-      await el.play()
+      rememberClip(key, blob)
+      if (gaveUp || token !== playToken) return
+      clearWait()
+      playClip(blob, token, done)
     } catch {
-      // Offline /tts — stay silent (text already on screen)
-      if (token === playToken) onEnd?.()
+      if (token === playToken && !gaveUp) done()
     }
   })()
 }

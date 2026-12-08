@@ -775,3 +775,200 @@
     align-items: center;
   }
 }
+
+/* —— Tell Kanz + live agents (phone-first) —— */
+
+.tell-card {
+  margin-bottom: 12px;
+}
+
+.tell-card h3 {
+  font-size: 1.35rem;
+}
+
+.tell-card textarea {
+  width: 100%;
+  min-height: 104px;
+  margin: 0;
+  padding: 12px 14px;
+  border: 2px solid var(--line);
+  border-radius: 16px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 1.05rem;
+  line-height: 1.45;
+  resize: vertical;
+}
+
+.tell-card textarea:focus {
+  outline: none;
+  border-color: var(--teal);
+}
+
+.tell-actions {
+  margin-top: 10px;
+}
+
+.tell-actions .btn {
+  width: 100%;
+  min-height: 48px;
+}
+
+#tell-error:empty {
+  display: none;
+  margin: 0;
+}
+
+.agent-list {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 12px;
+}
+
+.agent-card {
+  background: rgba(255, 255, 255, 0.72);
+  border-radius: 18px;
+  border: 2px solid transparent;
+  padding: 14px 16px;
+  opacity: 0.5;
+  box-shadow: none;
+  transition:
+    opacity 0.45s ease,
+    border-color 0.45s ease,
+    box-shadow 0.45s ease,
+    background 0.45s ease;
+}
+
+.agent-card.working {
+  opacity: 1;
+  background: #fff;
+  border-color: var(--teal);
+  box-shadow: 0 0 0 4px rgba(13, 148, 136, 0.16);
+}
+
+.agent-card.done {
+  opacity: 1;
+  background: #fff;
+  border-color: rgba(240, 180, 41, 0.9);
+  box-shadow: var(--shadow);
+}
+
+.agent-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.agent-head strong {
+  font-size: 1.05rem;
+}
+
+.agent-state {
+  margin-left: auto;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: rgba(12, 74, 110, 0.55);
+}
+
+.agent-card.working .agent-state {
+  color: var(--teal-deep);
+}
+
+.agent-card.done .agent-state {
+  color: var(--gold-deep);
+}
+
+.agent-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: rgba(12, 74, 110, 0.22);
+  flex-shrink: 0;
+}
+
+.agent-card.working .agent-dot {
+  background: var(--teal);
+  animation: agent-glow 1.8s ease-in-out infinite;
+}
+
+.agent-card.done .agent-dot {
+  background: var(--gold);
+}
+
+@keyframes agent-glow {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(13, 148, 136, 0.35);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgba(13, 148, 136, 0);
+  }
+}
+
+.agent-thinking {
+  margin: 8px 0 0;
+  color: var(--ink-soft);
+  line-height: 1.45;
+  font-size: 0.98rem;
+}
+
+.ready-banner {
+  margin: 0 0 12px;
+  padding: 18px 18px 16px;
+  border-radius: var(--radius);
+  background: #fff;
+  box-shadow: var(--shadow);
+  border-top: 6px solid var(--gold);
+}
+
+.ready-banner h3 {
+  margin: 0;
+  font-size: 1.35rem;
+  line-height: 1.3;
+}
+
+.teaches {
+  margin: 10px 0 0;
+  font-size: 1.05rem;
+  color: var(--teal-deep);
+}
+
+.play-facts {
+  margin: 0;
+  display: grid;
+  gap: 14px;
+}
+
+.play-facts dt {
+  margin: 0;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(12, 74, 110, 0.55);
+}
+
+.play-facts dd {
+  margin: 4px 0 0;
+  font-size: 1.08rem;
+  line-height: 1.4;
+}
+
+.choice-line {
+  display: block;
+}
+
+.choice-line + .choice-line {
+  margin-top: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .agent-card,
+  .agent-card.working .agent-dot {
+    transition: none;
+    animation: none;
+  }
+}

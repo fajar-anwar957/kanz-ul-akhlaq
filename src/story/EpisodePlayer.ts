@@ -9,14 +9,14 @@ import { gameState } from '../state/gameState'
 import type { PlayEvent } from '../agent/types'
 import type { AgentClient } from '../agent/AgentClient'
 import { mapSpotName, resolvePlayablePlace } from '../agent/normalizeRecipe'
-import { createNpcActor, type NpcActor, isChildCharacter } from '../game/npcActor'
+import { createNpcActor, preloadNpcModels, type NpcActor, isChildCharacter } from '../game/npcActor'
+import type { HeroStoryEmotion } from '../engine/character'
 import type { HeroActions, HeroActionEvent } from '../game/heroActions'
 import type { ActionFeedback } from '../game/actionFeedback'
 import { createStoryOverlay, type StoryOverlay } from './StoryOverlay'
 import {
   applyShotPose,
   clearShotOccluderFades,
-  easeInOutCubic,
 } from './cinematicFraming'
 import { runStoryFeature } from './FeatureRegistry'
 import {
@@ -33,7 +33,8 @@ import { ensureProblemIntro } from './ensureProblemIntro'
 import { createStoryPropRuntime, type StoryPropRuntime } from './storyProps'
 import { fetchFirstVerifiedHadith, showHadithAndReflection } from './HadithCard'
 import { getLoggedStandIns } from '../game/characterModels'
-import { getPropCatalogEntry, loadPropsCatalog } from '../game/heroProps'
+import { getPropCatalogEntry, loadPropModel, loadPropsCatalog } from '../game/heroProps'
+import { preloadVoiceLines } from './lineVoice'
 
 export interface EpisodePlayerDeps {
   worldManager: WorldManager
@@ -125,7 +126,15 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
   let shotVoiceEnded = true
   /** Elapsed time when the current shot's voice finished (for timing). */
   let shotVoiceEndAt = 0
-  void shotVoiceEndAt
+  /** True while playCutscene's own clock is advancing the shots. */
+  let cutsceneDrive = false
+  /** Tap: finish the current line (or the walk into it). */
+  let shotAdvance = false
+  let heroHoldEmotion: HeroStoryEmotion | null = null
+  let heroTalkingShot = false
+  let heroEmotionTick = 0
+  let propsSpawnedFor: string | null = null
+  let choiceFov = 50
 
   function log(type: string, extra: Partial<PlayEvent> = {}): void {
     events.push({
@@ -177,27 +186,49 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
     return { ...scalePos(fallback.position), name: fallback.label }
   }
 
+  function canonId(id: string): string {
+    return id.toLowerCase().replace(/[^a-z0-9]/g, '')
+  }
+
   function getNpc(id: string): NpcActor | undefined {
     if (!id) return undefined
     const direct = npcs.get(id)
     if (direct) return direct
     const lower = id.toLowerCase()
+    const canon = canonId(id)
     for (const [k, v] of npcs) {
-      if (k.toLowerCase() === lower) return v
+      if (k.toLowerCase() === lower || canonId(k) === canon) return v
     }
     return undefined
   }
 
-  function subjectOf(id: string | undefined | null): { position: THREE.Vector3; height: number } | null {
+  function isHeroId(id: string | undefined | null): boolean {
+    const s = String(id || '').trim()
+    if (!s) return false
+    if (/^(hero|yusuf|mariyam)$/i.test(s)) return true
+    return canonId(s) === canonId(heroDisplayName())
+  }
+
+  function subjectOf(
+    id: string | undefined | null,
+  ): { position: THREE.Vector3; height: number; yaw: number } | null {
     if (!id) return null
-    if (/^hero$/i.test(id)) {
+    if (isHeroId(id)) {
       const hero = deps.getPlayer()
       if (!hero) return null
-      return { position: hero.getPosition().clone(), height: 1.35 }
+      return {
+        position: hero.getPosition().clone(),
+        height: hero.character.targetHeight || 1.25,
+        yaw: hero.character.root.rotation.y,
+      }
     }
     const npc = getNpc(id)
     if (!npc) return null
-    return { position: npc.root.position.clone(), height: 1.35 }
+    return {
+      position: npc.root.position.clone(),
+      height: Number(npc.root.userData.storyHeight) || 1.35,
+      yaw: npc.root.rotation.y,
+    }
   }
 
   function clearMarker(): void {
@@ -418,6 +449,7 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
 
   async function spawnEpisodeProps(placeId: string): Promise<void> {
     if (!episode?.props?.length) return
+    if (propsSpawnedFor === placeId && storyProps && storyProps.props.size > 0) return
     const runtime = ensureStoryProps()
     await runtime.spawn(episode.props, placeId, (at) => {
       // Nested prop ids resolve after parent spawn; world spots via resolveSpot
@@ -431,24 +463,29 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
       }
       return resolveSpot(placeId, at)
     })
+    propsSpawnedFor = placeId
   }
 
   async function spawnCast(
     list: Array<{ name?: string; id?: string; spot: string; anim?: string; animation?: string; state?: string; feeling?: string }>,
+    replace = true,
   ): Promise<void> {
-    clearNpcs()
+    if (replace) clearNpcs()
     if (!list.length || !episode) return
     const placeId = deps.worldManager.current?.placeId ?? episode.place
-    npcRoot = new THREE.Group()
-    npcRoot.name = 'story-npcs'
-    deps.scene.add(npcRoot)
+    if (replace || !npcRoot.parent) {
+      npcRoot = new THREE.Group()
+      npcRoot.name = 'story-npcs'
+      deps.scene.add(npcRoot)
+    }
     const floorY = deps.worldManager.floorY
     const hero = deps.getPlayer()?.getPosition()
     const seen = new Set<string>()
 
     for (const ch of list) {
       const id = charName(ch)
-      if (/^hero$/i.test(id)) continue
+      if (isHeroId(id)) continue
+      if (!replace && getNpc(id)) continue
       const key = id.trim().toLowerCase()
       if (seen.has(key)) continue
       seen.add(key)
@@ -494,83 +531,303 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
 
   function applyAnim(actor: NpcActor, anim: string): void {
     const a = anim.toLowerCase()
+    const hold = cutsceneDrive
     if (a.includes('cry') || a.includes('weep') || a.includes('sob')) {
-      actor.playEmotion('cry')
+      actor.playEmotion('cry', 0.25, hold)
       return
     }
     if (a.includes('worried') || a.includes('anxious') || a.includes('nervous')) {
-      actor.playEmotion('worried')
+      actor.playEmotion('worried', 0.25, hold)
       return
     }
     if (a.includes('thinking') || a.includes('think') || a.includes('ponder')) {
-      actor.playEmotion('thinking')
+      actor.playEmotion('thinking', 0.25, hold)
       return
     }
     if (a.includes('angry') || a.includes('mad') || a.includes('cross')) {
-      actor.playEmotion('angry')
+      actor.playEmotion('angry', 0.25, hold)
       return
     }
-    if (a.includes('happy') || a.includes('cheer') || a.includes('joy')) {
-      actor.playEmotion('happy')
+    if (a.includes('happy') || a.includes('cheer') || a.includes('joy') || a.includes('laugh')) {
+      actor.playEmotion('happy', 0.25, hold)
       return
     }
     if (a.includes('sit')) actor.setBehavior({ kind: 'sit' })
     else if (a.includes('wave')) actor.play('wave')
     else if (a.includes('talk')) actor.play('talk')
     else if (a.includes('surpris')) actor.react('surprised')
-    else if (a.includes('laugh')) actor.react('laugh')
-    else if (a.includes('sad') || a.includes('upset')) actor.playEmotion('cry')
+    else if (a.includes('sad') || a.includes('upset')) actor.playEmotion('cry', 0.25, hold)
     else if (a.includes('nod')) actor.play('nod')
     else if (a.includes('point')) actor.play('point')
-    else actor.setBehavior({ kind: 'idle' })
+    else if (!hold) actor.setBehavior({ kind: 'idle' })
   }
 
-  function placeActorsForShot(shot: CutsceneShot): void {
-    if (!episode) return
-    const placeId = deps.worldManager.current?.placeId ?? episode.place
-    const floorY = deps.worldManager.floorY
-    for (const a of shot.actors || []) {
-      const npc = getNpc(a.id)
-      if (!npc) continue
-      if (a.spot) {
-        const spot = resolveSpot(placeId, a.spot)
-        if (spot) {
-          const cleared = deps.worldManager.findClearStand({
-            x: spot.x,
-            y: floorY,
-            z: spot.z,
-          })
-          npc.root.position.set(cleared.x, floorY, cleared.z)
-        }
+  function tickStoryCast(dt: number): void {
+    const hero = deps.getPlayer()
+    const budget = { used: 0, max: 24 }
+    const heroPos = hero?.getPosition().clone() || new THREE.Vector3()
+    for (const actor of npcs.values()) {
+      actor.update(dt, {
+        heroPos,
+        camPos: deps.camera.camera.position,
+        talking: false,
+        follow: false,
+        animateBudget: budget,
+      })
+    }
+    if (hero && heroHoldEmotion && !heroTalkingShot) {
+      heroEmotionTick -= dt
+      if (heroEmotionTick <= 0) {
+        hero.character.playEmotion(heroHoldEmotion)
+        heroEmotionTick = 1.45
       }
-      if (a.anim) applyAnim(npc, a.anim)
-      const faceId = a.face || (shot.line && shot.line.speaker === a.id ? shot.look_at_b || 'hero' : undefined)
-      if (faceId) {
-        const other = subjectOf(faceId)
-        if (other) npc.root.lookAt(other.position.x, floorY, other.position.z)
-      }
-      if (shot.line && shot.line.speaker.toLowerCase() === a.id.toLowerCase()) {
-        npc.play('talk')
-        const listener =
-          subjectOf(a.face || shot.look_at_b || shot.look_at || 'hero') || subjectOf('hero')
-        if (listener) npc.root.lookAt(listener.position.x, floorY, listener.position.z)
-      }
+    }
+    if (hero && heroTalkingShot && shotVoiceEnded && heroHoldEmotion) {
+      heroTalkingShot = false
+      hero.character.playEmotion(heroHoldEmotion)
+      heroEmotionTick = 1.45
     }
   }
 
+  function standPoint(
+    placeId: string,
+    spotName: string,
+    floorY: number,
+  ): { x: number; y: number; z: number } | null {
+    const spot = resolveSpot(placeId, spotName)
+    if (!spot) return null
+    const cleared = deps.worldManager.findClearStand({ x: spot.x, y: floorY, z: spot.z })
+    return { x: cleared.x, y: floorY, z: cleared.z }
+  }
+
+  function faceActor(id: string, faceId: string): void {
+    const target = subjectOf(faceId)
+    if (!target) return
+    if (isHeroId(id)) {
+      const hero = deps.getPlayer()
+      if (!hero) return
+      const p = hero.getPosition().clone()
+      hero.setFacing(Math.atan2(target.position.x - p.x, target.position.z - p.z))
+      return
+    }
+    const npc = getNpc(id)
+    if (!npc) return
+    npc.setTalkPartner(target.position.clone())
+    npc.faceSpot(target.position.x, target.position.z)
+  }
+
+  function faceIdFor(
+    actor: { id: string; face?: string },
+    shot: CutsceneShot,
+  ): string | undefined {
+    if (actor.face) return actor.face
+    const speaker = shot.line?.speaker
+    if (speaker && canonId(speaker) !== canonId(actor.id)) return speaker
+    if (speaker && canonId(speaker) === canonId(actor.id)) {
+      return (
+        shot.look_at_b ||
+        shot.actors?.find((x) => canonId(x.id) !== canonId(actor.id))?.id ||
+        (isHeroId(actor.id) ? shot.look_at : 'hero')
+      )
+    }
+    return shot.look_at
+  }
+
+  function heroActFromAnim(anim: string | undefined): HeroStoryEmotion | 'talk' | 'wave' | null {
+    const a = (anim || '').toLowerCase()
+    if (!a) return null
+    if (/cry|sob|weep|sad|upset/.test(a)) return 'cry'
+    if (/worry|anxious|nervous|surpris/.test(a)) return 'worried'
+    if (/angry|mad|cross/.test(a)) return 'angry'
+    if (/think|ponder/.test(a)) return 'thinking'
+    if (/happy|joy|cheer|laugh/.test(a)) return 'happy'
+    if (/talk|speak/.test(a)) return 'talk'
+    if (/wave|greet/.test(a)) return 'wave'
+    return null
+  }
+
+  function holdEmotionOf(act: HeroStoryEmotion | 'talk' | 'wave' | null): HeroStoryEmotion | null {
+    if (act === 'cry' || act === 'worried' || act === 'happy' || act === 'angry' || act === 'thinking') {
+      return act
+    }
+    return null
+  }
+
   function frameShot(shot: CutsceneShot, pan = 0): void {
-    const focusId = shot.pan_from || shot.look_at || shot.actors?.[0]?.id
+    const focusId = shot.camera === 'pan' ? shot.pan_from || shot.look_at : shot.look_at
     const lookA =
       subjectOf(focusId) ||
       subjectOf(shot.actors?.[0]?.id) ||
       subjectOf('hero')
+    const secondId =
+      shot.camera === 'pan' ? shot.pan_to || shot.look_at_b : shot.look_at_b
     const lookB =
-      subjectOf(shot.pan_to || shot.look_at_b || shot.actors?.[1]?.id) ||
+      subjectOf(secondId || shot.actors?.[1]?.id) ||
       (shot.camera === 'two_shot' || shot.camera === 'over_shoulder' || shot.camera === 'pan'
         ? subjectOf('hero')
         : null)
     if (!lookA) return
-    applyShotPose(deps.camera, shot.camera, lookA, lookB, pan, worldRoot())
+    // Whole scene so walls and props in front of the actors fade.
+    applyShotPose(deps.camera, shot.camera, lookA, lookB, pan, deps.scene)
+  }
+
+  async function blockShot(shot: CutsceneShot): Promise<void> {
+    if (!episode) return
+    const placeId = deps.worldManager.current?.placeId ?? episode.place
+    const floorY = deps.worldManager.floorY
+    const moving: Array<{ id: string; spot: { x: number; y: number; z: number } }> = []
+    for (const a of shot.actors || []) {
+      if (!a.spot) continue
+      const spot = standPoint(placeId, a.spot, floorY)
+      if (!spot) continue
+      moving.push({ id: a.id, spot })
+      if (isHeroId(a.id)) {
+        const hero = deps.getPlayer()
+        if (!hero) continue
+        const p = hero.getPosition().clone()
+        if (Math.hypot(spot.x - p.x, spot.z - p.z) >= 0.4) {
+          hero.setMovementLocked(false)
+          hero.clearNavigateTarget()
+          hero.setNavigateTarget(spot.x, spot.y, spot.z)
+        }
+      } else {
+        getNpc(a.id)?.walkTo(spot, undefined, 1.5)
+      }
+    }
+    const t0 = performance.now()
+    await new Promise<void>((resolve) => {
+      let last = performance.now()
+      const tick = (now: number) => {
+        const dt = Math.min(0.05, (now - last) / 1000)
+        last = now
+        tickStoryCast(dt)
+        const elapsed = (now - t0) / 1000
+        const arrived = moving.every((m) => {
+          const sub = subjectOf(m.id)
+          if (!sub) return true
+          return Math.hypot(sub.position.x - m.spot.x, sub.position.z - m.spot.z) < 0.45
+        })
+        if (cutsceneSkip || shotAdvance || elapsed >= 1.5 || arrived) {
+          resolve()
+          return
+        }
+        requestAnimationFrame(tick)
+      }
+      requestAnimationFrame(tick)
+    })
+    for (const m of moving) {
+      if (isHeroId(m.id)) {
+        const hero = deps.getPlayer()
+        hero?.setPosition(m.spot.x, m.spot.y, m.spot.z)
+        hero?.clearNavigateTarget()
+        hero?.setMovementLocked(true)
+      } else {
+        const npc = getNpc(m.id)
+        if (!npc) continue
+        const d = Math.hypot(npc.root.position.x - m.spot.x, npc.root.position.z - m.spot.z)
+        if (d > 0.35) npc.root.position.set(m.spot.x, m.spot.y, m.spot.z)
+      }
+    }
+    // A tap during the walk opens this line. It does not skip the line.
+    if (shotAdvance && !cutsceneSkip) shotAdvance = false
+    for (const a of shot.actors || []) {
+      const face = faceIdFor(a, shot)
+      if (face) faceActor(a.id, face)
+    }
+  }
+
+  function applyShotPerformance(shot: CutsceneShot): void {
+    heroHoldEmotion = null
+    heroTalkingShot = false
+    const speaker = shot.line?.speaker
+    for (const a of shot.actors || []) {
+      const speaking = !!speaker && canonId(speaker) === canonId(a.id)
+      if (isHeroId(a.id)) {
+        const hero = deps.getPlayer()
+        if (!hero) continue
+        const act = heroActFromAnim(a.anim)
+        heroHoldEmotion = holdEmotionOf(act)
+        if (speaking) {
+          hero.character.playAction('talk')
+          heroTalkingShot = true
+        } else if (act === 'talk' || act === 'wave') {
+          hero.character.playAction(act)
+        } else if (heroHoldEmotion) {
+          hero.character.playEmotion(heroHoldEmotion)
+          heroEmotionTick = 1.45
+        }
+        continue
+      }
+      const npc = getNpc(a.id)
+      if (!npc) continue
+      npc.setPerforming(true)
+      if (a.anim) applyAnim(npc, a.anim)
+      if (speaking) npc.play('talk')
+    }
+    if (speaker && !shot.actors?.some((a) => canonId(a.id) === canonId(speaker))) {
+      if (isHeroId(speaker)) {
+        const hero = deps.getPlayer()
+        hero?.character.playAction('talk')
+        heroTalkingShot = true
+        const face = shot.look_at && !isHeroId(shot.look_at) ? shot.look_at : shot.actors?.[0]?.id
+        if (face) faceActor(speaker, face)
+      } else {
+        const npc = getNpc(speaker)
+        npc?.setPerforming(true)
+        npc?.play('talk')
+      }
+    }
+  }
+
+  function beginShotVoice(shot: CutsceneShot, ov: StoryOverlay): void {
+    shotVoiceEnded = true
+    shotVoiceEndAt = 0
+    if (!shot.line?.text) return
+    shotVoiceEnded = false
+    const who = displaySpeaker(shot.line.speaker)
+    ov.showSubtitle(who, shot.line.text, shot.line.portrait || who, true, () => {
+      shotVoiceEnded = true
+      shotVoiceEndAt = shotElapsed
+    })
+  }
+
+  function shotMinDuration(shot: CutsceneShot): number {
+    const raw = Number(shot.duration)
+    return Number.isFinite(raw) && raw > 0 ? raw : 3.2
+  }
+
+  function waitShot(shot: CutsceneShot): Promise<void> {
+    shotElapsed = 0.22
+    panT = 0
+    const minDur = shotMinDuration(shot)
+    const maxDur = minDur + 4
+    return new Promise((resolve) => {
+      let last = performance.now()
+      const tick = (now: number) => {
+        if (cutsceneSkip || shotAdvance) {
+          shotAdvance = false
+          resolve()
+          return
+        }
+        const dt = Math.min(0.05, (now - last) / 1000)
+        last = now
+        shotElapsed += dt
+        if (shot.camera === 'pan') {
+          panT = Math.min(1, shotElapsed / Math.max(0.4, minDur))
+          frameShot(shot, panT)
+        }
+        tickStoryCast(dt)
+        let endAt = minDur
+        if (shot.line?.text) {
+          endAt = shotVoiceEnded
+            ? Math.min(maxDur, Math.max(minDur, shotVoiceEndAt + 0.6))
+            : maxDur
+        }
+        if (shotElapsed >= endAt) resolve()
+        else requestAnimationFrame(tick)
+      }
+      requestAnimationFrame(tick)
+    })
   }
 
   async function playCutscene(cut: Cutscene | undefined | null): Promise<void> {
@@ -579,130 +836,56 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
     phase = cut === episode?.intro_cutscene ? 'intro' : 'outro'
     ;(window as unknown as { __storyPhase?: string }).__storyPhase = phase
     controlLocked = true
+    cutsceneDrive = true
     gameState.setPhase('dialogue')
     ov.setLetterbox(true)
     cutsceneSkip = false
+    shotAdvance = false
     activeShots = cut.shots
     shotIndex = 0
-    shotElapsed = 0
-    panT = 0
+    deps.getPlayer()?.setMovementLocked(true)
+    for (const actor of npcs.values()) actor.setPerforming(true)
 
     ov.showSkip(() => {
       cutsceneSkip = true
+      shotAdvance = true
+    })
+    ov.setCutsceneTap(() => {
+      shotAdvance = true
     })
 
-    // Self-driven ticker so cutscenes advance even when the main loop is in
-    // testDrive mode (which skips recipePlayer.update while awaiting start()).
-    await new Promise<void>((resolve) => {
-      cutsceneDone = resolve
-      const first = activeShots[0]
-      if (first) {
-        placeActorsForShot(first)
-        frameShot(first, 0)
-        beginShotVoice(first, ov)
-      }
-      let last = performance.now()
-      const tick = (now: number) => {
-        if (!cutsceneDone) return
-        const dt = Math.min(0.05, (now - last) / 1000)
-        last = now
-        updateCutscene(dt)
-        // Keep NPCs breathing during the await
-        const hero = deps.getPlayer()
-        const budget = { used: 0, max: 6 }
-        for (const actor of npcs.values()) {
-          actor.update(dt, {
-            heroPos: hero?.getPosition() || new THREE.Vector3(),
-            camPos: deps.camera.camera.position,
-            talking:
-              talkingCharacterId !== null &&
-              actor.id.toLowerCase() === talkingCharacterId.toLowerCase(),
-            follow: false,
-            animateBudget: budget,
-          })
-        }
-        if (cutsceneDone !== null) requestAnimationFrame(tick)
-      }
-      requestAnimationFrame(tick)
-    })
+    for (shotIndex = 0; shotIndex < activeShots.length; shotIndex++) {
+      if (cutsceneSkip) break
+      const shot = activeShots[shotIndex]
+      ov.hideSubtitle()
+      await blockShot(shot)
+      if (cutsceneSkip) break
+      await ov.fadeDip(() => {
+        frameShot(shot, 0)
+        applyShotPerformance(shot)
+        beginShotVoice(shot, ov)
+      })
+      if (cutsceneSkip) break
+      await waitShot(shot)
+    }
 
     ov.hideSkip()
+    ov.setCutsceneTap(null)
     ov.hideSubtitle()
     ov.setLetterbox(false)
+    clearShotOccluderFades()
+    for (const actor of npcs.values()) actor.setPerforming(false)
+    const hero = deps.getPlayer()
+    hero?.setMovementLocked(false)
+    hero?.clearNavigateTarget()
+    heroHoldEmotion = null
+    heroTalkingShot = false
+    const done = cutsceneDone
     cutsceneDone = null
+    cutsceneDrive = false
     activeShots = []
-  }
-
-  function beginShotVoice(shot: CutsceneShot, ov: StoryOverlay): void {
-    shotVoiceEnded = true
-    shotVoiceEndAt = 0
-    if (!shot.line) return
-    shotVoiceEnded = false
-    shotVoiceEndAt = 0
-    const who = displaySpeaker(shot.line.speaker)
-    ov.showSubtitle(
-      who,
-      shot.line.text,
-      shot.line.portrait || who,
-      true,
-      () => {
-        shotVoiceEnded = true
-        shotVoiceEndAt = shotElapsed
-      },
-    )
-    const speaker = getNpc(shot.line.speaker)
-    speaker?.play('talk')
-  }
-
-  function advanceCutsceneShot(): void {
-    const ov = getOverlay()
-    ov.hideSubtitle()
-    shotIndex += 1
-    shotElapsed = 0
-    panT = 0
-    shotVoiceEnded = true
-    shotVoiceEndAt = 0
-    if (shotIndex >= activeShots.length || cutsceneSkip) {
-      cutsceneSkip = false
-      const done = cutsceneDone
-      cutsceneDone = null
-      done?.()
-      return
-    }
-    const shot = activeShots[shotIndex]
-    placeActorsForShot(shot)
-    frameShot(shot, 0)
-    beginShotVoice(shot, ov)
-  }
-
-  function updateCutscene(dt: number): void {
-    if (!activeShots.length) return
-    if (cutsceneSkip) {
-      advanceCutsceneShot()
-      return
-    }
-    const shot = activeShots[shotIndex]
-    if (!shot) {
-      advanceCutsceneShot()
-      return
-    }
-    shotElapsed += dt
-    const dur = Math.max(1.2, Number(shot.duration) || 3.2)
-    if (shot.camera === 'pan') {
-      panT = Math.min(1, shotElapsed / dur)
-      frameShot(shot, easeInOutCubic(panT))
-    }
-    // Advance after shot duration; wait for voice if it finishes sooner than +4s,
-    // but always move on by duration + 4s even if voice fails / never ends.
-    const hardCap = dur + 4
-    if (shotElapsed < dur) return
-    if (!shot.line) {
-      advanceCutsceneShot()
-      return
-    }
-    if (shotVoiceEnded || shotElapsed >= hardCap) {
-      advanceCutsceneShot()
-    }
+    cutsceneSkip = false
+    done?.()
   }
 
   async function showProblemAndGlide(): Promise<void> {
@@ -857,7 +1040,10 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
       }
     }
 
-    await spawnCast(cast)
+    const placeChanged = Boolean(playable && playable !== current)
+    if (placeChanged) propsSpawnedFor = null
+    if (placeChanged || npcs.size === 0) await spawnCast(cast)
+    else await spawnCast(cast, false)
     const placeNow = deps.worldManager.current?.placeId ?? episode.place
     await spawnEpisodeProps(placeNow)
 
@@ -1081,13 +1267,13 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
     deps.ui.hideDialogue()
 
     if (inlineChoices?.length) {
-      setPhase('choice')
-      gameState.setPhase('choice')
-      const pick = await getOverlay().showBigChoices(
+      const pick = await runChoiceMoment(
         'What do you say?',
-        inlineChoices.map((o) => ({ id: o.id, label: o.label })),
+        'Hmm… what should I say?',
+        inlineChoices,
       )
       const opt = inlineChoices.find((o) => o.id === pick)
+      await playHeroChoiceAction(opt)
       if (opt) {
         points += opt.points ?? 0
         if (opt.ending) chosenEnding = opt.ending
@@ -1105,15 +1291,22 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
           setPhase('playing')
           const ending = episode?.endings?.find((e) => e.id === opt.next)
           if (ending) {
+            settleAfterChoice(true)
             await finishWithEnding(ending.id)
             return
           }
           const idx = episode?.scenes.findIndex((s) => s.id === opt.next) ?? -1
           if (idx >= 0) {
+            settleAfterChoice(false)
             await beginScene(idx)
             return
           }
         }
+      }
+      settleAfterChoice(Boolean(opt?.ending || opt?.next === 'end'))
+      if (opt?.ending || opt?.next === 'end') {
+        await finishWithEnding(opt.ending || chosenEnding)
+        return
       }
     }
 
@@ -1122,6 +1315,127 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
     controlLocked = false
     gameState.setPhase('playing')
     setPhase('playing')
+  }
+
+  function setSceneBlur(on: boolean): void {
+    const canvas = document.querySelector('canvas')
+    if (!(canvas instanceof HTMLCanvasElement)) return
+    canvas.style.transition = 'filter .7s ease'
+    canvas.style.filter = on ? 'blur(2.5px)' : ''
+  }
+
+  function restoreChoiceFov(): void {
+    deps.camera.camera.fov = choiceFov
+    deps.camera.camera.updateProjectionMatrix()
+  }
+
+  async function zoomOnHero(seconds: number): Promise<void> {
+    const cam = deps.camera
+    const hero = deps.getPlayer()
+    if (!hero) return
+    const fromPos = cam.camera.position.clone()
+    const dir = new THREE.Vector3()
+    cam.camera.getWorldDirection(dir)
+    const fromLook = fromPos.clone().addScaledVector(dir, 3.2)
+    const yaw = hero.character.root.rotation.y
+    const face = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw))
+    const feet = hero.getPosition().clone()
+    const height = hero.character.targetHeight || 1.25
+    const toLook = feet.clone()
+    toLook.y += height * 0.72
+    const toPos = feet.clone().addScaledVector(face, 1.85)
+    toPos.y += height * 0.7
+    const start = performance.now()
+    choiceFov = cam.camera.fov
+    await new Promise<void>((resolve) => {
+      const tick = () => {
+        const u = Math.min(1, (performance.now() - start) / (seconds * 1000))
+        const e = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2
+        cam.setWorldPose(
+          fromPos.clone().lerp(toPos, e * 0.85),
+          fromLook.clone().lerp(toLook, e),
+        )
+        cam.camera.fov = choiceFov - e * 7
+        cam.camera.updateProjectionMatrix()
+        if (u < 1) requestAnimationFrame(tick)
+        else resolve()
+      }
+      requestAnimationFrame(tick)
+    })
+  }
+
+  function choiceAction(
+    label: string,
+    points?: number,
+  ): 'sit' | 'wave' | 'jump' | 'talk' | 'idle' | HeroStoryEmotion {
+    const s = label.toLowerCase()
+    if (/jump/.test(s)) return 'jump'
+    if (/\bsit\b/.test(s)) return 'sit'
+    if (/cry|sad|sorry|apolog/.test(s)) return 'cry'
+    if (/angry|shout|yell|blame/.test(s)) return 'angry'
+    if (/think|wonder|hmm/.test(s)) return 'thinking'
+    if (/laugh|happy|share|help|give|kind|hug/.test(s)) return 'happy'
+    if (/talk|tell|say|honest|truth|ask/.test(s)) return 'talk'
+    if (/wave|hello/.test(s)) return 'wave'
+    if ((points ?? 0) > 0) return 'happy'
+    return 'wave'
+  }
+
+  async function playHeroChoiceAction(
+    opt: { label: string; id: string; points?: number } | undefined,
+  ): Promise<void> {
+    const hero = deps.getPlayer()
+    if (!hero || !opt) return
+    setSceneBlur(false)
+    hero.character.playAction(choiceAction(`${opt.id} ${opt.label}`, opt.points))
+    await new Promise((resolve) => window.setTimeout(resolve, 1000))
+  }
+
+  function settleAfterChoice(toCutscene: boolean): void {
+    setSceneBlur(false)
+    restoreChoiceFov()
+    getOverlay().setLetterbox(false)
+    for (const actor of npcs.values()) actor.setPerforming(false)
+    if (!toCutscene) {
+      const hero = deps.getPlayer()
+      hero?.setMovementLocked(false)
+      deps.camera.endCinematicMode()
+      if (hero) deps.camera.snapTo(hero.character.root)
+    }
+  }
+
+  async function runChoiceMoment(
+    cardPrompt: string,
+    think: string,
+    options: Array<{ id: string; label: string; icon?: string }>,
+  ): Promise<string> {
+    const ov = getOverlay()
+    setPhase('choice')
+    controlLocked = true
+    gameState.setPhase('choice')
+    const hero = deps.getPlayer()
+    hero?.setMovementLocked(true)
+    hero?.clearNavigateTarget()
+    for (const actor of npcs.values()) actor.setPerforming(true)
+    setSceneBlur(true)
+    ov.setLetterbox(true)
+    hero?.character.playEmotion('thinking')
+    let voiceDone = false
+    ov.showSubtitle(heroDisplayName(), think, heroDisplayName(), true, () => {
+      voiceDone = true
+    })
+    await zoomOnHero(1.2)
+    const started = performance.now()
+    await new Promise<void>((resolve) => {
+      const tick = () => {
+        const elapsed = (performance.now() - started) / 1000
+        if ((voiceDone && elapsed >= 0.6) || elapsed >= 4.5) resolve()
+        else requestAnimationFrame(tick)
+      }
+      requestAnimationFrame(tick)
+    })
+    ov.hideSubtitle()
+    return ov.showBigChoices(cardPrompt, options)
   }
 
   async function activateStep(step: EpisodeStep): Promise<void> {
@@ -1295,16 +1609,13 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
         break
       }
       case 'choice': {
-        setPhase('choice')
-        controlLocked = true
-        gameState.setPhase('choice')
         const prompt = step.prompt || step.text || 'What will you do?'
+        const think =
+          step.text && step.text !== prompt ? step.text : 'Hmm… what should I do?'
         const options = step.options || []
-        const pick = await getOverlay().showBigChoices(
-          prompt,
-          options.map((o) => ({ id: o.id, label: o.label })),
-        )
+        const pick = await runChoiceMoment(prompt, think, options)
         const opt = options.find((o) => o.id === pick)
+        await playHeroChoiceAction(opt)
         log('choice_made', { choice_id: pick, step: 'choice' })
         if (opt) {
           if (opt.set) {
@@ -1334,22 +1645,27 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
           setPhase('playing')
           const nextId = opt.next
           if (!nextId || nextId === 'end') {
+            settleAfterChoice(true)
             await finishWithEnding(opt.ending || chosenEnding)
             return
           }
           const ending = episode.endings?.find((e) => e.id === nextId)
           if (ending || /^end_/i.test(nextId)) {
+            settleAfterChoice(true)
             await finishWithEnding(ending?.id || nextId)
             return
           }
           const idx = episode.scenes.findIndex((s) => s.id === nextId)
           if (idx >= 0) {
+            settleAfterChoice(false)
             await beginScene(idx)
             return
           }
+          settleAfterChoice(true)
           await finishWithEnding(opt.ending || chosenEnding || nextId)
           return
         }
+        settleAfterChoice(false)
         controlLocked = false
         gameState.setPhase('playing')
         setPhase('playing')
@@ -1684,6 +2000,7 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
     if (ending?.outro_cutscene?.shots?.length) {
       await playCutscene(ending.outro_cutscene)
     } else if (ending?.text) {
+      deps.getPlayer()?.setMovementLocked(false)
       deps.ui.showDialogue({
         text: ending.text,
         narrator: true,
@@ -1720,6 +2037,7 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
       Math.min(5, Math.round((end.points || points) / 2) || gameState.stars || 1),
     )
     gameState.setPhase('reward')
+    deps.getPlayer()?.setMovementLocked(false)
     deps.ui.hideHud()
     getOverlay().dispose()
     overlay = null
@@ -1836,6 +2154,69 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
     }
   }
 
+  function collectCastIds(ep: EpisodeV3): string[] {
+    const ids = new Set<string>()
+    const add = (id?: string) => {
+      if (id && !isHeroId(id)) ids.add(id)
+    }
+    for (const c of ep.cast || []) add(c.name || c.id)
+    for (const sc of ep.scenes) {
+      for (const c of sc.characters || []) add(c.name || c.id)
+    }
+    const cuts = [ep.intro_cutscene, ...(ep.endings || []).map((e) => e.outro_cutscene)]
+    for (const cut of cuts) {
+      for (const shot of cut?.shots || []) {
+        for (const actor of shot.actors || []) add(actor.id)
+        if (shot.line?.speaker) add(shot.line.speaker)
+      }
+    }
+    return [...ids]
+  }
+
+  function collectVoiceLines(ep: EpisodeV3): Array<{ speaker: string; text: string }> {
+    const out: Array<{ speaker: string; text: string }> = []
+    const add = (speaker: string | undefined, text: string | undefined) => {
+      const line = (text || '').trim()
+      if (!line) return
+      const who = displaySpeaker(speaker || '')
+      if (!who || /^narrator$/i.test(who)) return
+      out.push({ speaker: who, text: line })
+    }
+    const cut = (c: Cutscene | undefined) => {
+      for (const shot of c?.shots || []) {
+        if (shot.line) add(shot.line.speaker, shot.line.text)
+      }
+    }
+    cut(ep.intro_cutscene)
+    for (const ending of ep.endings || []) cut(ending.outro_cutscene)
+    for (const sc of ep.scenes) {
+      for (const line of sc.dialogue || []) add(line.speaker, line.text)
+      for (const step of sc.steps || []) {
+        if (step.type === 'choice') {
+          add('hero', step.text && step.text !== step.prompt ? step.text : 'Hmm… what should I do?')
+        }
+        for (const line of step.lines || []) add(line.speaker || step.character, line.text)
+      }
+    }
+    return out
+  }
+
+  async function preloadEpisodeAssets(ep: EpisodeV3, place: string): Promise<void> {
+    const places = new Set<string>()
+    if (ep.place) places.add(ep.place)
+    for (const sc of ep.scenes) {
+      if (sc.place) places.add(sc.place)
+    }
+    for (const id of places) {
+      if (id !== place) deps.worldManager.loader.preloadPlace(id)
+    }
+    await preloadNpcModels(collectCastIds(ep))
+    deps.ui.setLoadingProgress(0.62)
+    await Promise.all((ep.props || []).map((p) => loadPropModel(p.prop)))
+    deps.ui.setLoadingProgress(0.78)
+    await preloadVoiceLines(collectVoiceLines(ep))
+  }
+
   return {
     async start(next: EpisodeV3): Promise<void> {
       const normalized =
@@ -1876,14 +2257,15 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
       })
 
       deps.ui.showLoading("Preparing today's adventure…")
-      deps.ui.setLoadingProgress(0.45)
+      deps.ui.setLoadingProgress(0.2)
       try {
         await deps.goToArea(place)
       } catch {
         await deps.goToArea('home_interior')
       }
-      deps.ui.setLoadingProgress(1)
-      deps.ui.hideLoading()
+      deps.ui.setLoadingProgress(0.4)
+      await preloadEpisodeAssets(ready, deps.worldManager.current?.placeId || place)
+      deps.ui.setLoadingProgress(0.9)
       deps.ui.setStars(gameState.stars)
 
       // Place cast before intro so shots can frame them acting the problem
@@ -1895,6 +2277,8 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
               .map((c) => ({ name: c.name, spot: c.spot!, anim: c.anim, feeling: c.feeling })),
       )
       await spawnEpisodeProps(deps.worldManager.current?.placeId || place)
+      deps.ui.setLoadingProgress(1)
+      deps.ui.hideLoading()
 
       // Inside the story zone on free floor, facing the cast — never a doorway
       placeHeroInStoryZone()
@@ -1930,22 +2314,7 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
         }
       }
 
-      if (phase === 'intro' || phase === 'outro') {
-        updateCutscene(dt)
-        // Still animate NPCs during cutscene
-        const hero = deps.getPlayer()
-        const budget = { used: 0, max: 6 }
-        for (const actor of npcs.values()) {
-          actor.update(dt, {
-            heroPos: hero?.getPosition() || new THREE.Vector3(),
-            camPos: deps.camera.camera.position,
-            talking: talkingCharacterId !== null && actor.id.toLowerCase() === talkingCharacterId.toLowerCase(),
-            follow: false,
-            animateBudget: budget,
-          })
-        }
-        return
-      }
+      if (cutsceneDrive) return
 
       const player = deps.getPlayer()
       if (!player) return
@@ -2107,6 +2476,12 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
       deps.heroActions.setInteractFilter(null)
       heroActionUnsub?.()
       heroActionUnsub = null
+      cutsceneSkip = true
+      shotAdvance = true
+      cutsceneDrive = false
+      deps.getPlayer()?.setMovementLocked(false)
+      setSceneBlur(false)
+      restoreChoiceFov()
       overlay?.dispose()
       overlay = null
       deps.camera.endCinematicMode()

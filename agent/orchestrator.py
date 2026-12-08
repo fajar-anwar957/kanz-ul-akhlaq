@@ -1070,9 +1070,42 @@ def build_today_recipe(
             return _persist(recipe)
 
 
+def direct_parent_episode(child_id: str, hero: str, parent_message: str) -> dict[str, Any]:
+    """Writers' room: build a full episode from a parent's message and queue it."""
+    from director.pipeline import run_writers_room
+
+    return run_writers_room(
+        child_id=str(child_id).strip(),
+        hero=_normalize_hero(hero),
+        parent_message=str(parent_message or "").strip(),
+    )
+
+
 def start_session(child_id: str, hero: str) -> dict[str, Any]:
     hero = _normalize_hero(hero)
     memory = load_memory(child_id, hero)
+
+    # A parent-made episode is the next story, ahead of review-mode picks.
+    queued = memory.get("prepared_recipe")
+    if isinstance(queued, dict) and queued.get("source") == "director" and queued.get("recipe_id"):
+        recipe = take_prepared(memory) or queued
+        recipe = _finalize_playable(recipe)
+        session = {
+            "recipe_id": recipe["recipe_id"],
+            "child_id": child_id,
+            "hero": recipe.get("hero") or hero,
+            "value": recipe.get("value"),
+            "recipe": recipe,
+            "events": [],
+            "started_at": time.time(),
+            "ended": False,
+            "points": 0,
+            "reflection_text": None,
+            "live_inserts": [],
+        }
+        save_session(session)
+        _write_latest(recipe)
+        return recipe
 
     # Review mode: children only receive human-approved recipes (else fallback).
     if review_mode_enabled():

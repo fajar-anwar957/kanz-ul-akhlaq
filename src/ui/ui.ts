@@ -14,6 +14,7 @@ import {
   setStoredQuality,
   type QualityLevel,
 } from '../look'
+import { fetchNotedHadith, peekStoryQuestion, type NotedHadith } from '../agent/AgentClient'
 import type { AreaDef, ChoiceDef, DialogueLine, HeroId } from '../types/data'
 
 export interface LibraryEpisodeSummary {
@@ -45,6 +46,12 @@ export interface UICallbacks {
   onQualityChange?: (level: QualityLevel) => void
   /** Dev: open authored library picker. */
   onOpenLibrary?: () => void
+  /** Dev library was opened from Settings — go back there. */
+  onCloseLibrary?: () => void
+  /** Pick Yusuf or Mariyam again. The choice is saved; the story does not start. */
+  onChangeHero?: () => void
+  /** Reward screen: open the city map for free play. */
+  onExploreCity?: () => void
   /** Dev: launch one library episode by id. */
   onPlayLibraryEpisode?: (episodeId: string) => void
 }
@@ -58,7 +65,13 @@ export interface UIController {
   root: HTMLElement
   setLoadingProgress(p: number): void
   showLoading(hint?: string): void
+  /** Friendly card while today's story is fetched and its place loads. */
+  showStoryLoading(place?: string): void
   hideLoading(): void
+  /** Map button on the HUD is only for free play after "Explore the city". */
+  setCityExplore(on: boolean): void
+  /** Leave the reward screen. Drops a reward that has not finished painting yet. */
+  holdOffReward(): void
   fadeOut(ms?: number): Promise<void>
   fadeIn(ms?: number): Promise<void>
   showIntro(opts: IntroScreenOptions): void
@@ -114,6 +127,18 @@ export function createUI(host: HTMLElement, cb: UICallbacks): UIController {
 
   const $ = <T extends HTMLElement>(sel: string) => host.querySelector<T>(sel)!
   let tipTimer: number | null = null
+  /** While true, place loads keep the story card instead of the boot screen. */
+  let storyCardOn = false
+  let rewardToken = 0
+  /** True after showReward has painted. A fast tap before that skips the late paint. */
+  let rewardPainted = false
+  let skipNextReward = false
+  let capturedReward: { hadith: NotedHadith | null; question: string } = {
+    hadith: null,
+    question: '',
+  }
+
+  watchHadithOverlay()
 
   function hideAllScreens(): void {
     host.querySelectorAll('.screen, .overlay-panel').forEach((el) => el.classList.add('hidden'))
@@ -141,10 +166,54 @@ export function createUI(host: HTMLElement, cb: UICallbacks): UIController {
   }
 
   function showLoading(hint?: string): void {
+    if (storyCardOn) {
+      paintStoryPlace(hint)
+      host.querySelector('#screen-story-loading')?.classList.remove('hidden')
+      host.querySelector('#screen-loading')?.classList.add('hidden')
+      return
+    }
     paintLoadingTip(hint)
     if (tipTimer != null) window.clearInterval(tipTimer)
     tipTimer = window.setInterval(() => paintLoadingTip(), 3200)
     show('#screen-loading')
+  }
+
+  function showStoryLoading(place?: string): void {
+    storyCardOn = true
+    if (!place) resetStoryScene()
+    else paintStoryPlace(place)
+    show('#screen-story-loading')
+  }
+
+  function resetStoryScene(): void {
+    const scene = host.querySelector<HTMLElement>('#story-load-scene')
+    const emoji = host.querySelector<HTMLElement>('#story-load-emoji')
+    const name = host.querySelector<HTMLElement>('#story-load-place-name')
+    if (scene) scene.className = 'story-load-scene'
+    if (emoji) emoji.textContent = '📖'
+    if (name) name.textContent = ''
+  }
+
+  function paintStoryPlace(place?: string): void {
+    const key = placeKey(place)
+    if (!key) return
+    const scene = host.querySelector<HTMLElement>('#story-load-scene')
+    const emoji = host.querySelector<HTMLElement>('#story-load-emoji')
+    const name = host.querySelector<HTMLElement>('#story-load-place-name')
+    if (scene) scene.className = `story-load-scene place-${key}`
+    if (emoji) emoji.textContent = PLACE_EMOJI[key] || '📖'
+    if (name) name.textContent = PLACE_LABEL[key] || ''
+  }
+
+  function setCityExplore(on: boolean): void {
+    host.querySelector('#hud')?.classList.toggle('city-explore', on)
+  }
+
+  function holdOffReward(): void {
+    if (!rewardPainted) skipNextReward = true
+    rewardPainted = false
+    rewardToken += 1
+    host.querySelector('#screen-reward')?.classList.add('hidden')
   }
 
   function hideLoading(): void {
@@ -152,7 +221,9 @@ export function createUI(host: HTMLElement, cb: UICallbacks): UIController {
       window.clearInterval(tipTimer)
       tipTimer = null
     }
+    storyCardOn = false
     host.querySelector('#screen-loading')?.classList.add('hidden')
+    host.querySelector('#screen-story-loading')?.classList.add('hidden')
   }
 
   function fadeOut(ms = 420): Promise<void> {
@@ -534,6 +605,11 @@ export function createUI(host: HTMLElement, cb: UICallbacks): UIController {
   }
 
   function showReward(stars: number, value: string, headline: string, message: string): void {
+    if (skipNextReward) {
+      skipNextReward = false
+      return
+    }
+    rewardPainted = true
     show('#screen-reward')
     const starRow = $('#reward-stars')
     starRow.innerHTML = ''
@@ -545,9 +621,74 @@ export function createUI(host: HTMLElement, cb: UICallbacks): UIController {
     }
     $('#reward-value').textContent = value
     $('#reward-headline').textContent = headline
-    $('#reward-msg').textContent = message
+    const captured = takeCapturedReward()
+    const question = captured.question || peekStoryQuestion()
+    const blurb = reflectionBlurb(message, question)
+    const msgEl = $('#reward-msg')
+    msgEl.textContent = blurb
+    msgEl.classList.toggle('hidden', !blurb)
+    const qEl = $('#reward-question')
+    qEl.textContent = question
+    qEl.classList.toggle('hidden', !question)
+    const hadithEl = $('#reward-hadith')
+    if (captured.hadith) paintHadith(captured.hadith)
+    else {
+      hadithEl.classList.add('hidden')
+      const token = ++rewardToken
+      void fetchNotedHadith().then((hadith) => {
+        if (token !== rewardToken) return
+        if (host.querySelector('#screen-reward')?.classList.contains('hidden')) return
+        if (hadith) paintHadith(hadith)
+      })
+    }
     burstConfetti($('#confetti'), 72)
     sound.play('level_complete', 0.6)
+  }
+
+  function paintHadith(hadith: NotedHadith): void {
+    const card = $('#reward-hadith')
+    $('#reward-hadith-ar').textContent = hadith.arabic
+    $('#reward-hadith-en').textContent = hadith.english
+    $('#reward-hadith-ref').textContent = hadith.reference
+    card.classList.remove('hidden')
+  }
+
+  function takeCapturedReward(): { hadith: NotedHadith | null; question: string } {
+    const captured = capturedReward
+    capturedReward = { hadith: null, question: '' }
+    return captured
+  }
+
+  function revealRewardShell(): void {
+    host.querySelector('#hud')?.classList.add('hidden')
+    host.querySelector('#dialogue')?.classList.add('hidden')
+    host.querySelector('#choice-popup')?.classList.add('hidden')
+    host.querySelector('#tutorial-host')?.classList.add('hidden')
+    host.querySelector('#screen-story-loading')?.classList.add('hidden')
+    host.querySelector('#screen-reward')?.classList.remove('hidden')
+  }
+
+  function watchHadithOverlay(): void {
+    const grab = () => {
+      const overlay = document.getElementById('hadith-card-overlay')
+      if (!overlay || overlay.dataset.captured === '1') return
+      overlay.dataset.captured = '1'
+      capturedReward = readHadithOverlay(overlay)
+      overlay.style.visibility = 'hidden'
+      overlay.style.pointerEvents = 'none'
+      overlay.setAttribute('aria-hidden', 'true')
+      revealRewardShell()
+      // The overlay's Continue listener is attached just after it is added.
+      window.setTimeout(() => {
+        const btn = overlay.querySelector('button')
+        if (!(btn instanceof HTMLButtonElement) || !overlay.isConnected) return
+        btn.disabled = false
+        btn.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+      }, 0)
+    }
+    grab()
+    const observer = new MutationObserver(grab)
+    observer.observe(document.body, { childList: true })
   }
 
   function syncSoundToggle(): void {
@@ -636,7 +777,10 @@ export function createUI(host: HTMLElement, cb: UICallbacks): UIController {
     root: host,
     setLoadingProgress,
     showLoading,
+    showStoryLoading,
     hideLoading,
+    setCityExplore,
+    holdOffReward,
     fadeOut,
     fadeIn,
     showIntro,
@@ -687,7 +831,7 @@ function wire(host: HTMLElement, cb: UICallbacks): void {
   click('#btn-intro-skip', () => cb.onSkipIntro())
   click('#btn-menu-play', () => cb.onPlay())
   click('#btn-menu-library', () => cb.onOpenLibrary?.())
-  click('#btn-library-back', () => cb.onBackToMenu())
+  click('#btn-library-back', () => (cb.onCloseLibrary ? cb.onCloseLibrary() : cb.onBackToMenu()))
   click('#btn-menu-settings', () => cb.onOpenSettings())
   click('#btn-settings-back', () => cb.onCloseSettings())
   click('#btn-hero-yusuf', () => cb.onSelectHero('yusuf'))
@@ -709,6 +853,9 @@ function wire(host: HTMLElement, cb: UICallbacks): void {
     skipVoiceLine()
   })
   click('#btn-reward-continue', () => cb.onRewardContinue())
+  click('#btn-reward-explore', () => cb.onExploreCity?.())
+  click('#btn-change-hero', () => cb.onChangeHero?.())
+  click('#btn-settings-library', () => cb.onOpenLibrary?.())
   click('#btn-settings-reset', () => {
     gameSettings.reset()
     const walk = host.querySelector<HTMLInputElement>('#set-walk')
@@ -849,11 +996,10 @@ function buildMarkup(): string {
         <img src="/assets/title.svg" alt="Kanz AI — Kanz ul Akhlaq" />
       </div>
       <div class="menu-actions">
-        <button id="btn-menu-play" class="btn btn-play">Play</button>
-        <button id="btn-menu-library" class="btn btn-secondary">Library</button>
-        <button id="btn-menu-settings" class="btn btn-secondary">Settings</button>
+        <button id="btn-menu-play" class="btn btn-play">Play today's story</button>
       </div>
     </div>
+    <button id="btn-menu-settings" class="menu-gear" type="button" aria-label="Settings">⚙</button>
   </div>
 
   <div id="screen-library" class="screen hidden">
@@ -998,22 +1144,113 @@ function buildMarkup(): string {
         <input id="set-voice" type="range" min="0" max="1" step="0.05" value="0.85" />
       </label>
       <div class="stack">
+        <button id="btn-change-hero" class="btn btn-secondary" type="button">Change hero</button>
         <button id="btn-replay-tutorial" class="btn btn-secondary" type="button">Replay tutorial</button>
+        <button id="btn-settings-library" class="btn btn-ghost" type="button">Library</button>
         <button id="btn-settings-reset" class="btn btn-secondary" type="button">Reset to default</button>
         <button id="btn-settings-back" class="btn">Done</button>
       </div>
     </div>
   </div>
 
+  <div id="screen-story-loading" class="screen hidden">
+    <div class="story-load-card">
+      <div id="story-load-scene" class="story-load-scene" aria-hidden="true">
+        <div class="story-sun"></div>
+        <div class="story-cloud c1"></div>
+        <div class="story-cloud c2"></div>
+        <div id="story-load-emoji" class="story-load-emoji">📖</div>
+      </div>
+      <h1 class="story-load-title">Your story is getting ready...</h1>
+      <p id="story-load-place-name" class="story-load-sub"></p>
+    </div>
+  </div>
+
   <div id="screen-reward" class="screen hidden">
     <div id="confetti" class="confetti"></div>
-    <div id="reward-stars" class="reward-stars"></div>
-    <p id="reward-value" class="reward-value"></p>
-    <h2 id="reward-headline" class="reward-headline"></h2>
-    <p id="reward-msg" class="reward-msg"></p>
-    <button id="btn-reward-continue" class="btn btn-play">Continue</button>
+    <div class="reward-card">
+      <div id="reward-stars" class="reward-stars"></div>
+      <p id="reward-value" class="reward-value"></p>
+      <h2 id="reward-headline" class="reward-headline">You did it!</h2>
+      <p id="reward-msg" class="reward-msg"></p>
+      <p id="reward-question" class="reward-question hidden"></p>
+      <div id="reward-hadith" class="reward-hadith hidden">
+        <p id="reward-hadith-ar" lang="ar" dir="rtl"></p>
+        <p id="reward-hadith-en"></p>
+        <p id="reward-hadith-ref"></p>
+      </div>
+      <p class="reward-tomorrow">Come back tomorrow for a new story!</p>
+      <div class="reward-actions">
+        <button id="btn-reward-continue" class="btn btn-play">Play again</button>
+        <button id="btn-reward-explore" class="btn btn-ghost reward-explore" type="button">Explore the city</button>
+      </div>
+    </div>
   </div>
   `
+}
+
+const PLACE_EMOJI: Record<string, string> = {
+  home: '🏠',
+  mosque: '🕌',
+  school: '🏫',
+  park: '🌳',
+  market: '🧺',
+  kitchen: '🍲',
+  bedroom: '🛏️',
+  city: '🏙️',
+  outdoor: '🌿',
+}
+
+const PLACE_LABEL: Record<string, string> = {
+  home: 'Home',
+  mosque: 'The mosque',
+  school: 'School',
+  park: 'The park',
+  market: 'The market',
+  kitchen: 'The kitchen',
+  bedroom: 'The bedroom',
+  city: 'The city',
+  outdoor: 'The yard',
+}
+
+function placeKey(place?: string): string {
+  const p = (place || '').toLowerCase()
+  if (!p) return ''
+  if (p.includes('mosque')) return 'mosque'
+  if (p.includes('school')) return 'school'
+  if (p.includes('market')) return 'market'
+  if (p.includes('park')) return 'park'
+  if (p.includes('kitchen')) return 'kitchen'
+  if (p.includes('bed')) return 'bedroom'
+  if (p.includes('city')) return 'city'
+  if (p.includes('outdoor') || p.includes('yard')) return 'outdoor'
+  if (p.includes('home') || p.includes('living')) return 'home'
+  return ''
+}
+
+function reflectionBlurb(message: string, question: string): string {
+  let text = (message || '').trim()
+  if (!text) return ''
+  if (question && text.includes(question)) text = text.replace(question, '').trim()
+  return text.replace(/\n{3,}/g, '\n\n').trim()
+}
+
+function readHadithOverlay(overlay: HTMLElement): { hadith: NotedHadith | null; question: string } {
+  const paragraphs = [...overlay.querySelectorAll('p')].map((p) => (p.textContent || '').trim())
+  const arabic = overlay.querySelector('[lang="ar"]')?.textContent?.trim() || ''
+  let english = ''
+  let reference = ''
+  let question = ''
+  if (arabic) {
+    english = paragraphs[1] || ''
+    reference = paragraphs[2] || ''
+    question = paragraphs.find((line, i) => i > 2 && line && line !== 'Think about it') || ''
+  } else {
+    question = paragraphs.find((line) => line && line !== 'Think about it') || ''
+  }
+  const hadith =
+    arabic && english ? { arabic, english, reference } : null
+  return { hadith, question }
 }
 
 function shade(hex: string, percent: number): string {

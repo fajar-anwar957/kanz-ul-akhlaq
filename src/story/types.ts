@@ -65,6 +65,8 @@ export interface EpisodeCastMember {
 export interface EpisodeChoiceOption {
   id: string
   label: string
+  /** Emoji or short mark drawn on the choice card. */
+  icon?: string
   points?: number
   next?: string
   response?: string

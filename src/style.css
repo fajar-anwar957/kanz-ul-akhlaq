@@ -1653,3 +1653,214 @@ body.story-talking .action-prompt {
     bottom: calc(110px + var(--safe-bottom));
   }
 }
+
+/* One big Play. Settings is only the corner gear. */
+#btn-menu-play {
+  font-size: clamp(1.25rem, 3.4vw, 1.8rem);
+  padding: 1.05rem 1.7rem;
+  max-width: min(440px, 90vw);
+  white-space: normal;
+  line-height: 1.25;
+}
+
+.menu-gear {
+  position: absolute;
+  top: calc(16px + var(--safe-top));
+  right: calc(16px + var(--safe-right));
+  z-index: 3;
+  width: 52px;
+  height: 52px;
+  border: none;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.92);
+  color: #01579b;
+  font-size: 1.55rem;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: 0 4px 0 rgba(1, 87, 155, 0.15), 0 8px 16px rgba(1, 87, 155, 0.16);
+}
+
+.menu-gear:hover {
+  transform: scale(1.06);
+}
+
+.menu-gear:active {
+  transform: scale(0.96);
+}
+
+/* Map stays hidden until the child chooses Explore the city. */
+#btn-back-map {
+  display: none !important;
+}
+
+#hud.city-explore #btn-back-map {
+  display: grid !important;
+}
+
+body:has(#screen-menu:not(.hidden)) .agent-status,
+body:has(#screen-hero:not(.hidden)) .agent-status,
+body:has(#screen-story-loading:not(.hidden)) .agent-status,
+body:has(#screen-reward:not(.hidden)) .agent-status,
+body:has(#screen-settings:not(.hidden)) .agent-status {
+  display: none !important;
+}
+
+#screen-story-loading {
+  background: linear-gradient(180deg, #4fc3f7 0%, #b3e5fc 42%, #fff59d 100%);
+  /* Stay above the blue fade and iris so loading is never a blank screen. */
+  z-index: 50;
+}
+
+.story-load-card {
+  width: min(460px, 92vw);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+
+.story-load-scene {
+  position: relative;
+  width: min(420px, 86vw);
+  height: 210px;
+  border-radius: 28px;
+  overflow: hidden;
+  background: linear-gradient(#7ecbff, #d4f5c8);
+  box-shadow: 0 12px 28px rgba(1, 87, 155, 0.18);
+}
+
+.story-load-scene.place-home { background: linear-gradient(#81d4fa, #ffe082 70%, #a5d6a7); }
+.story-load-scene.place-mosque { background: linear-gradient(#64b5f6, #fff8e1 72%); }
+.story-load-scene.place-school { background: linear-gradient(#4fc3f7, #fff59d); }
+.story-load-scene.place-park { background: linear-gradient(#81d4fa, #c8e6c9); }
+.story-load-scene.place-market { background: linear-gradient(#ffcc80, #ffe082); }
+.story-load-scene.place-kitchen { background: linear-gradient(#ffccbc, #ffe0b2); }
+.story-load-scene.place-bedroom { background: linear-gradient(#b3e5fc, #f8bbd0); }
+.story-load-scene.place-city { background: linear-gradient(#4fc3f7, #c5cae9); }
+.story-load-scene.place-outdoor { background: linear-gradient(#81d4fa, #dcedc8); }
+
+.story-sun {
+  position: absolute;
+  top: 18px;
+  right: 28px;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  background: #ffe082;
+  box-shadow: 0 0 0 10px rgba(255, 224, 130, 0.35);
+  animation: floaty 3.2s ease-in-out infinite;
+}
+
+.story-cloud {
+  position: absolute;
+  height: 28px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.85);
+  animation: lookCloudFloat 7s ease-in-out infinite;
+}
+
+.story-cloud.c1 { width: 92px; top: 36px; left: 24px; }
+.story-cloud.c2 { width: 70px; top: 68px; left: 70px; animation-delay: -2s; }
+
+.story-load-emoji {
+  position: absolute;
+  left: 50%;
+  bottom: 28px;
+  transform: translateX(-50%);
+  font-size: 4.2rem;
+  filter: drop-shadow(0 8px 0 rgba(255, 255, 255, 0.45));
+  animation: floaty 2.8s ease-in-out infinite;
+}
+
+.story-load-title {
+  margin: 0;
+  font-size: clamp(1.35rem, 4vw, 1.9rem);
+  color: #01579b;
+}
+
+.story-load-sub {
+  margin: 0;
+  min-height: 1.2em;
+  font-size: 1.15rem;
+  color: #5d4037;
+}
+
+#screen-reward {
+  overflow-y: auto;
+  justify-content: safe center;
+}
+
+.reward-card {
+  width: min(520px, 94vw);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0 28px;
+}
+
+.reward-question {
+  font-size: clamp(1.15rem, 2.8vw, 1.4rem);
+  font-weight: 700;
+  line-height: 1.4;
+  max-width: 440px;
+  margin: 8px 0 4px;
+  color: #3e2723;
+}
+
+.reward-hadith {
+  width: min(460px, 92vw);
+  margin: 8px 0 4px;
+  padding: 16px 18px 12px;
+  border-radius: 22px;
+  background: #f7f1e3;
+  color: #2c2418;
+  box-shadow: 0 8px 20px rgba(93, 64, 55, 0.12);
+}
+
+.reward-hadith p {
+  margin: 0 0 0.7rem;
+}
+
+#reward-hadith-ar {
+  font-family: var(--font-ar);
+  font-size: clamp(1.35rem, 3.6vw, 1.9rem);
+  line-height: 1.8;
+  font-weight: 700;
+}
+
+#reward-hadith-en {
+  font-size: 1.05rem;
+  line-height: 1.45;
+}
+
+#reward-hadith-ref {
+  font-size: 0.85rem;
+  color: #6b5e4e;
+  margin-bottom: 0;
+}
+
+.reward-tomorrow {
+  margin: 10px 0 6px;
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: #00695c;
+}
+
+.reward-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.reward-explore {
+  font-size: 1rem;
+  padding: 0.5rem 1.15rem;
+  min-height: 42px;
+}
+
+#screen-reward .hidden {
+  display: none !important;
+}

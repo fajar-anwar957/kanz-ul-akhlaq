@@ -178,13 +178,23 @@ export function buildProblemIntroCutscene(ep: EpisodeV3): Cutscene {
       },
     },
     {
+      camera: 'closeup',
+      duration: 3,
+      look_at: 'hero',
+      actors: [{ id: 'hero', anim: 'worried', face: leadId }],
+      line: {
+        speaker: 'hero',
+        text: 'I can help. I just need to choose the kind thing.',
+      },
+    },
+    {
       camera: 'over_shoulder',
       duration: 3.2,
       look_at: leadId,
       look_at_b: 'hero',
       actors: [
-        { id: leadId, spot: spot0, anim: leadEmotion },
-        { id: secondId, spot: spot1, anim: 'worried', face: leadId },
+        { id: leadId, spot: spot0, anim: leadEmotion, face: 'hero' },
+        { id: 'hero', anim: 'thinking', face: leadId },
       ],
       line: {
         speaker: 'Narrator',

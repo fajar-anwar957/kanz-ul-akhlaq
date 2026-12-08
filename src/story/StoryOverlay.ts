@@ -1,5 +1,6 @@
-import { portraitHtml } from '../game/softCharacter'
+import { colorForCharacter, portraitHtml } from '../game/softCharacter'
 import { speakLine, skipVoiceLine, stopVoice } from '../audio/voice'
+import { playCachedLine, stopCachedVoice } from './lineVoice'
 
 /**
  * Story-owned HUD overlays (letterbox, skip, subtitles, problem card, find/search, choice cards).
@@ -9,26 +10,39 @@ import { speakLine, skipVoiceLine, stopVoice } from '../audio/voice'
 const STYLE_ID = 'story-overlay-style'
 const ROOT_ID = 'story-overlay-root'
 
+function choiceIcon(label: string, index: number): string {
+  const s = label.toLowerCase()
+  if (/help|kind|share|give|care|hug/.test(s)) return '🤝'
+  if (/honest|truth|tell|sorry|admit/.test(s)) return '💛'
+  if (/think|wait|ask|wonder/.test(s)) return '💭'
+  if (/ignore|leave|walk away|hide/.test(s)) return '🚪'
+  if (/angry|shout|blame|yell/.test(s)) return '😠'
+  return ['💛', '🌟', '🤝', '🌈'][index % 4]
+}
+
 function ensureStyles(): void {
   if (document.getElementById(STYLE_ID)) return
   const style = document.createElement('style')
   style.id = STYLE_ID
   style.textContent = `
 #${ROOT_ID}{position:fixed;inset:0;pointer-events:none;z-index:40;font-family:"Segoe UI",system-ui,sans-serif}
+#${ROOT_ID} .so-fade{position:absolute;inset:0;background:#12141c;opacity:0;pointer-events:none;transition:opacity .18s ease}
 #${ROOT_ID} .so-letterbox{position:absolute;left:0;right:0;height:11vh;background:#0a0a0c;opacity:0;transition:opacity .35s ease;pointer-events:none}
 #${ROOT_ID} .so-letterbox.top{top:0}
 #${ROOT_ID} .so-letterbox.bottom{bottom:0}
 #${ROOT_ID} .so-letterbox.on{opacity:.92}
-#${ROOT_ID} .so-skip{position:absolute;top:calc(11vh + 12px);right:18px;pointer-events:auto;padding:10px 18px;border:0;border-radius:10px;background:rgba(20,20,28,.72);color:#fff;font-size:15px;font-weight:600;cursor:pointer;opacity:0;transition:opacity .25s}
+#${ROOT_ID} .so-tap{position:absolute;inset:0;z-index:1;border:0;background:transparent;pointer-events:none;cursor:pointer}
+#${ROOT_ID} .so-tap.on{pointer-events:auto}
+#${ROOT_ID} .so-skip{position:absolute;z-index:5;top:calc(11vh + 12px);right:18px;pointer-events:auto;padding:12px 22px;border:0;border-radius:12px;background:rgba(20,20,28,.72);color:#fff;font-size:20px;font-weight:800;cursor:pointer;opacity:0;transition:opacity .25s}
 #${ROOT_ID} .so-skip.on{opacity:1}
 #${ROOT_ID} .so-skip:hover{background:rgba(40,40,55,.9)}
-#${ROOT_ID} .so-subs{position:absolute;left:50%;bottom:calc(11vh + 28px);transform:translateX(-50%);width:min(720px,92vw);pointer-events:none;display:none;align-items:flex-end;gap:12px}
+#${ROOT_ID} .so-subs{position:absolute;left:50%;bottom:calc(11vh + 28px);transform:translateX(-50%);width:min(920px,94vw);pointer-events:none;display:none;align-items:flex-end;gap:16px}
 #${ROOT_ID} .so-subs.on{display:flex}
-#${ROOT_ID} .so-portrait{width:56px;height:56px;border-radius:50%;overflow:hidden;flex-shrink:0;box-shadow:0 4px 14px rgba(0,0,0,.35);background:#333}
-#${ROOT_ID} .so-portrait .portrait-disc{width:56px;height:56px;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:700;color:#fff}
-#${ROOT_ID} .so-bubble{flex:1;background:rgba(12,14,22,.82);color:#f5f5f7;border-radius:14px;padding:12px 16px;box-shadow:0 6px 20px rgba(0,0,0,.3)}
-#${ROOT_ID} .so-name{font-size:13px;font-weight:700;letter-spacing:.02em;color:#ffd54f;margin-bottom:4px}
-#${ROOT_ID} .so-text{font-size:17px;line-height:1.35}
+#${ROOT_ID} .so-portrait{width:84px;height:84px;border-radius:50%;overflow:hidden;flex-shrink:0;background:#333}
+#${ROOT_ID} .so-portrait .portrait-disc{width:84px;height:84px;display:flex;align-items:center;justify-content:center;font-size:36px;font-weight:800;color:#fff}
+#${ROOT_ID} .so-bubble{flex:1;background:rgba(10,12,20,.9);color:#fff;border-radius:20px;padding:16px 22px;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+#${ROOT_ID} .so-name{font-size:22px;font-weight:800;letter-spacing:.01em;margin-bottom:4px}
+#${ROOT_ID} .so-text{font-size:30px;font-weight:700;line-height:1.28;color:#fff}
 #${ROOT_ID} .so-card{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(.92);width:min(440px,90vw);pointer-events:auto;display:none;flex-direction:column;align-items:center;gap:14px;padding:28px 26px 24px;border-radius:22px;background:linear-gradient(160deg,#fff8e7 0%,#ffe0b2 45%,#ffcc80 100%);box-shadow:0 18px 48px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.7);opacity:0;transition:opacity .4s ease,transform .45s cubic-bezier(.2,.8,.2,1)}
 #${ROOT_ID} .so-card.on{display:flex;opacity:1;transform:translate(-50%,-50%) scale(1)}
 #${ROOT_ID} .so-card-title{font-size:26px;font-weight:800;color:#5d4037;text-align:center;line-height:1.2}
@@ -42,14 +56,18 @@ function ensureStyles(): void {
 #${ROOT_ID} .so-clue{position:absolute;left:50%;top:22%;transform:translateX(-50%);width:min(420px,88vw);pointer-events:auto;display:none;padding:16px 18px;border-radius:14px;background:rgba(255,253,231,.95);color:#5d4037;font-size:16px;box-shadow:0 10px 28px rgba(0,0,0,.22)}
 #${ROOT_ID} .so-clue.on{display:block}
 #${ROOT_ID} .so-clue button{margin-top:10px;padding:8px 16px;border:0;border-radius:8px;background:#ffa000;color:#fff;font-weight:600;cursor:pointer}
-#${ROOT_ID} .so-choices{position:absolute;inset:0;display:none;align-items:center;justify-content:center;pointer-events:auto;background:rgba(8,10,18,.45);padding:24px}
+#${ROOT_ID} .so-choices{position:absolute;inset:0;z-index:6;display:none;align-items:center;justify-content:center;pointer-events:auto;background:rgba(8,10,18,.28);padding:24px}
 #${ROOT_ID} .so-choices.on{display:flex}
-#${ROOT_ID} .so-choices-inner{display:flex;flex-direction:column;gap:14px;width:min(520px,94vw)}
-#${ROOT_ID} .so-choices-prompt{text-align:center;color:#fff;font-size:22px;font-weight:700;margin-bottom:6px;text-shadow:0 2px 8px rgba(0,0,0,.45)}
-#${ROOT_ID} .so-opt{padding:18px 20px;border:0;border-radius:16px;font-size:18px;font-weight:700;cursor:pointer;color:#3e2723;background:linear-gradient(180deg,#fffde7,#ffe082);box-shadow:0 8px 20px rgba(0,0,0,.2)}
-#${ROOT_ID} .so-opt:nth-child(3){background:linear-gradient(180deg,#e8f5e9,#a5d6a7)}
-#${ROOT_ID} .so-opt:nth-child(4){background:linear-gradient(180deg,#e3f2fd,#90caf9)}
-#${ROOT_ID} .so-opt:hover{filter:brightness(1.05);transform:translateY(-1px)}
+#${ROOT_ID} .so-choices-inner{display:flex;flex-direction:column;gap:16px;width:min(640px,94vw)}
+#${ROOT_ID} .so-choices-prompt{text-align:center;color:#fff;font-size:28px;font-weight:800;margin-bottom:8px;text-shadow:0 2px 8px rgba(0,0,0,.5)}
+#${ROOT_ID} .so-opt{display:flex;align-items:center;gap:16px;min-height:92px;padding:18px 22px;border:0;border-radius:22px;font-size:24px;font-weight:800;cursor:pointer;color:#3e2723;background:linear-gradient(180deg,#fffde7,#ffe082);box-shadow:0 10px 24px rgba(0,0,0,.22);opacity:0;transform:translateY(46px);animation:so-card-in .48s cubic-bezier(.2,.8,.2,1) forwards}
+#${ROOT_ID} .so-opt-icon{font-size:40px;width:56px;text-align:center;flex-shrink:0}
+#${ROOT_ID} .so-opt-label{text-align:left;line-height:1.25}
+#${ROOT_ID} .so-opt:nth-child(2){animation-delay:.04s}
+#${ROOT_ID} .so-opt:nth-child(3){background:linear-gradient(180deg,#e8f5e9,#a5d6a7);animation-delay:.12s}
+#${ROOT_ID} .so-opt:nth-child(4){background:linear-gradient(180deg,#e3f2fd,#90caf9);animation-delay:.2s}
+#${ROOT_ID} .so-opt:hover{filter:brightness(1.05)}
+@keyframes so-card-in{to{opacity:1;transform:translateY(0)}}
 #${ROOT_ID} .so-arrow{position:absolute;width:0;height:0;pointer-events:none;display:none;border-left:14px solid transparent;border-right:14px solid transparent;border-bottom:28px solid #ffca28;filter:drop-shadow(0 3px 4px rgba(0,0,0,.35));transform:translate(-50%,-50%)}
 #${ROOT_ID} .so-arrow.on{display:block}
 body:has(#dialogue:not(.hidden)) #btn-action-prompt,
@@ -63,6 +81,10 @@ export interface StoryOverlay {
   setLetterbox(on: boolean): void
   showSkip(onClick: () => void): void
   hideSkip(): void
+  /** Full-screen tap advances one line. Pass null to turn it off. */
+  setCutsceneTap(onTap: (() => void) | null): void
+  /** Short fade down, run `atMid` while the picture is soft, then fade up. */
+  fadeDip(atMid: () => void): Promise<void>
   showSubtitle(
     speaker: string,
     text: string,
@@ -79,7 +101,10 @@ export interface StoryOverlay {
   hideActionPrompt(): void
   showClue(text: string): Promise<void>
   hideClue(): void
-  showBigChoices(prompt: string, options: Array<{ id: string; label: string }>): Promise<string>
+  showBigChoices(
+    prompt: string,
+    options: Array<{ id: string; label: string; icon?: string }>,
+  ): Promise<string>
   hideChoices(): void
   setScreenArrow(x: number, y: number, visible: boolean): void
   dispose(): void
@@ -91,8 +116,10 @@ export function createStoryOverlay(): StoryOverlay {
   const root = document.createElement('div')
   root.id = ROOT_ID
   root.innerHTML = `
+    <div class="so-fade"></div>
     <div class="so-letterbox top"></div>
     <div class="so-letterbox bottom"></div>
+    <button type="button" class="so-tap" aria-label="Next line"></button>
     <button type="button" class="so-skip">Skip</button>
     <div class="so-subs">
       <div class="so-portrait"></div>
@@ -115,6 +142,8 @@ export function createStoryOverlay(): StoryOverlay {
 
   const topBar = root.querySelector('.so-letterbox.top') as HTMLElement
   const botBar = root.querySelector('.so-letterbox.bottom') as HTMLElement
+  const fadeEl = root.querySelector('.so-fade') as HTMLElement
+  const tapBtn = root.querySelector('.so-tap') as HTMLButtonElement
   const skipBtn = root.querySelector('.so-skip') as HTMLButtonElement
   const subs = root.querySelector('.so-subs') as HTMLElement
   const portrait = root.querySelector('.so-portrait') as HTMLElement
@@ -135,12 +164,19 @@ export function createStoryOverlay(): StoryOverlay {
   const arrow = root.querySelector('.so-arrow') as HTMLElement
 
   let skipHandler: (() => void) | null = null
+  let tapHandler: (() => void) | null = null
   let searchHandler: (() => void) | null = null
   let actionHandler: (() => void) | null = null
 
-  skipBtn.addEventListener('click', () => {
+  skipBtn.addEventListener('click', (ev) => {
+    ev.stopPropagation()
     skipVoiceLine()
+    stopCachedVoice()
     skipHandler?.()
+  })
+  tapBtn.addEventListener('click', (ev) => {
+    ev.preventDefault()
+    tapHandler?.()
   })
   searchBtn.addEventListener('click', () => searchHandler?.())
   actionBtn.addEventListener('click', () => actionHandler?.())
@@ -160,27 +196,56 @@ export function createStoryOverlay(): StoryOverlay {
       skipHandler = null
       skipBtn.classList.remove('on')
     },
+    setCutsceneTap(onTap) {
+      tapHandler = onTap
+      tapBtn.classList.toggle('on', !!onTap)
+    },
+    fadeDip(atMid) {
+      fadeEl.style.transition = 'opacity .18s ease'
+      fadeEl.style.opacity = '0.62'
+      return new Promise<void>((resolve) => {
+        window.setTimeout(() => {
+          try {
+            atMid()
+          } catch (err) {
+            console.warn('[story] shot fade', err)
+          }
+          fadeEl.style.transition = 'opacity .22s ease'
+          fadeEl.style.opacity = '0'
+          window.setTimeout(resolve, 230)
+        }, 190)
+      })
+    },
     showSubtitle(speaker, text, portraitId, speak = true, onVoiceEnd) {
       const who = (speaker || '').trim()
       const isNarrator = !who || /^narrator$/i.test(who)
+      const line = (text || '').replace(/\s*\n\s*/g, ' ').trim()
       nameEl.textContent = isNarrator ? '' : who
-      textEl.textContent = text
+      textEl.textContent = line
       if (isNarrator) {
         portrait.innerHTML = ''
         portrait.style.display = 'none'
+        nameEl.style.color = ''
       } else {
+        const color = colorForCharacter(portraitId || who)
         portrait.style.display = ''
+        portrait.style.boxShadow = `0 0 0 4px ${color}`
         portrait.innerHTML = portraitHtml(portraitId || who, who)
+        nameEl.style.color = color
       }
       subs.classList.add('on')
-      if (speak && !isNarrator) speakLine(text, who, onVoiceEnd)
-      else {
+      if (speak && !isNarrator) {
+        const played = playCachedLine(line, who, onVoiceEnd)
+        if (!played) speakLine(line, who, onVoiceEnd)
+      } else {
         stopVoice()
+        stopCachedVoice()
         onVoiceEnd?.()
       }
     },
     hideSubtitle() {
       stopVoice()
+      stopCachedVoice()
       subs.classList.remove('on')
     },
     showProblemCard(title, goal) {
@@ -244,17 +309,23 @@ export function createStoryOverlay(): StoryOverlay {
       return new Promise((resolve) => {
         choicesPrompt.textContent = prompt
         choicesInner.querySelectorAll('.so-opt').forEach((el) => el.remove())
-        for (const opt of options) {
+        options.forEach((opt, index) => {
           const btn = document.createElement('button')
           btn.type = 'button'
           btn.className = 'so-opt'
-          btn.textContent = opt.label
+          const icon = document.createElement('span')
+          icon.className = 'so-opt-icon'
+          icon.textContent = opt.icon || choiceIcon(opt.label, index)
+          const label = document.createElement('span')
+          label.className = 'so-opt-label'
+          label.textContent = opt.label
+          btn.append(icon, label)
           btn.addEventListener('click', () => {
             choices.classList.remove('on')
             resolve(opt.id)
           })
           choicesInner.appendChild(btn)
-        }
+        })
         choices.classList.add('on')
       })
     },
@@ -270,6 +341,7 @@ export function createStoryOverlay(): StoryOverlay {
     },
     dispose() {
       stopVoice()
+      stopCachedVoice()
       document.body.classList.remove('cutscene-active')
       root.remove()
     },
