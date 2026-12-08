@@ -5,9 +5,16 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from director.catalog import content_words
+from director.catalog import content_words, load_catalog
 from director.llm_call import ask_json, model_line, unwrap
 from director.shots import VAGUE_FOCUS, hero_reacted, hero_spoke, shot_text
+from shared.episode_v3 import (
+    LESSON_LABEL,
+    lesson_verb,
+    say_option_problems,
+    scene_action_problems,
+    story_is_lost_or_hidden,
+)
 
 _BAD = re.compile(
     r"\b(kill|murder|blood|gun|knife|drugs?|suicide|sexy|naked|damn|idiot|stupid|shut up|hate you)\b",
@@ -77,7 +84,8 @@ Score the story from 1 to 10. An 8 is the lowest score that can pass. Be strict.
 cliffhanger: Act 1 ends on the unresolved problem. Nothing is fixed, confessed, or forgiven before the choice. The hero only wonders.
 emotion: a warm opening, the hurt is on screen, and the tempting ending is gentle and sad. The wrong choice is not rewarded.
 dialogue: natural lines of 6 to 18 words, a child-friendly voice, and a clear personality for each person. One word only for Oh, No, or Wait.
-choices: the three options are clearly different actions the hero might take.
+choices: the three options are clearly different actions the hero might take. Each scene has 2 or 3 menu actions: one moves the story forward, the others return to the menu. Each important talk has say_options kind, curious, and unkind. An unkind reply gets a gentle sad reaction, then the hero can try again. Score choices below 8 when the menu or the say options are missing.
+Act 2 activities must fit the parent's problem: """ + LESSON_LABEL + """. A find or a hidden item only when something was really lost or hidden. Score dialogue below 8 when an Act 2 activity does not fit.
 islamic: MashaAllah is praise, InshaAllah is the future, JazakAllah is thanks, SubhanAllah is wonder. Never used about something bad.
 Reply with only this JSON object. Each score is an integer such as 8, never a fraction.
 {"cliffhanger":8,"emotion":8,"dialogue":8,"choices":8,"islamic":8}
@@ -149,18 +157,28 @@ def review(
         problems["act2"].append("Act 2 must leave the problem open. Nobody confesses before the hero chooses.")
     _note_misuse(shots1, problems["act1"])
     _note_misuse(shots2, problems["act2"])
-    clues = act2.get("clues") or plan.get("clues") or []
-    if not (2 <= len(clues) <= 3):
-        problems["act2"].append(f"Act 2 needs 2 or 3 clues, found {len(clues)}.")
-    for clue in clues:
-        if clue.get("at") not in look:
-            problems["act2"].append(f"Clue spot {clue.get('at')} is not in this place.")
-    if not _clues_ok(act2, look):
-        problems["act2"].append("Each clue needs a find or inspect step and a reaction line.")
+    parent_text = _parent_text(listener)
+    lost = story_is_lost_or_hidden(parent_text)
+    prop_names = _prop_names()
+    for msg in _activity_problems(act2, plan, parent_text, lost, prop_names):
+        problems["act2"].append(msg)
+    if lost:
+        clues = act2.get("clues") or plan.get("clues") or []
+        for clue in clues:
+            if clue.get("at") not in look:
+                problems["act2"].append(f"Clue spot {clue.get('at')} is not in this place.")
+        if clues and not _clues_ok(act2, look):
+            problems["act2"].append("Each clue needs a find or inspect step and a reaction line.")
     if not _exchanges_ok(act2, hero_name):
         problems["act2"].append(
-            "Talk steps must be 2 real exchanges of 2 to 4 lines, and both characters speak."
+            "Act 2 needs at least 1 real two-way talk: 2 to 4 lines, and both characters speak."
         )
+    for msg in scene_action_problems(act2.get("menu") or plan.get("menu"), label="Play scene"):
+        problems["act2"].append(msg)
+    for msg in scene_action_problems(act2.get("choice_menu") or plan.get("choice_menu"), label="Choice scene"):
+        problems["act2"].append(msg)
+    for msg in say_option_problems(act2.get("say_options") or plan.get("say_options"), label="Important talk"):
+        problems["act2"].append(msg)
     options = act2.get("options") or plan.get("options") or []
     kinds = [o.get("kind") for o in options]
     if kinds != ["kind", "tempting", "half"]:
@@ -206,7 +224,7 @@ def review(
     if len(blobs) == 3 and _too_alike(blobs):
         problems["act3"].append("The three endings tell the same scene. Their feelings must differ.")
 
-    flags = _flags(listener, hero_name, act1, act2, act3, allowed_focus, look)
+    flags = _flags(listener, plan, hero_name, act1, act2, act3, allowed_focus, look)
     det = _deterministic_scores(flags, problems)
     llm_scores, model = _llm_scores(
         listener, plan, act1, act2, act3, hero_name, use_llm=use_llm
@@ -248,7 +266,7 @@ def _llm_scores(
             "HERO: " + hero_name,
             "ACT 1:\n" + _digest(act1.get("shots") or []),
             "ACT 2 EXCHANGES:\n" + _digest_exchanges(act2.get("exchanges") or []),
-            "ACT 2 CLUES:\n" + _digest_clues(act2.get("clue_steps") or []),
+            "ACT 2 ACTIONS:\n" + _digest_actions(act2.get("actions") or plan.get("actions") or []),
             "CHOICES:\n"
             + "\n".join(
                 f"- {o.get('kind')}: {o.get('text')}" for o in (act2.get("options") or plan.get("options") or [])
@@ -284,6 +302,7 @@ def _llm_scores(
 
 def _flags(
     listener: dict[str, Any],
+    plan: dict[str, Any],
     hero_name: str,
     act1: dict[str, Any],
     act2: dict[str, Any],
@@ -336,7 +355,8 @@ def _flags(
         "hurt": _hurt_later(shots1),
         "tempting_bad": _tempting_is_bad(endings),
         "exchanges_ok": _exchanges_ok(act2, hero_name),
-        "clues_ok": _clues_ok(act2, look),
+        "activities_ok": _activities_ok(listener, plan, act2, look),
+        "menu_ok": _menu_ok(act2, plan),
         "ids": _spoken_ids(shots1) or _spoken_ids(act2_lines) or any(
             _spoken_ids(e.get("shots") or []) for e in endings
         ),
@@ -387,8 +407,12 @@ def _deterministic_scores(flags: dict[str, Any], problems: dict[str, list[str]])
             dialogue = 3
     if flags["focus_acts"] or flags["ids"]:
         dialogue = min(dialogue, 5)
-    if not flags["exchanges_ok"] or not flags["clues_ok"]:
+    if not flags["activities_ok"]:
+        dialogue = min(dialogue, 4)
+    if not flags["exchanges_ok"]:
         dialogue = min(dialogue, 6)
+    if not flags["menu_ok"]:
+        choices = min(choices, 4)
     if problems["act2"]:
         for msg in problems["act2"]:
             if "clearly different" in msg or "three different options" in msg or "different ending" in msg:
@@ -426,11 +450,11 @@ def _rewrite_for(scores: dict[str, int], flags: dict[str, Any]) -> list[str]:
             add("act1")
     if scores["dialogue"] < 8:
         add(_worst_lines(flags["line_counts"]))
-        if not flags["exchanges_ok"] or not flags["clues_ok"]:
+        if not flags["exchanges_ok"] or not flags["activities_ok"]:
             add("act2")
         for act in flags["focus_acts"]:
             add(act)
-    if scores["choices"] < 8:
+    if scores["choices"] < 8 or not flags["menu_ok"]:
         add("act2")
     if scores["islamic"] < 8:
         for act in flags["misuse_acts"] or ["act1"]:
@@ -729,6 +753,127 @@ def _tempting_is_bad(endings: list[dict[str, Any]]) -> bool:
     return not found
 
 
+_MYSTERY = re.compile(r"\b(hidden|hiding|clue|clues|search for|searching for|football)\b", re.I)
+
+
+def _parent_text(listener: dict[str, Any]) -> str:
+    return " ".join(
+        str(listener.get(key) or "") for key in ("parent_message", "what_happened", "hurt_or_sad")
+    )
+
+
+def _prop_names() -> list[str]:
+    names: list[str] = []
+    for prop in load_catalog()["props"]:
+        name = str(prop.get("name") or "").strip().lower()
+        ident = str(prop.get("id") or "").replace("_", " ").strip().lower()
+        if len(name) >= 4:
+            names.append(name)
+        if len(ident) >= 4 and ident not in names:
+            names.append(ident)
+    return names
+
+
+def _foreign_prop(text: str, what: str, names: list[str]) -> str:
+    low = what.lower()
+    for name in names:
+        if re.search(rf"\b{re.escape(name)}\b", text, re.I) and name not in low:
+            return name
+    return ""
+
+
+def _activity_blob(action: dict[str, Any]) -> str:
+    return " ".join(
+        str(action.get(key) or "") for key in ("lesson", "type", "text", "reaction", "at", "with")
+    )
+
+
+def _misfit(action: dict[str, Any], what: str, lost: bool, names: list[str]) -> str:
+    blob = _activity_blob(action)
+    kind = str(action.get("type") or "").lower()
+    lesson = lesson_verb(action.get("lesson") or action.get("action") or action.get("type") or "")
+    search = kind in {"find", "inspect", "spot_the_problem"} or bool(_MYSTERY.search(blob))
+    if search and not lost and not _MYSTERY.search(what):
+        return (
+            "Act 2 activity does not fit the parent's problem. "
+            "Nothing was lost or hidden. Do not search or find a hidden item. Use "
+            + LESSON_LABEL
+            + "."
+        )
+    foreign = _foreign_prop(blob, what, names)
+    if foreign and not lost:
+        return f"Act 2 activity about {foreign} does not fit the parent's problem."
+    if not lesson:
+        return "Act 2 activity does not fit the lesson. Use " + LESSON_LABEL + "."
+    return ""
+
+
+def _activity_problems(
+    act2: dict[str, Any],
+    plan: dict[str, Any],
+    parent_text: str,
+    lost: bool,
+    prop_names: list[str],
+) -> list[str]:
+    problems: list[str] = []
+    actions = [row for row in (act2.get("actions") or plan.get("actions") or []) if isinstance(row, dict)]
+    lesson_count = 0
+    for action in actions:
+        if lesson_verb(action.get("lesson") or action.get("action") or action.get("type")):
+            lesson_count += 1
+        msg = _misfit(action, parent_text, lost, prop_names)
+        if msg and msg not in problems:
+            problems.append(msg)
+    if lesson_count < 2:
+        problems.append(
+            "Act 2 needs at least 2 hands-on steps that fit the lesson (" + LESSON_LABEL + ")."
+        )
+    if not lost:
+        for step in act2.get("clue_steps") or []:
+            if not isinstance(step, dict):
+                continue
+            msg = _misfit(step, parent_text, lost, prop_names)
+            if msg and msg not in problems:
+                problems.append(msg)
+        spoken = shot_text(act2.get("shots") or [])
+        if _MYSTERY.search(spoken) and not _MYSTERY.search(parent_text):
+            problems.append(
+                "Act 2 activity does not fit the parent's problem. "
+                "Nothing was lost or hidden, so do not search or hide an item."
+            )
+        foreign = _foreign_prop(spoken, parent_text, prop_names)
+        if foreign:
+            problems.append(f"Act 2 activity about {foreign} does not fit the parent's problem.")
+    return problems
+
+
+def _menu_ok(act2: dict[str, Any], plan: dict[str, Any]) -> bool:
+    play = scene_action_problems(act2.get("menu") or plan.get("menu"), label="Play scene")
+    choice = scene_action_problems(act2.get("choice_menu") or plan.get("choice_menu"), label="Choice scene")
+    replies = say_option_problems(act2.get("say_options") or plan.get("say_options"), label="Important talk")
+    return not play and not choice and not replies
+
+
+def _activities_ok(
+    listener: dict[str, Any],
+    plan: dict[str, Any],
+    act2: dict[str, Any],
+    look: set[str],
+) -> bool:
+    del look
+    parent = _parent_text(listener)
+    lost = story_is_lost_or_hidden(parent)
+    return not _activity_problems(act2, plan, parent, lost, _prop_names())
+
+
+def _digest_actions(actions: list[Any]) -> str:
+    rows = []
+    for action in actions[:6]:
+        if isinstance(action, dict):
+            rows.append(f"{action.get('lesson')} @ {action.get('at')}: {action.get('text')}")
+    return "\n".join(rows)
+
+
 def _exchanges_ok(act2: dict[str, Any], hero_name: str) -> bool:
     good = 0
     hero_names = {hero_name, "hero"}
@@ -738,7 +883,7 @@ def _exchanges_ok(act2: dict[str, Any], hero_name: str) -> bool:
         speakers = {str(line.get("speaker") or "") for line in block if isinstance(line, dict)}
         if speakers & hero_names and len(speakers - hero_names) >= 1:
             good += 1
-    return good >= 2
+    return good >= 1
 
 
 def _clues_ok(act2: dict[str, Any], look: set[str]) -> bool:

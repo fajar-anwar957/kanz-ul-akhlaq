@@ -17,7 +17,7 @@ Only these places exist for play:
   - **Ammi**: kitchen / home — often cooking or tidying when the hero arrives.
   - **Dada Jan**: home sofa — often reading or resting.
   - **Bilal, Yusuf, Mariyam, Shamma**: classmates at school; also as characters.json allows elsewhere.
-  - **Aunty Amina**: class teacher at school (classroom/yard), plus mosque, city, visiting home as a guest. Never alone in the kitchen.
+  - **Teacher Amina**: class teacher at school (classroom/yard), plus mosque, city, visiting home as a guest. Never alone in the kitchen.
   - **Professor Aslam**: school (classroom, gate, yard); sometimes mosque. Never at home or in the kitchen.
   - **Uncle Saeed**: his shop on the city street, mosque, park, visiting home as a guest.
   - **Billu**: home (living room, Mariyam's bedroom, garden). Never alone on the city street.

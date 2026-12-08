@@ -17,7 +17,9 @@ import { createStoryOverlay, type StoryOverlay } from './StoryOverlay'
 import {
   applyShotPose,
   clearShotOccluderFades,
+  pickStoryCamera,
 } from './cinematicFraming'
+import { createFloorQuery, type FloorQuery, type FloorRoom } from './floorPath'
 import { runStoryFeature } from './FeatureRegistry'
 import {
   isEpisodeV3,
@@ -58,6 +60,8 @@ export interface EpisodePlayer {
   setStoryNpcHook(cb: ((n: number) => void) | null): void
   /** Current story phase for proof screenshots. */
   getPhase(): string
+  /** Tap near the glowing goal. Returns true when a story swallowed the tap. */
+  tapGoal(x: number, y: number, z: number): boolean
   dispose(): void
 }
 
@@ -124,17 +128,35 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
   const completedStepKeys = new Set<string>()
   let stepBusy = false
   let shotVoiceEnded = true
-  /** Elapsed time when the current shot's voice finished (for timing). */
-  let shotVoiceEndAt = 0
+  /** performance.now() when the current shot's voice finished. */
+  let shotVoiceEndMs = 0
+  /** True when this shot has a real voice clip (not just a duration). */
+  let shotHasVoice = false
+  /** performance.now() when the current line was shown. */
+  let lineShownAt = 0
   /** True while playCutscene's own clock is advancing the shots. */
   let cutsceneDrive = false
   /** Tap: finish the current line (or the walk into it). */
   let shotAdvance = false
+  /** Tap during a talk / narrated line. */
+  let lineAdvance = false
   let heroHoldEmotion: HeroStoryEmotion | null = null
   let heroTalkingShot = false
   let heroEmotionTick = 0
   let propsSpawnedFor: string | null = null
   let choiceFov = 50
+  let stagePos: THREE.Vector3 | null = null
+  let stageLook: THREE.Vector3 | null = null
+  let walkingToGoal = false
+  let walkDest: THREE.Vector3 | null = null
+  let walkStartedAt = 0
+  let walkPath: Array<{ x: number; y: number; z: number }> = []
+  let walkPathIndex = 0
+  let walkRescue: 'none' | 'out' | 'in' = 'none'
+  let walkRescueT = 0
+  let floorQ: FloorQuery | null = null
+  let floorPlace = ''
+  const fadedHeroMats: Array<{ mesh: THREE.Mesh; orig: THREE.Material | THREE.Material[] }> = []
 
   function log(type: string, extra: Partial<PlayEvent> = {}): void {
     events.push({
@@ -438,10 +460,6 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
     return base
   }
 
-  function worldRoot(): THREE.Object3D | null {
-    return deps.worldManager.current?.root ?? deps.scene
-  }
-
   function ensureStoryProps(): StoryPropRuntime {
     if (!storyProps) storyProps = createStoryPropRuntime(deps.scene, deps.heroActions)
     return storyProps
@@ -493,29 +511,27 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
       if (!spot) continue
       let x = spot.x
       let z = spot.z
-      // Keep >=0.8 m from hero and already-placed cast
+      // Stand on the floor at the spot. Nudge only when two people share it.
       const blockers: Array<{ x: number; z: number }> = []
       if (hero) blockers.push({ x: hero.x, z: hero.z })
       for (const other of npcs.values()) {
         blockers.push({ x: other.root.position.x, z: other.root.position.z })
       }
-      for (let attempt = 0; attempt < 12; attempt++) {
-        const clash = blockers.find((o) => Math.hypot(x - o.x, z - o.z) < 0.8)
+      for (let attempt = 0; attempt < 8; attempt++) {
+        const clash = blockers.find((o) => Math.hypot(x - o.x, z - o.z) < 0.75)
         if (!clash) break
-        const ang = (attempt / 12) * Math.PI * 2
-        x = clash.x + Math.cos(ang) * 1.6
-        z = clash.z + Math.sin(ang) * 1.6
+        const ang = (attempt / 8) * Math.PI * 2
+        x = spot.x + Math.cos(ang) * 0.85
+        z = spot.z + Math.sin(ang) * 0.85
       }
-      // Stand on the floor beside the spot (desk/sofa), never on top of it
-      const besideAng = (seen.size % 4) * (Math.PI / 2) + 0.35
-      x = spot.x + Math.cos(besideAng) * 0.95
-      z = spot.z + Math.sin(besideAng) * 0.95
       const cleared = deps.worldManager.findClearStand({ x, y: floorY, z })
       x = cleared.x
       z = cleared.z
       deps.worldManager.occupyStand?.(x, z)
       const actor = await createNpcActor(id, { x, y: floorY, z }, { child: isChildCharacter(id) })
       if (!actor) continue
+      actor.root.visible = true
+      actor.root.position.set(x, floorY, z)
       if (hero) actor.root.lookAt(hero.x, floorY, hero.z)
       const anim = String(ch.anim || ch.animation || ch.state || ch.feeling || 'idle').toLowerCase()
       applyAnim(actor, anim)
@@ -567,6 +583,7 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
     const budget = { used: 0, max: 24 }
     const heroPos = hero?.getPosition().clone() || new THREE.Vector3()
     for (const actor of npcs.values()) {
+      actor.root.visible = true
       actor.update(dt, {
         heroPos,
         camPos: deps.camera.camera.position,
@@ -654,9 +671,14 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
   }
 
   function frameShot(shot: CutsceneShot, pan = 0): void {
-    const focusId = shot.camera === 'pan' ? shot.pan_from || shot.look_at : shot.look_at
+    const speaker = shot.line?.speaker
+    const focusId =
+      shot.camera === 'pan'
+        ? shot.pan_from || speaker || shot.look_at
+        : speaker || shot.look_at || shot.actors?.[0]?.id
     const lookA =
       subjectOf(focusId) ||
+      subjectOf(shot.look_at) ||
       subjectOf(shot.actors?.[0]?.id) ||
       subjectOf('hero')
     const secondId =
@@ -686,7 +708,7 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
         if (!hero) continue
         const p = hero.getPosition().clone()
         if (Math.hypot(spot.x - p.x, spot.z - p.z) >= 0.4) {
-          hero.setMovementLocked(false)
+          hero.setMovementLocked(true)
           hero.clearNavigateTarget()
           hero.setNavigateTarget(spot.x, spot.y, spot.z)
         }
@@ -781,14 +803,17 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
 
   function beginShotVoice(shot: CutsceneShot, ov: StoryOverlay): void {
     shotVoiceEnded = true
-    shotVoiceEndAt = 0
+    shotVoiceEndMs = 0
+    shotHasVoice = false
+    lineShownAt = performance.now()
     if (!shot.line?.text) return
-    shotVoiceEnded = false
     const who = displaySpeaker(shot.line.speaker)
-    ov.showSubtitle(who, shot.line.text, shot.line.portrait || who, true, () => {
+    shotHasVoice = ov.showSubtitle(who, shot.line.text, shot.line.portrait || who, true, () => {
       shotVoiceEnded = true
-      shotVoiceEndAt = shotElapsed
+      shotVoiceEndMs = performance.now()
     })
+    shotVoiceEnded = !shotHasVoice
+    ov.showTapSkipHint()
   }
 
   function shotMinDuration(shot: CutsceneShot): number {
@@ -799,8 +824,7 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
   function waitShot(shot: CutsceneShot): Promise<void> {
     shotElapsed = 0.22
     panT = 0
-    const minDur = shotMinDuration(shot)
-    const maxDur = minDur + 4
+    const noVoiceDur = shotMinDuration(shot)
     return new Promise((resolve) => {
       let last = performance.now()
       const tick = (now: number) => {
@@ -813,17 +837,19 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
         last = now
         shotElapsed += dt
         if (shot.camera === 'pan') {
-          panT = Math.min(1, shotElapsed / Math.max(0.4, minDur))
+          panT = Math.min(1, shotElapsed / Math.max(0.4, noVoiceDur))
           frameShot(shot, panT)
         }
         tickStoryCast(dt)
-        let endAt = minDur
-        if (shot.line?.text) {
-          endAt = shotVoiceEnded
-            ? Math.min(maxDur, Math.max(minDur, shotVoiceEndAt + 0.6))
-            : maxDur
+        const voiced = !!shot.line?.text && shotHasVoice
+        if (voiced) {
+          if (shotVoiceEnded && now >= shotVoiceEndMs + 700) resolve()
+          else if (shotElapsed > 12) resolve()
+          else requestAnimationFrame(tick)
+          return
         }
-        if (shotElapsed >= endAt) resolve()
+        const shown = (now - lineShownAt) / 1000
+        if (shown >= noVoiceDur || shotElapsed > 12) resolve()
         else requestAnimationFrame(tick)
       }
       requestAnimationFrame(tick)
@@ -836,6 +862,7 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
     phase = cut === episode?.intro_cutscene ? 'intro' : 'outro'
     ;(window as unknown as { __storyPhase?: string }).__storyPhase = phase
     controlLocked = true
+    ov.setScreenArrow(0, 0, false)
     cutsceneDrive = true
     gameState.setPhase('dialogue')
     ov.setLetterbox(true)
@@ -873,11 +900,15 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
     ov.setCutsceneTap(null)
     ov.hideSubtitle()
     ov.setLetterbox(false)
+    ov.setScreenArrow(0, 0, false)
     clearShotOccluderFades()
-    for (const actor of npcs.values()) actor.setPerforming(false)
+    for (const actor of npcs.values()) {
+      actor.setPerforming(false)
+      actor.root.visible = true
+    }
     const hero = deps.getPlayer()
-    hero?.setMovementLocked(false)
     hero?.clearNavigateTarget()
+    hero?.setMovementLocked(true)
     heroHoldEmotion = null
     heroTalkingShot = false
     const done = cutsceneDone
@@ -886,6 +917,190 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
     activeShots = []
     cutsceneSkip = false
     done?.()
+  }
+
+  function lockStoryMotion(): void {
+    document.body.classList.add('story-playing')
+    const hero = deps.getPlayer()
+    hero?.setMovementLocked(true)
+    if (!walkingToGoal) hero?.clearNavigateTarget()
+  }
+
+  function floorQuery(): FloorQuery {
+    const id = deps.worldManager.current?.placeId || ''
+    if (!floorQ || floorPlace !== id) {
+      floorPlace = id
+      floorQ = createFloorQuery(
+        deps.worldManager.physics,
+        deps.worldManager.current?.worldColliders ?? null,
+        deps.worldManager.floorY,
+      )
+    }
+    return floorQ
+  }
+
+  function castPoints(): Array<{ x: number; z: number }> {
+    const pts: Array<{ x: number; z: number }> = []
+    for (const n of npcs.values()) {
+      pts.push({ x: n.root.position.x, z: n.root.position.z })
+    }
+    return pts
+  }
+
+  /** The story's room: the matching zone when the cast is inside it, otherwise a box around the cast. */
+  function storyRoom(): FloorRoom {
+    const placeId = deps.worldManager.current?.placeId ?? episode?.place ?? ''
+    const zoneId = (episode?.zone || '').toLowerCase()
+    const pts = castPoints()
+    let cx = 0
+    let cz = 0
+    if (pts.length) {
+      for (const p of pts) {
+        cx += p.x
+        cz += p.z
+      }
+      cx /= pts.length
+      cz /= pts.length
+    } else {
+      const hero = deps.getPlayer()?.getPosition()
+      if (hero) {
+        cx = hero.x
+        cz = hero.z
+      }
+    }
+
+    const zones = deps.worldManager.zones?.zonesForArea?.(placeId) || []
+    const contains = (zn: { center: { x: number; z: number }; size: { x: number; z: number } }) =>
+      Math.abs(cx - zn.center.x) <= zn.size.x / 2 && Math.abs(cz - zn.center.z) <= zn.size.z / 2
+    const roomish = (zn: { id: string; label?: string; size: { x: number; z: number } }) => {
+      if (/door|exit|entrance|link|portal/i.test(`${zn.id} ${zn.label || ''}`)) return false
+      if (zn.size.x < 2.4 || zn.size.z < 2.4) return false
+      if (zn.size.x > 18 || zn.size.z > 18) return false
+      return true
+    }
+    const fitting = zones.filter((zn) => roomish(zn) && contains(zn))
+    const named = zoneId
+      ? fitting.filter((zn) => {
+          const id = zn.id.toLowerCase()
+          const label = (zn.label || '').toLowerCase()
+          return id === zoneId || id.endsWith(`_${zoneId}`) || label === zoneId || id.includes(zoneId)
+        })
+      : []
+    const zone = (named.length ? named : fitting).sort(
+      (a, b) => a.size.x * a.size.z - b.size.x * b.size.z,
+    )[0]
+
+    let room: FloorRoom
+    if (zone) {
+      room = {
+        cx: zone.center.x,
+        cz: zone.center.z,
+        hx: zone.size.x / 2,
+        hz: zone.size.z / 2,
+      }
+    } else if (pts.length) {
+      let minX = Infinity
+      let maxX = -Infinity
+      let minZ = Infinity
+      let maxZ = -Infinity
+      for (const p of pts) {
+        minX = Math.min(minX, p.x)
+        maxX = Math.max(maxX, p.x)
+        minZ = Math.min(minZ, p.z)
+        maxZ = Math.max(maxZ, p.z)
+      }
+      const pad = 2.4
+      room = {
+        cx: (minX + maxX) / 2,
+        cz: (minZ + maxZ) / 2,
+        hx: Math.max(2.6, (maxX - minX) / 2 + pad),
+        hz: Math.max(2.6, (maxZ - minZ) / 2 + pad),
+      }
+    } else {
+      room = { cx, cz, hx: 3.2, hz: 3.2 }
+    }
+
+    const bounds = deps.worldManager.current?.worldColliders?.bounds
+    if (bounds) {
+      const minX = Math.max(bounds.minX + 0.45, room.cx - room.hx)
+      const maxX = Math.min(bounds.maxX - 0.45, room.cx + room.hx)
+      const minZ = Math.max(bounds.minZ + 0.45, room.cz - room.hz)
+      const maxZ = Math.min(bounds.maxZ - 0.45, room.cz + room.hz)
+      if (maxX - minX > 1.4 && maxZ - minZ > 1.4) {
+        room = {
+          cx: (minX + maxX) / 2,
+          cz: (minZ + maxZ) / 2,
+          hx: (maxX - minX) / 2,
+          hz: (maxZ - minZ) / 2,
+        }
+      }
+    }
+    return room
+  }
+
+  /** Fixed wide view from a high corner inside the story room. */
+  function frameStoryStage(rebuild = false): void {
+    if (!stagePos || !stageLook || rebuild) {
+      const room = storyRoom()
+      const floorY = deps.worldManager.floorY
+      const look = new THREE.Vector3(room.cx, floorY + 1.05, room.cz)
+      const sights: THREE.Vector3[] = [look.clone()]
+      for (const n of npcs.values()) {
+        n.root.visible = true
+        sights.push(new THREE.Vector3(n.root.position.x, floorY + 1.2, n.root.position.z))
+      }
+      const hero = deps.getPlayer()
+      if (hero) {
+        const p = hero.getPosition()
+        sights.push(new THREE.Vector3(p.x, floorY + 1.15, p.z))
+      }
+      const pose = pickStoryCamera(room, floorY, look, sights, (from, to) =>
+        deps.camera.wallBetween(from, to),
+      )
+      stagePos = pose.position
+      stageLook = pose.lookAt
+    }
+    deps.camera.setWorldPose(stagePos, stageLook)
+  }
+
+  function openingCast(): Array<{
+    name: string
+    id: string
+    spot: string
+    anim?: string
+    feeling?: string
+  }> {
+    if (!episode) return []
+    const map = new Map<
+      string,
+      { name: string; id: string; spot: string; anim?: string; feeling?: string }
+    >()
+    const put = (id: string | undefined, spot?: string, anim?: string, feeling?: string) => {
+      const name = String(id || '').trim()
+      if (!name || isHeroId(name) || /^narrator$/i.test(name)) return
+      const key = name.toLowerCase()
+      const prev = map.get(key)
+      if (!prev) {
+        map.set(key, { name, id: name, spot: spot || 'entrance', anim, feeling })
+      } else if (spot) {
+        prev.spot = spot
+        if (anim) prev.anim = anim
+      }
+    }
+    for (const c of episode.cast || []) put(c.name || c.id, c.spot, c.anim, c.feeling)
+    for (const sc of episode.scenes) {
+      for (const c of sc.characters || []) {
+        put(c.name || c.id, c.spot, c.anim || c.animation || c.state, c.feeling)
+      }
+    }
+    const shots = episode.intro_cutscene?.shots || []
+    for (const shot of shots) {
+      for (const a of shot.actors || []) put(a.id, a.spot, a.anim)
+      if (shot.line?.speaker) put(shot.line.speaker)
+    }
+    const first = shots[0]
+    for (const a of first?.actors || []) put(a.id, a.spot, a.anim)
+    return [...map.values()]
   }
 
   async function showProblemAndGlide(): Promise<void> {
@@ -900,34 +1115,18 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
         'Be kind and help!',
     }
 
-    // Camera glides to Yusuf first, then the problem card, then control
-    const hero = deps.getPlayer()
-    if (hero) {
-      setPhase('glide')
-      deps.camera.glideToFollow(hero.character.root, 1.4)
-      await new Promise<void>((resolve) => {
-        const start = performance.now()
-        const tick = () => {
-          if (!deps.camera.isGliding() || performance.now() - start > 4000) {
-            deps.camera.endCinematicMode()
-            resolve()
-            return
-          }
-          requestAnimationFrame(tick)
-        }
-        requestAnimationFrame(tick)
-      })
-    } else {
-      deps.camera.endCinematicMode()
-    }
+    await getOverlay().fadeDip(() => {
+      frameStoryStage(true)
+    })
 
     phase = 'problem_card'
     ;(window as unknown as { __storyPhase?: string }).__storyPhase = 'problem_card'
     await getOverlay().showProblemCard(card.title, card.goal)
 
-    controlLocked = false
+    lockStoryMotion()
     gameState.setPhase('playing')
     setPhase('playing')
+    frameStoryStage(true)
     deps.ui.showHud()
     refreshStoryBanner({
       title: card.title || episode.title,
@@ -1032,21 +1231,32 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
       characters: cast.map((c) => ({ id: charName(c), spot: c.spot })),
     })
     const current = deps.worldManager.current?.placeId
-    if (playable && playable !== current) {
+    const placeChanged = Boolean(playable && playable !== current)
+    if (placeChanged && playable) {
+      stagePos = null
+      stageLook = null
+      deps.ui.showStoryLoading(playable)
       try {
         await deps.goToArea(playable)
       } catch (err) {
         console.warn(`[EpisodePlayer] place "${playable}" failed`, err)
       }
+      propsSpawnedFor = null
     }
 
-    const placeChanged = Boolean(playable && playable !== current)
-    if (placeChanged) propsSpawnedFor = null
-    if (placeChanged || npcs.size === 0) await spawnCast(cast)
-    else await spawnCast(cast, false)
+    const everyone = openingCast()
+    if (placeChanged || npcs.size === 0) await spawnCast(everyone.length ? everyone : cast)
+    else await spawnCast(everyone.length ? everyone : cast, false)
+    for (const actor of npcs.values()) actor.root.visible = true
     const placeNow = deps.worldManager.current?.placeId ?? episode.place
     await spawnEpisodeProps(placeNow)
 
+    frameStoryStage(true)
+    lockStoryMotion()
+    if (placeChanged) {
+      deps.ui.clearCovers()
+      deps.ui.hideLoading()
+    }
     refreshStoryBanner()
 
     void runCurrentStep()
@@ -1107,18 +1317,52 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
     void runCurrentStep()
   }
 
-  function waitDialogueDismiss(): Promise<void> {
+  function readingSeconds(text: string): number {
+    const words = text.trim().split(/\s+/).filter(Boolean).length
+    return THREE.MathUtils.clamp(1.5 + words * 0.34, 1.6, 7)
+  }
+
+  /** One line. Advances when the voice ends plus 0.7s, or after its duration if there is no voice. Tap skips ahead. */
+  function playSpokenLine(speaker: string | undefined, text: string): Promise<void> {
+    const line = (text || '').replace(/\s*\n\s*/g, ' ').trim()
+    if (!line) return Promise.resolve()
+    const ov = getOverlay()
+    deps.ui.hideDialogue()
+    lineAdvance = false
+    const who = displaySpeaker(speaker)
+    const shownAt = performance.now()
+    let voiceEnded = false
+    let voiceEndMs = 0
+    const voiced = ov.showSubtitle(who, line, who, true, () => {
+      voiceEnded = true
+      voiceEndMs = performance.now()
+    })
+    ov.showTapSkipHint()
+    ov.setCutsceneTap(() => {
+      lineAdvance = true
+    })
+    const dur = readingSeconds(line)
     return new Promise((resolve) => {
-      const btn = document.querySelector('#btn-dialogue-next')
-      if (!btn) {
-        window.setTimeout(resolve, 900)
-        return
+      const tick = (now: number) => {
+        if (lineAdvance || cutsceneSkip) {
+          lineAdvance = false
+          finish()
+          return
+        }
+        if (voiced) {
+          if ((voiceEnded && now >= voiceEndMs + 700) || now - shownAt > 12000) finish()
+          else requestAnimationFrame(tick)
+          return
+        }
+        if ((now - shownAt) / 1000 >= dur) finish()
+        else requestAnimationFrame(tick)
       }
-      const handler = () => {
-        btn.removeEventListener('click', handler)
+      const finish = () => {
+        ov.hideSubtitle()
+        if (!cutsceneDrive) ov.setCutsceneTap(null)
         resolve()
       }
-      btn.addEventListener('click', handler)
+      requestAnimationFrame(tick)
     })
   }
 
@@ -1130,102 +1374,44 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
     talkingCharacterId = npc?.id ?? null
     if (npc) {
       const npcPos = npc.root.position
+      npc.root.visible = true
       npc.root.lookAt(heroPos.x, npcPos.y, heroPos.z)
       hero.character.faceDirection(npcPos.x - heroPos.x, npcPos.z - heroPos.z)
       npc.play('talk')
-      applyShotPose(
-        deps.camera,
-        'two_shot',
-        { position: npcPos.clone(), height: 1.35 },
-        { position: heroPos.clone(), height: 1.35 },
-        0,
-        worldRoot(),
-      )
     }
+    frameStoryStage(false)
   }
 
   function clearTalkCamera(): void {
     talkingCharacterId = null
     clearShotOccluderFades()
-    deps.camera.endCinematicMode()
-    const hero = deps.getPlayer()
-    if (hero) deps.camera.snapTo(hero.character.root)
+    frameStoryStage(false)
+    lockStoryMotion()
   }
 
-  /** Place Yusuf/Mariyam inside the story zone on free floor, facing the cast — never in a doorway. */
+  /** Place Yusuf/Mariyam on free floor inside the story room, near the cast, before the first shot. */
   function placeHeroInStoryZone(): void {
     const hero = deps.getPlayer()
     if (!hero || !episode) return
-    const floorY = deps.worldManager.floorY
-    const placeId = deps.worldManager.current?.placeId ?? episode.place
-    const zoneId = episode.zone || ''
-
-    let x = 0
-    let z = 0
-    let found = false
-
-    // Prefer authored story zone centre (not a door)
-    try {
-      const zones = deps.worldManager.zones?.zonesForArea?.(placeId) || []
-      const zone =
-        zones.find(
-          (zn) =>
-            zn.id === zoneId ||
-            zn.id.endsWith(`_${zoneId}`) ||
-            zn.label?.toLowerCase() === zoneId.toLowerCase() ||
-            (zoneId && zn.id.toLowerCase().includes(zoneId.toLowerCase())),
-        ) || zones.find((zn) => !/door|exit|entrance|link/i.test(zn.id + zn.label))
-      if (zone) {
-        x = zone.center.x
-        z = zone.center.z
-        found = true
+    const room = storyRoom()
+    const cast = castPoints()
+    let px = room.cx
+    let pz = room.cz
+    if (cast.length) {
+      px = 0
+      pz = 0
+      for (const p of cast) {
+        px += p.x
+        pz += p.z
       }
-    } catch {
-      /* zones API optional */
+      px /= cast.length
+      pz /= cast.length
     }
-
-    // Else stand near the cast centroid
-    if (!found && npcs.size) {
-      let sx = 0
-      let sz = 0
-      for (const n of npcs.values()) {
-        sx += n.root.position.x
-        sz += n.root.position.z
-      }
-      x = sx / npcs.size
-      z = sz / npcs.size + 1.6
-      found = true
-    }
-
-    if (!found) {
-      const safe =
-        resolveSpot(placeId, 'desk_row_3') ||
-        resolveSpot(placeId, 'table') ||
-        resolveSpot(placeId, 'rug')
-      if (safe && !/door|entrance|exit/i.test(safe.name)) {
-        x = safe.x
-        z = safe.z
-        found = true
-      }
-    }
-
-    if (!found) return
-    const cleared = deps.worldManager.findClearStand({ x, y: floorY, z })
-    hero.setPosition(cleared.x, floorY, cleared.z)
+    const cleared = floorQuery().freeStand({ x: px, z: pz }, room, cast, Math.max(room.hx, room.hz))
+    hero.setPosition(cleared.x, cleared.y, cleared.z)
+    hero.markSafe()
     deps.worldManager.occupyStand?.(cleared.x, cleared.z)
-
-    // Face the cast
-    if (npcs.size) {
-      let sx = 0
-      let sz = 0
-      for (const n of npcs.values()) {
-        sx += n.root.position.x
-        sz += n.root.position.z
-      }
-      const cx = sx / npcs.size
-      const cz = sz / npcs.size
-      hero.character.faceDirection(cx - cleared.x, cz - cleared.z)
-    }
+    hero.character.faceDirection(px - cleared.x, pz - cleared.z)
   }
 
   async function playTalkLines(
@@ -1253,15 +1439,7 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
           npc.root.lookAt(hp.x, npc.root.position.y, hp.z)
         }
       }
-      const shown = displaySpeaker(speaker)
-      const isNarrator = !speaker || /^narrator$/i.test(speaker)
-      deps.ui.showDialogue({
-        speaker: isNarrator ? undefined : shown,
-        portrait: line.portrait || (isNarrator ? undefined : shown),
-        text: line.text,
-        narrator: isNarrator,
-      })
-      await waitDialogueDismiss()
+      await playSpokenLine(speaker, line.text)
     }
 
     deps.ui.hideDialogue()
@@ -1277,16 +1455,11 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
       if (opt) {
         points += opt.points ?? 0
         if (opt.ending) chosenEnding = opt.ending
-        if (opt.response) {
-          deps.ui.showDialogue({ text: opt.response, narrator: true })
-          gameState.setPhase('dialogue')
-          await waitDialogueDismiss()
-          deps.ui.hideDialogue()
-        }
+        if (opt.response) await playSpokenLine('narrator', opt.response)
         if (opt.next && opt.next !== 'end') {
           clearTalkCamera()
           document.body.classList.remove('story-talking')
-          controlLocked = false
+          lockStoryMotion()
           gameState.setPhase('playing')
           setPhase('playing')
           const ending = episode?.endings?.find((e) => e.id === opt.next)
@@ -1312,7 +1485,7 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
 
     clearTalkCamera()
     document.body.classList.remove('story-talking')
-    controlLocked = false
+    lockStoryMotion()
     gameState.setPhase('playing')
     setPhase('playing')
   }
@@ -1397,10 +1570,9 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
     getOverlay().setLetterbox(false)
     for (const actor of npcs.values()) actor.setPerforming(false)
     if (!toCutscene) {
-      const hero = deps.getPlayer()
-      hero?.setMovementLocked(false)
-      deps.camera.endCinematicMode()
-      if (hero) deps.camera.snapTo(hero.character.root)
+      clearShotOccluderFades()
+      frameStoryStage(true)
+      lockStoryMotion()
     }
   }
 
@@ -1421,21 +1593,216 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
     ov.setLetterbox(true)
     hero?.character.playEmotion('thinking')
     let voiceDone = false
-    ov.showSubtitle(heroDisplayName(), think, heroDisplayName(), true, () => {
+    let voiceEndMs = 0
+    let skipThink = false
+    const voiced = ov.showSubtitle(heroDisplayName(), think, heroDisplayName(), true, () => {
       voiceDone = true
+      voiceEndMs = performance.now()
+    })
+    ov.showTapSkipHint()
+    ov.setCutsceneTap(() => {
+      skipThink = true
     })
     await zoomOnHero(1.2)
     const started = performance.now()
+    const quiet = readingSeconds(think)
     await new Promise<void>((resolve) => {
-      const tick = () => {
-        const elapsed = (performance.now() - started) / 1000
-        if ((voiceDone && elapsed >= 0.6) || elapsed >= 4.5) resolve()
+      const tick = (now: number) => {
+        if (skipThink) {
+          resolve()
+          return
+        }
+        if (voiced) {
+          if ((voiceDone && now >= voiceEndMs + 700) || now - started > 8000) resolve()
+          else requestAnimationFrame(tick)
+          return
+        }
+        if ((now - started) / 1000 >= quiet) resolve()
         else requestAnimationFrame(tick)
       }
       requestAnimationFrame(tick)
     })
     ov.hideSubtitle()
+    ov.setCutsceneTap(null)
     return ov.showBigChoices(cardPrompt, options)
+  }
+
+  function arriveAndAct(step: EpisodeStep): void {
+    if (stepBusy || completedStepKeys.has(stepKey())) return
+    if (episode?.scenes[sceneIndex]?.steps?.[stepIndex] !== step) return
+    walkingToGoal = false
+    walkDest = null
+    walkPath = []
+    walkPathIndex = 0
+    walkRescue = 'none'
+    setHeroFade(1)
+    const hero = deps.getPlayer()
+    hero?.clearNavigateTarget()
+    hero?.setMovementLocked(true)
+    const t = step.type
+    if (t === 'go_to' || t === 'follow') {
+      followCharacterId = null
+      followDest = null
+      sound.play('chime', 0.4)
+      completeStep(step)
+      return
+    }
+    if (t === 'talk') {
+      startTalkStep(step)
+      return
+    }
+    if (t === 'find') {
+      const hide =
+        hideSpots.find((h) => !h.searched && marker && h.pos.distanceTo(marker.position) < 1.4) ||
+        hideSpots.find((h) => !h.searched)
+      if (hide) void searchNearHide(step, hide)
+      return
+    }
+    if (t === 'wave') {
+      hero?.character.playAction('wave')
+      completeStep(step)
+      return
+    }
+    if (t === 'jump') {
+      hero?.character.playAction('jump')
+      completeStep(step)
+      return
+    }
+    if (t === 'inspect' || t === 'spot_the_problem') {
+      void (async () => {
+        const text = step.reveal_text || step.text || step.hint || 'You take a closer look.'
+        await playSpokenLine('narrator', text)
+        gameState.setPhase('playing')
+        lockStoryMotion()
+        completeStep(step)
+      })()
+      return
+    }
+    if (t === 'sit' || t === 'stand' || t === 'stand_up') {
+      deps.heroActions.tryInteract()
+      return
+    }
+    const evType = t === 'give_item' ? 'give' : t === 'place' ? 'put_down' : t
+    onHeroAction({
+      type: evType as HeroActionEvent['type'],
+      item: step.item,
+      characterId: stepCharacter(step),
+      spot: step.spot || step.at,
+    })
+  }
+
+  function setHeroFade(alpha: number): void {
+    const root = deps.getPlayer()?.character.root
+    if (!root) return
+    if (alpha >= 0.99) {
+      for (const rec of fadedHeroMats) rec.mesh.material = rec.orig
+      fadedHeroMats.length = 0
+      return
+    }
+    root.traverse((obj) => {
+      if (!(obj instanceof THREE.Mesh)) return
+      let rec = fadedHeroMats.find((item) => item.mesh === obj)
+      if (!rec) {
+        rec = { mesh: obj, orig: obj.material }
+        fadedHeroMats.push(rec)
+        const list = Array.isArray(obj.material) ? obj.material : [obj.material]
+        const clones = list.map((m) => m.clone())
+        obj.material = Array.isArray(obj.material) ? clones : clones[0]
+      }
+      const mats = Array.isArray(obj.material) ? obj.material : [obj.material]
+      for (const m of mats) {
+        if (!('opacity' in m)) continue
+        const mat = m as THREE.Material & { opacity: number; transparent: boolean; depthWrite: boolean }
+        mat.transparent = true
+        mat.depthWrite = alpha > 0.85
+        mat.opacity = alpha
+        mat.needsUpdate = true
+      }
+    })
+  }
+
+  /** Step along the floor path. A blocked step does not push the hero through a wall. */
+  function stepHeroAlongPath(player: NonNullable<ReturnType<EpisodePlayerDeps['getPlayer']>>, dt: number): void {
+    const floorY = deps.worldManager.floorY
+    const q = floorQuery()
+    let px = player.getPosition().x
+    let pz = player.getPosition().z
+    let left = 1.5 * dt
+    while (left > 0.0001 && walkPathIndex < walkPath.length) {
+      const wp = walkPath[walkPathIndex]
+      const dx = wp.x - px
+      const dz = wp.z - pz
+      const d = Math.hypot(dx, dz)
+      if (d < 0.12) {
+        walkPathIndex++
+        continue
+      }
+      const step = Math.min(left, d)
+      const nx = px + (dx / d) * step
+      const nz = pz + (dz / d) * step
+      if (q.blocked(nx, nz)) return
+      player.setPosition(nx, floorY, nz)
+      player.character.faceDirection(dx, dz)
+      player.clearNavigateTarget()
+      px = nx
+      pz = nz
+      left -= step
+    }
+  }
+
+  function beginGoalWalk(step: EpisodeStep): void {
+    const hero = deps.getPlayer()
+    const goal = marker?.position
+    if (!hero || !goal || stepBusy || walkRescue !== 'none') return
+    const room = storyRoom()
+    const pos = hero.getPosition()
+    let destX = goal.x
+    let destZ = goal.z
+    const beside =
+      step.type === 'talk' ||
+      step.type === 'wave' ||
+      step.type === 'give' ||
+      step.type === 'give_item' ||
+      [...npcs.values()].some((n) => Math.hypot(n.root.position.x - goal.x, n.root.position.z - goal.z) < 1.2)
+    if (beside) {
+      const dx = pos.x - goal.x
+      const dz = pos.z - goal.z
+      const len = Math.hypot(dx, dz) || 1
+      destX = goal.x + (dx / len) * 0.95
+      destZ = goal.z + (dz / len) * 0.95
+    }
+    const cleared = floorQuery().freeStand({ x: destX, z: destZ }, room, [], 1.6)
+    const dest = new THREE.Vector3(cleared.x, cleared.y, cleared.z)
+    if (Math.hypot(pos.x - dest.x, pos.z - dest.z) < 0.75) {
+      arriveAndAct(step)
+      return
+    }
+    const path = floorQuery().findPath({ x: pos.x, z: pos.z }, { x: dest.x, z: dest.z })
+    walkingToGoal = true
+    walkDest = dest
+    walkPath = path
+    walkPathIndex = 0
+    walkStartedAt = performance.now()
+    walkRescue = 'none'
+    walkRescueT = 0
+    hero.setMovementLocked(true)
+    hero.clearNavigateTarget()
+    if (!path.length) {
+      walkRescue = 'out'
+      walkRescueT = 0
+    }
+  }
+
+  function tapGoal(x: number, y: number, z: number): boolean {
+    void y
+    if (!active || cutsceneDrive) return true
+    if (phase !== 'playing' && phase !== 'find') return true
+    const goal = marker?.position
+    const step = episode?.scenes[sceneIndex]?.steps?.[stepIndex]
+    if (!goal || !step || stepBusy) return true
+    if (Math.hypot(goal.x - x, goal.z - z) > 2.4) return true
+    beginGoalWalk(step)
+    return true
   }
 
   async function activateStep(step: EpisodeStep): Promise<void> {
@@ -1634,13 +2001,8 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
             sound.play('reward')
           } else sound.play('wrong_soft')
           if (opt.ending) chosenEnding = opt.ending
-          if (opt.response) {
-            deps.ui.showDialogue({ text: opt.response, narrator: true })
-            gameState.setPhase('dialogue')
-            await waitDialogueDismiss()
-            deps.ui.hideDialogue()
-          }
-          controlLocked = false
+          if (opt.response) await playSpokenLine('narrator', opt.response)
+          lockStoryMotion()
           gameState.setPhase('playing')
           setPhase('playing')
           const nextId = opt.next
@@ -1666,7 +2028,7 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
           return
         }
         settleAfterChoice(false)
-        controlLocked = false
+        lockStoryMotion()
         gameState.setPhase('playing')
         setPhase('playing')
         completeStep(step)
@@ -1674,14 +2036,8 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
       }
       case 'narrate': {
         const who = displaySpeaker(step.speaker)
-        deps.ui.showDialogue({
-          text: step.text || '',
-          speaker: who && !/^narrator$/i.test(who) ? who : undefined,
-          narrator: !step.speaker || /^narrator$/i.test(String(step.speaker)),
-        })
         gameState.setPhase('dialogue')
-        await waitDialogueDismiss()
-        deps.ui.hideDialogue()
+        await playSpokenLine(who, step.text || '')
         gameState.setPhase('playing')
         completeStep(step)
         break
@@ -1857,6 +2213,8 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
     for (const n of npcs.values()) {
       if (Math.random() < 0.5) n.react('sad')
     }
+    const nextSpot = hideSpots.find((h) => !h.searched)
+    if (nextSpot) showMarkerAt({ x: nextSpot.pos.x, y: nextSpot.pos.y, z: nextSpot.pos.z }, 1.8)
   }
 
   function startTalkStep(step: EpisodeStep, characterId?: string): void {
@@ -1936,10 +2294,7 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
           step.reveal_text ||
           step.text ||
           'You look closely. It seems important.'
-        deps.ui.showDialogue({ text: body, narrator: true })
-        gameState.setPhase('dialogue')
-        await waitDialogueDismiss()
-        deps.ui.hideDialogue()
+        await playSpokenLine('narrator', body)
         gameState.setPhase('playing')
         points += step.points ?? 3
         completeStep(step)
@@ -2000,14 +2355,9 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
     if (ending?.outro_cutscene?.shots?.length) {
       await playCutscene(ending.outro_cutscene)
     } else if (ending?.text) {
-      deps.getPlayer()?.setMovementLocked(false)
-      deps.ui.showDialogue({
-        text: ending.text,
-        narrator: true,
-      })
+      deps.getPlayer()?.setMovementLocked(true)
       gameState.setPhase('dialogue')
-      await waitDialogueDismiss()
-      deps.ui.hideDialogue()
+      await playSpokenLine('narrator', ending.text)
     }
 
     // Reflection moment: verified hadith card (skip silently if none verified)
@@ -2019,6 +2369,7 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
     })
 
     active = false
+    document.body.classList.remove('story-playing')
     setPhase('done')
     callSetStoryArea(null)
     clearShotOccluderFades()
@@ -2056,44 +2407,24 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
       getOverlay().setScreenArrow(0, 0, false)
       return
     }
-    const pos = player.getPosition()
     const target = marker.position
-    const dx = target.x - pos.x
-    const dz = target.z - pos.z
-    const dist = Math.hypot(dx, dz)
-    // World arrow
-    if (dist > 1.2) {
-      if (!guideArrow) {
-        const dir = new THREE.Vector3(dx, 0, dz).normalize()
-        guideArrow = new THREE.ArrowHelper(
-          dir,
-          pos.clone().add(new THREE.Vector3(0, 1.3, 0)),
-          1.2,
-          0xffca28,
-          0.32,
-          0.22,
-        )
-        deps.scene.add(guideArrow)
-      } else {
-        const dir = new THREE.Vector3(dx, 0, dz).normalize()
-        guideArrow.position.copy(pos).add(new THREE.Vector3(0, 1.3, 0))
-        guideArrow.setDirection(dir)
-      }
-    } else if (guideArrow) {
+    if (guideArrow) {
       deps.scene.remove(guideArrow)
       guideArrow.dispose()
       guideArrow = null
     }
 
-    // Screen-space chevron toward marker
     const cam = deps.camera.camera
     const projected = target.clone()
-    projected.y += 1.2
+    projected.y += 1.35
     projected.project(cam)
-    const x = (projected.x * 0.5 + 0.5) * window.innerWidth
-    const y = (-projected.y * 0.5 + 0.5) * window.innerHeight
-    const onScreen = projected.z < 1 && x > 0 && x < window.innerWidth && y > 0 && y < window.innerHeight
-    getOverlay().setScreenArrow(x, Math.max(40, y - 30), dist > 1.4 && onScreen)
+    let x = (projected.x * 0.5 + 0.5) * window.innerWidth
+    let y = (-projected.y * 0.5 + 0.5) * window.innerHeight
+    if (projected.z > 1) y = window.innerHeight - 140
+    x = THREE.MathUtils.clamp(x, 56, window.innerWidth - 56)
+    y = THREE.MathUtils.clamp(y, 88, window.innerHeight - 88)
+    const showHand = phase === 'playing' || phase === 'find'
+    getOverlay().setScreenArrow(x, y - 36, showHand)
 
     // Pulse marker
     marker.userData.bob = ((marker.userData.bob as number) || 0) + dt
@@ -2239,15 +2570,34 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
       sitHoldUntil = 0
       completedStepKeys.clear()
       stepBusy = false
+      stagePos = null
+      stageLook = null
+      walkingToGoal = false
+      walkDest = null
+      walkPath = []
+      walkPathIndex = 0
+      walkRescue = 'none'
+      floorQ = null
       clearMarker()
       document.body.classList.remove('story-talking')
       startedAt = performance.now()
       active = true
       controlLocked = true
       setPhase('starting')
+      lockStoryMotion()
       heroActionUnsub?.()
       heroActionUnsub = deps.heroActions.on(onHeroAction)
-      getOverlay()
+      const ov = getOverlay()
+      ov.setGoalTap(() => {
+        const step = episode?.scenes[sceneIndex]?.steps?.[stepIndex]
+        if (!step || stepBusy || cutsceneDrive) return
+        if (phase !== 'playing' && phase !== 'find') return
+        beginGoalWalk(step)
+      })
+      refreshStoryBanner({
+        title: ready.title,
+        goal: ready.problem_card?.goal || ready.goal || ready.intro_text || ready.title || 'Help kindly',
+      })
 
       const first = ready.scenes[0]
       const cast = sceneCast(first || { id: 's0', characters: [] })
@@ -2268,21 +2618,31 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
       deps.ui.setLoadingProgress(0.9)
       deps.ui.setStars(gameState.stars)
 
-      // Place cast before intro so shots can frame them acting the problem
+      // Every cast member is on the floor at their spot before the first shot.
+      const roster = openingCast()
       await spawnCast(
-        cast.length
-          ? cast
-          : (ready.cast || [])
-              .filter((c) => c.spot)
-              .map((c) => ({ name: c.name, spot: c.spot!, anim: c.anim, feeling: c.feeling })),
+        roster.length
+          ? roster
+          : cast.length
+            ? cast
+            : (ready.cast || [])
+                .filter((c) => c.spot)
+                .map((c) => ({ name: c.name, id: c.id, spot: c.spot!, anim: c.anim, feeling: c.feeling })),
       )
+      for (const actor of npcs.values()) actor.root.visible = true
       await spawnEpisodeProps(deps.worldManager.current?.placeId || place)
       deps.ui.setLoadingProgress(1)
-      deps.ui.hideLoading()
 
-      // Inside the story zone on free floor, facing the cast — never a doorway
+      const heroNow = deps.getPlayer()
+      if (heroNow) heroNow.character.root.visible = true
       placeHeroInStoryZone()
       callSetStoryArea(ready.zone || ready.place || null)
+      const openingShot = ready.intro_cutscene?.shots?.[0]
+      if (openingShot) frameShot(openingShot, 0)
+      else frameStoryStage(true)
+      lockStoryMotion()
+      deps.ui.clearCovers()
+      deps.ui.hideLoading()
 
       log('adventure_start', { detail: ready.recipe_id })
       // Cast acts out the problem first (emotions + voices + cameras)
@@ -2294,6 +2654,7 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
 
     update(dt: number): void {
       if (!active || !episode) return
+      void controlLocked
       deps.actionFeedback?.update(dt)
 
       // Sit hold_seconds: child must remain seated
@@ -2320,13 +2681,9 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
       if (!player) return
       const pos = player.getPosition()
 
-      // During glide, keep following blend alive
-      if (phase === 'glide' || deps.camera.isGliding()) {
-        deps.camera.follow(player.character.root, dt)
-      } else if (!deps.camera.isCinematic()) {
-        // Follow is normally driven by main loop; when cinematic talk, skip
-      } else if (phase === 'talk') {
-        // keep framed
+      if (phase === 'playing' || phase === 'find' || phase === 'talk') {
+        frameStoryStage(false)
+        lockStoryMotion()
       }
 
       const budget = { used: 0, max: 5 }
@@ -2350,6 +2707,7 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
           }
         }
 
+        actor.root.visible = true
         actor.update(dt, {
           heroPos: pos,
           camPos: deps.camera.camera.position,
@@ -2359,7 +2717,7 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
         })
       }
 
-      if (controlLocked && phase !== 'find') return
+      if (phase !== 'playing' && phase !== 'find') return
 
       updateGuideArrow(dt)
 
@@ -2367,11 +2725,50 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
       const step = scene?.steps?.[stepIndex]
       if (!step) return
 
-      if (step.type === 'go_to' && marker) {
-        if (pos.distanceTo(marker.position) < 1.15) {
-          sound.play('chime', 0.4)
-          completeStep(step)
+      if (walkingToGoal && walkDest) {
+        if (walkRescue === 'out' || walkRescue === 'in') {
+          walkRescueT += dt
+          if (walkRescue === 'out') {
+            setHeroFade(1 - Math.min(1, walkRescueT / 0.25))
+            if (walkRescueT >= 0.25) {
+              player.setPosition(walkDest.x, walkDest.y, walkDest.z)
+              player.markSafe()
+              player.clearNavigateTarget()
+              const cast = castPoints()
+              if (cast.length) {
+                let sx = 0
+                let sz = 0
+                for (const p of cast) {
+                  sx += p.x
+                  sz += p.z
+                }
+                player.character.faceDirection(sx / cast.length - walkDest.x, sz / cast.length - walkDest.z)
+              }
+              walkRescue = 'in'
+              walkRescueT = 0
+              setHeroFade(0)
+            }
+          } else {
+            setHeroFade(Math.min(1, walkRescueT / 0.25))
+            if (walkRescueT >= 0.25) {
+              setHeroFade(1)
+              walkRescue = 'none'
+              arriveAndAct(step)
+            }
+          }
           return
+        }
+        stepHeroAlongPath(player, dt)
+        const here = player.getPosition()
+        const dist = Math.hypot(here.x - walkDest.x, here.z - walkDest.z)
+        if (dist < 0.7) {
+          arriveAndAct(step)
+          return
+        }
+        if ((performance.now() - walkStartedAt) / 1000 > 2.5) {
+          player.clearNavigateTarget()
+          walkRescue = 'out'
+          walkRescueT = 0
         }
       }
 
@@ -2381,10 +2778,7 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
             const text = step.text || step.hint || 'You take a closer look.'
             void (async () => {
               awaitingHeroAction = null
-              deps.ui.showDialogue({ text, narrator: true })
-              gameState.setPhase('dialogue')
-              await waitDialogueDismiss()
-              deps.ui.hideDialogue()
+              await playSpokenLine('narrator', text)
               gameState.setPhase('playing')
               completeStep(step)
             })()
@@ -2463,10 +2857,14 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
       onStoryNpcCount = cb
     },
     getPhase: () => phase,
+    tapGoal,
     dispose(): void {
       active = false
+      walkingToGoal = false
+      walkRescue = 'none'
+      setHeroFade(1)
       stepBusy = false
-      document.body.classList.remove('story-talking')
+      document.body.classList.remove('story-talking', 'story-playing')
       callSetStoryArea(null)
       clearShotOccluderFades()
       clearMarker()

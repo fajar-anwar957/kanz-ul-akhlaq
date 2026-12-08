@@ -6,15 +6,15 @@
   "title": "The chalk at the board",
   "place": "home_interior",
   "main_mechanic": "choice",
-  "intro_text": "After class, Aunty Amina wants a quiet word at the gate.",
-  "goal": "Meet Aunty Amina in the living room",
+  "intro_text": "After class, Teacher Amina wants a quiet word at the gate.",
+  "goal": "Meet Teacher Amina in the living room",
   "twist": {
     "scene_id": "s3",
     "description": "Bilal whispered that he knocked the chalk cup by accident and is scared to say it."
   },
   "cast": [
     {
-      "name": "Aunty Amina",
+      "name": "Teacher Amina",
       "goal": "find out what happened without scolding",
       "feeling": "calm but serious",
       "secret": "she already saw chalk dust on Yusuf's sleeve"
@@ -41,11 +41,11 @@
     {
       "id": "s1",
       "place": "home_interior",
-      "goal": "Walk to Aunty Amina",
-      "narration": "The bench sits by the gate. The door is closed. Aunty Amina waits near the gate.",
+      "goal": "Walk to Teacher Amina",
+      "narration": "The bench sits by the gate. The door is closed. Teacher Amina waits near the gate.",
       "characters": [
         {
-          "name": "Aunty Amina",
+          "name": "Teacher Amina",
           "spot": "entrance",
           "state": "idle"
         },
@@ -57,15 +57,15 @@
       ],
       "dialogue": [
         {
-          "speaker": "Aunty Amina",
+          "speaker": "Teacher Amina",
           "text": "Assalamu alaikum, Yusuf. Beta, come to the gate."
         },
         {
           "speaker": "hero",
-          "text": "Wa alaikum assalam, Aunty Amina. Is something wrong?"
+          "text": "Wa alaikum assalam, Teacher Amina. Is something wrong?"
         },
         {
-          "speaker": "Aunty Amina",
+          "speaker": "Teacher Amina",
           "text": "The chalk cup fell near the board. The floor is dusty."
         },
         {
@@ -77,7 +77,7 @@
           "text": "I was near the board too. You look worried, Bilal."
         },
         {
-          "speaker": "Aunty Amina",
+          "speaker": "Teacher Amina",
           "text": "No shouting. I only want the truth, gently."
         }
       ],
@@ -88,7 +88,7 @@
         },
         {
           "type": "talk",
-          "character": "Aunty Amina"
+          "character": "Teacher Amina"
         }
       ],
       "next": "s2"
@@ -129,7 +129,7 @@
         },
         {
           "speaker": "hero",
-          "text": "Accidents happen. Aunty Amina said no scolding."
+          "text": "Accidents happen. Teacher Amina said no scolding."
         },
         {
           "speaker": "Shamma",
@@ -151,12 +151,12 @@
     {
       "id": "s3",
       "place": "home_interior",
-      "goal": "Choose what to say to Aunty Amina",
+      "goal": "Choose what to say to Teacher Amina",
       "is_twist": true,
-      "narration": "Back at the gate, Aunty Amina stands by the bench. Bilal's eyes are wet.",
+      "narration": "Back at the gate, Teacher Amina stands by the bench. Bilal's eyes are wet.",
       "characters": [
         {
-          "name": "Aunty Amina",
+          "name": "Teacher Amina",
           "spot": "entrance",
           "state": "listening"
         },
@@ -176,7 +176,7 @@
           "text": "She said she wants the truth, not shouting."
         },
         {
-          "speaker": "Aunty Amina",
+          "speaker": "Teacher Amina",
           "text": "Yusuf, Bilal — were you both near the board?"
         },
         {
@@ -187,8 +187,8 @@
       "steps": [
         {
           "type": "choice",
-          "prompt": "What will you tell Aunty Amina?",
-          "text": "What will you tell Aunty Amina?",
+          "prompt": "What will you tell Teacher Amina?",
+          "text": "What will you tell Teacher Amina?",
           "options": [
             {
               "id": "honest",
@@ -221,7 +221,7 @@
               "next": "s4_quiet",
               "points": {},
               "set": {},
-              "response": "Bilal smiles a little, but Aunty Amina waits."
+              "response": "Bilal smiles a little, but Teacher Amina waits."
             }
           ]
         }
@@ -234,7 +234,7 @@
       "narration": "Chalk dust marks the bench leg. The gate creaks in the breeze.",
       "characters": [
         {
-          "name": "Aunty Amina",
+          "name": "Teacher Amina",
           "spot": "entrance",
           "state": "warm"
         },
@@ -251,14 +251,14 @@
         },
         {
           "speaker": "Bilal",
-          "text": "I am sorry, Aunty Amina. I was scared."
+          "text": "I am sorry, Teacher Amina. I was scared."
         },
         {
-          "speaker": "Aunty Amina",
+          "speaker": "Teacher Amina",
           "text": "MashaAllah. Thank you for speaking with kindness."
         },
         {
-          "speaker": "Aunty Amina",
+          "speaker": "Teacher Amina",
           "text": "Accidents are for fixing, not for hiding."
         },
         {
@@ -266,14 +266,14 @@
           "text": "Shukriya, Yusuf. I feel better now."
         },
         {
-          "speaker": "Aunty Amina",
+          "speaker": "Teacher Amina",
           "text": "Sweep together. Then go play by the playground centre."
         }
       ],
       "steps": [
         {
           "type": "talk",
-          "character": "Aunty Amina"
+          "character": "Teacher Amina"
         },
         {
           "type": "narrate",
@@ -286,10 +286,10 @@
       "id": "s4_unsure",
       "place": "home_interior",
       "goal": "Try again with kinder words",
-      "narration": "Aunty Amina folds her arms softly, not angry — waiting.",
+      "narration": "Teacher Amina folds her arms softly, not angry — waiting.",
       "characters": [
         {
-          "name": "Aunty Amina",
+          "name": "Teacher Amina",
           "spot": "entrance",
           "state": "patient"
         },
@@ -305,7 +305,7 @@
           "text": "I… I am not sure. Maybe the ball hit the cup?"
         },
         {
-          "speaker": "Aunty Amina",
+          "speaker": "Teacher Amina",
           "text": "Almost, Beta. Do you need a breath?"
         },
         {
@@ -313,7 +313,7 @@
           "text": "It was my ball. I can say it now."
         },
         {
-          "speaker": "Aunty Amina",
+          "speaker": "Teacher Amina",
           "text": "Good. Truth can come in small steps."
         },
         {
@@ -321,14 +321,14 @@
           "text": "Next time I will say it clearly at once."
         },
         {
-          "speaker": "Aunty Amina",
+          "speaker": "Teacher Amina",
           "text": "InshaAllah. Let us clean the board together."
         }
       ],
       "steps": [
         {
           "type": "talk",
-          "character": "Aunty Amina"
+          "character": "Teacher Amina"
         },
         {
           "type": "narrate",
@@ -344,7 +344,7 @@
       "narration": "The gate shadows grow longer. Shamma peeks from the door.",
       "characters": [
         {
-          "name": "Aunty Amina",
+          "name": "Teacher Amina",
           "spot": "entrance",
           "state": "sad"
         },
@@ -356,7 +356,7 @@
       ],
       "dialogue": [
         {
-          "speaker": "Aunty Amina",
+          "speaker": "Teacher Amina",
           "text": "Silence can feel safe. It also keeps us guessing."
         },
         {
@@ -368,7 +368,7 @@
           "text": "I wanted to protect you. I made it harder."
         },
         {
-          "speaker": "Aunty Amina",
+          "speaker": "Teacher Amina",
           "text": "Friends protect with truth, not with hiding."
         },
         {
@@ -399,7 +399,7 @@
       "title": "Clear voice",
       "summary": "You told what happened. Bilal apologised and you cleaned together.",
       "reflection": "Truth felt scary for a minute, then lighter — like opening a window.",
-      "text": "Aunty Amina smiles. Bilal thanks you. Honesty fixed the mess."
+      "text": "Teacher Amina smiles. Bilal thanks you. Honesty fixed the mess."
     },
     {
       "id": "unsure",
@@ -417,5 +417,5 @@
     }
   ],
   "reflection_question": "When did telling the truth feel hardest — before, during, or after?",
-  "parent_note": "Yusuf practised honesty At home with Aunty Amina: telling the truth kindly when a friend was scared."
+  "parent_note": "Yusuf practised honesty At home with Teacher Amina: telling the truth kindly when a friend was scared."
 }

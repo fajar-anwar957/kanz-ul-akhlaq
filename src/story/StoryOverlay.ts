@@ -1,5 +1,5 @@
 import { colorForCharacter, portraitHtml } from '../game/softCharacter'
-import { speakLine, skipVoiceLine, stopVoice } from '../audio/voice'
+import { isVoiceEnabled, speakLine, skipVoiceLine, stopVoice } from '../audio/voice'
 import { playCachedLine, stopCachedVoice } from './lineVoice'
 
 /**
@@ -26,7 +26,7 @@ function ensureStyles(): void {
   style.id = STYLE_ID
   style.textContent = `
 #${ROOT_ID}{position:fixed;inset:0;pointer-events:none;z-index:40;font-family:"Segoe UI",system-ui,sans-serif}
-#${ROOT_ID} .so-fade{position:absolute;inset:0;background:#12141c;opacity:0;pointer-events:none;transition:opacity .18s ease}
+#${ROOT_ID} .so-fade{position:absolute;inset:0;background:#1a1c24;opacity:0;pointer-events:none;transition:opacity .32s ease}
 #${ROOT_ID} .so-letterbox{position:absolute;left:0;right:0;height:11vh;background:#0a0a0c;opacity:0;transition:opacity .35s ease;pointer-events:none}
 #${ROOT_ID} .so-letterbox.top{top:0}
 #${ROOT_ID} .so-letterbox.bottom{bottom:0}
@@ -36,6 +36,8 @@ function ensureStyles(): void {
 #${ROOT_ID} .so-skip{position:absolute;z-index:5;top:calc(11vh + 12px);right:18px;pointer-events:auto;padding:12px 22px;border:0;border-radius:12px;background:rgba(20,20,28,.72);color:#fff;font-size:20px;font-weight:800;cursor:pointer;opacity:0;transition:opacity .25s}
 #${ROOT_ID} .so-skip.on{opacity:1}
 #${ROOT_ID} .so-skip:hover{background:rgba(40,40,55,.9)}
+#${ROOT_ID} .so-skip-hint{position:absolute;z-index:5;top:calc(11vh + 14px);left:50%;transform:translateX(-50%);pointer-events:none;padding:4px 12px;border-radius:999px;background:rgba(10,12,18,.55);color:#fff;font-size:14px;font-weight:700;letter-spacing:.01em;opacity:0;transition:opacity .25s}
+#${ROOT_ID} .so-skip-hint.on{opacity:.92}
 #${ROOT_ID} .so-subs{position:absolute;left:50%;bottom:calc(11vh + 28px);transform:translateX(-50%);width:min(920px,94vw);pointer-events:none;display:none;align-items:flex-end;gap:16px}
 #${ROOT_ID} .so-subs.on{display:flex}
 #${ROOT_ID} .so-portrait{width:84px;height:84px;border-radius:50%;overflow:hidden;flex-shrink:0;background:#333}
@@ -68,8 +70,9 @@ function ensureStyles(): void {
 #${ROOT_ID} .so-opt:nth-child(4){background:linear-gradient(180deg,#e3f2fd,#90caf9);animation-delay:.2s}
 #${ROOT_ID} .so-opt:hover{filter:brightness(1.05)}
 @keyframes so-card-in{to{opacity:1;transform:translateY(0)}}
-#${ROOT_ID} .so-arrow{position:absolute;width:0;height:0;pointer-events:none;display:none;border-left:14px solid transparent;border-right:14px solid transparent;border-bottom:28px solid #ffca28;filter:drop-shadow(0 3px 4px rgba(0,0,0,.35));transform:translate(-50%,-50%)}
-#${ROOT_ID} .so-arrow.on{display:block}
+#${ROOT_ID} .so-hand{position:absolute;z-index:7;width:76px;height:76px;margin:-78px 0 0 -38px;border:0;padding:0;background:transparent;font-size:58px;line-height:1;pointer-events:auto;display:none;cursor:pointer;filter:drop-shadow(0 3px 2px rgba(0,0,0,.4));animation:so-hand-bob .7s ease-in-out infinite}
+#${ROOT_ID} .so-hand.on{display:block}
+@keyframes so-hand-bob{50%{transform:translateY(10px)}}
 body:has(#dialogue:not(.hidden)) #btn-action-prompt,
 body.story-talking #btn-action-prompt{display:none!important;visibility:hidden!important;pointer-events:none!important}
 `
@@ -85,13 +88,20 @@ export interface StoryOverlay {
   setCutsceneTap(onTap: (() => void) | null): void
   /** Short fade down, run `atMid` while the picture is soft, then fade up. */
   fadeDip(atMid: () => void): Promise<void>
+  /**
+   * Show one spoken line. Returns true when a voice clip is actually playing
+   * and `onVoiceEnd` will fire later. False means there is no voice.
+   */
   showSubtitle(
     speaker: string,
     text: string,
     portrait?: string,
     speak?: boolean,
     onVoiceEnd?: () => void,
-  ): void
+  ): boolean
+  /** Small "tap to skip" hint, the first time in this browser only. */
+  showTapSkipHint(): void
+  hideTapSkipHint(): void
   hideSubtitle(): void
   showProblemCard(title: string, goal: string): Promise<void>
   hideProblemCard(): void
@@ -107,6 +117,8 @@ export interface StoryOverlay {
   ): Promise<string>
   hideChoices(): void
   setScreenArrow(x: number, y: number, visible: boolean): void
+  /** Tap on the hand icon (same as tapping the glowing goal). */
+  setGoalTap(onTap: (() => void) | null): void
   dispose(): void
 }
 
@@ -121,6 +133,7 @@ export function createStoryOverlay(): StoryOverlay {
     <div class="so-letterbox bottom"></div>
     <button type="button" class="so-tap" aria-label="Next line"></button>
     <button type="button" class="so-skip">Skip</button>
+    <div class="so-skip-hint">tap to skip</div>
     <div class="so-subs">
       <div class="so-portrait"></div>
       <div class="so-bubble"><div class="so-name"></div><div class="so-text"></div></div>
@@ -136,7 +149,7 @@ export function createStoryOverlay(): StoryOverlay {
     <div class="so-choices"><div class="so-choices-inner">
       <div class="so-choices-prompt"></div>
     </div></div>
-    <div class="so-arrow"></div>
+    <button type="button" class="so-hand" aria-label="Tap the glowing spot">👆</button>
   `
   document.body.appendChild(root)
 
@@ -145,6 +158,8 @@ export function createStoryOverlay(): StoryOverlay {
   const fadeEl = root.querySelector('.so-fade') as HTMLElement
   const tapBtn = root.querySelector('.so-tap') as HTMLButtonElement
   const skipBtn = root.querySelector('.so-skip') as HTMLButtonElement
+  const skipHint = root.querySelector('.so-skip-hint') as HTMLElement
+  const TAP_SKIP_KEY = 'kanzulakhlaq.tapSkipHint'
   const subs = root.querySelector('.so-subs') as HTMLElement
   const portrait = root.querySelector('.so-portrait') as HTMLElement
   const nameEl = root.querySelector('.so-name') as HTMLElement
@@ -161,7 +176,13 @@ export function createStoryOverlay(): StoryOverlay {
   const choices = root.querySelector('.so-choices') as HTMLElement
   const choicesInner = root.querySelector('.so-choices-inner') as HTMLElement
   const choicesPrompt = root.querySelector('.so-choices-prompt') as HTMLElement
-  const arrow = root.querySelector('.so-arrow') as HTMLElement
+  const hand = root.querySelector('.so-hand') as HTMLButtonElement
+  let goalTap: (() => void) | null = null
+  hand.addEventListener('click', (ev) => {
+    ev.preventDefault()
+    ev.stopPropagation()
+    goalTap?.()
+  })
 
   let skipHandler: (() => void) | null = null
   let tapHandler: (() => void) | null = null
@@ -201,19 +222,24 @@ export function createStoryOverlay(): StoryOverlay {
       tapBtn.classList.toggle('on', !!onTap)
     },
     fadeDip(atMid) {
-      fadeEl.style.transition = 'opacity .18s ease'
-      fadeEl.style.opacity = '0.62'
+      fadeEl.style.transition = 'opacity .28s ease'
+      fadeEl.style.opacity = '0.55'
       return new Promise<void>((resolve) => {
+        const finish = () => {
+          fadeEl.style.opacity = '0'
+          window.setTimeout(() => {
+            fadeEl.style.opacity = '0'
+            resolve()
+          }, 300)
+        }
         window.setTimeout(() => {
           try {
             atMid()
           } catch (err) {
             console.warn('[story] shot fade', err)
           }
-          fadeEl.style.transition = 'opacity .22s ease'
-          fadeEl.style.opacity = '0'
-          window.setTimeout(resolve, 230)
-        }, 190)
+          finish()
+        }, 300)
       })
     },
     showSubtitle(speaker, text, portraitId, speak = true, onVoiceEnd) {
@@ -234,19 +260,34 @@ export function createStoryOverlay(): StoryOverlay {
         nameEl.style.color = color
       }
       subs.classList.add('on')
-      if (speak && !isNarrator) {
+      const canSpeak = speak && !isNarrator && isVoiceEnabled() && !!line
+      if (canSpeak) {
         const played = playCachedLine(line, who, onVoiceEnd)
         if (!played) speakLine(line, who, onVoiceEnd)
-      } else {
-        stopVoice()
-        stopCachedVoice()
-        onVoiceEnd?.()
+        return true
       }
+      stopVoice()
+      stopCachedVoice()
+      return false
+    },
+    showTapSkipHint() {
+      try {
+        if (localStorage.getItem(TAP_SKIP_KEY) === '1') return
+        localStorage.setItem(TAP_SKIP_KEY, '1')
+      } catch {
+        if (skipHint.dataset.seen === '1') return
+        skipHint.dataset.seen = '1'
+      }
+      skipHint.classList.add('on')
+    },
+    hideTapSkipHint() {
+      skipHint.classList.remove('on')
     },
     hideSubtitle() {
       stopVoice()
       stopCachedVoice()
       subs.classList.remove('on')
+      skipHint.classList.remove('on')
     },
     showProblemCard(title, goal) {
       return new Promise((resolve) => {
@@ -333,11 +374,14 @@ export function createStoryOverlay(): StoryOverlay {
       choices.classList.remove('on')
     },
     setScreenArrow(x, y, visible) {
-      arrow.classList.toggle('on', visible)
+      hand.classList.toggle('on', visible)
       if (visible) {
-        arrow.style.left = `${x}px`
-        arrow.style.top = `${y}px`
+        hand.style.left = `${x}px`
+        hand.style.top = `${y}px`
       }
+    },
+    setGoalTap(onTap) {
+      goalTap = onTap
     },
     dispose() {
       stopVoice()

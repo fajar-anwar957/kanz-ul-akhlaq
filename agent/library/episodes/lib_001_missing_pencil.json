@@ -16,7 +16,7 @@
    "id": "Shamma",
    "role_in_story": "lost her new pencil",
    "feeling": "upset",
-   "secret_or_reason": "the pencil was a gift from Aunty Amina"
+   "secret_or_reason": "the pencil was a gift from Teacher Amina"
   },
   {
    "id": "Bilal",
@@ -25,7 +25,7 @@
    "secret_or_reason": "he borrowed it to sharpen it as a surprise for Shamma and forgot to give it back"
   },
   {
-   "id": "Aunty Amina",
+   "id": "Teacher Amina",
    "role_in_story": "class teacher who asks everyone to help",
    "feeling": "calm",
    "secret_or_reason": "he trusts the children to be honest"
@@ -71,7 +71,7 @@
       "anim": "laugh"
      },
      {
-      "id": "Aunty Amina",
+      "id": "Teacher Amina",
       "spot": "teacher_desk",
       "anim": "idle"
      }
@@ -135,18 +135,18 @@
    },
    {
     "shot": "over_shoulder",
-    "focus": "Aunty Amina",
+    "focus": "Teacher Amina",
     "duration_s": 4,
     "actors": [
      {
-      "id": "Aunty Amina",
+      "id": "Teacher Amina",
       "spot": "teacher_desk",
       "anim": "talk"
      }
     ],
     "lines": [
      {
-      "speaker": "Aunty Amina",
+      "speaker": "Teacher Amina",
       "text": "Children, a pencil cannot walk away by itself. Who will help Shamma find it?",
       "emotion": "calm"
      }
@@ -166,7 +166,7 @@
     "lines": [
      {
       "speaker": "hero",
-      "text": "I will help, Aunty Amina!",
+      "text": "I will help, Teacher Amina!",
       "emotion": "brave"
      }
     ]
@@ -263,7 +263,7 @@
      "prompt": "Shamma's pencil is in your best friend's bag. What will you do?",
      "options": [
       {
-       "text": "Tell Aunty Amina right now, in front of everyone",
+       "text": "Tell Teacher Amina right now, in front of everyone",
        "set": {
         "honesty": 1,
         "kindness": -1
@@ -341,7 +341,7 @@
         "anim": "surprised"
        },
        {
-        "id": "Aunty Amina",
+        "id": "Teacher Amina",
         "spot": "teacher_desk",
         "anim": "idle"
        }
@@ -361,18 +361,18 @@
      },
      {
       "shot": "closeup",
-      "focus": "Aunty Amina",
+      "focus": "Teacher Amina",
       "duration_s": 3,
       "actors": [
        {
-        "id": "Aunty Amina",
+        "id": "Teacher Amina",
         "spot": "teacher_desk",
         "anim": "laugh"
        }
       ],
       "lines": [
        {
-        "speaker": "Aunty Amina",
+        "speaker": "Teacher Amina",
         "text": "MashaAllah. Telling the truth with kindness: that is the bravest thing in this class today.",
         "emotion": "proud"
        }
@@ -405,14 +405,14 @@
         "anim": "surprised"
        },
        {
-        "id": "Aunty Amina",
+        "id": "Teacher Amina",
         "spot": "teacher_desk",
         "anim": "talk"
        }
       ],
       "lines": [
        {
-        "speaker": "Aunty Amina",
+        "speaker": "Teacher Amina",
         "text": "Thank you for being honest. Bilal, please explain.",
         "emotion": "calm"
        },
@@ -464,7 +464,7 @@
         "anim": "surprised"
        },
        {
-        "id": "Aunty Amina",
+        "id": "Teacher Amina",
         "spot": "teacher_desk",
         "anim": "talk"
        }
@@ -476,7 +476,7 @@
         "emotion": "confused"
        },
        {
-        "speaker": "Aunty Amina",
+        "speaker": "Teacher Amina",
         "text": "The pencil is back, but the truth is still missing.",
         "emotion": "serious"
        }

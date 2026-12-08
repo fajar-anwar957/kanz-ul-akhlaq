@@ -23,7 +23,7 @@ export const CHARACTER_VOICES: Record<string, string> = {
   Abbu: 'en-IN-PrabhatNeural',
   'Dada Jan': 'en-GB-RyanNeural',
   'Dadi Jan': 'en-GB-SoniaNeural',
-  'Aunty Amina': 'en-GB-LibbyNeural',
+  'Teacher Amina': 'en-GB-LibbyNeural',
   'Uncle Saeed': 'en-US-DavisNeural',
   'Uncle Jameel': 'en-IE-ConnorNeural',
   'Professor Aslam': 'en-US-ChristopherNeural',

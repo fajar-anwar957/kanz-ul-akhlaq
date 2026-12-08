@@ -231,7 +231,7 @@ const PLACE_CAST: Record<string, { ambient: PlaceAmbient; npcs: BgNpcDef[] }> = 
     ambient: 'playground',
     npcs: [
       {
-        id: 'Aunty Amina',
+        id: 'Teacher Amina',
         child: false,
         modelUrl: '/models/aunty_amina.glb',
         behavior: 'activity',
@@ -275,7 +275,7 @@ const PLACE_CAST: Record<string, { ambient: PlaceAmbient; npcs: BgNpcDef[] }> = 
     ambient: 'soft',
     npcs: [
       {
-        id: 'Aunty Amina',
+        id: 'Teacher Amina',
         child: false,
         modelUrl: '/models/aunty_amina.glb',
         behavior: 'activity',

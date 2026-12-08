@@ -2,7 +2,7 @@
 
 Each character has a neural voice plus a small rate, pitch, and volume shift
 so children sound young, grandparents sound older and gentle, parents sound
-warm, and Aunty Amina sounds like a kind teacher. Sad and cry lines slow down
+warm, and Teacher Amina sounds like a kind teacher. Sad and cry lines slow down
 and get quieter. Happy lines get a little brighter. Nothing here is music.
 """
 
@@ -95,7 +95,7 @@ STYLES: dict[str, VoiceStyle] = {
     "dada jan": VoiceStyle("en-GB-RyanNeural", rate=-14, pitch=-6, volume=-8),
     "dadi jan": VoiceStyle("en-GB-SoniaNeural", rate=-12, pitch=-4, volume=-6),
     # Kind teacher — clear, steady, not rushed.
-    "aunty amina": VoiceStyle("en-GB-LibbyNeural", rate=-6, pitch=1, volume=4),
+    "teacher amina": VoiceStyle("en-GB-LibbyNeural", rate=-6, pitch=1, volume=4),
     "uncle saeed": VoiceStyle("en-US-DavisNeural", rate=-6, pitch=-4, volume=0),
     "uncle jameel": VoiceStyle("en-IE-ConnorNeural", rate=-6, pitch=-3, volume=0),
     "professor aslam": VoiceStyle("en-US-ChristopherNeural", rate=-8, pitch=-2, volume=2),

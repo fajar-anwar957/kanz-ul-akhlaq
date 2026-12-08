@@ -42,6 +42,8 @@ export interface RecipePlayer {
   setStoryNpcHook(cb: ((n: number) => void) | null): void
   /** Story phase when playing a v3 episode (for tests / proof). */
   getStoryPhase(): string | null
+  /** Story tap-to-walk. True when the story handled the tap. */
+  tapGoal(x: number, y: number, z: number): boolean
   dispose(): void
 }
 
@@ -1429,6 +1431,10 @@ export function createRecipePlayer(deps: RecipePlayerDeps): RecipePlayer {
       if (episodePlayer?.isActive()) return episodePlayer.getPhase()
       if (active) return 'legacy'
       return null
+    },
+    tapGoal(x, y, z) {
+      if (episodePlayer?.isActive()) return episodePlayer.tapGoal(x, y, z)
+      return false
     },
     dispose(): void {
       active = false

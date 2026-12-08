@@ -42,6 +42,11 @@ export interface CameraRig {
   isCinematic(): boolean
   /** Debug: current follow mode name. */
   getModeName(): CameraModeName
+  /**
+   * True when a wall (or window frame) sits between the two points.
+   * Floors, ceilings, and small furniture do not count.
+   */
+  wallBetween(from: THREE.Vector3, to: THREE.Vector3): boolean
 }
 
 /** Keep the lens this far in front of a hit surface. */
@@ -106,6 +111,8 @@ export function createFollowCamera(): CameraRig {
   const tmpN = new THREE.Vector3()
   const fadeFrom = new THREE.Vector3()
   const fadeTo = new THREE.Vector3()
+  const spanScale = new THREE.Vector3()
+  const spanSize = new THREE.Vector3()
 
   const faded = new Map<THREE.Material, FadedMat>()
   const hitMatsThisFrame = new Set<THREE.Material>()
@@ -381,7 +388,9 @@ export function createFollowCamera(): CameraRig {
 
   function place(target: THREE.Object3D, dt: number, instant: boolean): void {
     if (cinematic && !gliding) {
-      updateOccluderFade(camera.position, pivot.copy(target.position).setY(target.position.y + lookHeight()))
+      // Story shots fade one object themselves. The follow fade would
+      // turn a shared classroom material see-through.
+      restoreFaded(new Set())
       updateDebugHud(camera.position.distanceTo(target.position))
       return
     }
@@ -583,6 +592,60 @@ export function createFollowCamera(): CameraRig {
     return modeName
   }
 
+  function meshSpan(obj: THREE.Object3D): number {
+    if (!(obj instanceof THREE.Mesh) || !obj.geometry) return 0
+    const geo = obj.geometry
+    if (!geo.boundingBox) geo.computeBoundingBox()
+    const box = geo.boundingBox
+    if (!box) return 0
+    box.getSize(spanSize)
+    obj.getWorldScale(spanScale)
+    return Math.max(
+      spanSize.x * Math.abs(spanScale.x),
+      spanSize.y * Math.abs(spanScale.y),
+      spanSize.z * Math.abs(spanScale.z),
+    )
+  }
+
+  function ancestorNames(obj: THREE.Object3D): string {
+    let text = ''
+    let cur: THREE.Object3D | null = obj
+    for (let i = 0; i < 5 && cur; i++) {
+      text += ` ${cur.name || ''}`
+      cur = cur.parent
+    }
+    return text
+  }
+
+  /** Raycast. A hit counts only when it is a wall, window, or large vertical shell. */
+  function wallBetween(from: THREE.Vector3, to: THREE.Vector3): boolean {
+    if (!collisionTargets.length) return false
+    dir.subVectors(to, from)
+    const dist = dir.length()
+    if (dist < 0.3) return false
+    dir.multiplyScalar(1 / dist)
+    raycaster.set(from, dir)
+    raycaster.near = 0.08
+    raycaster.far = Math.max(0.12, dist - 0.25)
+    const hits = raycaster.intersectObjects(collisionTargets, true)
+    for (const h of hits) {
+      if (!(h.object instanceof THREE.Mesh)) continue
+      if (h.object instanceof THREE.SkinnedMesh) continue
+      const name = ancestorNames(h.object)
+      if (/hero|npc|character|story-npc/i.test(name)) continue
+      if (/floor|ground|terrain|ceiling|roof|rug|carpet/i.test(name)) continue
+      let ny = 0
+      if (h.face) {
+        tmpN.copy(h.face.normal).transformDirection(h.object.matrixWorld)
+        ny = tmpN.y
+      }
+      if (ny > 0.72 || ny < -0.72) continue
+      if (/wall|window|frame|glass|pane|mullion|partition|facade|siding/i.test(name)) return true
+      if (Math.abs(ny) < 0.4 && meshSpan(h.object) >= 2) return true
+    }
+    return false
+  }
+
   window.addEventListener('resize', updateAspect)
   document.addEventListener('fullscreenchange', updateAspect)
   gameSettings.subscribe(() => {
@@ -636,6 +699,7 @@ export function createFollowCamera(): CameraRig {
     isGliding,
     isCinematic,
     getModeName,
+    wallBetween,
   }
 }
 

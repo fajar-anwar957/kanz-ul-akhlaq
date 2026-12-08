@@ -28,7 +28,7 @@ const PLACES = [
 
 const EXPECTED_CHARS = [
   'Professor Aslam',
-  'Aunty Amina',
+  'Teacher Amina',
   'Billu',
   'Doggi',
   'Shamma',

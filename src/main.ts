@@ -229,6 +229,10 @@ async function main(): Promise<void> {
         return n.y > 0.4
       })
       if (!hit) return
+      if (recipePlayer?.isActive()) {
+        recipePlayer.tapGoal(hit.point.x, hit.point.y, hit.point.z)
+        return
+      }
       player.setNavigateTarget(hit.point.x, hit.point.y, hit.point.z)
     },
   )
@@ -1453,10 +1457,20 @@ async function main(): Promise<void> {
     const resolved = worldManager.loader.resolveView(areaId)
     const placeName = resolved?.place.name ?? areaId
     const quick = zonesPaused // walk-test: skip long fades
+    const storyOwned = Boolean(recipePlayer?.isActive())
+    if (storyOwned) {
+      player.setMovementLocked(true)
+      document.body.classList.add('story-playing')
+      ui.clearCovers()
+    }
 
-    if (!quick) await ui.fadeOut(380)
-    ui.showLoading(`Loading ${placeName}…`)
-    ui.setLoadingProgress(0.2)
+    if (!quick && !storyOwned) await ui.fadeOut(380)
+    if (!storyOwned) {
+      ui.showLoading(`Loading ${placeName}…`)
+      ui.setLoadingProgress(0.2)
+    } else {
+      ui.setLoadingProgress(0.45)
+    }
 
     const area = await worldManager.enterArea(areaId, player, camera, entrySpot)
     ui.setLoadingProgress(1)
@@ -1505,21 +1519,23 @@ async function main(): Promise<void> {
       gameState.currentTask = friendlyTask
       lastStuckGoal = friendlyTask
     }
-    try {
-      ui.hideAllScreens()
-      ui.hideLoading()
-      ui.showHud()
-      // While a story (or activity) runs, keep its goal — never replace with place welcome.
-      if (!storyOwnsBanner && !featureOwnsBanner) {
-        ui.setTaskPanel({
-          title: placeName,
-          goal: friendlyTask,
-        })
+    if (!storyOwned) {
+      try {
+        ui.hideAllScreens()
+        ui.hideLoading()
+        ui.showHud()
+        // While a story (or activity) runs, keep its goal — never replace with place welcome.
+        if (!storyOwnsBanner && !featureOwnsBanner) {
+          ui.setTaskPanel({
+            title: placeName,
+            goal: friendlyTask,
+          })
+        }
+        ui.setStars(gameState.stars)
+        ui.setCityExplore(cityExplore)
+      } catch (err) {
+        console.warn('[goToArea] UI update skipped', err)
       }
-      ui.setStars(gameState.stars)
-      ui.setCityExplore(cityExplore)
-    } catch (err) {
-      console.warn('[goToArea] UI update skipped', err)
     }
     if (!quick) sound.startAmbient()
     // Fill the place with a few background people + soft ambient bed
@@ -1531,6 +1547,11 @@ async function main(): Promise<void> {
         y: worldManager.floorY,
         z: stand.z,
       })
+    }
+    if (storyOwned) {
+      ui.clearCovers()
+      player?.setMovementLocked(true)
+      return
     }
     await ui.fadeIn(quick ? 80 : 800)
   }
@@ -1722,6 +1743,7 @@ async function main(): Promise<void> {
     const moveOpts = {
       moveYaw: camera.getMoveYaw(),
       onFell: () => {
+        if (recipePlayer?.isActive()) return
         void ui.fadeOut(120).then(() => ui.fadeIn(220))
       },
     }
@@ -2161,6 +2183,7 @@ async function main(): Promise<void> {
         const moveOpts = {
           moveYaw: camera.getMoveYaw(),
           onFell: () => {
+            if (recipePlayer?.isActive()) return
             void ui.fadeOut(120).then(() => ui.fadeIn(220))
           },
         }

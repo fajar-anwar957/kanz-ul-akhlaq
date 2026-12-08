@@ -16,6 +16,13 @@ from director.catalog import (
     zone_by_id,
 )
 from director.llm_call import ask_json, thinking_line, unwrap
+from shared.episode_v3 import (
+    LESSON_LABEL,
+    ground_say_options,
+    ground_scene_actions,
+    lesson_verb,
+    story_is_lost_or_hidden,
+)
 
 _KINDS = {"kind": "end_kind", "tempting": "end_tempting", "half": "end_half", "half_right": "end_half"}
 
@@ -31,7 +38,15 @@ Act 1 beats, in this order. Exactly these four ideas:
 3) someone is hurt or sad
 4) the hero notices and wonders what to do
 Act 1 ends on that unresolved problem. Nothing is fixed, confessed, or forgiven. The hero does not decide yet.
-Act 2: 2 or 3 clues at real spots. Each clue text is a spoken reaction of 6 to 18 words. Then the hero's own dilemma.
+Act 2 is hands-on repair of THIS parent's problem, not a mystery.
+Write at least 2 hands-on steps that FIT the lesson. Each step is one of: """ + LESSON_LABEL + """.
+The steps must be what this child can really do about what the parent said: help, comfort, give, bring, fix, switch off, share, sit with, or talk.
+If the parent said a child would not switch off the TV, the steps are switch off the TV and sit with the person who was hurt. They are not a search for a hidden toy.
+Do not invent a hidden object, a clue, or a find. A find step is optional, and only when the parent said something was really lost or hidden.
+Also plan at least 1 real two-way talk: the hero and the other person both speak.
+On that talk, give the hero 2 or 3 replies: kind, curious, and unkind. Each reply includes what the hero says and the other person's reaction line and emotion. The unkind reply gets a gentle sad reaction, then the hero can try again.
+Each play scene also has a menu of 2 or 3 things the child can choose to do next. Each item has an icon (talk, ask, look, go, help, give, or sit), a short label of 2 to 8 words, a target that is a cast id or a real spot, and what happens: lines spoken, or a clue found. Exactly one item moves the story forward. The others give a useful line or clue and then return to the menu. Do not invent a hidden object for those clues.
+Then the hero's own dilemma.
 The choice prompt is a question in the hero's voice.
 Three options, and they must be three different actions, not three ways to say the same thing:
 - kind: the brave honest action
@@ -46,8 +61,13 @@ Use each person's role (a grandfather is he, a little brother is he).
 JSON keys: thinking, title, zone, cast, prop, act1, act2, act3, reflection_question, parent_note, real_life_mission.
 thinking must start with "Planner:".
 cast items: {"id","role_in_story","feeling","secret_or_reason"}.
-prop: {"id","prop","at"} where prop is a catalog prop id and at is a real spot or object.
-act2.clues: [{"at","text"}] using look spots. act2.correct_spot is where the hidden thing really is.
+prop: {"id","prop","at"} only when the parent named a real prop, or something was really lost or hidden. Otherwise omit prop.
+act2.actions: [{"lesson":"help|comfort|give|bring|fix|switch_off|share|sit_with|talk","at":"a real spot","with":"cast id or empty","text":"6 to 18 words"}]. At least 2. They must fit the parent message.
+act2.exchange: [{"speaker","text"}] 2 to 4 lines, and both people speak.
+act2.say_options: [{"kind":"kind|curious|unkind","text":"what the hero says","reaction":{"speaker":"cast id","text":"...","emotion":"happy|thinking|sad"}}]. Include unkind. Unkind emotion is sad, and try_again is true.
+act2.menu: 2 or 3 items {"icon","label","target","forward":true|false,"happens":{"lines":[{"speaker","text","emotion"}]} or {"clue":"..."}}. Exactly one forward true. The play scene uses this menu.
+act2.choice_menu: the same shape for the choice scene. One item moves into the dilemma. The others return to the menu.
+act2.clues and act2.correct_spot only when something was really lost or hidden. Otherwise omit them.
 act2.choice.options: [{"kind":"kind|tempting|half","text":"..."}]. Each text is 6 to 18 words.
 act3.endings: [{"id":"end_kind|end_tempting|end_half","title":"...","feelings":"..."}].
 The end_tempting feelings must be sad, and say what the hero learns. Not proud, not "good job", not "all is well".
@@ -66,14 +86,28 @@ def plan(listener: dict[str, Any], *, hero_name: str, repair_note: str = "") -> 
         [
             style_examples(1),
             "HERO: " + hero_name + " (actor id in shots will be \"hero\")",
+            "PARENT MESSAGE:\n" + str(listener.get("parent_message") or listener["what_happened"]),
             "LISTENER:\n" + json.dumps(
-                {k: listener[k] for k in ("what_happened", "who", "place", "value", "hurt_or_sad")},
+                {
+                    k: listener[k]
+                    for k in (
+                        "what_happened",
+                        "who",
+                        "place",
+                        "zone",
+                        "value",
+                        "hurt_or_sad",
+                    )
+                    if k in listener
+                },
                 ensure_ascii=False,
             ),
             "PLACE:\n" + json.dumps(slice_, ensure_ascii=False),
             "PROPS: " + ", ".join(f"{p['id']} ({p['name']})" for p in catalog["props"]),
             "VOICES: " + " | ".join(v for v in voices if v),
             "The story must follow the parent message, not the style examples.",
+            "If LISTENER includes a zone, use that zone. The parent named that room.",
+            "Act 2 actions must fit the parent message. Do not invent a hidden object.",
         ]
     )
     data = unwrap(
@@ -81,7 +115,7 @@ def plan(listener: dict[str, Any], *, hero_name: str, repair_note: str = "") -> 
             agent_name="director_planner",
             system=_SYSTEM,
             user=user,
-            max_tokens=2800,
+            max_tokens=3600,
             temperature=0.5,
             timeout=90,
             repair_note=repair_note,
@@ -90,7 +124,7 @@ def plan(listener: dict[str, Any], *, hero_name: str, repair_note: str = "") -> 
         "act2",
         "title",
     )
-    return _ground_plan(data, listener, slice_, catalog)
+    return _ground_plan(data, listener, slice_, catalog, hero_name)
 
 
 def _ground_plan(
@@ -98,13 +132,21 @@ def _ground_plan(
     listener: dict[str, Any],
     slice_: dict[str, Any],
     catalog: dict[str, Any],
+    hero_name: str,
 ) -> dict[str, Any]:
-    zone = zone_by_id(slice_, str(data.get("zone") or ""))
+    parent_text = str(listener.get("parent_message") or listener.get("what_happened") or "")
+    lost = story_is_lost_or_hidden(parent_text)
+    if listener.get("zone"):
+        zone = zone_by_id(slice_, str(listener["zone"]))
+    else:
+        zone = zone_by_id(slice_, str(data.get("zone") or ""))
     look = allowed_look(zone)
     look_set = set(look)
     stand = list(zone.get("stand_spots") or [])
-    if len(look) < 3:
+    if lost and len(look) < 3:
         raise ValueError(f"Zone {zone.get('id')} does not have 3 spots or objects to search.")
+    if not look and not stand:
+        raise ValueError(f"Zone {zone.get('id')} has nowhere to stand.")
 
     cast = []
     allowed = list(listener["who"])
@@ -141,15 +183,18 @@ def _ground_plan(
         prop_raw = next((row for row in prop_raw if isinstance(row, dict)), {})
     if not isinstance(prop_raw, dict):
         prop_raw = {}
+    mentioned = _prop_from_text(parent_text, catalog)
     prop_kind = str(prop_raw.get("prop") or "")
-    if prop_kind not in prop_ids:
-        prop_kind = _prop_from_text(listener["what_happened"], catalog)
-    if prop_kind not in prop_ids:
+    if prop_kind not in prop_ids or (prop_kind and prop_kind != mentioned and not lost):
+        prop_kind = mentioned
+    prop: dict[str, str] = {}
+    if prop_kind in prop_ids and (lost or prop_kind == mentioned):
+        at = str(prop_raw.get("at") or "")
+        if at not in look_set:
+            at = look[0] if look else (stand[0] if stand else "")
+        prop = {"id": f"story_{prop_kind}", "prop": prop_kind, "at": at}
+    elif lost:
         raise ValueError("Planner prop must be a prop id from the catalog.")
-    at = str(prop_raw.get("at") or "")
-    if at not in look_set:
-        at = look[0]
-    prop = {"id": f"story_{prop_kind}", "prop": prop_kind, "at": at}
 
     act1_raw = data.get("act1")
     if isinstance(act1_raw, list):
@@ -186,29 +231,35 @@ def _ground_plan(
     beat_list = cleaned_beats
 
     act2 = data.get("act2") if isinstance(data.get("act2"), dict) else {}
-    clues = []
-    for row in act2.get("clues") or []:
-        if not isinstance(row, dict):
-            continue
-        spot = str(row.get("at") or "")
-        text = _clean(row.get("text"), 180)
-        if spot in look_set and text:
-            clues.append({"at": spot, "text": text})
-    # unique spots
-    dedup = []
-    seen = set()
-    for clue in clues:
-        if clue["at"] not in seen:
-            dedup.append(clue)
-            seen.add(clue["at"])
-    clues = dedup[:3]
-    if len(clues) < 2:
+    actions = _lesson_actions(act2, allowed, look, stand, lost)
+    deeds = [row for row in actions if row["lesson"] != "talk"]
+    if len(actions) < 2 or not deeds:
         raise ValueError(
-            "Planner needs 2 or 3 clues whose 'at' is one of: " + ", ".join(look[:24])
+            "Planner Act 2 needs at least 2 hands-on steps that fit the lesson ("
+            + LESSON_LABEL
+            + "), including a real deed such as help, switch off, sit with, give, or fix. "
+            "A find step is only for when something is really lost or hidden."
         )
-    correct = str(act2.get("correct_spot") or prop["at"])
-    if correct not in look_set:
-        correct = prop["at"] if prop["at"] in look_set else clues[0]["at"]
+    clues = []
+    correct = ""
+    if lost:
+        for row in act2.get("clues") or []:
+            if not isinstance(row, dict):
+                continue
+            spot = str(row.get("at") or "")
+            text = _clean(row.get("text"), 180)
+            if spot in look_set and text:
+                clues.append({"at": spot, "text": text})
+        dedup = []
+        seen = set()
+        for clue in clues:
+            if clue["at"] not in seen:
+                dedup.append(clue)
+                seen.add(clue["at"])
+        clues = dedup[:3]
+        correct = str(act2.get("correct_spot") or prop.get("at") or "")
+        if correct not in look_set:
+            correct = prop.get("at") if prop.get("at") in look_set else (clues[0]["at"] if clues else "")
 
     choice = act2.get("choice") if isinstance(act2.get("choice"), dict) else {}
     options = _options(choice.get("options") or act2.get("options"), listener["value"])
@@ -220,6 +271,41 @@ def _ground_plan(
         prompt = "What should I do?"
 
     endings = _endings(data.get("act3"), options)
+    speakers = {row["id"] for row in cast} | {hero_name, "hero"}
+    targets = set(speakers) | set(look) | set(stand)
+    partner = cast[0]["id"] if cast else hero_name
+    menu = ground_scene_actions(
+        act2.get("menu") or act2.get("scene_actions"),
+        targets=targets,
+        speakers=speakers,
+        hero_name=hero_name,
+        allow_search=lost,
+    )
+    if len(menu) < 2:
+        raise ValueError(
+            "Planner needs a scene menu of 2 or 3 actions. Each has an icon, a short label, "
+            "a target, and what happens. Exactly one moves the story forward. The others return to the menu."
+        )
+    choice_menu = ground_scene_actions(
+        act2.get("choice_menu"),
+        targets=targets,
+        speakers=speakers,
+        hero_name=hero_name,
+        allow_search=lost,
+    )
+    if len(choice_menu) < 2:
+        choice_menu = _choice_menu(menu, partner, hero_name)
+    say_options = ground_say_options(
+        act2.get("say_options"),
+        partner=partner,
+        speakers=speakers,
+        hero_name=hero_name,
+    )
+    if len(say_options) < 2:
+        raise ValueError(
+            "Planner needs 2 or 3 say_options on the important talk: kind, curious, and unkind. "
+            "The unkind reply gets a gentle sad reaction, then the hero can try again."
+        )
     title = _clean(data.get("title"), 80)
     banned = load_catalog()["style"]["titles"]
     if not title or title.lower() in banned:
@@ -245,6 +331,11 @@ def _ground_plan(
         "cast": cast,
         "prop": prop,
         "beats": [str(b).strip() for b in beat_list if str(b).strip()][:5],
+        "actions": actions,
+        "menu": menu,
+        "choice_menu": choice_menu,
+        "say_options": say_options,
+        "find": bool(lost and clues),
         "clues": clues,
         "correct_spot": correct,
         "choice_prompt": prompt,
@@ -429,6 +520,101 @@ def _endings(act3: Any, options: list[dict[str, Any]]) -> list[dict[str, str]]:
     if len(set(titles)) < 3:
         raise ValueError("The 3 endings need different titles.")
     return out
+
+
+_MYSTERY = re.compile(r"\b(hidden|hiding|clue|clues|search for|searching for|football)\b", re.I)
+
+
+def _choice_menu(
+    menu: list[dict[str, Any]], partner: str, hero_name: str
+) -> list[dict[str, Any]]:
+    """The choice scene still offers a menu. One action opens the dilemma."""
+    extras = []
+    for action in menu:
+        if action.get("forward"):
+            continue
+        extra = dict(action)
+        extra["forward"] = False
+        extra["returns_to_menu"] = True
+        extras.append(extra)
+    if not extras and menu:
+        extra = dict(menu[0])
+        extra["forward"] = False
+        extra["returns_to_menu"] = True
+        extra["label"] = "Look around first"
+        extra["icon"] = "look"
+        extras.append(extra)
+    forward = {
+        "icon": "talk",
+        "label": "Choose what to do",
+        "target": partner,
+        "forward": True,
+        "returns_to_menu": False,
+        "happens": {
+            "lines": [
+                {
+                    "speaker": hero_name,
+                    "text": "What should I do next?",
+                    "emotion": "thinking",
+                }
+            ]
+        },
+    }
+    return [forward, *extras[:2]]
+
+
+def _lesson_actions(
+    act2: dict[str, Any],
+    allowed: list[str],
+    look: list[str],
+    stand: list[str],
+    lost: bool,
+) -> list[dict[str, str]]:
+    raw = act2.get("actions") or act2.get("steps") or act2.get("hands_on") or []
+    if isinstance(raw, dict):
+        raw = list(raw.values())
+    pool = list(dict.fromkeys([*stand, *look]))
+    actions: list[dict[str, str]] = []
+    for row in raw:
+        if not isinstance(row, dict):
+            continue
+        lesson = lesson_verb(row.get("lesson") or row.get("action") or row.get("verb") or row.get("type"))
+        text = _clean(row.get("text") or row.get("what") or row.get("do"), 180)
+        if not lesson or not text:
+            continue
+        if not lost and _MYSTERY.search(text):
+            continue
+        partner = match_character(str(row.get("with") or row.get("who") or ""), allowed) or ""
+        at = _spot_for(lesson, str(row.get("at") or row.get("spot") or ""), pool)
+        actions.append({"lesson": lesson, "at": at, "with": partner, "text": text})
+    kept: list[dict[str, str]] = []
+    seen: set[tuple[str, str]] = set()
+    for action in actions:
+        key = (action["lesson"], action["text"].lower())
+        if key in seen:
+            continue
+        seen.add(key)
+        kept.append(action)
+    return kept[:4]
+
+
+def _spot_for(lesson: str, at: str, pool: list[str]) -> str:
+    if at in pool:
+        return at
+    low = at.strip().lower().replace(" ", "_").replace("-", "_")
+    if low:
+        for name in pool:
+            if name.lower() == low or low in name.lower():
+                return name
+    if lesson == "switch_off":
+        for name in pool:
+            if "tv" in name.lower():
+                return name
+    if lesson in {"sit_with", "comfort"}:
+        for name in pool:
+            if any(word in name.lower() for word in ("sofa", "chair", "armchair", "bench")):
+                return name
+    return pool[0] if pool else at
 
 
 def _prop_from_text(text: str, catalog: dict[str, Any]) -> str:

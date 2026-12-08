@@ -8,7 +8,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
-from shared.validate_world import load_world_index, resolve_place
+from shared.validate_world import PLACE_ALIASES, load_world_index, resolve_place
 
 ROOT = Path(__file__).resolve().parent.parent
 EPISODES_DIR = ROOT / "library" / "episodes"
@@ -214,6 +214,68 @@ def match_value(raw: str, catalog: dict[str, Any]) -> str | None:
     if len(hits) == 1:
         return hits[0]
     return None
+
+
+def _has_phrase(text: str, phrase: str) -> bool:
+    phrase = re.sub(r"[^a-z0-9]+", " ", phrase.lower()).strip()
+    if len(phrase) < 4:
+        return False
+    return bool(re.search(rf"(?<![a-z0-9]){re.escape(phrase)}(?![a-z0-9])", text))
+
+
+def named_place(message: str, catalog: dict[str, Any]) -> tuple[str | None, str | None]:
+    """Place and room the parent named. Living room is home, not the hall."""
+    text = re.sub(r"[^a-z0-9]+", " ", (message or "").lower())
+    hits: list[tuple[int, str, str | None]] = []
+
+    def add(phrase: str, place: str, zone: str | None) -> None:
+        cleaned = re.sub(r"[^a-z0-9]+", " ", phrase.lower()).strip()
+        if _has_phrase(text, cleaned):
+            hits.append((len(cleaned), place, zone))
+
+    for alias, place in PLACE_ALIASES.items():
+        if place in set(catalog["place_ids"]):
+            add(alias.replace("_", " "), place, None)
+    for place in catalog["places"]:
+        pid = str(place.get("id") or "")
+        if not pid:
+            continue
+        add(pid.replace("_", " "), pid, None)
+        add(str(place.get("name") or ""), pid, None)
+        for zone in place.get("activity_zones") or []:
+            if not isinstance(zone, dict):
+                continue
+            label = str(zone.get("label") or "")
+            zid = str(zone.get("id") or "") or None
+            add(label, pid, zid)
+            words = re.sub(r"[^a-z0-9]+", " ", label.lower()).split()
+            if len(words) >= 3:
+                add(" ".join(words[:2]), pid, zid)
+    if not hits:
+        return None, None
+    hits.sort(key=lambda row: (row[0], 1 if row[2] else 0), reverse=True)
+    best_len = hits[0][0]
+    top = [row for row in hits if row[0] == best_len]
+    place_id = top[0][1]
+    zones = [row[2] for row in top if row[2] and row[1] == place_id]
+    return place_id, zones[0] if zones else None
+
+
+def room_guide(catalog: dict[str, Any]) -> str:
+    """Short map so a named room stays on the place that actually has that room."""
+    rows: list[str] = []
+    seen: set[tuple[str, str]] = set()
+    for place in catalog["places"]:
+        pid = str(place.get("id") or "")
+        for zone in place.get("activity_zones") or []:
+            if not isinstance(zone, dict):
+                continue
+            label = str(zone.get("label") or "").strip()
+            if not label or (label.lower(), pid) in seen:
+                continue
+            seen.add((label.lower(), pid))
+            rows.append(f"{label} → {pid}")
+    return "ROOMS (keep the room the parent names): " + "; ".join(rows)
 
 
 def match_place(raw: str, catalog: dict[str, Any]) -> str | None:

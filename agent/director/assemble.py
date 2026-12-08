@@ -7,7 +7,7 @@ import uuid
 from datetime import date
 from typing import Any
 
-from shared.episode_v3 import ensure_ids, v3_schema_problems
+from shared.episode_v3 import ensure_ids, is_two_way_talk, lesson_verb, v3_act_problems, v3_schema_problems
 
 from director.catalog import pick_hadith_ids
 from director.llm_call import thinking_line
@@ -56,6 +56,7 @@ def assemble(
         note = f"Today's story came from you: {listener['what_happened']}"
 
     play_steps = _play_steps(act2, plan, hero_name, names)
+    _attach_say_options(play_steps, act2.get("say_options") or plan.get("say_options"), names)
 
     scene_characters = [
         {"name": cid, "id": cid, "spot": spots.get(cid) or plan["stand_spots"][0], "anim": "worried"}
@@ -71,6 +72,7 @@ def assemble(
             "cutscene": {"shots": [_public_shot(s, names) for s in (act2.get("shots") or [])]},
             "characters": scene_characters,
             "steps": play_steps,
+            "actions": _public_menu(act2.get("menu") or plan.get("menu"), names),
         },
         {
             "id": "s2",
@@ -79,6 +81,7 @@ def assemble(
             "activity_zone": plan["zone"],
             "goal_text": plan["choice_prompt"],
             "characters": scene_characters,
+            "actions": _public_menu(act2.get("choice_menu") or plan.get("choice_menu"), names),
             "steps": [
                 {
                     "type": "choice",
@@ -128,7 +131,7 @@ def assemble(
         "duration_min": 5,
         "parent_message": parent_message,
         "cast": cast,
-        "props": [prop],
+        "props": [prop] if prop.get("id") else [],
         "intro_cutscene": {"shots": intro},
         "problem_card": {"title": plan["title"], "goal": listener["what_happened"]},
         "goal": listener["what_happened"],
@@ -144,7 +147,7 @@ def assemble(
         "twist": {"scene_id": "s2", "description": listener["what_happened"][:160]},
     }
     ensure_ids(episode)
-    problems = v3_schema_problems(episode)
+    problems = v3_schema_problems(episode) + v3_act_problems(episode)
     episode["validator_problems"] = problems
     moved_note = f" Moved {moved} unknown spots onto a real spot in the room." if moved else ""
     thinking = thinking_line(
@@ -280,11 +283,18 @@ def _play_steps(
     if not steps:
         steps.extend(_talk_steps(act2.get("shots") or [], cast, hero_name, names))
 
+    for action in act2.get("actions") or plan.get("actions") or []:
+        step = _lesson_step(action, plan, partner, names)
+        if step:
+            steps.append(step)
+    if not plan.get("find"):
+        return steps
+
     spots: list[str] = []
     for clue in plan.get("clues") or []:
         if clue.get("at") not in spots:
             spots.append(str(clue.get("at")))
-    if plan.get("correct_spot") not in spots:
+    if plan.get("correct_spot") and plan.get("correct_spot") not in spots:
         spots.append(str(plan.get("correct_spot")))
     for extra in plan.get("look") or []:
         if len(spots) >= 4:
@@ -333,14 +343,6 @@ def _play_steps(
                     "reveal_text": reaction,
                 }
             )
-        if reaction:
-            steps.append(
-                {
-                    "type": "talk",
-                    "with": partner,
-                    "lines": [{"speaker": hero_name, "text": reaction, "emotion": "thinking"}],
-                }
-            )
     if not find_done and spots:
         steps.append(
             {
@@ -355,6 +357,126 @@ def _play_steps(
             }
         )
     return steps
+
+
+def _public_menu(rows: Any, names: dict[str, str]) -> list[dict[str, Any]]:
+    menu: list[dict[str, Any]] = []
+    if not isinstance(rows, list):
+        return menu
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        happens = row.get("happens") if isinstance(row.get("happens"), dict) else {}
+        body: dict[str, Any] = {}
+        lines = []
+        for line in happens.get("lines") or []:
+            if not isinstance(line, dict) or not str(line.get("text") or "").strip():
+                continue
+            lines.append(
+                {
+                    "speaker": line.get("speaker"),
+                    "text": _plain_speech(str(line.get("text") or ""), names),
+                    "emotion": line.get("emotion"),
+                }
+            )
+        if lines:
+            body["lines"] = lines
+        elif str(happens.get("clue") or "").strip():
+            body["clue"] = _plain_speech(str(happens.get("clue") or ""), names)
+        forward = row.get("forward") is True
+        menu.append(
+            {
+                "icon": row.get("icon"),
+                "label": _plain_speech(str(row.get("label") or ""), names),
+                "target": row.get("target"),
+                "forward": forward,
+                "returns_to_menu": not forward,
+                "happens": body,
+            }
+        )
+    return menu
+
+
+def _attach_say_options(steps: list[dict[str, Any]], options: Any, names: dict[str, str]) -> None:
+    if not isinstance(options, list) or len(options) < 2:
+        return
+    for step in steps:
+        if not is_two_way_talk(step):
+            continue
+        partner = str(step.get("with") or "")
+        stamped = []
+        for row in options:
+            if not isinstance(row, dict):
+                continue
+            reaction = row.get("reaction") if isinstance(row.get("reaction"), dict) else {}
+            stamped.append(
+                {
+                    "kind": row.get("kind"),
+                    "text": _plain_speech(str(row.get("text") or ""), names),
+                    "reaction": {
+                        "speaker": partner or reaction.get("speaker"),
+                        "text": _plain_speech(str(reaction.get("text") or ""), names),
+                        "emotion": reaction.get("emotion"),
+                    },
+                    "try_again": row.get("kind") == "unkind",
+                }
+            )
+        if len(stamped) >= 2:
+            step["say_options"] = stamped
+
+
+def _lesson_step(
+    action: Any,
+    plan: dict[str, Any],
+    partner: str,
+    names: dict[str, str],
+) -> dict[str, Any] | None:
+    """A hands-on step for this lesson. Talk is the two-way exchange, not a second copy."""
+    if not isinstance(action, dict):
+        return None
+    lesson = lesson_verb(action.get("lesson") or action.get("type"))
+    if not lesson or lesson == "talk":
+        return None
+    text = _plain_speech(str(action.get("text") or ""), names).strip()
+    who = str(action.get("with") or "") or partner
+    spot = _lesson_spot(lesson, str(action.get("at") or ""), plan)
+    kind = {
+        "help": "help_up",
+        "comfort": "sit",
+        "give": "give",
+        "bring": "pick_up",
+        "fix": "clean",
+        "switch_off": "go_to",
+        "share": "give",
+        "sit_with": "sit",
+    }[lesson]
+    step: dict[str, Any] = {"type": kind, "lesson": lesson, "hint": text or lesson.replace("_", " ")}
+    if spot:
+        step["spot"] = spot
+    if kind in {"help_up", "give", "sit"}:
+        step["with"] = who
+        step["character"] = who
+    return step
+
+
+def _lesson_spot(lesson: str, at: str, plan: dict[str, Any]) -> str:
+    pool = list(dict.fromkeys([*(plan.get("stand_spots") or []), *(plan.get("look") or [])]))
+    if at in pool:
+        return at
+    low = at.strip().lower().replace(" ", "_")
+    if low:
+        for name in pool:
+            if name.lower() == low or low in name.lower():
+                return name
+    if lesson == "switch_off":
+        for name in pool:
+            if "tv" in name.lower():
+                return name
+    if lesson in {"sit_with", "comfort"}:
+        for name in pool:
+            if any(word in name.lower() for word in ("sofa", "chair", "armchair", "bench")):
+                return name
+    return pool[0] if pool else at
 
 
 def _talk_steps(

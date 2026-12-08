@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import json
+import re
 from typing import Any
 
 from director.catalog import load_catalog, style_examples, voice_hint
 from director.llm_call import ask_json, thinking_line, unwrap
 from director.shots import coerce_shots, hero_reacted, hero_spoke, shrink_shots
+from shared.episode_v3 import LESSON_LABEL, ground_say_options, ground_scene_actions, lesson_verb
 
 _RULES = """You write one act of a cartoon for children aged 8 to 12.
 Reply with one JSON object. Use ONLY the cast ids, stand spots, and look spots you are given.
@@ -84,21 +86,45 @@ def write_act2(
 ) -> dict[str, Any]:
     user = _context(listener, plan, hero_name, pair=3)
     user += (
-        "CLUES:\n"
-        + json.dumps(plan["clues"], ensure_ascii=False)
+        "ACTIONS (do these; do not replace them with a search):\n"
+        + json.dumps(plan.get("actions") or [], ensure_ascii=False)
         + "\nCHOICE:\n"
         + json.dumps(
             {"prompt": plan["choice_prompt"], "options": plan["options"]},
             ensure_ascii=False,
         )
-        + """
-Write ACT 2 only. The problem is still open. Do not confess, forgive, or fix it here.
-Write 8 to 10 shots of the hero and one other person looking at the clues.
-Also return exchanges and clue_steps.
-exchanges: exactly 2 conversations. Each one is 2 to 4 lines, and both the hero and the other character speak.
-clue_steps: one object per clue. type is "find" or "inspect". at is that clue's spot. reaction is one line of 6 to 18 words said when that clue is found.
+    )
+    if plan.get("find"):
+        user += (
+            "\nSOMETHING WAS REALLY LOST OR HIDDEN. CLUES:\n"
+            + json.dumps(plan.get("clues") or [], ensure_ascii=False)
+            + """
+You may also return clue_steps for that lost or hidden thing.
+clue_steps: one object per clue. type is "find" or "inspect". at is that clue's spot. reaction is one line of 6 to 18 words.
+"""
+        )
+    else:
+        user += (
+            "\nNothing was lost or hidden. Do not write a find, a clue, a search, or a hidden object.\n"
+        )
+    user += (
+        """
+Write ACT 2 only. The problem is still open. Do not confess, forgive, or finish it before the choice.
+Show the hands-on ACTIONS. Each one must fit what the parent said.
+Fit means """
+        + LESSON_LABEL
+        + """.
+Write 8 to 10 shots of the hero doing those steps with the other person.
+Also return exchanges and actions.
+exchanges: at least 1 real two-way talk. Each one is 2 to 4 lines, and both the hero and the other character speak. You may write 2.
+actions: the same hands-on steps, each {"lesson","at","with","text"}. lesson is one of help, comfort, give, bring, fix, switch_off, share, sit_with, talk.
 Keep the same 3 choice options. Do not invent a fourth and do not merge them.
-JSON: {"thinking":"Scene writer act 2: ...","shots":[...],"exchanges":[[{"speaker","text"}],[{"speaker","text"}]],"clue_steps":[{"type":"find","at":"...","reaction":"..."}]}
+Also return menu, choice_menu, and say_options.
+menu: 2 or 3 things the child can choose on the play scene. Each item is {"icon":"talk|ask|look|go|help|give|sit","label":"2 to 8 words","target":"cast id or spot","forward":true or false,"happens":{"lines":[{"speaker","text","emotion"}]} or {"clue":"a useful line"}}.
+Exactly one item has forward true. That one moves the story on. The others return to the menu after a useful line or clue. Labels look like "Go to Dadi Jan and talk", not a lecture. Use the people in this story, not a copied example.
+choice_menu: the same shape for the choice scene. One item opens the dilemma. The others return to the menu.
+say_options: 2 or 3 replies for each important talk, kinds kind, curious, and unkind. {"kind","text","reaction":{"speaker","text","emotion"}}. Unkind emotion is sad, and try_again is true. The sad line is gentle. The hero can try again.
+JSON: {"thinking":"Scene writer act 2: ...","shots":[...],"exchanges":[[{"speaker","text"}]],"actions":[{"lesson":"sit_with","at":"...","with":"...","text":"..."}],"menu":[{"icon":"talk","label":"Go to Dadi Jan","target":"Dadi Jan","forward":true,"happens":{"lines":[{"speaker":"Dadi Jan","text":"...","emotion":"sad"}]}}],"choice_menu":[],"say_options":[{"kind":"kind","text":"...","reaction":{"speaker":"Dadi Jan","text":"...","emotion":"happy"}},{"kind":"curious","text":"...","reaction":{"speaker":"Dadi Jan","text":"...","emotion":"thinking"}},{"kind":"unkind","text":"...","reaction":{"speaker":"Dadi Jan","text":"...","emotion":"sad"},"try_again":true}]}
 """
     )
     data = unwrap(
@@ -106,7 +132,7 @@ JSON: {"thinking":"Scene writer act 2: ...","shots":[...],"exchanges":[[{"speake
             agent_name="director_scene",
             system=_RULES,
             user=user,
-            max_tokens=4200,
+            max_tokens=5200,
             temperature=0.6,
             timeout=180,
             repair_note=repair_note,
@@ -116,19 +142,23 @@ JSON: {"thinking":"Scene writer act 2: ...","shots":[...],"exchanges":[[{"speake
     )
     shots = _finish_shots(data.get("shots"), hero_name, plan, lo=6, hi=16, keep=10)
     if not hero_spoke(shots, hero_name) or not hero_reacted(shots):
-        raise ValueError("Act 2 must include the hero speaking and reacting to the clues.")
+        raise ValueError("Act 2 must include the hero speaking and reacting.")
     _reject_copies(shots)
     cast_ids = {c["id"] for c in plan["cast"]}
     return {
         "thinking": thinking_line(
             "Scene writer act 2",
             data.get("thinking"),
-            "Scene writer act 2: clues, a real conversation, and three different choices.",
+            "Scene writer act 2: hands-on steps that fit the problem, a real talk, and three different choices.",
         ),
         "shots": shots,
-        "clues": plan["clues"],
+        "clues": plan.get("clues") or [],
+        "actions": _take_actions(data, plan),
+        "menu": _take_menu(data, plan, hero_name, "menu"),
+        "choice_menu": _take_menu(data, plan, hero_name, "choice_menu"),
+        "say_options": _take_say_options(data, plan, hero_name, cast_ids),
         "exchanges": _take_exchanges(data, shots, hero_name, cast_ids),
-        "clue_steps": _take_clues(data, plan, hero_name),
+        "clue_steps": _take_clues(data, plan, hero_name) if plan.get("find") else _stray_finds(data),
         "choice_prompt": plan["choice_prompt"],
         "options": plan["options"],
     }
@@ -210,7 +240,7 @@ def _context(listener: dict[str, Any], plan: dict[str, Any], hero_name: str, pai
             "PLACE: " + plan["place"] + " ZONE: " + plan["zone"],
             "CAST: " + ", ".join(c["id"] for c in plan["cast"]),
             "STAND SPOTS (actors may stand only here): " + ", ".join(plan["stand_spots"]),
-            "LOOK SPOTS (clues and props only here): " + ", ".join(plan["look"][:30]),
+            "LOOK SPOTS (hands-on steps use these spots and objects): " + ", ".join(plan["look"][:30]),
             "BEATS:\n" + "\n".join(f"- {b}" for b in plan["beats"]),
             "VOICES: " + voices,
         ]
@@ -291,6 +321,92 @@ def _take_exchanges(
     if len(bundled) >= len(found):
         return bundled or found
     return found[:2]
+
+
+def _menu_world(plan: dict[str, Any], hero_name: str) -> tuple[set[str], set[str]]:
+    cast_ids = {c["id"] for c in plan.get("cast") or []}
+    speakers = set(cast_ids) | {hero_name, "hero"}
+    targets = set(speakers) | set(plan.get("look") or []) | set(plan.get("stand_spots") or [])
+    return targets, speakers
+
+
+def _take_menu(data: dict[str, Any], plan: dict[str, Any], hero_name: str, key: str) -> list[dict[str, Any]]:
+    targets, speakers = _menu_world(plan, hero_name)
+    grounded = ground_scene_actions(
+        data.get(key) if isinstance(data, dict) else None,
+        targets=targets,
+        speakers=speakers,
+        hero_name=hero_name,
+        allow_search=bool(plan.get("find")),
+    )
+    if len(grounded) >= 2:
+        return grounded
+    planned = plan.get(key) or []
+    return [dict(row) for row in planned] if isinstance(planned, list) else []
+
+
+def _take_say_options(
+    data: dict[str, Any],
+    plan: dict[str, Any],
+    hero_name: str,
+    cast_ids: set[str],
+) -> list[dict[str, Any]]:
+    cast = plan.get("cast") or []
+    partner = cast[0]["id"] if cast else hero_name
+    del cast_ids
+    _, speakers = _menu_world(plan, hero_name)
+    grounded = ground_say_options(
+        data.get("say_options") if isinstance(data, dict) else None,
+        partner=partner,
+        speakers=speakers,
+        hero_name=hero_name,
+    )
+    if len(grounded) >= 2:
+        return grounded
+    return [dict(row) for row in (plan.get("say_options") or [])]
+
+
+def _take_actions(data: dict[str, Any], plan: dict[str, Any]) -> list[dict[str, str]]:
+    pool = set(plan.get("look") or []) | set(plan.get("stand_spots") or [])
+    found = plan.get("find")
+    steps: list[dict[str, str]] = []
+    raw = data.get("actions") if isinstance(data, dict) else None
+    if isinstance(raw, list):
+        for item in raw:
+            if not isinstance(item, dict):
+                continue
+            lesson = lesson_verb(item.get("lesson") or item.get("action") or item.get("type"))
+            text = str(item.get("text") or "").strip()
+            if not lesson or not text:
+                continue
+            if not found and re.search(r"\b(hidden|hiding|clue|clues|search for|football)\b", text, re.I):
+                continue
+            at = str(item.get("at") or "")
+            if at and pool and at not in pool:
+                at = ""
+            steps.append(
+                {
+                    "lesson": lesson,
+                    "at": at or str((plan.get("actions") or [{}])[0].get("at") or ""),
+                    "with": str(item.get("with") or ""),
+                    "text": text,
+                }
+            )
+    if len(steps) >= 2:
+        return steps[:4]
+    return [dict(row) for row in (plan.get("actions") or [])]
+
+
+def _stray_finds(data: dict[str, Any]) -> list[dict[str, Any]]:
+    """A find the writer added even though nothing was lost. The critic rejects these."""
+    raw = data.get("clue_steps") if isinstance(data, dict) else None
+    found = []
+    if not isinstance(raw, list):
+        return found
+    for item in raw:
+        if isinstance(item, dict) and str(item.get("type") or "").lower() in {"find", "inspect", "spot_the_problem"}:
+            found.append(item)
+    return found
 
 
 def _take_clues(data: dict[str, Any], plan: dict[str, Any], hero_name: str) -> list[dict[str, str]]:

@@ -8,8 +8,7 @@ import {
   burstConfetti,
   ensureGoalSparkles,
   flyStarToCounter,
-  irisIn,
-  irisOut,
+  clearIris,
   nextLoadingTip,
   setStoredQuality,
   type QualityLevel,
@@ -74,6 +73,8 @@ export interface UIController {
   holdOffReward(): void
   fadeOut(ms?: number): Promise<void>
   fadeIn(ms?: number): Promise<void>
+  /** Hide the blue iris and screen fade so they cannot stick. */
+  clearCovers(): void
   showIntro(opts: IntroScreenOptions): void
   revealIntroTitle(): void
   revealIntroPlay(): void
@@ -226,26 +227,34 @@ export function createUI(host: HTMLElement, cb: UICallbacks): UIController {
     host.querySelector('#screen-story-loading')?.classList.add('hidden')
   }
 
+  function clearCovers(): void {
+    clearIris(host)
+    const el = host.querySelector<HTMLElement>('#screen-fade')
+    if (!el) return
+    el.style.opacity = '0'
+    el.classList.add('hidden')
+  }
+
   function fadeOut(ms = 420): Promise<void> {
-    // Soft iris wipe + fade for gentle screen transitions
-    void irisOut(host, Math.min(ms, 480))
+    // Never use the blue iris. A soft dim always ends in fadeIn / clearCovers.
+    clearCovers()
     const el = host.querySelector<HTMLElement>('#screen-fade')
     if (!el) return wait(ms)
     el.classList.remove('hidden')
     el.style.transition = `opacity ${ms}ms ease`
     void el.offsetWidth
-    el.style.opacity = '0.92'
+    el.style.opacity = '0.45'
     return wait(ms)
   }
 
   function fadeIn(ms = 420): Promise<void> {
-    void irisIn(host, Math.min(ms, 480))
     const el = host.querySelector<HTMLElement>('#screen-fade')
-    if (!el) return wait(ms)
-    el.style.transition = `opacity ${ms}ms ease`
-    el.style.opacity = '0'
+    if (el) {
+      el.style.transition = `opacity ${ms}ms ease`
+      el.style.opacity = '0'
+    }
     return wait(ms).then(() => {
-      el.classList.add('hidden')
+      clearCovers()
     })
   }
 
@@ -783,6 +792,7 @@ export function createUI(host: HTMLElement, cb: UICallbacks): UIController {
     holdOffReward,
     fadeOut,
     fadeIn,
+    clearCovers,
     showIntro,
     revealIntroTitle,
     revealIntroPlay,
@@ -1047,7 +1057,7 @@ function buildMarkup(): string {
     </div>
     <div class="hud-top hud-task-panel" id="hud-task-panel">
       <div id="hud-task-title" class="hud-task-title"></div>
-      <div id="hud-task" class="hud-task-goal">Explore and be kind!</div>
+      <div id="hud-task" class="hud-task-goal"></div>
       <div id="hud-task-step" class="hud-task-step hidden"></div>
     </div>
     <div id="hud-minimap" class="hud-minimap hidden" aria-hidden="true">

@@ -6,15 +6,15 @@
   "title": "Science Day and the spinning wheel",
   "place": "school",
   "main_mechanic": "choice",
-  "intro_text": "Science Day banners hang by the board. Aunty Amina arranges cups on the teacher desk.",
+  "intro_text": "Science Day banners hang by the board. Teacher Amina arranges cups on the teacher desk.",
   "goal": "Bring your model to the front row",
   "twist": {
     "scene_id": "s3",
-    "description": "The glue on Bilal's wheel was still wet — Aunty Amina saw Yusuf hold the cup, not Bilal."
+    "description": "The glue on Bilal's wheel was still wet — Teacher Amina saw Yusuf hold the cup, not Bilal."
   },
   "cast": [
     {
-      "name": "Aunty Amina",
+      "name": "Teacher Amina",
       "goal": "start the fair without fuss",
       "feeling": "proud but busy",
       "secret": "he keeps a ribbon for the most honest presenter"
@@ -26,7 +26,7 @@
       "secret": "the wheel fell twice and he is scared to fail"
     },
     {
-      "name": "Aunty Amina",
+      "name": "Teacher Amina",
       "goal": "keep desks tidy",
       "feeling": "cheerful",
       "secret": "she asked both boys to share one glue cup"
@@ -41,19 +41,19 @@
       "narration": "Posters flutter by the classroom door. Desk row one waits with name cards.",
       "characters": [
         { "name": "Bilal", "spot": "desk_row_1", "state": "worried" },
-        { "name": "Aunty Amina", "spot": "classroom_door", "state": "welcoming" }
+        { "name": "Teacher Amina", "spot": "classroom_door", "state": "welcoming" }
       ],
       "dialogue": [
-        { "speaker": "Aunty Amina", "text": "Assalamu alaikum, Yusuf. Science Day smiles on you." },
-        { "speaker": "hero", "text": "Wa alaikum assalam, Aunty Amina. Where is Aunty Amina?" },
-        { "speaker": "Aunty Amina", "text": "At the teacher desk — finish your labels, Beta." },
+        { "speaker": "Teacher Amina", "text": "Assalamu alaikum, Yusuf. Science Day smiles on you." },
+        { "speaker": "hero", "text": "Wa alaikum assalam, Teacher Amina. Where is Teacher Amina?" },
+        { "speaker": "Teacher Amina", "text": "At the teacher desk — finish your labels, Beta." },
         { "speaker": "Bilal", "text": "My wheel keeps wobbling. I need glue." },
         { "speaker": "hero", "text": "We can fix it before the board front demo." },
-        { "speaker": "Aunty Amina", "text": "Children, desk row one in five minutes!" }
+        { "speaker": "Teacher Amina", "text": "Children, desk row one in five minutes!" }
       ],
       "steps": [
         { "type": "go_to", "spot": "classroom_door" },
-        { "type": "talk", "character": "Aunty Amina" }
+        { "type": "talk", "character": "Teacher Amina" }
       ],
       "next": "s2"
     },
@@ -63,16 +63,16 @@
       "goal": "Fix Bilal's wheel at the teacher desk",
       "narration": "Glue and sticky rolls sit on the teacher desk. The board front shows today's schedule.",
       "characters": [
-        { "name": "Aunty Amina", "spot": "teacher_desk", "state": "busy" },
+        { "name": "Teacher Amina", "spot": "teacher_desk", "state": "busy" },
         { "name": "Bilal", "spot": "desk_row_1", "state": "hopeful" }
       ],
       "dialogue": [
-        { "speaker": "Aunty Amina", "text": "One cup of glue for the pair — share fairly." },
+        { "speaker": "Teacher Amina", "text": "One cup of glue for the pair — share fairly." },
         { "speaker": "Bilal", "text": "The wheel snapped when I carried it. Sorry." },
         { "speaker": "hero", "text": "Hold the stick steady. I will dab the hub." },
         { "speaker": "Bilal", "text": "MashaAllah, it spins again!" },
-        { "speaker": "Aunty Amina", "text": "Whose hands fixed it? I was watching the door." },
-        { "speaker": "Aunty Amina", "text": "Board front is ready when you are." }
+        { "speaker": "Teacher Amina", "text": "Whose hands fixed it? I was watching the door." },
+        { "speaker": "Teacher Amina", "text": "Board front is ready when you are." }
       ],
       "steps": [
         { "type": "go_to", "spot": "teacher_desk" },
@@ -85,13 +85,13 @@
       "place": "school",
       "goal": "Choose what to say before the class",
       "is_twist": true,
-      "narration": "Aunty Amina taps her pen. Parents will sit by desk row one soon.",
+      "narration": "Teacher Amina taps her pen. Parents will sit by desk row one soon.",
       "characters": [
-        { "name": "Aunty Amina", "spot": "board_front", "state": "listening" },
+        { "name": "Teacher Amina", "spot": "board_front", "state": "listening" },
         { "name": "Bilal", "spot": "desk_row_1", "state": "anxious" }
       ],
       "dialogue": [
-        { "speaker": "Aunty Amina", "text": "On stage, tell whose work we see. Science loves truth." },
+        { "speaker": "Teacher Amina", "text": "On stage, tell whose work we see. Science loves truth." },
         { "speaker": "Bilal", "text": "Say we did it together? Or… just my name?" },
         { "speaker": "hero", "text": "He fixed the stick. I glued. What feels right?" },
         { "speaker": "Bilal", "text": "If I fail, everyone will stare." }
@@ -108,7 +108,7 @@
               "next": "s4_honest_team",
               "points": { "honesty": 3 },
               "set": { "trust": 2, "friendship": 1 },
-              "response": "Aunty Amina nods once — small, but warm."
+              "response": "Teacher Amina nods once — small, but warm."
             },
             {
               "id": "solo_credit",
@@ -135,20 +135,20 @@
       "place": "school",
       "goal": "Present together honestly",
       "characters": [
-        { "name": "Aunty Amina", "spot": "board_front", "state": "proud" },
+        { "name": "Teacher Amina", "spot": "board_front", "state": "proud" },
         { "name": "Bilal", "spot": "desk_row_1", "state": "relieved" }
       ],
       "dialogue": [
         { "speaker": "hero", "text": "Bilal designed the windmill. I helped glue when it broke." },
         { "speaker": "Bilal", "text": "Yusuf saved Science Day for me. Shukriya." },
-        { "speaker": "Aunty Amina", "text": "Honest teams win my ribbon too." },
-        { "speaker": "Aunty Amina", "text": "Clap for clear words, class." },
-        { "speaker": "Aunty Amina", "text": "Spin it at the board front — together." },
+        { "speaker": "Teacher Amina", "text": "Honest teams win my ribbon too." },
+        { "speaker": "Teacher Amina", "text": "Clap for clear words, class." },
+        { "speaker": "Teacher Amina", "text": "Spin it at the board front — together." },
         { "speaker": "hero", "text": "Truth made the wheel spin smoother." }
       ],
       "steps": [
         { "type": "go_to", "spot": "board_front" },
-        { "type": "talk", "character": "Aunty Amina" },
+        { "type": "talk", "character": "Teacher Amina" },
         {
           "type": "narrate",
           "text": "The windmill whirs. Bilal grins. Honesty feels like part of the experiment."
@@ -162,13 +162,13 @@
       "goal": "Cheer Bilal from desk row one",
       "characters": [
         { "name": "Bilal", "spot": "board_front", "state": "brave" },
-        { "name": "Aunty Amina", "spot": "teacher_desk", "state": "smiling" }
+        { "name": "Teacher Amina", "spot": "teacher_desk", "state": "smiling" }
       ],
       "dialogue": [
         { "speaker": "Bilal", "text": "I built this — Yusuf helped glue. Both true." },
         { "speaker": "hero", "text": "You said it! I am proud of you." },
-        { "speaker": "Aunty Amina", "text": "MashaAllah. Courage and honesty." },
-        { "speaker": "Aunty Amina", "text": "Desk row one, note how he spoke." },
+        { "speaker": "Teacher Amina", "text": "MashaAllah. Courage and honesty." },
+        { "speaker": "Teacher Amina", "text": "Desk row one, note how he spoke." },
         { "speaker": "Bilal", "text": "Thanks for not stealing my turn." },
         { "speaker": "hero", "text": "Friends lift each other at the board front." }
       ],
@@ -186,20 +186,20 @@
       "place": "school",
       "goal": "Fix the small lie before parents arrive",
       "characters": [
-        { "name": "Aunty Amina", "spot": "teacher_desk", "state": "gentle" },
+        { "name": "Teacher Amina", "spot": "teacher_desk", "state": "gentle" },
         { "name": "Bilal", "spot": "desk_row_1", "state": "hurt" }
       ],
       "dialogue": [
-        { "speaker": "Aunty Amina", "text": "Yusuf — I saw the glue cup. Want to try again?" },
+        { "speaker": "Teacher Amina", "text": "Yusuf — I saw the glue cup. Want to try again?" },
         { "speaker": "hero", "text": "I was scared Bilal would fail. We fixed it together." },
         { "speaker": "Bilal", "text": "I needed help. You can say that." },
-        { "speaker": "Aunty Amina", "text": "Science fails sometimes. Hiding fails louder." },
-        { "speaker": "Aunty Amina", "text": "Walk to the board front. Clear voices now." },
+        { "speaker": "Teacher Amina", "text": "Science fails sometimes. Hiding fails louder." },
+        { "speaker": "Teacher Amina", "text": "Walk to the board front. Clear voices now." },
         { "speaker": "hero", "text": "Sorry, Bilal. Honest from the first spin." }
       ],
       "steps": [
         { "type": "go_to", "spot": "board_front" },
-        { "type": "talk", "character": "Aunty Amina" },
+        { "type": "talk", "character": "Teacher Amina" },
         {
           "type": "narrate",
           "text": "Your cheeks burned, then cooled. The second truth was easier than the first lie."
@@ -214,7 +214,7 @@
       "title": "Clear credit",
       "summary": "You named Bilal's work and your glue help at the board front.",
       "reflection": "Honesty can share the stage instead of stealing it.",
-      "text": "Aunty Amina's ribbon sat on both desks."
+      "text": "Teacher Amina's ribbon sat on both desks."
     },
     {
       "id": "solo",
@@ -226,7 +226,7 @@
     {
       "id": "hide",
       "title": "Second chance",
-      "summary": "You stretched the truth, then corrected it with Aunty Amina.",
+      "summary": "You stretched the truth, then corrected it with Teacher Amina.",
       "reflection": "A quick lie is heavier than a wobbly wheel.",
       "text": "The windmill still spun — honesty made it brighter."
     }

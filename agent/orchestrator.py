@@ -1186,6 +1186,18 @@ def prepare_session(child_id: str, hero: str) -> dict[str, Any]:
             "prepared": False,
             "review_mode": True,
         }
+    memory = load_memory(child_id, hero)
+    # Never overwrite a story the parent asked for (director). Keep it queued.
+    queued = memory.get("prepared_recipe")
+    if isinstance(queued, dict) and queued.get("source") == "director" and queued.get("recipe_id"):
+        return {
+            "ok": True,
+            "recipe_id": queued.get("recipe_id"),
+            "title": queued.get("title"),
+            "fallback_used": False,
+            "prepared": True,
+            "source": "director",
+        }
     recipe = _finalize_playable(build_today_recipe(child_id, hero))
     memory = load_memory(child_id, hero)
     set_prepared(memory, recipe)

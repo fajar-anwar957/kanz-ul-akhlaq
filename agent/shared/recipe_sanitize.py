@@ -123,7 +123,7 @@ def sanitize_recipe(recipe: dict[str, Any]) -> dict[str, Any]:
             ch = dict(ch)
             ch["name"] = name
             # Aunty Amina belongs at school/mosque/city unless invited guest at home
-            if name == "Aunty Amina" and place_id in {"home", "kitchen", "bedroom", "home_rooms", "outdoor"}:
+            if name in {"Aunty Amina", "Teacher Amina"} and place_id in {"home", "kitchen", "bedroom", "home_rooms", "outdoor"}:
                 ch["invited_guest"] = True
                 scene["guest_visit"] = True
             spot = resolve_spot(ch.get("spot"), menu) or ch.get("spot")

@@ -2,7 +2,7 @@
   "version": 1,
   "characters": [
     {
-      "id": "Aunty Amina",
+      "id": "Teacher Amina",
       "age": 42,
       "role": "class_teacher",
       "also": "Shamma's mother",
@@ -59,7 +59,7 @@
         "Hamza": "son",
         "Dada Jan": "father-in-law",
         "Dadi Jan": "mother-in-law",
-        "Aunty Amina": "neighbour"
+        "Teacher Amina": "neighbour"
       },
       "normally_in": [
         "home",
@@ -193,7 +193,7 @@
       "relationships": {
         "Yusuf": "best friend",
         "Mariyam": "friend",
-        "Aunty Amina": "teacher",
+        "Teacher Amina": "teacher",
         "Shamma": "classmate"
       },
       "normally_in": [
@@ -226,7 +226,7 @@
         "Yusuf": "classmate friend",
         "Mariyam": "classmate",
         "Bilal": "classmate",
-        "Aunty Amina": "teacher",
+        "Teacher Amina": "teacher",
         "Shamma": "classmate"
       },
       "normally_in": [
@@ -258,7 +258,7 @@
       },
       "relationships": {
         "Mariyam": "best friend",
-        "Aunty Amina": "teacher"
+        "Teacher Amina": "teacher"
       },
       "normally_in": [
         "outdoor"
@@ -287,7 +287,7 @@
         ]
       },
       "relationships": {
-        "Aunty Amina": "mother",
+        "Teacher Amina": "mother",
         "Mariyam": "best friend",
         "Yusuf": "classmate",
         "Bilal": "classmate"

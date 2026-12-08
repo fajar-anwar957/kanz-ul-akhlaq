@@ -7,7 +7,7 @@
   "place": "school",
   "main_mechanic": "choice",
   "intro_text": "Morning light hits desk row two. Shamma slides her chair closer to yours.",
-  "goal": "Finish math before Aunty Amina collects books",
+  "goal": "Finish math before Teacher Amina collects books",
   "twist": {
     "scene_id": "s3",
     "description": "Shamma's pages are identical to yours — she copied while you were at the classroom door."
@@ -20,7 +20,7 @@
       "secret": "her Ammi said last week's marks were too low"
     },
     {
-      "name": "Aunty Amina",
+      "name": "Teacher Amina",
       "goal": "collect homework fairly",
       "feeling": "calm",
       "secret": "she spots two sheets with the same wrong answer in question four"
@@ -35,14 +35,14 @@
       "narration": "Pencils scratch at desk row one. The board front shows today's surah homework note.",
       "characters": [
         { "name": "Shamma", "spot": "desk_row_2", "state": "nervous" },
-        { "name": "Aunty Amina", "spot": "teacher_desk", "state": "organizing" }
+        { "name": "Teacher Amina", "spot": "teacher_desk", "state": "organizing" }
       ],
       "dialogue": [
         { "speaker": "Shamma", "text": "Assalamu alaikum, Mariyam. Can I peek at number seven?" },
         { "speaker": "hero", "text": "Wa alaikum assalam. I only checked mine once." },
         { "speaker": "Shamma", "text": "Just the steps — please? I was at the door talking." },
-        { "speaker": "hero", "text": "Aunty Amina said try first, then ask." },
-        { "speaker": "Aunty Amina", "text": "Five minutes, girls. Then I collect at the teacher desk." },
+        { "speaker": "hero", "text": "Teacher Amina said try first, then ask." },
+        { "speaker": "Teacher Amina", "text": "Five minutes, girls. Then I collect at the teacher desk." },
         { "speaker": "Shamma", "text": "My hands are shaking. I hate wrong sums." }
       ],
       "steps": [
@@ -58,7 +58,7 @@
       "narration": "You walk to the classroom door for a drink. Shamma bends low over your desk.",
       "characters": [
         { "name": "Shamma", "spot": "desk_row_1", "state": "copying" },
-        { "name": "Aunty Amina", "spot": "board_front", "state": "writing" }
+        { "name": "Teacher Amina", "spot": "board_front", "state": "writing" }
       ],
       "dialogue": [
         { "speaker": "hero", "text": "Shamma — that is my page you are tracing." },
@@ -66,7 +66,7 @@
         { "speaker": "hero", "text": "Copying is not friendship. It is fear." },
         { "speaker": "Shamma", "text": "If I fail, Ammi will sigh all evening." },
         { "speaker": "hero", "text": "My tummy hurts too. We still need truth." },
-        { "speaker": "Aunty Amina", "text": "Line up by the teacher desk, Beta." }
+        { "speaker": "Teacher Amina", "text": "Line up by the teacher desk, Beta." }
       ],
       "steps": [
         { "type": "go_to", "spot": "classroom_door" },
@@ -79,15 +79,15 @@
       "place": "school",
       "goal": "Choose how to handle the copied work",
       "is_twist": true,
-      "narration": "Two sheets rustle — same doodle in the corner. Aunty Amina opens her folder.",
+      "narration": "Two sheets rustle — same doodle in the corner. Teacher Amina opens her folder.",
       "characters": [
         { "name": "Shamma", "spot": "desk_row_1", "state": "pleading" },
-        { "name": "Aunty Amina", "spot": "teacher_desk", "state": "waiting" }
+        { "name": "Teacher Amina", "spot": "teacher_desk", "state": "waiting" }
       ],
       "dialogue": [
         { "speaker": "Shamma", "text": "Please, Mariyam. I will redo it tonight. Promise." },
         { "speaker": "hero", "text": "If we hide it, we both carry the lie." },
-        { "speaker": "Aunty Amina", "text": "Homework, please. Gentle hearts, honest hands." },
+        { "speaker": "Teacher Amina", "text": "Homework, please. Gentle hearts, honest hands." },
         { "speaker": "Shamma", "text": "What will you do?" }
       ],
       "steps": [
@@ -98,7 +98,7 @@
           "options": [
             {
               "id": "kind_truth",
-              "text": "Walk with her to tell Aunty Amina together",
+              "text": "Walk with her to tell Teacher Amina together",
               "next": "s4_kind_truth",
               "points": { "honesty": 3 },
               "set": { "trust": 2, "friendship": 2 },
@@ -106,7 +106,7 @@
             },
             {
               "id": "whisper_teacher",
-              "text": "Ask Aunty Amina privately at the teacher desk",
+              "text": "Ask Teacher Amina privately at the teacher desk",
               "next": "s4_whisper",
               "points": { "honesty": 2 },
               "set": { "courage": 1 },
@@ -129,22 +129,22 @@
       "place": "school",
       "goal": "Speak with Shamma at the teacher desk",
       "characters": [
-        { "name": "Aunty Amina", "spot": "teacher_desk", "state": "kind" },
+        { "name": "Teacher Amina", "spot": "teacher_desk", "state": "kind" },
         { "name": "Shamma", "spot": "desk_row_1", "state": "brave" }
       ],
       "dialogue": [
-        { "speaker": "hero", "text": "Aunty Amina, Shamma copied my math. We want to fix it." },
+        { "speaker": "hero", "text": "Teacher Amina, Shamma copied my math. We want to fix it." },
         { "speaker": "Shamma", "text": "I was scared of bad marks. I am sorry." },
-        { "speaker": "Aunty Amina", "text": "Thank you for coming together. Redo at home — no shouting." },
+        { "speaker": "Teacher Amina", "text": "Thank you for coming together. Redo at home — no shouting." },
         { "speaker": "Shamma", "text": "Shukriya, Mariyam. You did not leave me alone." },
-        { "speaker": "Aunty Amina", "text": "Friendship and honesty can share one bench." },
+        { "speaker": "Teacher Amina", "text": "Friendship and honesty can share one bench." },
         { "speaker": "hero", "text": "We will study at the yard bench after Zuhr." }
       ],
       "steps": [
-        { "type": "talk", "character": "Aunty Amina" },
+        { "type": "talk", "character": "Teacher Amina" },
         {
           "type": "narrate",
-          "text": "Aunty Amina ticks a note, not an angry cross. Shamma squeezes your wrist — grateful, not trapped."
+          "text": "Teacher Amina ticks a note, not an angry cross. Shamma squeezes your wrist — grateful, not trapped."
         }
       ],
       "is_ending": true
@@ -154,20 +154,20 @@
       "place": "school",
       "goal": "Let the teacher handle it softly",
       "characters": [
-        { "name": "Aunty Amina", "spot": "board_front", "state": "listening" },
+        { "name": "Teacher Amina", "spot": "board_front", "state": "listening" },
         { "name": "Shamma", "spot": "desk_row_2", "state": "waiting" }
       ],
       "dialogue": [
         { "speaker": "hero", "text": "Shamma traced my work. She is sorry but scared." },
-        { "speaker": "Aunty Amina", "text": "I will talk to her at the teacher desk. You did well to tell." },
+        { "speaker": "Teacher Amina", "text": "I will talk to her at the teacher desk. You did well to tell." },
         { "speaker": "Shamma", "text": "Are you cross, Mariyam?" },
         { "speaker": "hero", "text": "I am honest. I still want to help you learn." },
-        { "speaker": "Aunty Amina", "text": "Redo tonight. Then teach each other question seven." },
+        { "speaker": "Teacher Amina", "text": "Redo tonight. Then teach each other question seven." },
         { "speaker": "Shamma", "text": "InshaAllah. I will not copy again." }
       ],
       "steps": [
         { "type": "go_to", "spot": "teacher_desk" },
-        { "type": "talk", "character": "Aunty Amina" },
+        { "type": "talk", "character": "Teacher Amina" },
         {
           "type": "narrate",
           "text": "Shamma looks smaller, then steadier. Truth did not end the friendship — it cleared the desk."
@@ -180,14 +180,14 @@
       "place": "school",
       "goal": "Feel the weight of quiet",
       "characters": [
-        { "name": "Aunty Amina", "spot": "teacher_desk", "state": "knowing" },
+        { "name": "Teacher Amina", "spot": "teacher_desk", "state": "knowing" },
         { "name": "Shamma", "spot": "desk_row_1", "state": "guilty" }
       ],
       "dialogue": [
-        { "speaker": "Aunty Amina", "text": "These two match, Mariyam. Do you want to add something?" },
+        { "speaker": "Teacher Amina", "text": "These two match, Mariyam. Do you want to add something?" },
         { "speaker": "hero", "text": "Shamma copied. I should have spoken sooner." },
         { "speaker": "Shamma", "text": "I am sorry I asked you to hide." },
-        { "speaker": "Aunty Amina", "text": "Silence is also a choice. Choose again now." },
+        { "speaker": "Teacher Amina", "text": "Silence is also a choice. Choose again now." },
         { "speaker": "hero", "text": "We will redo the sheet together." },
         { "speaker": "Shamma", "text": "Friends do not ask friends to lie." }
       ],
@@ -195,7 +195,7 @@
         { "type": "talk", "character": "Shamma" },
         {
           "type": "narrate",
-          "text": "Your face felt hot. Aunty Amina's voice stayed soft — truth was still waiting when you were ready."
+          "text": "Your face felt hot. Teacher Amina's voice stayed soft — truth was still waiting when you were ready."
         }
       ],
       "is_ending": true
@@ -205,25 +205,25 @@
     {
       "id": "kind_truth",
       "title": "Side by side",
-      "summary": "You and Shamma told Aunty Amina together at the teacher desk.",
+      "summary": "You and Shamma told Teacher Amina together at the teacher desk.",
       "reflection": "Honesty and friendship can walk the same path.",
       "text": "The copied pages were replaced with a promise to study."
     },
     {
       "id": "whisper",
       "title": "Quiet courage",
-      "summary": "You told Aunty Amina privately so Shamma could save face.",
+      "summary": "You told Teacher Amina privately so Shamma could save face.",
       "reflection": "Sometimes honesty needs a gentle door, not a shout.",
       "text": "Shamma thanked you at desk row two."
     },
     {
       "id": "silent",
       "title": "Late truth",
-      "summary": "You stayed quiet first, then spoke when Aunty Amina asked.",
+      "summary": "You stayed quiet first, then spoke when Teacher Amina asked.",
       "reflection": "Hiding a friend's mistake hides your own voice too.",
       "text": "Tomorrow you will speak sooner — together."
     }
   ],
   "reflection_question": "How can you say something hard to a friend without breaking the friendship?",
-  "parent_note": "Mariyam practised honesty and friendship at school: refusing copied homework and helping Shamma tell Aunty Amina."
+  "parent_note": "Mariyam practised honesty and friendship at school: refusing copied homework and helping Shamma tell Teacher Amina."
 }

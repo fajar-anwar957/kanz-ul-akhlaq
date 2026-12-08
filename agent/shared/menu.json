@@ -48,7 +48,7 @@
       "personality": "friendly"
     },
     {
-      "id": "Aunty Amina",
+      "id": "Teacher Amina",
       "age": 42,
       "role": "teacher",
       "personality": "firm but kind"
@@ -470,7 +470,7 @@
     },
     "helping": {
       "meaning": "Lend a hand when someone needs it.",
-      "good": "Carry bags for Aunty Amina.",
+      "good": "Carry bags for Teacher Amina.",
       "bad": "Walk away when asked for help."
     },
     "keeping_promises": {

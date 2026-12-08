@@ -91,6 +91,8 @@ export function bindButtonJuice(root: HTMLElement): void {
   )
 }
 
+let irisToken = 0
+
 export function irisWipeElement(): HTMLElement {
   const el = document.createElement('div')
   el.id = 'look-iris'
@@ -99,7 +101,19 @@ export function irisWipeElement(): HTMLElement {
   return el
 }
 
+/** Drop the iris immediately. A late animation must not turn it back on. */
+export function clearIris(host: HTMLElement): void {
+  irisToken += 1
+  const el = host.querySelector<HTMLElement>('#look-iris')
+  if (!el) return
+  el.classList.add('hidden')
+  el.classList.remove('active', 'in', 'out')
+  el.style.opacity = '0'
+  el.style.pointerEvents = 'none'
+}
+
 export async function irisOut(host: HTMLElement, ms = 480): Promise<void> {
+  const token = ++irisToken
   let el = host.querySelector<HTMLElement>('#look-iris')
   if (!el) {
     el = irisWipeElement()
@@ -107,19 +121,24 @@ export async function irisOut(host: HTMLElement, ms = 480): Promise<void> {
   }
   el.classList.remove('hidden', 'in')
   el.classList.add('out')
+  el.style.pointerEvents = 'none'
   void el.offsetWidth
   el.classList.add('active')
   await wait(ms)
+  if (token !== irisToken) return
+  clearIris(host)
 }
 
 export async function irisIn(host: HTMLElement, ms = 480): Promise<void> {
+  const token = ++irisToken
   const el = host.querySelector<HTMLElement>('#look-iris')
-  if (!el) return wait(ms)
+  if (!el) return wait(Math.min(ms, 320))
   el.classList.remove('out')
   el.classList.add('in', 'active')
+  el.style.pointerEvents = 'none'
   await wait(ms)
-  el.classList.add('hidden')
-  el.classList.remove('active', 'in')
+  if (token !== irisToken) return
+  clearIris(host)
 }
 
 function wait(ms: number): Promise<void> {

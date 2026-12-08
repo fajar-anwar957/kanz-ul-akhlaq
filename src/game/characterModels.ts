@@ -119,6 +119,8 @@ const MODEL_BY_KEY: Record<string, string> = {
   // Adults with models
   aunty_amina: '/models/aunty_amina.glb',
   'aunty amina': '/models/aunty_amina.glb',
+  teacher_amina: '/models/aunty_amina.glb',
+  'teacher amina': '/models/aunty_amina.glb',
   uncle_saeed: '/models/uncle_saeed.glb',
   'uncle saeed': '/models/uncle_saeed.glb',
 
@@ -175,7 +177,7 @@ export function resolveCharacterModelUrl(
   const underscored = key.replace(/\s+/g, '_')
   if (MODEL_BY_KEY[underscored]) return MODEL_BY_KEY[underscored]
   // Fuzzy aliases
-  if (/aunty.?amina|amina/.test(key) && !/ammi/.test(key)) return MODEL_BY_KEY.aunty_amina
+  if (/aunty.?amina|teacher.?amina|amina/.test(key) && !/ammi/.test(key)) return MODEL_BY_KEY.aunty_amina
   if (/uncle.?saeed|saeed/.test(key)) return MODEL_BY_KEY.uncle_saeed
   if (/uncle.?jameel|jameel/.test(key)) {
     const p = resolveStandInProfile(id)

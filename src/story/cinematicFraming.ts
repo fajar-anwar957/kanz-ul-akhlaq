@@ -15,65 +15,103 @@ function easeInOutCubic(t: number): number {
 
 const fadeRay = new THREE.Raycaster()
 const fadeDir = new THREE.Vector3()
-const fadedMats = new Map<
-  THREE.Material,
-  { opacity: number; transparent: boolean; depthWrite: boolean }
->()
-const hitThisFade = new Set<THREE.Material>()
+const spanSize = new THREE.Vector3()
+const spanScale = new THREE.Vector3()
 
-/** Soften meshes between the lens and the focus so the character stays readable. */
+interface MeshFade {
+  mesh: THREE.Mesh
+  orig: THREE.Material | THREE.Material[]
+  clones: Array<THREE.Material & { opacity: number; transparent: boolean; depthWrite: boolean }>
+}
+
+const fadedMeshes = new Map<THREE.Mesh, MeshFade>()
+
+function meshSpan(mesh: THREE.Mesh): number {
+  const geo = mesh.geometry
+  if (!geo.boundingBox) geo.computeBoundingBox()
+  const box = geo.boundingBox
+  if (!box) return 0
+  box.getSize(spanSize)
+  mesh.getWorldScale(spanScale)
+  return Math.max(
+    spanSize.x * Math.abs(spanScale.x),
+    spanSize.y * Math.abs(spanScale.y),
+    spanSize.z * Math.abs(spanScale.z),
+  )
+}
+
+function fadeJustThisMesh(mesh: THREE.Mesh, opacity: number): void {
+  let rec = fadedMeshes.get(mesh)
+  if (!rec) {
+    const orig = mesh.material
+    const list = (Array.isArray(orig) ? orig : [orig]).filter(
+      (m): m is THREE.Material & { opacity: number; transparent: boolean; depthWrite: boolean } =>
+        !!m && 'opacity' in m,
+    )
+    if (!list.length) return
+    const clones = list.map(
+      (m) => m.clone() as THREE.Material & { opacity: number; transparent: boolean; depthWrite: boolean },
+    )
+    rec = { mesh, orig, clones }
+    fadedMeshes.set(mesh, rec)
+    mesh.material = Array.isArray(orig) ? clones : clones[0]
+  }
+  for (const mat of rec.clones) {
+    mat.transparent = true
+    mat.depthWrite = false
+    mat.opacity = opacity
+    mat.needsUpdate = true
+  }
+}
+
+function restoreMeshFades(keep: THREE.Mesh | null): void {
+  for (const [mesh, rec] of fadedMeshes) {
+    if (mesh === keep) continue
+    mesh.material = rec.orig
+    for (const clone of rec.clones) clone.dispose()
+    fadedMeshes.delete(mesh)
+  }
+}
+
+/**
+ * Fade only the first small object sitting on the ray from the lens to the
+ * speaker's face. Shared room materials are cloned so the rest of the set
+ * stays solid. Walls, floors, and people are never faded.
+ */
 export function fadeOccludersBetween(
   camPos: THREE.Vector3,
   focus: THREE.Vector3,
   worldRoot: THREE.Object3D | null | undefined,
-  opacity = 0.22,
+  opacity = 0.28,
 ): void {
-  hitThisFade.clear()
   if (!worldRoot) {
-    restoreFaded(hitThisFade)
+    restoreMeshFades(null)
     return
   }
   fadeDir.subVectors(focus, camPos)
   const dist = fadeDir.length()
   if (dist < 0.25) {
-    restoreFaded(hitThisFade)
+    restoreMeshFades(null)
     return
   }
   fadeDir.multiplyScalar(1 / dist)
   fadeRay.set(camPos, fadeDir)
   fadeRay.near = 0.12
-  fadeRay.far = Math.max(0.2, dist - 0.3)
+  fadeRay.far = Math.max(0.2, dist - 0.25)
   const hits = fadeRay.intersectObject(worldRoot, true)
+  let chosen: THREE.Mesh | null = null
   for (const h of hits) {
     if (!(h.object instanceof THREE.Mesh)) continue
-    // Floors stay solid. Characters stay solid. Walls in front fade.
     if (h.face && h.face.normal.y > 0.65) continue
-    if (/ground|floor|terrain|road/i.test(h.object.name || '')) continue
+    if (/ground|floor|terrain|road|wall|ceiling|room|building/i.test(h.object.name || '')) continue
     if (h.object instanceof THREE.SkinnedMesh) continue
     if (isStoryCharacter(h.object)) continue
-    const mats = Array.isArray(h.object.material) ? h.object.material : [h.object.material]
-    for (const mat of mats) {
-      if (!mat || !('opacity' in mat)) continue
-      const m = mat as THREE.Material & {
-        opacity: number
-        transparent: boolean
-        depthWrite: boolean
-      }
-      if (!fadedMats.has(m)) {
-        fadedMats.set(m, {
-          opacity: m.opacity,
-          transparent: m.transparent,
-          depthWrite: m.depthWrite,
-        })
-      }
-      hitThisFade.add(m)
-      m.transparent = true
-      m.depthWrite = false
-      m.opacity = Math.min(m.opacity, opacity)
-      m.needsUpdate = true
-    }
+    if (meshSpan(h.object) > 2.4) continue
+    chosen = h.object
+    break
   }
-  restoreFaded(hitThisFade)
+  if (chosen) fadeJustThisMesh(chosen, opacity)
+  restoreMeshFades(chosen)
 }
 
 function isStoryCharacter(obj: THREE.Object3D): boolean {
@@ -86,19 +124,8 @@ function isStoryCharacter(obj: THREE.Object3D): boolean {
   return false
 }
 
-function restoreFaded(except: Set<THREE.Material>): void {
-  for (const [mat, prev] of fadedMats) {
-    if (except.has(mat)) continue
-    mat.opacity = prev.opacity
-    mat.transparent = prev.transparent
-    mat.depthWrite = prev.depthWrite
-    mat.needsUpdate = true
-    fadedMats.delete(mat)
-  }
-}
-
 export function clearShotOccluderFades(): void {
-  restoreFaded(new Set())
+  restoreMeshFades(null)
 }
 
 function faceDir(yaw: number | undefined): THREE.Vector3 {
@@ -113,18 +140,28 @@ function pairSide(a: FrameSubject, b: FrameSubject): THREE.Vector3 {
   return side.normalize()
 }
 
-/** Bust framing. The focus character's face sits in the centre. */
-function closeupPose(a: FrameSubject): { position: THREE.Vector3; lookAt: THREE.Vector3 } {
-  const ha = a.height ?? 1.25
-  const face = faceDir(a.yaw)
-  const right = new THREE.Vector3(-face.z, 0, face.x)
+/** The speaker's face, used as the look target. */
+function facePoint(a: FrameSubject): THREE.Vector3 {
   const look = a.position.clone()
-  look.y += ha * 0.78
-  const pos = a.position
-    .clone()
-    .addScaledVector(face, 1.32)
-    .addScaledVector(right, 0.16)
-  pos.y = a.position.y + ha * 0.74
+  look.y += (a.height ?? 1.25) * 0.9
+  return look
+}
+
+/**
+ * Eye level, 2–4 m in front of the speaker, face in the centre.
+ * `side` shifts the lens a little so a partner can share the frame.
+ */
+function eyePose(
+  speaker: FrameSubject,
+  dist: number,
+  side = 0,
+): { position: THREE.Vector3; lookAt: THREE.Vector3 } {
+  const face = faceDir(speaker.yaw)
+  const right = new THREE.Vector3(-face.z, 0, face.x)
+  const look = facePoint(speaker)
+  const d = THREE.MathUtils.clamp(dist, 2, 4)
+  const pos = speaker.position.clone().addScaledVector(face, d).addScaledVector(right, side)
+  pos.y = look.y
   return { position: pos, lookAt: look }
 }
 
@@ -135,81 +172,32 @@ export function computeShotPose(
   b: FrameSubject | null,
   panT = 0,
 ): { position: THREE.Vector3; lookAt: THREE.Vector3 } {
-  const ha = a.height ?? 1.25
-  const hb = b?.height ?? ha
-  const lookFace = a.position.clone()
-  lookFace.y += ha * 0.72
-
-  if (kind === 'closeup' || ((kind === 'two_shot' || kind === 'over_shoulder') && !b)) {
-    return closeupPose(a)
-  }
-
-  if (kind === 'wide') {
-    // Whole body of the focus, centred. A partner stays in frame beside them.
-    const look = a.position.clone()
-    look.y = a.position.y + ha * 0.48
-    if (b) {
-      const side = pairSide(a, b)
-      const back = new THREE.Vector3(-side.z, 0, side.x)
-      const pair = Math.hypot(b.position.x - a.position.x, b.position.z - a.position.z)
-      const dist = Math.max(4.2, pair * 1.15 + 2.6)
-      const pos = look.clone().addScaledVector(back, dist)
-      pos.y = a.position.y + Math.max(ha, hb) * 0.42 + 0.35
-      return { position: pos, lookAt: look }
-    }
-    const face = faceDir(a.yaw)
-    const dist = Math.max(4.1, ha * 3.05)
-    const pos = a.position.clone().addScaledVector(face, dist)
-    pos.y = a.position.y + ha * 0.42
-    return { position: pos, lookAt: look }
-  }
-
-  if (kind === 'two_shot' && b) {
-    // Focus stays dead centre; the partner is beside them, both heads in frame.
-    const side = pairSide(a, b)
-    const back = new THREE.Vector3(-side.z, 0, side.x)
-    const pair = Math.hypot(b.position.x - a.position.x, b.position.z - a.position.z)
-    const dist = Math.max(3.05, pair * 1.5)
-    const look = lookFace.clone()
-    const pos = look.clone().addScaledVector(back, dist)
-    pos.y = a.position.y + ha * 0.62
-    return { position: pos, lookAt: look }
-  }
-
-  if (kind === 'over_shoulder' && b) {
-    // Shoulder is B. Focus A is centred, seen past B's shoulder.
-    const dir = new THREE.Vector3(a.position.x - b.position.x, 0, a.position.z - b.position.z)
-    if (dir.lengthSq() < 0.0001) dir.copy(faceDir(a.yaw))
-    if (dir.lengthSq() < 0.0001) dir.set(0, 0, 1)
-    dir.normalize()
-    const right = new THREE.Vector3(-dir.z, 0, dir.x)
-    let back = 0.62
-    const gap = Math.hypot(a.position.x - b.position.x, a.position.z - b.position.z)
-    if (gap + back < 2.15) back += 2.15 - (gap + back)
-    const pos = b.position.clone().addScaledVector(dir, -back).addScaledVector(right, 0.36)
-    pos.y = b.position.y + hb * 0.8
-    return { position: pos, lookAt: lookFace }
-  }
-
   if (kind === 'pan') {
-    // Camera stays put. Only the look target eases from A to B.
-    const from = a.position.clone()
-    from.y += ha * 0.58
-    const to = b ? b.position.clone() : from.clone()
-    if (b) to.y = b.position.y + hb * 0.58
+    const from = facePoint(a)
+    const to = b ? facePoint(b) : from.clone()
     const u = easeInOutCubic(THREE.MathUtils.clamp(panT, 0, 1))
     const look = from.clone().lerp(to, u)
     const side = pairSide(a, b ?? a)
     const back = new THREE.Vector3(-side.z, 0, side.x)
     const span = Math.hypot(to.x - from.x, to.z - from.z)
-    const dist = Math.max(4.0, span * 0.85 + 2.8)
-    const mid = from.clone().lerp(to, 0.5)
+    const dist = THREE.MathUtils.clamp(2.4 + span * 0.35, 2, 4)
+    const mid = new THREE.Vector3(look.x, a.position.y, look.z)
     const pos = mid.clone().addScaledVector(back, dist)
-    pos.y = Math.max(from.y, to.y) + 0.15
+    pos.y = look.y
     return { position: pos, lookAt: look }
   }
 
-  return closeupPose(a)
+  if ((kind === 'two_shot' || kind === 'over_shoulder') && b) {
+    const pair = Math.hypot(b.position.x - a.position.x, b.position.z - a.position.z)
+    const dist = THREE.MathUtils.clamp(kind === 'over_shoulder' ? 2.4 : 2.3 + pair * 0.4, 2, 4)
+    return eyePose(a, dist, 0.4)
+  }
+
+  if (kind === 'wide') {
+    return eyePose(a, b ? 3.6 : 3.2, b ? 0.35 : 0)
+  }
+
+  return eyePose(a, 2.2, 0.12)
 }
 
 export function applyShotPose(
@@ -252,3 +240,82 @@ export function makePoseLerp(
 }
 
 export { easeInOutCubic }
+
+export interface StoryRoomBox {
+  cx: number
+  cz: number
+  hx: number
+  hz: number
+}
+
+/**
+ * High corner inside the story room, looking at the zone centre.
+ * The first candidate whose sight-lines are clear of walls wins.
+ * Every candidate stays inside the room.
+ */
+export function pickStoryCamera(
+  room: StoryRoomBox,
+  floorY: number,
+  lookAt: THREE.Vector3,
+  sights: THREE.Vector3[],
+  wallBetween: (from: THREE.Vector3, to: THREE.Vector3) => boolean,
+): { position: THREE.Vector3; lookAt: THREE.Vector3 } {
+  const inset = Math.min(0.9, Math.max(0.45, Math.min(room.hx, room.hz) * 0.18))
+  const hx = Math.max(0.35, room.hx - inset)
+  const hz = Math.max(0.35, room.hz - inset)
+  const corners: Array<[number, number]> = [
+    [-1, -1],
+    [1, -1],
+    [1, 1],
+    [-1, 1],
+  ]
+  const heights = [2.2, 2.5, 2.8]
+  const pulls = [0, 0.18, 0.34]
+
+  const spot = (fx: number, fz: number, height: number, pull: number): THREE.Vector3 | null => {
+    const x = THREE.MathUtils.lerp(room.cx + fx * hx, room.cx, pull)
+    const z = THREE.MathUtils.lerp(room.cz + fz * hz, room.cz, pull)
+    if (Math.abs(x - room.cx) > room.hx - 0.3) return null
+    if (Math.abs(z - room.cz) > room.hz - 0.3) return null
+    const y = floorY + height
+    if (y < floorY + 2.2 || y > floorY + 2.8) return null
+    return new THREE.Vector3(x, y, z)
+  }
+
+  const open = (from: THREE.Vector3): boolean => {
+    for (const target of sights) {
+      if (wallBetween(from, target) || wallBetween(target, from)) return false
+    }
+    return true
+  }
+
+  let best: THREE.Vector3 | null = null
+  let bestBlocks = Infinity
+
+  for (const pull of pulls) {
+    for (const height of heights) {
+      for (const [fx, fz] of corners) {
+        const pos = spot(fx, fz, height, pull)
+        if (!pos) continue
+        if (open(pos)) return { position: pos, lookAt: lookAt.clone() }
+        let blocks = 0
+        for (const target of sights) {
+          if (wallBetween(pos, target) || wallBetween(target, pos)) blocks++
+        }
+        if (blocks < bestBlocks) {
+          bestBlocks = blocks
+          best = pos
+        }
+      }
+    }
+  }
+
+  if (!best) {
+    best = new THREE.Vector3(room.cx, floorY + 2.5, room.cz)
+    const limitX = Math.max(0.3, room.hx - 0.4)
+    const limitZ = Math.max(0.3, room.hz - 0.4)
+    best.x = THREE.MathUtils.clamp(best.x, room.cx - limitX, room.cx + limitX)
+    best.z = THREE.MathUtils.clamp(best.z, room.cz - limitZ, room.cz + limitZ)
+  }
+  return { position: best, lookAt: lookAt.clone() }
+}

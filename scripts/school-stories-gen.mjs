@@ -30,7 +30,7 @@ const profiles = [
     value: 'honesty',
     weak_values: ['honesty'],
     strong_values: ['kindness'],
-    goals: ['Talk to Shamma', 'Tell Aunty Amina gently'],
+    goals: ['Talk to Shamma', 'Tell Teacher Amina gently'],
     recent_choices: ['Saw Shamma copy homework'],
     interests: ['school', 'drawing'],
     situation: 'Shamma copies homework in the classroom',

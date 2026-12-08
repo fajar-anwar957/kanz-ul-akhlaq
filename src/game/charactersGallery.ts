@@ -13,7 +13,7 @@ const CAST: Array<{
   { id: 'Mariyam', hero: 'mariyam', child: true },
   { id: 'Bilal', child: true, modelUrl: '/models/bilal.glb' },
   { id: 'Shamma', child: true, modelUrl: '/models/shamma.glb', height: 1.3 },
-  { id: 'Aunty Amina', child: false, modelUrl: '/models/aunty_amina.glb' },
+  { id: 'Teacher Amina', child: false, modelUrl: '/models/aunty_amina.glb' },
   { id: 'Professor Aslam', child: false, modelUrl: '/models/professor_aslam.glb', height: 1.75 },
   { id: 'Uncle Saeed', child: false, modelUrl: '/models/uncle_saeed.glb', height: 1.75 },
   { id: 'Billu', modelUrl: '/models/billu.glb', height: 0.25 },

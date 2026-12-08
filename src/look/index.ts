@@ -14,6 +14,7 @@ export {
   bindButtonJuice,
   irisOut,
   irisIn,
+  clearIris,
 } from './juice'
 export { nextLoadingTip, LOADING_TIPS } from './tips'
 export { readViewportBox, fitCanvasCss, onViewportChange } from './canvasFit'

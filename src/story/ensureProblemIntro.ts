@@ -9,9 +9,9 @@ const ASLAM_RE = /professor\s*aslam|\baslam\b/i
 
 /** Cast who typically belong in each place (filter intro actors). */
 const PLACE_CAST: Record<string, RegExp> = {
-  school: /aunty\s*amina|shamma|bilal|ali|hiba|mariyam|yusuf|hamza/i,
-  city: /uncle\s*saeed|uncle\s*jameel|shamma|bilal|zara|ali|abbu|ammi|aunty\s*amina/i,
-  mosque: /abbu|dada\s*jan|bilal|yusuf|uncle\s*saeed|aunty\s*amina/i,
+  school: /aunty\s*amina|teacher\s*amina|shamma|bilal|ali|hiba|mariyam|yusuf|hamza/i,
+  city: /uncle\s*saeed|uncle\s*jameel|shamma|bilal|zara|ali|abbu|ammi|aunty\s*amina|teacher\s*amina/i,
+  mosque: /abbu|dada\s*jan|bilal|yusuf|uncle\s*saeed|aunty\s*amina|teacher\s*amina/i,
   kitchen: /ammi|dadi\s*jan|hamza|mariyam|yusuf/i,
   home: /ammi|abbu|dada|dadi|hamza|bilal|billu|mariyam|yusuf/i,
   home_rooms: /ammi|abbu|dada|dadi|hamza|billu|mariyam|yusuf/i,
@@ -80,7 +80,8 @@ export function stripProfessorAslam<T>(value: T): T {
   const walk = (v: unknown): unknown => {
     if (typeof v === 'string') {
       return v
-        .replace(/Professor\s*Aslam/gi, 'Aunty Amina')
+        .replace(/Professor\s*Aslam/gi, 'Teacher Amina')
+        .replace(/Aunty\s*Amina/gi, 'Teacher Amina')
         .replace(/\bAslam\b/gi, 'Amina')
         .replace(/professor_aslam/gi, 'aunty_amina')
     }
@@ -111,7 +112,7 @@ export function buildProblemIntroCutscene(ep: EpisodeV3): Cutscene {
     return placeOk(place, id)
   })
   const pool = locals.length ? locals : all.filter((c) => !HERO_RE.test(c.id || c.name || ''))
-  const lead = pool[0] || { id: 'Aunty Amina', name: 'Aunty Amina', feeling: 'worried' }
+  const lead = pool[0] || { id: 'Teacher Amina', name: 'Teacher Amina', feeling: 'worried' }
   const second = pool[1] || pool[0] || lead
   const third = pool[2] || second
   const leadId = String(lead.id || lead.name)
@@ -245,7 +246,7 @@ export function ensureProblemIntro(ep: EpisodeV3): EpisodeV3 {
         .map((c) => {
           const id = String(c.id || c.name || '')
           if (ASLAM_RE.test(id)) {
-            return { ...c, id: 'Aunty Amina', name: 'Aunty Amina' }
+            return { ...c, id: 'Teacher Amina', name: 'Teacher Amina' }
           }
           return c
         }),

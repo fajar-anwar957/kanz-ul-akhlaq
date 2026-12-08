@@ -18,7 +18,10 @@ def main() -> None:
     result = run_writers_room(
         child_id="director_try",
         hero="Yusuf",
-        parent_message="Hamza broke Dada Jan's glasses and hid them",
+        parent_message=(
+            "Hamza was rude to Dadi Jan in the living room when she asked him "
+            "to switch off the TV, and he did not say sorry."
+        ),
     )
     seconds = round(time.perf_counter() - started, 1)
     out = ROOT / "output" / "director_test.json"

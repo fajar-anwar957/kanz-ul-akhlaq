@@ -12,7 +12,9 @@ from director.catalog import (
     match_character,
     match_place,
     match_value,
+    named_place,
     person_fits,
+    room_guide,
     style_examples,
 )
 from director.llm_call import ask_json, thinking_line, unwrap
@@ -20,6 +22,8 @@ from director.llm_call import ask_json, thinking_line, unwrap
 _SYSTEM = """You are the Listener in a children's writers' room (ages 8 to 12).
 From a parent's message, extract only what happened. Reply with one JSON object.
 Use ONLY character ids and place ids from the lists you are given.
+If the parent names a room or a place, keep that place. Living room is the home place, the one with the living room, not the hall. Hall is home_rooms.
+Only choose a place yourself when the parent did not name one.
 Use each person's role (a grandfather is he, a grandmother is she).
 Do not invent people, places, or a moral lecture.
 Do not copy the style examples. Do not write a hadith.
@@ -52,10 +56,13 @@ def listen(parent_message: str, *, repair_note: str = "") -> dict[str, Any]:
         [
             style_examples(0),
             "PLACES: " + ", ".join(catalog["place_ids"]),
+            room_guide(catalog),
             "VALUES: " + "; ".join(f"{v['id']} — {v['meaning']}" for v in catalog["values"]),
             "CAST: " + json_cast(people),
             "PARENT MESSAGE:\n" + parent_message.strip(),
-            "Name every person from CAST who is part of this message. Pick the place they can share.",
+            "Name every person from CAST who is part of this message. "
+            "If the parent names a room, use the place in ROOMS. "
+            "Only pick a place yourself when the parent did not name one.",
         ]
     )
     data = unwrap(
@@ -125,8 +132,12 @@ def _ground(data: dict[str, Any], parent_message: str, catalog: dict[str, Any]) 
     who = [w for w in who if w.lower() not in hero_names and _named_in_message(w, parent_message)]
     if len(who) < 1:
         raise ValueError("Listener found no cast member from characters.json in this message.")
-    place = match_place(str(data.get("place") or ""), catalog)
-    place = best_place(who, catalog, place)
+    named, named_zone = named_place(parent_message, catalog)
+    if named:
+        place = named
+    else:
+        place = match_place(str(data.get("place") or ""), catalog)
+        place = best_place(who, catalog, place)
     if not place:
         raise ValueError("Listener could not find a place in world_index for these people.")
     who = [w for w in who if person_fits(w, place, catalog)]
@@ -152,11 +163,15 @@ def _ground(data: dict[str, Any], parent_message: str, catalog: dict[str, Any]) 
         data.get("thinking"),
         f"Listener: this is about {value.replace('_', ' ')} because {what}",
     )
-    return {
+    out = {
         "thinking": thinking,
         "what_happened": what,
+        "parent_message": re.sub(r"\s+", " ", parent_message).strip(),
         "who": who,
         "place": place,
         "value": value,
         "hurt_or_sad": hurt or what,
     }
+    if named_zone:
+        out["zone"] = named_zone
+    return out

@@ -345,6 +345,18 @@ body {
   opacity: 0;
 }
 
+.look-iris.hidden {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
+body.story-playing .mobile-pad,
+body.story-playing #joy-base {
+  display: none !important;
+  pointer-events: none !important;
+}
+
 /* —— Intro (full-screen video) —— */
 #screen-intro {
   background: #87CEEB;
