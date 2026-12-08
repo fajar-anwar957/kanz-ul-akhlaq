@@ -280,7 +280,8 @@ const PLACE_CAST: Record<string, { ambient: PlaceAmbient; npcs: BgNpcDef[] }> = 
         modelUrl: '/models/aunty_amina.glb',
         behavior: 'activity',
         activity: 'bench_talk',
-        spots: [{ x: -3.5, z: 0.4 }],
+        // Floor beside teacher's desk (not on it)
+        spots: [{ x: -2.8, z: 1.0 }],
         absolute: true,
       },
       {
@@ -288,16 +289,18 @@ const PLACE_CAST: Record<string, { ambient: PlaceAmbient; npcs: BgNpcDef[] }> = 
         child: true,
         modelUrl: '/models/shamma.glb',
         height: 1.3,
-        behavior: 'sit',
-        spots: [{ x: 0.1, z: -1.6 }],
+        behavior: 'idle',
+        // Floor beside student desk
+        spots: [{ x: 0.1, z: -2.2 }],
         absolute: true,
       },
       {
         id: 'Bilal',
         child: true,
         modelUrl: '/models/bilal.glb',
-        behavior: 'sit',
-        spots: [{ x: 1.6, z: 0.0 }],
+        behavior: 'idle',
+        // Floor beside student desk
+        spots: [{ x: 2.2, z: 0.0 }],
         absolute: true,
       },
     ],
@@ -308,13 +311,36 @@ export interface LivingWorld {
   setPhysics(world: RAPIER.World | null): void
   setPlace(placeId: string, floorY: number, spawn: { x: number; y: number; z: number }): Promise<void>
   update(dt: number, heroPos: THREE.Vector3, camPos: THREE.Vector3): void
-  setStoryNpcCount(n: number): void
+  /** Hide ambient copies of story cast (by id). Restores them when n is 0. */
+  setStoryNpcCount(n: number, castIds?: string[]): void
   getActors(): NpcActor[]
   clear(): void
   dispose(): void
 }
 
 const MAX_ANIMATED = 4
+
+const ANIMAL_NPC = /billu|doggi|dogi|hen|calf|cow|chicken|kitten|cat|\bdog\b/i
+
+/** Stand on the floor beside a furniture marker — never on the seat/desk. */
+function floorBeside(spot: { x: number; z: number }, salt: number): { x: number; z: number } {
+  const side = salt % 2 === 0 ? 1 : -1
+  return {
+    x: spot.x + side * 0.7,
+    z: spot.z + 0.6,
+  }
+}
+
+function usesFurnitureSpot(n: BgNpcDef): boolean {
+  if (ANIMAL_NPC.test(n.id)) return false
+  return (
+    n.behavior === 'sit' ||
+    n.behavior === 'talk_pair' ||
+    n.activity === 'bench_talk' ||
+    n.activity === 'read' ||
+    n.activity === 'kitchen'
+  )
+}
 
 export function createLivingWorld(scene: THREE.Scene): LivingWorld {
   const root = new THREE.Group()
@@ -323,11 +349,28 @@ export function createLivingWorld(scene: THREE.Scene): LivingWorld {
 
   let actors: NpcActor[] = []
   let storyNpcCount = 0
+  let storyCastKeys = new Set<string>()
   let disposed = false
   let physics: RAPIER.World | null = null
+  let lastPlace: { id: string; floorY: number; spawn: { x: number; y: number; z: number } } | null =
+    null
 
   function setPhysics(world: RAPIER.World | null): void {
     physics = world
+  }
+
+  function applyStoryHide(): void {
+    const hideAllPeople = storyNpcCount > 0 && storyCastKeys.size === 0
+    for (const a of actors) {
+      if (ANIMAL_NPC.test(a.id)) {
+        a.setHidden(false)
+        continue
+      }
+      const key = a.id.trim().toLowerCase()
+      const hide =
+        storyNpcCount > 0 && (hideAllPeople || storyCastKeys.has(key))
+      a.setHidden(hide)
+    }
   }
 
   async function setPlace(
@@ -336,6 +379,7 @@ export function createLivingWorld(scene: THREE.Scene): LivingWorld {
     spawn: { x: number; y: number; z: number },
   ): Promise<void> {
     if (disposed) return
+    lastPlace = { id, floorY, spawn }
     clearActors()
     const def = PLACE_CAST[id] ?? PLACE_CAST[id.replace(/_interior$/, '')] ?? null
     const ambient = def?.ambient ?? (id.includes('interior') || id === 'kitchen' ? 'soft' : 'birds')
@@ -370,13 +414,14 @@ export function createLivingWorld(scene: THREE.Scene): LivingWorld {
 
     for (const n of pick) {
       if (disposed) return
-      const origin = n.spots[0]
+      const offFurniture = usesFurnitureSpot(n)
+      const origin0 = offFurniture ? floorBeside(n.spots[0], 0) : n.spots[0]
       let pos = n.absolute
-        ? { x: origin.x, y: floorY, z: origin.z }
+        ? { x: origin0.x, y: floorY, z: origin0.z }
         : {
-            x: spawn.x + origin.x,
+            x: spawn.x + origin0.x,
             y: floorY,
-            z: spawn.z + origin.z,
+            z: spawn.z + origin0.z,
           }
       for (let attempt = 0; attempt < 12; attempt++) {
         const clash = occupied.find(
@@ -401,11 +446,12 @@ export function createLivingWorld(scene: THREE.Scene): LivingWorld {
         })
         if (!actor) continue
         root.add(actor.root)
-        const points = n.spots.map((s) =>
-          n.absolute
-            ? { x: s.x, y: floorY, z: s.z }
-            : { x: spawn.x + s.x, y: floorY, z: spawn.z + s.z },
-        )
+        const points = n.spots.map((s, i) => {
+          const p = offFurniture ? floorBeside(s, i) : s
+          return n.absolute
+            ? { x: p.x, y: floorY, z: p.z }
+            : { x: spawn.x + p.x, y: floorY, z: spawn.z + p.z }
+        })
         if (n.behavior === 'activity' && n.activity) {
           actor.setBehavior({
             kind: 'activity',
@@ -420,7 +466,10 @@ export function createLivingWorld(scene: THREE.Scene): LivingWorld {
             speed: /doggi|billu|hen|chicken/i.test(n.id) ? 1.4 : 1.1,
           })
         } else if (n.behavior === 'sit') {
-          actor.setBehavior({ kind: 'sit' })
+          // People stand on the floor beside furniture; animals may keep sit.
+          actor.setBehavior({
+            kind: ANIMAL_NPC.test(n.id) ? 'sit' : 'idle',
+          })
         } else if (n.behavior === 'talk_pair') {
           actor.setBehavior({ kind: 'talk_pair' })
         } else {
@@ -456,6 +505,8 @@ export function createLivingWorld(scene: THREE.Scene): LivingWorld {
         }
       }
     }
+
+    applyStoryHide()
   }
 
   function update(dt: number, heroPos: THREE.Vector3, camPos: THREE.Vector3): void {
@@ -465,8 +516,25 @@ export function createLivingWorld(scene: THREE.Scene): LivingWorld {
     }
   }
 
-  function setStoryNpcCount(n: number): void {
+  function setStoryNpcCount(n: number, castIds?: string[]): void {
+    const prev = storyNpcCount
     storyNpcCount = n
+    if (n > 0) {
+      if (castIds && castIds.length > 0) {
+        storyCastKeys = new Set(castIds.map((id) => id.trim().toLowerCase()).filter(Boolean))
+      } else {
+        // No cast list: hide every ambient person so duplicates cannot appear.
+        storyCastKeys = new Set()
+      }
+      applyStoryHide()
+    } else if (prev > 0) {
+      storyCastKeys = new Set()
+      applyStoryHide()
+      // Place was loaded mid-story with ambient skipped — bring them back now.
+      if (actors.length === 0 && lastPlace) {
+        void setPlace(lastPlace.id, lastPlace.floorY, lastPlace.spawn)
+      }
+    }
   }
 
   function getActors(): NpcActor[] {

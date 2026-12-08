@@ -145,6 +145,7 @@ function normalizeStep(raw: Record<string, unknown>): EpisodeStep {
     object: raw.object ? String(raw.object) : undefined,
     at: raw.at ? String(raw.at) : undefined,
     to: raw.to ? String(raw.to) : undefined,
+    with: raw.with ? String(raw.with) : undefined,
   }
 }
 

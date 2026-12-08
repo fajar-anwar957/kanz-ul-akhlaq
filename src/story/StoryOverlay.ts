@@ -37,6 +37,8 @@ function ensureStyles(): void {
 #${ROOT_ID} .so-card-btn:hover{background:#e65100}
 #${ROOT_ID} .so-search{position:absolute;left:50%;bottom:18%;transform:translateX(-50%);pointer-events:auto;display:none;padding:14px 28px;border:0;border-radius:14px;background:#43a047;color:#fff;font-size:18px;font-weight:700;cursor:pointer;box-shadow:0 8px 22px rgba(0,0,0,.25)}
 #${ROOT_ID} .so-search.on{display:block}
+#${ROOT_ID} .so-action{position:absolute;left:50%;bottom:18%;transform:translateX(-50%);pointer-events:auto;display:none;padding:14px 28px;border:0;border-radius:14px;background:#0288d1;color:#fff;font-size:18px;font-weight:700;cursor:pointer;box-shadow:0 8px 22px rgba(0,0,0,.25)}
+#${ROOT_ID} .so-action.on{display:block}
 #${ROOT_ID} .so-clue{position:absolute;left:50%;top:22%;transform:translateX(-50%);width:min(420px,88vw);pointer-events:auto;display:none;padding:16px 18px;border-radius:14px;background:rgba(255,253,231,.95);color:#5d4037;font-size:16px;box-shadow:0 10px 28px rgba(0,0,0,.22)}
 #${ROOT_ID} .so-clue.on{display:block}
 #${ROOT_ID} .so-clue button{margin-top:10px;padding:8px 16px;border:0;border-radius:8px;background:#ffa000;color:#fff;font-weight:600;cursor:pointer}
@@ -73,6 +75,8 @@ export interface StoryOverlay {
   hideProblemCard(): void
   showSearch(onClick: () => void): void
   hideSearch(): void
+  showActionPrompt(label: string, onClick: () => void): void
+  hideActionPrompt(): void
   showClue(text: string): Promise<void>
   hideClue(): void
   showBigChoices(prompt: string, options: Array<{ id: string; label: string }>): Promise<string>
@@ -99,7 +103,8 @@ export function createStoryOverlay(): StoryOverlay {
       <div class="so-card-goal"></div>
       <button type="button" class="so-card-btn">Let's go!</button>
     </div>
-    <button type="button" class="so-search">Search</button>
+    <button type="button" class="so-search">Search (E)</button>
+    <button type="button" class="so-action">Wave (Q)</button>
     <div class="so-clue"><div class="so-clue-text"></div><button type="button">OK</button></div>
     <div class="so-choices"><div class="so-choices-inner">
       <div class="so-choices-prompt"></div>
@@ -120,6 +125,7 @@ export function createStoryOverlay(): StoryOverlay {
   const cardGoal = root.querySelector('.so-card-goal') as HTMLElement
   const cardBtn = root.querySelector('.so-card-btn') as HTMLButtonElement
   const searchBtn = root.querySelector('.so-search') as HTMLButtonElement
+  const actionBtn = root.querySelector('.so-action') as HTMLButtonElement
   const clue = root.querySelector('.so-clue') as HTMLElement
   const clueText = root.querySelector('.so-clue-text') as HTMLElement
   const clueBtn = clue.querySelector('button') as HTMLButtonElement
@@ -130,12 +136,14 @@ export function createStoryOverlay(): StoryOverlay {
 
   let skipHandler: (() => void) | null = null
   let searchHandler: (() => void) | null = null
+  let actionHandler: (() => void) | null = null
 
   skipBtn.addEventListener('click', () => {
     skipVoiceLine()
     skipHandler?.()
   })
   searchBtn.addEventListener('click', () => searchHandler?.())
+  actionBtn.addEventListener('click', () => actionHandler?.())
 
   return {
     root,
@@ -199,11 +207,23 @@ export function createStoryOverlay(): StoryOverlay {
     },
     showSearch(onClick) {
       searchHandler = onClick
+      searchBtn.textContent = 'Search (E)'
       searchBtn.classList.add('on')
+      actionBtn.classList.remove('on')
     },
     hideSearch() {
       searchHandler = null
       searchBtn.classList.remove('on')
+    },
+    showActionPrompt(label, onClick) {
+      actionHandler = onClick
+      actionBtn.textContent = label
+      actionBtn.classList.add('on')
+      searchBtn.classList.remove('on')
+    },
+    hideActionPrompt() {
+      actionHandler = null
+      actionBtn.classList.remove('on')
     },
     showClue(text) {
       return new Promise((resolve) => {

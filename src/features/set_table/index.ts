@@ -25,7 +25,8 @@ export const setTable: FeatureModule = {
         color: 0xfff8e1,
       })
     })
-    ctx.spawnMarker('table_spot', 'kitchen', { x: 0.8, z: -0.2 }, ['place', 'put_down', 'put_in'], {
+    // Floor spot in front of the table (not on the tabletop)
+    ctx.spawnMarker('table_spot', 'kitchen', { x: 0.8, z: 0.55 }, ['place', 'put_down', 'put_in'], {
       type: 'table',
       label: 'Kitchen table',
       color: 0xbcaaa4,
@@ -56,14 +57,14 @@ export const setTable: FeatureModule = {
         prop,
       })
     })
-    ctx.spawnMarker('table_spot', 'kitchen', { x: 0.8, z: -0.2 }, ['place', 'put_down'], {
+    ctx.spawnMarker('table_spot', 'kitchen', { x: 0.8, z: 0.55 }, ['place', 'put_down'], {
       type: 'table',
     })
     for (let i = 0; i < PLATES.length; i++) {
       softPlace(ctx, 'kitchen', -1.2 + i * 0.35, 0.2)
       ctx.hero.setInteractFilter({ action: 'pick_up' })
       ctx.hero.tryInteract()
-      softPlace(ctx, 'kitchen', 0.8, -0.2)
+      softPlace(ctx, 'kitchen', 0.8, 0.55)
       ctx.hero.setInteractFilter({ action: 'place' })
       ctx.hero.tryInteract()
       placed = i + 1

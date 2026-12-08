@@ -123,6 +123,8 @@ export interface NpcActor {
   ): void
   setBehavior(b: NpcBehavior): void
   setTalkPartner(pos: THREE.Vector3 | null): void
+  /** Hide ambient copy while a story cast member with the same id is active. */
+  setHidden(hidden: boolean): void
   play(anim: NpcAnim, fade?: number): void
   /** Story emotions by name: cry | worried | happy | angry | thinking */
   playEmotion(emotion: StoryEmotion, fade?: number): void
@@ -265,7 +267,17 @@ export async function createNpcActor(
   const rig = findRigBones(model)
 
   let frozen = false
+  let hidden = false
   let soundCooldown = 2 + Math.random() * 3
+
+  function applyVisibility(): void {
+    root.visible = !hidden && !frozen
+  }
+
+  function setHidden(next: boolean): void {
+    hidden = next
+    applyVisibility()
+  }
 
   mixer = new THREE.AnimationMixer(model)
   for (const clip of gltf.animations) {
@@ -778,15 +790,17 @@ export async function createNpcActor(
       const far = distCam > 14
       if (far && !frozen) {
         frozen = true
-        root.visible = false
+        applyVisibility()
         if (mixer) mixer.timeScale = 0
       } else if (!far && frozen) {
         frozen = false
-        root.visible = true
+        applyVisibility()
         if (mixer) mixer.timeScale = 1
       }
       if (frozen) return
     }
+
+    if (hidden) return
 
     const shouldAnimate = distCam < 18 && opts.animateBudget.used < opts.animateBudget.max
 
@@ -982,6 +996,7 @@ export async function createNpcActor(
     update,
     setBehavior,
     setTalkPartner,
+    setHidden,
     play,
     playEmotion,
     walkTo,

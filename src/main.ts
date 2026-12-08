@@ -1311,17 +1311,28 @@ async function main(): Promise<void> {
                           : areaId === 'school'
                             ? 'You are in the school yard. Walk to the entrance to go inside.'
                             : `Explore ${placeName}.`
-    gameState.currentTask = friendlyTask
+    gameState.placeWelcome = friendlyTask
     stuckTimer = 0
-    lastStuckGoal = friendlyTask
+    const storyOwnsBanner = Boolean(recipePlayer?.isActive())
+    const featureOwnsBanner = Boolean(
+      (window as unknown as { __features?: { status?: () => { active: string | null } } }).__features
+        ?.status?.()?.active,
+    )
+    if (!storyOwnsBanner && !featureOwnsBanner) {
+      gameState.currentTask = friendlyTask
+      lastStuckGoal = friendlyTask
+    }
     try {
       ui.hideAllScreens()
       ui.hideLoading()
       ui.showHud()
-      ui.setTaskPanel({
-        title: placeName,
-        goal: friendlyTask,
-      })
+      // While a story (or activity) runs, keep its goal — never replace with place welcome.
+      if (!storyOwnsBanner && !featureOwnsBanner) {
+        ui.setTaskPanel({
+          title: placeName,
+          goal: friendlyTask,
+        })
+      }
       ui.setStars(gameState.stars)
     } catch (err) {
       console.warn('[goToArea] UI update skipped', err)

@@ -22,7 +22,8 @@ export const tidyBedroom: FeatureModule = {
         color: 0xf48fb1,
       })
     })
-    ctx.spawnMarker('toy_shelf', 'bedroom', { x: -1.5, z: -1 }, ['place', 'put_down', 'put_in'], {
+    // Floor pad in front of the shelf (not on top of it)
+    ctx.spawnMarker('toy_shelf', 'bedroom', { x: -1.5, z: -0.35 }, ['place', 'put_down', 'put_in'], {
       type: 'shelf',
       label: 'Toy shelf',
       color: 0xce93d8,
@@ -54,14 +55,14 @@ export const tidyBedroom: FeatureModule = {
         prop,
       })
     })
-    ctx.spawnMarker('toy_shelf', 'bedroom', { x: -1.5, z: -1 }, ['place', 'put_down'], {
+    ctx.spawnMarker('toy_shelf', 'bedroom', { x: -1.5, z: -0.35 }, ['place', 'put_down'], {
       type: 'shelf',
     })
     for (let i = 0; i < TOYS.length; i++) {
       softPlace(ctx, 'bedroom', -0.5 + i * 0.45, 0.8)
       ctx.hero.setInteractFilter({ action: 'pick_up' })
       ctx.hero.tryInteract()
-      softPlace(ctx, 'bedroom', -1.5, -1)
+      softPlace(ctx, 'bedroom', -1.5, -0.35)
       ctx.hero.setInteractFilter({ action: 'place' })
       ctx.hero.tryInteract()
       done = i + 1

@@ -35,6 +35,12 @@ import {
   type OccupiedStand,
   type StandPoint,
 } from './spawnPlacement'
+import { createEntranceCue } from './entranceCue'
+import {
+  StoryAreaController,
+  loadActivityZones,
+  type StoryAreaZone,
+} from './storyArea'
 
 export interface WorldDataBundle {
   world: WorldDef
@@ -75,6 +81,12 @@ export class WorldManager {
   private occupiedStands: OccupiedStand[] = []
   /** True when the loaded place root is a real GLB (not built boxes). */
   private realWorldLoaded = false
+  /** Active story confinement (activity zone), or null. */
+  private storyArea: StoryAreaController | null = null
+  private storyAreaId: string | null = null
+  private activityZoneCache = new Map<string, Map<string, StoryAreaZone>>()
+  private entranceCue: ReturnType<typeof createEntranceCue> | null = null
+  private storyLockedToastAt = 0
 
   constructor(scene: THREE.Scene, physics: RAPIER.World, data: WorldDataBundle) {
     this.scene = scene
@@ -145,7 +157,82 @@ export class WorldManager {
 
   /** Current door prompt near Yusuf, or null. */
   getDoorPrompt(): string | null {
-    return this.doorOffer?.prompt ?? null
+    if (!this.doorOffer) return null
+    if (this.storyAreaId && this.isOtherPlaceDoor(this.doorOffer)) {
+      return 'Finish the story first!'
+    }
+    return this.doorOffer.prompt
+  }
+
+  /** Active story activity zone id, or null. */
+  getStoryArea(): string | null {
+    return this.storyAreaId
+  }
+
+  /**
+   * Confine Yusuf to an activity zone while a story plays.
+   * Locks doors to other places and soft-bounds him to the zone.
+   * Pass null to clear.
+   */
+  setStoryArea(zoneId: string | null): void {
+    this.storyArea?.dispose()
+    this.storyArea = null
+    this.storyAreaId = zoneId
+    if (!zoneId) return
+
+    const placeId = this.current?.placeId ?? this.activeAreaId
+    void this.resolveStoryZone(placeId, zoneId).then((zone) => {
+      if (this.storyAreaId !== zoneId) return
+      if (!zone) {
+        console.warn(`[WorldManager] Unknown story area: ${zoneId}`)
+        this.storyAreaId = null
+        return
+      }
+      this.storyArea = new StoryAreaController(zone, this.scene)
+    })
+  }
+
+  private async resolveStoryZone(
+    placeId: string,
+    zoneId: string,
+  ): Promise<StoryAreaZone | null> {
+    let map = this.activityZoneCache.get(placeId)
+    if (!map) {
+      map = await loadActivityZones(placeId)
+      this.activityZoneCache.set(placeId, map)
+      const bare = placeId.endsWith('_interior')
+        ? placeId.slice(0, -'_interior'.length)
+        : placeId
+      if (bare !== placeId) this.activityZoneCache.set(bare, map)
+    }
+    return map.get(zoneId) ?? null
+  }
+
+  private clearEntranceCue(): void {
+    this.entranceCue?.dispose()
+    this.entranceCue = null
+  }
+
+  private showStoryLockedToast(): void {
+    const now = performance.now()
+    if (now - this.storyLockedToastAt < 1800) return
+    this.storyLockedToastAt = now
+    let el = document.getElementById('story-door-lock-toast') as HTMLDivElement | null
+    if (!el) {
+      el = document.createElement('div')
+      el.id = 'story-door-lock-toast'
+      el.style.cssText =
+        'position:fixed;left:50%;bottom:22%;transform:translateX(-50%);' +
+        'padding:10px 18px;border-radius:12px;background:rgba(20,28,24,0.82);' +
+        'color:#FFF8E1;font:600 15px/1.3 Georgia,serif;z-index:45;' +
+        'pointer-events:none;opacity:0;transition:opacity .25s'
+      document.body.appendChild(el)
+    }
+    el.textContent = 'Finish the story first!'
+    el.style.opacity = '1'
+    window.setTimeout(() => {
+      if (el) el.style.opacity = '0'
+    }, 1600)
   }
 
   findSpot(id: string, areaId?: string): SpotDef | undefined {
@@ -189,6 +276,7 @@ export class WorldManager {
     }
     this.linkDoors?.dispose()
     this.linkDoors = null
+    this.clearEntranceCue()
     this.hideDoorPrompt()
     this.doorOffer = null
     this.clearOccupiedStands()
@@ -436,6 +524,28 @@ export class WorldManager {
     this.doorTravelBusy = false
     this.doorTravelCooldownUntil = performance.now() + 900
 
+    // Mosque courtyard: glow + floating arrow on the arched door until Yusuf goes in
+    if (
+      this.current?.placeId === 'mosque' &&
+      this.current.view === 'exterior'
+    ) {
+      const placeMeta = this.loader.getPlace('mosque')
+      const door = placeMeta?.door?.center
+      const face = this.current.spawnFacing
+      if (door) {
+        const scale = placeMeta ? this.loader.placeScale(placeMeta, 'exterior') : 1
+        this.entranceCue = createEntranceCue({
+          center: {
+            x: door.x * scale,
+            y: door.y * scale,
+            z: door.z * scale,
+          },
+          face,
+        })
+        this.scene.add(this.entranceCue.root)
+      }
+    }
+
     // Chickens (+ cow) in the home yard / outdoor yard
     const isHomeYard =
       this.current?.placeId === 'home' && this.current.view === 'exterior'
@@ -543,6 +653,10 @@ export class WorldManager {
   updateLivingProps(dt: number, heroPos: THREE.Vector3, heroSpeed: number): void {
     this.linkDoors?.update(heroPos, dt)
     this.chickens?.update(dt, heroPos, heroSpeed)
+    this.entranceCue?.update(dt, heroPos)
+    if (this.storyArea && this.lastPlayer) {
+      this.storyArea.enforce(this.lastPlayer)
+    }
     this.refreshDoorOffer(heroPos)
   }
 
@@ -554,6 +668,10 @@ export class WorldManager {
     this.refreshDoorOffer(heroPos)
     const offer = this.doorOffer
     const swung = this.linkDoors?.tryOpenNearest(heroPos) ?? false
+    if (offer && this.storyAreaId && this.isOtherPlaceDoor(offer)) {
+      this.showStoryLockedToast()
+      return swung
+    }
     if (
       offer &&
       !this.doorTravelBusy &&
@@ -570,6 +688,15 @@ export class WorldManager {
       return true
     }
     return swung
+  }
+
+  private isOtherPlaceDoor(offer: DoorOffer): boolean {
+    const cur = (this.current?.placeId ?? this.activeAreaId).replace(
+      /_interior$/,
+      '',
+    )
+    const dest = offer.areaId.replace(/_interior$/, '')
+    return dest !== cur
   }
 
   private refreshDoorOffer(heroPos: THREE.Vector3): void {
@@ -591,8 +718,15 @@ export class WorldManager {
       if (offer) break
     }
     this.doorOffer = offer
-    if (offer) this.showDoorPrompt(offer.prompt)
-    else this.hideDoorPrompt()
+    if (!offer) {
+      this.hideDoorPrompt()
+      return
+    }
+    if (this.storyAreaId && this.isOtherPlaceDoor(offer)) {
+      this.showDoorPrompt('Finish the story first!')
+      return
+    }
+    this.showDoorPrompt(offer.prompt)
   }
 
   private showDoorPrompt(text: string): void {

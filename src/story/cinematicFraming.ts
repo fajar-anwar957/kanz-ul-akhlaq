@@ -11,6 +11,86 @@ function easeInOutCubic(t: number): number {
   return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2
 }
 
+const fadeRay = new THREE.Raycaster()
+const fadeDir = new THREE.Vector3()
+const fadedMats = new Map<
+  THREE.Material,
+  { opacity: number; transparent: boolean; depthWrite: boolean }
+>()
+const hitThisFade = new Set<THREE.Material>()
+
+/** Soften meshes between the lens and the focus so the character stays readable. */
+export function fadeOccludersBetween(
+  camPos: THREE.Vector3,
+  focus: THREE.Vector3,
+  worldRoot: THREE.Object3D | null | undefined,
+  opacity = 0.22,
+): void {
+  hitThisFade.clear()
+  if (!worldRoot) {
+    restoreFaded(hitThisFade)
+    return
+  }
+  fadeDir.subVectors(focus, camPos)
+  const dist = fadeDir.length()
+  if (dist < 0.25) {
+    restoreFaded(hitThisFade)
+    return
+  }
+  fadeDir.multiplyScalar(1 / dist)
+  fadeRay.set(camPos, fadeDir)
+  fadeRay.near = 0.12
+  fadeRay.far = Math.max(0.2, dist - 0.3)
+  const hits = fadeRay.intersectObject(worldRoot, true)
+  for (const h of hits) {
+    if (!(h.object instanceof THREE.Mesh)) continue
+    // Keep characters solid
+    if (/npc|hero|character|story-npc/i.test(h.object.name || '')) continue
+    let skipChar = false
+    h.object.traverseAncestors((a) => {
+      if (/story-npcs|npc-|character/i.test(a.name || '')) skipChar = true
+    })
+    if (skipChar) continue
+    const mats = Array.isArray(h.object.material) ? h.object.material : [h.object.material]
+    for (const mat of mats) {
+      if (!mat || !('opacity' in mat)) continue
+      const m = mat as THREE.Material & {
+        opacity: number
+        transparent: boolean
+        depthWrite: boolean
+      }
+      if (!fadedMats.has(m)) {
+        fadedMats.set(m, {
+          opacity: m.opacity,
+          transparent: m.transparent,
+          depthWrite: m.depthWrite,
+        })
+      }
+      hitThisFade.add(m)
+      m.transparent = true
+      m.depthWrite = false
+      m.opacity = Math.min(m.opacity, opacity)
+      m.needsUpdate = true
+    }
+  }
+  restoreFaded(hitThisFade)
+}
+
+function restoreFaded(except: Set<THREE.Material>): void {
+  for (const [mat, prev] of fadedMats) {
+    if (except.has(mat)) continue
+    mat.opacity = prev.opacity
+    mat.transparent = prev.transparent
+    mat.depthWrite = prev.depthWrite
+    mat.needsUpdate = true
+    fadedMats.delete(mat)
+  }
+}
+
+export function clearShotOccluderFades(): void {
+  restoreFaded(new Set())
+}
+
 /** Compute a cinematic world pose for the given shot type. */
 export function computeShotPose(
   kind: CutsceneCamera,
@@ -45,27 +125,40 @@ export function computeShotPose(
   }
 
   if (kind === 'two_shot' && b) {
-    const mid = new THREE.Vector3(
-      (a.position.x + b.position.x) * 0.5,
-      Math.max(a.position.y, b.position.y) + 1.2,
-      (a.position.z + b.position.z) * 0.5,
-    )
+    // Bias look toward focus character A so they sit in the centre of frame
+    const look = lookA.clone().lerp(lookB, 0.28)
+    look.y = Math.max(lookA.y, lookB.y)
     const side = new THREE.Vector3(b.position.x - a.position.x, 0, b.position.z - a.position.z)
     if (side.lengthSq() < 0.01) side.set(1, 0, 0)
+    const pairDist = side.length()
     side.normalize()
-    // Prefer the clearer side (away from room centre / furniture cluster)
     const right = new THREE.Vector3(-side.z, 0, side.x)
     const left = right.clone().multiplyScalar(-1)
-    const dist = Math.max(2.2, Math.min(3.4, side.length() * 0.55 + 2.2))
-    const candR = mid.clone().addScaledVector(right, dist).add(new THREE.Vector3(0, 0.65, 0))
-    const candL = mid.clone().addScaledVector(left, dist).add(new THREE.Vector3(0, 0.65, 0))
-    // Room furniture tends to sit toward -Z / walls; pick the camera farther from origin clutter
-    const pos = candR.lengthSq() >= candL.lengthSq() ? candR : candL
-    return { position: pos, lookAt: mid }
+    const dist = Math.max(2.4, Math.min(3.6, pairDist * 0.5 + 2.4))
+    const candR = look.clone().addScaledVector(right, dist).add(new THREE.Vector3(0, 0.55, 0))
+    const candL = look.clone().addScaledVector(left, dist).add(new THREE.Vector3(0, 0.55, 0))
+    // Prefer the side that keeps A more centred (camera not past B)
+    const score = (p: THREE.Vector3) => {
+      const toA = lookA.clone().sub(p)
+      const toB = lookB.clone().sub(p)
+      toA.y = 0
+      toB.y = 0
+      if (toA.lengthSq() < 0.01) return -1
+      toA.normalize()
+      toB.normalize()
+      // Higher when B is off to the side of the A look vector
+      return 1 - Math.abs(toA.dot(toB))
+    }
+    const pos = score(candR) >= score(candL) ? candR : candL
+    return { position: pos, lookAt: look }
   }
 
   if (kind === 'closeup') {
-    const pos = lookA.clone().add(new THREE.Vector3(Math.sin(0.4) * 1.2, 0.2, Math.cos(0.4) * 1.2))
+    // Frontal bust shot — focus character fills the centre
+    const ang = 0.18
+    const pos = lookA.clone().add(
+      new THREE.Vector3(Math.sin(ang) * 1.05, 0.08, Math.cos(ang) * 1.05),
+    )
     return { position: pos, lookAt: lookA }
   }
 
@@ -98,7 +191,7 @@ export function computeShotPose(
   }
 
   // Fallback: close framing on A
-  const pos = lookA.clone().add(new THREE.Vector3(1.4, 0.4, 1.6))
+  const pos = lookA.clone().add(new THREE.Vector3(1.15, 0.25, 1.25))
   return { position: pos, lookAt: lookA }
 }
 
@@ -108,9 +201,13 @@ export function applyShotPose(
   a: FrameSubject,
   b: FrameSubject | null,
   panT = 0,
+  worldRoot?: THREE.Object3D | null,
 ): void {
   const pose = computeShotPose(kind, a, b, panT)
   camera.setWorldPose(pose.position, pose.lookAt)
+  if (worldRoot) {
+    fadeOccludersBetween(pose.position, pose.lookAt, worldRoot)
+  }
 }
 
 /** Smoothly cut between two poses over `duration` seconds (call each frame). */

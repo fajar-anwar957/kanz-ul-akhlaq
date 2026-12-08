@@ -1,11 +1,53 @@
-/** Lightweight goal / hint / success HUD for activities (owned by features). */
+/** Activity HUD: reuses the in-game task banner (one box) + success toast. */
+
+import { gameState } from '../state/gameState'
+import { sound } from '../audio/sound'
 
 export interface FeatureHud {
-  setGoal(text: string): void
+  setGoal(text: string, title?: string): void
   setProgress(text: string): void
   showHint(text: string): void
-  showSuccess(title: string, detail?: string): void
+  showSuccess(title: string, detail?: string, stars?: number): void
   clear(): void
+  /** True when the main game HUD is visible (in a place, not menu/map/hero). */
+  canShowGoal(): boolean
+}
+
+function taskPanel(): HTMLElement | null {
+  return document.querySelector('#hud-task-panel')
+}
+
+function hudRoot(): HTMLElement | null {
+  return document.querySelector('#hud')
+}
+
+function isHudVisible(): boolean {
+  const hud = hudRoot()
+  if (!hud || hud.classList.contains('hidden')) return false
+  const phase = gameState.phase
+  if (phase === 'menu' || phase === 'hero' || phase === 'map' || phase === 'intro' || phase === 'loading') {
+    return false
+  }
+  return phase === 'playing' || phase === 'paused' || phase === 'dialogue' || phase === 'choice'
+}
+
+function bumpHudStars(n: number): void {
+  gameState.addStars(n)
+  const count = document.querySelector('#hud-star-count')
+  if (count) count.textContent = String(gameState.stars)
+  const el = document.querySelector<HTMLElement>('#hud-stars')
+  if (el) {
+    el.classList.remove('pop')
+    void el.offsetWidth
+    el.classList.add('pop')
+  }
+  const fly = document.querySelector<HTMLElement>('#hud-goal-star')
+  if (fly) {
+    fly.classList.remove('hidden', 'pop')
+    void fly.offsetWidth
+    fly.classList.add('pop')
+    window.setTimeout(() => fly.classList.add('hidden'), 1400)
+  }
 }
 
 export function createFeatureHud(): FeatureHud {
@@ -14,7 +56,7 @@ export function createFeatureHud(): FeatureHud {
     root = document.createElement('div')
     root.id = 'feature-hud'
     root.style.cssText =
-      'position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:52;' +
+      'position:fixed;top:72px;left:50%;transform:translateX(-50%);z-index:52;' +
       'width:min(420px,92vw);pointer-events:none;font-family:Georgia,serif'
     document.body.appendChild(root)
   }
@@ -42,13 +84,8 @@ export function createFeatureHud(): FeatureHud {
     document.head.appendChild(style)
   }
 
+  // Only the success toast lives here — goals use #hud-task-panel (no second box).
   root.innerHTML = `
-    <div id="feature-goal" style="display:none;padding:12px 16px;border-radius:14px;
-      background:rgba(24,36,28,.9);color:#f4efe4;box-shadow:0 10px 28px rgba(0,0,0,.28)">
-      <div id="feature-goal-title" style="font-weight:700;font-size:16px;margin-bottom:4px"></div>
-      <div id="feature-goal-progress" style="font-size:14px;opacity:.9"></div>
-      <div id="feature-hint" style="display:none;margin-top:8px;font-size:13px;color:#ffe082"></div>
-    </div>
     <div id="feature-success" style="display:none;margin-top:10px;padding:14px 16px;border-radius:14px;
       background:rgba(46,90,58,.95);color:#e8ffe9;text-align:center;font-weight:700">
       <div id="feature-stars" aria-hidden="true"></div>
@@ -56,42 +93,91 @@ export function createFeatureHud(): FeatureHud {
     </div>
   `
 
-  const goalBox = root.querySelector('#feature-goal') as HTMLDivElement
-  const titleEl = root.querySelector('#feature-goal-title') as HTMLDivElement
-  const progressEl = root.querySelector('#feature-goal-progress') as HTMLDivElement
-  const hintEl = root.querySelector('#feature-hint') as HTMLDivElement
   const successEl = root.querySelector('#feature-success') as HTMLDivElement
   const starsEl = root.querySelector('#feature-stars') as HTMLDivElement
   const successText = root.querySelector('#feature-success-text') as HTMLDivElement
 
+  let lastGoal = ''
+  let lastTitle = ''
+  let goalShown = false
+
   return {
-    setGoal(text) {
-      goalBox.style.display = 'block'
-      titleEl.textContent = text
+    canShowGoal() {
+      return isHudVisible()
+    },
+    setGoal(text, title) {
+      lastGoal = text
+      lastTitle = title || ''
+      // Never draw a second floating goal box; replace the place banner.
+      if (!isHudVisible()) {
+        goalShown = false
+        return
+      }
+      const panel = taskPanel()
+      const titleEl = document.querySelector('#hud-task-title')
+      const goalEl = document.querySelector('#hud-task')
+      if (titleEl) titleEl.textContent = lastTitle
+      if (goalEl) goalEl.textContent = text
+      panel?.classList.toggle('has-title', Boolean(lastTitle))
+      goalShown = true
       successEl.style.display = 'none'
     },
     setProgress(text) {
-      progressEl.textContent = text
+      if (!goalShown || !isHudVisible()) return
+      const goalEl = document.querySelector('#hud-task')
+      if (!goalEl) return
+      // Keep the activity goal as the single banner line; append short progress.
+      if (lastGoal && text && text !== lastGoal) {
+        goalEl.textContent = `${lastGoal} — ${text}`
+      } else if (text) {
+        goalEl.textContent = text
+      }
     },
     showHint(text) {
-      hintEl.style.display = 'block'
-      hintEl.textContent = text
+      const el = document.querySelector<HTMLElement>('#hud-hint')
+      if (el) {
+        el.textContent = text
+        el.classList.add('show')
+        window.setTimeout(() => el.classList.remove('show'), 3200)
+        return
+      }
+      // Fallback toast if main hint node missing
+      const hint = document.createElement('div')
+      hint.textContent = text
+      hint.style.cssText =
+        'margin-top:8px;padding:10px 14px;border-radius:12px;background:rgba(24,36,28,.92);color:#ffe082;font-size:14px'
+      root!.appendChild(hint)
+      window.setTimeout(() => hint.remove(), 3200)
     },
-    showSuccess(title, detail) {
-      goalBox.style.display = 'none'
+    showSuccess(title, detail, stars = 3) {
+      bumpHudStars(stars)
+      sound.play('level_complete', 0.45)
+      sound.play('reward', 0.35)
       successEl.style.display = 'block'
       starsEl.innerHTML = '<span>★</span><span>★</span><span>★</span>'
       successText.textContent = detail ? `${title} — ${detail}` : title
+      if (isHudVisible()) {
+        const goalEl = document.querySelector('#hud-task')
+        if (goalEl) goalEl.textContent = detail || title
+      }
     },
     clear() {
-      goalBox.style.display = 'none'
+      goalShown = false
+      lastGoal = ''
+      lastTitle = ''
       successEl.style.display = 'none'
-      hintEl.style.display = 'none'
-      hintEl.textContent = ''
-      progressEl.textContent = ''
-      titleEl.textContent = ''
       starsEl.innerHTML = ''
       successText.textContent = ''
+      // Hand the banner back to the place welcome line.
+      const welcome = gameState.placeWelcome
+      if (welcome && isHudVisible()) {
+        const goalEl = document.querySelector('#hud-task')
+        const titleEl = document.querySelector('#hud-task-title')
+        if (goalEl) goalEl.textContent = welcome
+        if (titleEl) titleEl.textContent = ''
+        taskPanel()?.classList.remove('has-title')
+        gameState.currentTask = welcome
+      }
     },
   }
 }

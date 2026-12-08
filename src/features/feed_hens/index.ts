@@ -18,7 +18,8 @@ export const feedHens: FeatureModule = {
       label: 'Grain bag',
       color: 0xffe082,
     })
-    ctx.spawnMarker('coop_bowl', 'outdoor', { x: 5, z: 3 }, ['place', 'put_down', 'put_in'], {
+    // Floor pad beside the coop (not on its roof)
+    ctx.spawnMarker('coop_bowl', 'outdoor', { x: 5.65, z: 3.15 }, ['place', 'put_down', 'put_in'], {
       type: 'bowl',
       label: 'Coop bowl',
       color: 0xa1887f,
@@ -51,14 +52,14 @@ export const feedHens: FeatureModule = {
       prop: 'grain_bag',
       label: 'Grain bag',
     })
-    ctx.spawnMarker('coop_bowl', 'outdoor', { x: 5, z: 3 }, ['place', 'put_down'], {
+    ctx.spawnMarker('coop_bowl', 'outdoor', { x: 5.65, z: 3.15 }, ['place', 'put_down'], {
       type: 'bowl',
       label: 'Coop bowl',
     })
     waitFrames(ctx, 4)
     ctx.hero.setInteractFilter({ action: 'pick_up' })
     ctx.hero.tryInteract()
-    ctx.setPlayerNear(5, 0.1, 3)
+    ctx.setPlayerNear(5.65, 0.1, 3.15)
     waitFrames(ctx, 4)
     ctx.hero.setInteractFilter({ action: 'place' })
     ctx.hero.tryInteract()

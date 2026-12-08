@@ -237,14 +237,30 @@ export class WorldLoader {
     this.retain.delete(cacheKey)
     this.evictExcept(this.retain)
 
-    const rawSpawn =
+    let rawSpawn =
       view === 'interior'
         ? (place.interiorSpawn ?? place.spawn)
         : place.spawn
-    const spawnFacing =
+    let spawnFacing =
       view === 'interior'
         ? (place.interiorSpawnFacing ?? place.spawnFacing ?? { x: 0, z: -1 })
         : (place.spawnFacing ?? { x: 0, z: -1 })
+
+    // Mosque outside: stand ~6 m from the arched door, facing the entrance
+    // (authored courtyard spawn often faces a pale wall with the door off-camera).
+    if (place.place === 'mosque' && view === 'exterior' && place.door) {
+      const face = place.spawnFacing ?? { x: 0, z: -1 }
+      const fl = Math.hypot(face.x, face.z) || 1
+      const fx = face.x / fl
+      const fz = face.z / fl
+      rawSpawn = {
+        x: place.door.center.x - fx * 6,
+        y: place.spawn?.y ?? 0,
+        z: place.door.center.z - fz * 6,
+      }
+      spawnFacing = { x: fx, z: fz }
+    }
+
     const camera = applyDefaultCamera(
       view === 'interior'
         ? (place.interiorCamera ?? place.camera)

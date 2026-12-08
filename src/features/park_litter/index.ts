@@ -29,7 +29,8 @@ function spawnLitter(ctx: FeatureContext): void {
       },
     )
   })
-  ctx.spawnMarker('park_bin', 'city', { x: -6, z: 3.2 }, ['place', 'put_down', 'put_in'], {
+  // Floor pad beside the dustbin (bin mesh sits offset; pad is on the ground)
+  ctx.spawnMarker('park_bin', 'city', { x: -6.75, z: 3.2 }, ['place', 'put_down', 'put_in'], {
     type: 'bin',
     prop: 'dustbin',
     label: 'Dustbin',

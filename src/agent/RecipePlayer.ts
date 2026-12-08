@@ -712,21 +712,19 @@ export function createRecipePlayer(deps: RecipePlayerDeps): RecipePlayer {
 
     spawnCharacters(cast)
 
-    if (scene.goal) {
-      deps.ui.setTaskPanel({
-        title: recipe.title ?? recipe.summary,
-        goal: scene.goal,
-        step: index + 1,
-        total: Math.max(1, recipe.scenes?.length ?? 1),
-      })
-    } else if (recipe.intro_text && index === 0) {
-      deps.ui.setTaskPanel({
-        title: recipe.title ?? recipe.summary,
-        goal: recipe.intro_text,
-        step: 1,
-        total: Math.max(1, recipe.scenes?.length ?? 1),
-      })
-    }
+    // Always show the story goal after a place load — never leave place welcome text.
+    const storyGoal =
+      scene.goal ||
+      (index === 0 ? recipe.intro_text : '') ||
+      recipe.summary ||
+      'Be kind and help!'
+    gameState.currentTask = storyGoal
+    deps.ui.setTaskPanel({
+      title: recipe.title ?? recipe.summary,
+      goal: storyGoal,
+      step: index + 1,
+      total: Math.max(1, recipe.scenes?.length ?? 1),
+    })
 
     const playSceneDialogueThenSteps = () => {
       if (scene.dialogue?.length) {
@@ -1119,6 +1117,10 @@ export function createRecipePlayer(deps: RecipePlayerDeps): RecipePlayer {
     active = false
     clearMarker()
     clearNpcs()
+    if (gameState.placeWelcome) {
+      gameState.currentTask = gameState.placeWelcome
+      deps.ui.setTaskPanel({ goal: gameState.placeWelcome })
+    }
     log('adventure_end')
 
     await deps.agent.sendEvents(recipe.recipe_id, events)
@@ -1441,6 +1443,10 @@ export function createRecipePlayer(deps: RecipePlayerDeps): RecipePlayer {
       heroActionUnsub = null
       episodePlayer?.dispose()
       episodePlayer = null
+      if (gameState.placeWelcome) {
+        gameState.currentTask = gameState.placeWelcome
+        deps.ui.setTaskPanel({ goal: gameState.placeWelcome })
+      }
     },
   }
 }

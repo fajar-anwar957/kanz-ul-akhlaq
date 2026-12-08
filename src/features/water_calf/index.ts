@@ -18,7 +18,8 @@ export const waterCalf: FeatureModule = {
       label: 'Water bucket',
       color: 0x4fc3f7,
     })
-    ctx.spawnMarker('calf_bowl', 'outdoor', { x: 4.2, z: 2.5 }, ['place', 'put_down', 'put_in'], {
+    // Floor pad beside the calf pen bowl stand
+    ctx.spawnMarker('calf_bowl', 'outdoor', { x: 4.85, z: 2.75 }, ['place', 'put_down', 'put_in'], {
       type: 'bowl',
       label: 'Water bowl',
       color: 0x90caf9,
@@ -51,13 +52,13 @@ export const waterCalf: FeatureModule = {
       item: 'water_bucket',
       prop: 'water_bucket',
     })
-    ctx.spawnMarker('calf_bowl', 'outdoor', { x: 4.2, z: 2.5 }, ['place', 'put_down'], {
+    ctx.spawnMarker('calf_bowl', 'outdoor', { x: 4.85, z: 2.75 }, ['place', 'put_down'], {
       type: 'bowl',
     })
     waitFrames(ctx, 2)
     ctx.hero.setInteractFilter({ action: 'pick_up' })
     ctx.hero.tryInteract()
-    softPlace(ctx, 'outdoor', 4.2, 2.5)
+    softPlace(ctx, 'outdoor', 4.85, 2.75)
     ctx.hero.setInteractFilter({ action: 'place' })
     ctx.hero.tryInteract()
     ctx.reportSuccess('Calf has fresh water')

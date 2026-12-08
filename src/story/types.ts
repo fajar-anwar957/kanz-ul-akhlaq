@@ -138,6 +138,8 @@ export interface EpisodeStep {
   object?: string
   at?: string
   to?: string
+  /** Talk / wave / give partner (library episodes use `with`). */
+  with?: string
   /** Activity: registered feature id. */
   feature?: string
   feature_id?: string

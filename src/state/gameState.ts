@@ -21,6 +21,8 @@ class GameState {
   soundEnabled = true
   currentAreaId: string | null = null
   currentTask = ''
+  /** Last place welcome line — restored when a story/activity stops owning the banner. */
+  placeWelcome = ''
   activeRecipe: RecipeDef | null = null
   dialogueIndex = 0
   sceneCompleted = false
@@ -47,6 +49,7 @@ class GameState {
   resetForNewPlay(): void {
     this.stars = 0
     this.currentTask = ''
+    this.placeWelcome = ''
     this.activeRecipe = null
     this.dialogueIndex = 0
     this.sceneCompleted = false

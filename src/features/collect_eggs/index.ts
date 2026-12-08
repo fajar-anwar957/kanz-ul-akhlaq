@@ -12,7 +12,8 @@ export const collectEggs: FeatureModule = {
   async start(ctx) {
     got = 0
     await goPlace(ctx, 'outdoor', 5, 3)
-    ctx.spawnMarker('egg_basket', 'outdoor', { x: 5.2, z: 3.4 }, ['place', 'put_down', 'put_in'], {
+    // Basket on the floor beside the coop, not on top of it
+    ctx.spawnMarker('egg_basket', 'outdoor', { x: 5.85, z: 2.95 }, ['place', 'put_down', 'put_in'], {
       type: 'basket',
       prop: 'egg_basket',
       label: 'Egg basket',
@@ -43,7 +44,7 @@ export const collectEggs: FeatureModule = {
   },
   async autoComplete(ctx) {
     await goPlace(ctx, 'outdoor', 5, 3)
-    ctx.spawnMarker('egg_basket', 'outdoor', { x: 5.2, z: 3.4 }, ['place', 'put_down'], {
+    ctx.spawnMarker('egg_basket', 'outdoor', { x: 5.85, z: 2.95 }, ['place', 'put_down'], {
       type: 'basket',
       prop: 'egg_basket',
     })
