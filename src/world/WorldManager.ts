@@ -14,7 +14,6 @@ import type { CameraRig } from '../engine/camera'
 import type { PlayerController } from './../engine/player'
 import {
   WorldLoader,
-  findSpawnOnFloor,
   scaleVec,
   type PlaceEntry,
   type LoadedWorld,
@@ -25,15 +24,17 @@ import { applyLightingPreset } from './lighting'
 import { disposeObjectDeep } from './sceneOptimize'
 import type { GameScene } from '../engine/scene'
 import { createHorizonGround, sampleGroundColor } from './sky'
-import {
-  capsuleCenterOffset,
-  capsuleHalfHeight,
-  movementSettings,
-} from '../game/movementSettings'
 import { createLinkDoors, type InteractiveDoorSet } from './interactiveDoors'
 import { createVisibleBoundary } from './colliders'
 import { createChickenFlock, type ChickenFlock } from '../game/chickenFlock'
 import { loadGltf } from './gltfLoader'
+import { doorOfferFromZone, type DoorOffer } from './doorTravel'
+import {
+  DOOR_ENTRY_DEPTH,
+  findFreeStand,
+  type OccupiedStand,
+  type StandPoint,
+} from './spawnPlacement'
 
 export interface WorldDataBundle {
   world: WorldDef
@@ -63,13 +64,33 @@ export class WorldManager {
   private yardCow: THREE.Object3D | null = null
   /** Last known floor Y for the active place (safety net). */
   floorY = 0
+  /** Active area id (may be `home_interior`). */
+  private activeAreaId = ''
+  private lastPlayer: PlayerController | null = null
+  private lastCamera: CameraRig | null = null
+  private doorOffer: DoorOffer | null = null
+  private doorPromptEl: HTMLButtonElement | null = null
+  private doorTravelBusy = false
+  private doorTravelCooldownUntil = 0
+  private occupiedStands: OccupiedStand[] = []
+  /** True when the loaded place root is a real GLB (not built boxes). */
+  private realWorldLoaded = false
 
   constructor(scene: THREE.Scene, physics: RAPIER.World, data: WorldDataBundle) {
     this.scene = scene
     this.physics = physics
     this.data = data
     this.zones.setData(data.zones, data.cameraViews, false)
+    this.onDoorKey = (ev: KeyboardEvent) => {
+      if (ev.code !== 'KeyE' && ev.key !== 'e' && ev.key !== 'E') return
+      if (!this.doorOffer || this.doorTravelBusy || !this.lastPlayer) return
+      ev.preventDefault()
+      this.tryOpenNearestDoor(this.lastPlayer.getPosition())
+    }
+    window.addEventListener('keydown', this.onDoorKey)
   }
+
+  private onDoorKey: (ev: KeyboardEvent) => void
 
   attachGameScene(gameScene: GameScene): void {
     this.gameScene = gameScene
@@ -98,18 +119,33 @@ export class WorldManager {
     return this.data.spots.filter((s) => s.areaId === areaId || s.areaId === base)
   }
 
-  /** Nearest free floor point if a spot is inside / behind furniture. */
-  findClearStand(stand: { x: number; y: number; z: number }): {
-    x: number
-    y: number
-    z: number
-  } {
-    const cleared = clearSpawn(
-      this.physics,
-      { x: stand.x, y: this.floorY, z: stand.z },
-      this.current?.worldColliders?.bounds,
-    )
-    return { x: cleared.x, y: this.floorY, z: cleared.z }
+  /**
+   * Shared free-floor stand for Yusuf, NPCs and props.
+   * Clear of furniture, ≥ 0.8 m from other occupied stands.
+   */
+  findClearStand(stand: { x: number; y: number; z: number }): StandPoint {
+    return findFreeStand({
+      physics: this.physics,
+      prefer: { x: stand.x, y: this.floorY, z: stand.z },
+      floorTargets: this.current?.floorTargets,
+      occupied: this.occupiedStands,
+      bounds: this.current?.worldColliders?.bounds,
+      floorY: this.floorY,
+    })
+  }
+
+  /** Register an NPC / prop stand so later spawns keep 0.8 m clear. */
+  occupyStand(x: number, z: number): void {
+    this.occupiedStands.push({ x, z })
+  }
+
+  clearOccupiedStands(): void {
+    this.occupiedStands = []
+  }
+
+  /** Current door prompt near Yusuf, or null. */
+  getDoorPrompt(): string | null {
+    return this.doorOffer?.prompt ?? null
   }
 
   findSpot(id: string, areaId?: string): SpotDef | undefined {
@@ -153,6 +189,9 @@ export class WorldManager {
     }
     this.linkDoors?.dispose()
     this.linkDoors = null
+    this.hideDoorPrompt()
+    this.doorOffer = null
+    this.clearOccupiedStands()
     if (this.boundary) {
       this.scene.remove(this.boundary)
       this.boundary.traverse((o) => {
@@ -198,6 +237,11 @@ export class WorldManager {
     let floorTargets: THREE.Object3D[] = []
     let lighting = 'day'
 
+    this.lastPlayer = player
+    this.lastCamera = camera
+    this.activeAreaId = areaId
+    this.realWorldLoaded = false
+
     try {
       const loaded = await this.loader.loadByPlace(areaId, this.physics)
       root = loaded.root
@@ -208,9 +252,23 @@ export class WorldManager {
       lighting = loaded.lighting
       floorTargets = loaded.floorTargets
       this.current = loaded
+      // Built modules are placeholder boxes; folder GLBs are real worlds
+      const placeMeta = this.loader.getPlace(loaded.placeId)
+      this.realWorldLoaded = !!(
+        placeMeta &&
+        (placeMeta.exterior || placeMeta.interior) &&
+        !placeMeta.built
+      )
+      if (placeMeta?.built && !(placeMeta.exterior || placeMeta.interior)) {
+        this.realWorldLoaded = false
+      }
+      if (placeMeta && (placeMeta.exterior || placeMeta.interior)) {
+        this.realWorldLoaded = true
+      }
     } catch (err) {
       console.warn(`Place load failed for ${areaId}, using fallback.`, err)
       console.warn(err instanceof Error ? err.stack : err)
+      this.realWorldLoaded = false
       if (!area || area.kind === 'placeholder' || !area.model) {
         root = createPlaceholderOutdoor(this.data.world.groundColor, this.physics)
       } else {
@@ -305,56 +363,61 @@ export class WorldManager {
     // spots are often exterior courtyard coords and embed the hero in walls.
     const entryIsEntrance =
       !!entrySpotId && /(^|_)entrance$/i.test(entrySpotId.replace(/^.*\//, ''))
-    let stand =
+    let stand: StandPoint =
       this.current?.view === 'interior' && entryIsEntrance
         ? { ...spawn }
         : spot
           ? scaleVec(spot.position, viewScale)
           : { ...spawn }
 
-    // Never hardcode floor height — raycast straight down from the spawn
-    if (floorTargets.length) {
-      const towardInside =
-        this.current?.view === 'exterior'
-          ? {
-              x: spawn.x + spawnFacing.x * 4,
-              z: spawn.z + spawnFacing.z * 4,
-            }
-          : {
-              x: spawn.x + spawnFacing.x * 3,
-              z: spawn.z + spawnFacing.z * 3,
-            }
-      stand = findSpawnOnFloor(floorTargets, stand, towardInside)
+    const faceLen = Math.hypot(spawnFacing.x, spawnFacing.z) || 1
+    const faceX = spawnFacing.x / faceLen
+    const faceZ = spawnFacing.z / faceLen
+
+    // Door arrivals: 1.5 m inside, facing away from the door
+    if (entrySpotId) {
+      stand = {
+        x: stand.x + faceX * DOOR_ENTRY_DEPTH,
+        y: stand.y,
+        z: stand.z + faceZ * DOOR_ENTRY_DEPTH,
+      }
     }
 
-    // Prefer collider-derived floor when mesh raycast still looks like a ledge
     const colliderFloor = this.current?.worldColliders?.floorY
     if (typeof colliderFloor === 'number' && Number.isFinite(colliderFloor)) {
-      if (stand.y > colliderFloor + 0.6) {
-        stand = { ...stand, y: colliderFloor }
-      }
-      this.floorY = Math.min(stand.y, colliderFloor)
+      this.floorY = colliderFloor
     } else {
       this.floorY = stand.y
     }
 
-    // Sit above the probed floor so the capsule is not buried in slabs
-    stand = { ...stand, y: stand.y + 0.08 }
-    stand = clearSpawn(this.physics, stand, this.current?.worldColliders?.bounds)
+    stand = findFreeStand({
+      physics: this.physics,
+      prefer: stand,
+      floorTargets,
+      toward: {
+        x: stand.x + faceX * 3,
+        z: stand.z + faceZ * 3,
+      },
+      occupied: this.occupiedStands,
+      bounds: this.current?.worldColliders?.bounds,
+      floorY: this.floorY,
+    })
+    this.floorY = stand.y
+    this.occupyStand(stand.x, stand.z)
+
     player.setGroundY(stand.y)
     player.setPosition(stand.x, stand.y, stand.z)
     player.markSafe()
 
-    // Face INTO the place (spawnFacing); camera snaps behind the hero's back
-    const facing = spot ? spot.rotationY : facingYaw(spawnFacing.x, spawnFacing.z)
+    // Face away from the door into the place
+    const facing = facingYaw(faceX, faceZ)
     if (typeof player.setFacing === 'function') player.setFacing(facing)
     else player.character.root.rotation.y = facing
     camera.snapTo(player.character.root)
-    // Re-assert behind-the-back orbit after snap (never face the lens)
     camera.yaw = facing + Math.PI
     camera.snapTo(player.character.root)
 
-    // Interactive door panels for place links (living room side doors, returns)
+    // Link doors: invisible colliders only when a real GLB world is loaded
     const placeEntry = this.loader.getPlace(this.current?.placeId ?? areaId)
     if (placeEntry?.links?.length) {
       const interiorOnly = !!(placeEntry.interior && !placeEntry.exterior)
@@ -363,10 +426,15 @@ export class WorldManager {
         const doorScale = interiorOnly
           ? (placeEntry.scale ?? 1)
           : (placeEntry.interiorScale ?? placeEntry.scale ?? 1)
-        this.linkDoors = createLinkDoors(placeEntry, doorScale, this.physics)
+        this.linkDoors = createLinkDoors(placeEntry, doorScale, this.physics, {
+          visible: !this.realWorldLoaded,
+        })
         if (this.linkDoors) this.scene.add(this.linkDoors.root)
       }
     }
+
+    this.doorTravelBusy = false
+    this.doorTravelCooldownUntil = performance.now() + 900
 
     // Chickens (+ cow) in the home yard / outdoor yard
     const isHomeYard =
@@ -471,15 +539,83 @@ export class WorldManager {
     return this.debugColliders
   }
 
-  /** Animate interactive doors + yard chickens each frame. */
+  /** Animate interactive doors + yard chickens; refresh door travel prompt. */
   updateLivingProps(dt: number, heroPos: THREE.Vector3, heroSpeed: number): void {
     this.linkDoors?.update(heroPos, dt)
     this.chickens?.update(dt, heroPos, heroSpeed)
+    this.refreshDoorOffer(heroPos)
   }
 
-  /** Open the nearest link door (swing + remove collider). */
+  /**
+   * Near a door: E / tap travels (does not move Yusuf on touch alone).
+   * Also swings any link-door collider open.
+   */
   tryOpenNearestDoor(heroPos: THREE.Vector3): boolean {
-    return this.linkDoors?.tryOpenNearest(heroPos) ?? false
+    this.refreshDoorOffer(heroPos)
+    const offer = this.doorOffer
+    const swung = this.linkDoors?.tryOpenNearest(heroPos) ?? false
+    if (
+      offer &&
+      !this.doorTravelBusy &&
+      performance.now() >= this.doorTravelCooldownUntil &&
+      this.lastPlayer &&
+      this.lastCamera
+    ) {
+      this.doorTravelBusy = true
+      this.hideDoorPrompt()
+      const player = this.lastPlayer
+      const camera = this.lastCamera
+      const { areaId, entrySpot } = offer
+      void this.enterArea(areaId, player, camera, entrySpot)
+      return true
+    }
+    return swung
+  }
+
+  private refreshDoorOffer(heroPos: THREE.Vector3): void {
+    if (this.doorTravelBusy || performance.now() < this.doorTravelCooldownUntil) {
+      this.doorOffer = null
+      this.hideDoorPrompt()
+      return
+    }
+    const areaId = this.activeAreaId
+    if (!areaId) {
+      this.doorOffer = null
+      this.hideDoorPrompt()
+      return
+    }
+    let offer: DoorOffer | null = null
+    for (const zone of this.zones.zonesContaining(heroPos, areaId)) {
+      if (zone.action.type !== 'load_area') continue
+      offer = doorOfferFromZone(zone)
+      if (offer) break
+    }
+    this.doorOffer = offer
+    if (offer) this.showDoorPrompt(offer.prompt)
+    else this.hideDoorPrompt()
+  }
+
+  private showDoorPrompt(text: string): void {
+    let btn = this.doorPromptEl
+    if (!btn) {
+      btn = document.createElement('button')
+      btn.id = 'btn-door-travel'
+      btn.type = 'button'
+      btn.className = 'btn action-prompt'
+      btn.style.zIndex = '40'
+      btn.addEventListener('click', () => {
+        if (!this.lastPlayer) return
+        this.tryOpenNearestDoor(this.lastPlayer.getPosition())
+      })
+      document.querySelector('#ui-root')?.appendChild(btn)
+      this.doorPromptEl = btn
+    }
+    btn.textContent = text
+    btn.classList.remove('hidden')
+  }
+
+  private hideDoorPrompt(): void {
+    this.doorPromptEl?.classList.add('hidden')
   }
 
   /** Blocking collider mesh name near the hero (debug C). */
@@ -718,81 +854,6 @@ function mergeDoorZones(existing: ZoneDef[], places: PlaceEntry[]): ZoneDef[] {
 
 function disposeObject(root: THREE.Object3D): void {
   disposeObjectDeep(root)
-}
-
-/**
- * Lift / spiral-search until the hero capsule is not intersecting solids.
- * Fixes "walk anim in place" when spawn sits inside a bad AABB collider.
- */
-function clearSpawn(
-  physics: RAPIER.World,
-  stand: { x: number; y: number; z: number },
-  bounds?: { minX: number; maxX: number; minZ: number; maxZ: number } | null,
-): { x: number; y: number; z: number } {
-  const halfH = capsuleHalfHeight()
-  const radius = movementSettings.capsuleRadius
-  const shape = new RAPIER.Capsule(halfH, radius)
-  const centerOff = capsuleCenterOffset()
-
-  const blocked = (x: number, y: number, z: number): boolean => {
-    let hit = false
-    physics.intersectionsWithShape(
-      { x, y: y + centerOff, z },
-      { x: 0, y: 0, z: 0, w: 1 },
-      shape,
-      (collider) => {
-        // Ignore the hero's own kinematic capsule
-        const body = collider.parent()
-        if (
-          body &&
-          (body.bodyType() === RAPIER.RigidBodyType.KinematicPositionBased ||
-            body.bodyType() === RAPIER.RigidBodyType.KinematicVelocityBased ||
-            body.bodyType() === RAPIER.RigidBodyType.Dynamic)
-        ) {
-          return true
-        }
-        // Thin floor / ceiling slabs under feet or above head are not "stuck"
-        const t = collider.translation()
-        const sh = collider.shape as { halfExtents?: { x: number; y: number; z: number } } | null
-        const he = sh?.halfExtents
-        if (he && he.y <= 0.35) {
-          const top = t.y + he.y
-          const bottom = t.y - he.y
-          if (top <= y + 0.15) return true
-          if (bottom >= y + 1.45) return true
-        }
-        hit = true
-        return false
-      },
-    )
-    return hit
-  }
-
-  if (!blocked(stand.x, stand.y, stand.z)) return stand
-
-  // Lift straight up first
-  for (let lift = 0.1; lift <= 2.5; lift += 0.1) {
-    const y = stand.y + lift
-    if (!blocked(stand.x, y, stand.z)) return { x: stand.x, y, z: stand.z }
-  }
-
-  // Spiral in XZ while slightly elevated
-  for (let r = 0.4; r <= 6; r += 0.4) {
-    for (let a = 0; a < Math.PI * 2; a += Math.PI / 6) {
-      const x = stand.x + Math.cos(a) * r
-      const z = stand.z + Math.sin(a) * r
-      if (bounds) {
-        if (x < bounds.minX + 0.5 || x > bounds.maxX - 0.5) continue
-        if (z < bounds.minZ + 0.5 || z > bounds.maxZ - 0.5) continue
-      }
-      for (const lift of [0.15, 0.4, 0.8, 1.2]) {
-        const y = stand.y + lift
-        if (!blocked(x, y, z)) return { x, y, z }
-      }
-    }
-  }
-
-  return { x: stand.x, y: stand.y + 1.2, z: stand.z }
 }
 
 async function spawnYardCow(

@@ -31,6 +31,7 @@ export interface StandInProfile {
 /**
  * Age/gender-matched stand-ins. Ammi and Dadi Jan must NOT share Aunty Amina.
  * Hamza = child bilal scaled down.
+ * Dada Jan uses Uncle Saeed (animated) — never a static T-pose model.
  */
 export const STAND_IN_PROFILES: Record<string, StandInProfile> = {
   ammi: {
@@ -46,14 +47,14 @@ export const STAND_IN_PROFILES: Record<string, StandInProfile> = {
     tint: '#6B8F71',
   },
   'dada jan': {
-    modelKey: 'professor_aslam',
-    modelLabel: 'Professor Aslam',
+    modelKey: 'uncle_saeed',
+    modelLabel: 'Uncle Saeed (elder tint)',
     scale: 0.96,
     tint: '#A09070',
   },
   dada_jan: {
-    modelKey: 'professor_aslam',
-    modelLabel: 'Professor Aslam',
+    modelKey: 'uncle_saeed',
+    modelLabel: 'Uncle Saeed (elder tint)',
     scale: 0.96,
     tint: '#A09070',
   },
@@ -118,8 +119,6 @@ const MODEL_BY_KEY: Record<string, string> = {
   // Adults with models
   aunty_amina: '/models/aunty_amina.glb',
   'aunty amina': '/models/aunty_amina.glb',
-  professor_aslam: '/models/professor_aslam.glb',
-  'professor aslam': '/models/professor_aslam.glb',
   uncle_saeed: '/models/uncle_saeed.glb',
   'uncle saeed': '/models/uncle_saeed.glb',
 
@@ -170,12 +169,13 @@ export function resolveCharacterModelUrl(
   if (explicitUrl && String(explicitUrl).trim()) return String(explicitUrl).trim()
   const key = characterKey(id)
   if (!key) return null
+  // Professor Aslam removed — no model, no stand-in
+  if (/professor.?aslam|^aslam$/.test(key)) return null
   if (MODEL_BY_KEY[key]) return MODEL_BY_KEY[key]
   const underscored = key.replace(/\s+/g, '_')
   if (MODEL_BY_KEY[underscored]) return MODEL_BY_KEY[underscored]
   // Fuzzy aliases
   if (/aunty.?amina|amina/.test(key) && !/ammi/.test(key)) return MODEL_BY_KEY.aunty_amina
-  if (/professor.?aslam|aslam/.test(key)) return MODEL_BY_KEY.professor_aslam
   if (/uncle.?saeed|saeed/.test(key)) return MODEL_BY_KEY.uncle_saeed
   if (/uncle.?jameel|jameel/.test(key)) {
     const p = resolveStandInProfile(id)

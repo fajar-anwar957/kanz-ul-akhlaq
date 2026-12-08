@@ -120,6 +120,7 @@ export function createUI(host: HTMLElement, cb: UICallbacks): UIController {
     hideDialogue()
     hideChoices()
     hideHud()
+    document.body.classList.remove('dialogue-active')
   }
 
   function show(id: string): void {
@@ -462,6 +463,7 @@ export function createUI(host: HTMLElement, cb: UICallbacks): UIController {
   function showDialogue(line: DialogueLine): void {
     const box = $('#dialogue')
     box.classList.remove('hidden')
+    document.body.classList.add('dialogue-active')
     const speaker = (line.speaker ?? '').trim()
     const isNarrator = !!line.narrator || !speaker
     box.classList.toggle('narrator', isNarrator)
@@ -493,11 +495,14 @@ export function createUI(host: HTMLElement, cb: UICallbacks): UIController {
   function hideDialogue(): void {
     stopVoice()
     host.querySelector('#dialogue')?.classList.add('hidden')
+    const choiceOpen = !host.querySelector('#choice-popup')?.classList.contains('hidden')
+    if (!choiceOpen) document.body.classList.remove('dialogue-active')
   }
 
   function showChoices(prompt: string, choices: ChoiceDef[]): void {
     const box = $('#choice-popup')
     box.classList.remove('hidden')
+    document.body.classList.add('dialogue-active')
     $('#choice-prompt').textContent = prompt
     const list = $('#choice-list')
     list.innerHTML = ''
@@ -518,6 +523,8 @@ export function createUI(host: HTMLElement, cb: UICallbacks): UIController {
 
   function hideChoices(): void {
     host.querySelector('#choice-popup')?.classList.add('hidden')
+    const dialogueOpen = !host.querySelector('#dialogue')?.classList.contains('hidden')
+    if (!dialogueOpen) document.body.classList.remove('dialogue-active')
   }
 
   function showPause(): void {
@@ -837,37 +844,43 @@ function buildMarkup(): string {
     <div class="menu-bg-cloud c1" aria-hidden="true"></div>
     <div class="menu-bg-cloud c2" aria-hidden="true"></div>
     <div class="menu-bg-cloud c3" aria-hidden="true"></div>
-    <div class="menu-title">
-      <img src="/assets/title.svg" alt="Kanz AI — Kanz ul Akhlaq" />
-    </div>
-    <div class="menu-actions">
-      <button id="btn-menu-play" class="btn btn-play">Play</button>
-      <button id="btn-menu-library" class="btn btn-secondary">Library</button>
-      <button id="btn-menu-settings" class="btn btn-secondary">Settings</button>
+    <div class="menu-shell">
+      <div class="menu-title">
+        <img src="/assets/title.svg" alt="Kanz AI — Kanz ul Akhlaq" />
+      </div>
+      <div class="menu-actions">
+        <button id="btn-menu-play" class="btn btn-play">Play</button>
+        <button id="btn-menu-library" class="btn btn-secondary">Library</button>
+        <button id="btn-menu-settings" class="btn btn-secondary">Settings</button>
+      </div>
     </div>
   </div>
 
   <div id="screen-library" class="screen hidden">
-    <h2 class="screen-heading">Library</h2>
-    <p class="screen-sub">Dev: launch any authored episode.</p>
-    <div id="library-list" style="max-width:420px;margin:0 auto;max-height:55vh;overflow:auto;padding:8px;"></div>
-    <button id="btn-library-back" class="btn btn-secondary" style="margin-top:16px">Back</button>
+    <div class="library-shell">
+      <h2 class="screen-heading">Library</h2>
+      <p class="screen-sub">Dev: launch any authored episode.</p>
+      <div id="library-list" class="library-list"></div>
+      <button id="btn-library-back" class="btn btn-secondary" style="margin-top:16px">Back</button>
+    </div>
   </div>
 
   <div id="screen-hero" class="screen hidden">
-    <h2 class="screen-heading">Who will you play as?</h2>
-    <p class="screen-sub">Pick your hero for this adventure.</p>
-    <div class="hero-cards">
-      <button id="btn-hero-yusuf" class="hero-card yusuf">
-        <div class="hero-avatar">👦</div>
-        <h3>Yusuf</h3>
-        <p>Brave and cheerful</p>
-      </button>
-      <button id="btn-hero-mariyam" class="hero-card mariyam">
-        <div class="hero-avatar">👧</div>
-        <h3>Mariyam</h3>
-        <p>Kind and curious</p>
-      </button>
+    <div class="hero-select-shell">
+      <h2 class="screen-heading">Who will you play as?</h2>
+      <p class="screen-sub">Pick your hero for this adventure.</p>
+      <div class="hero-cards">
+        <button id="btn-hero-yusuf" class="hero-card yusuf">
+          <div class="hero-avatar">👦</div>
+          <h3>Yusuf</h3>
+          <p>Brave and cheerful</p>
+        </button>
+        <button id="btn-hero-mariyam" class="hero-card mariyam">
+          <div class="hero-avatar">👧</div>
+          <h3>Mariyam</h3>
+          <p>Kind and curious</p>
+        </button>
+      </div>
     </div>
   </div>
 

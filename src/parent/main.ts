@@ -7,12 +7,13 @@ import {
   type DraftProfile,
   type NotificationItem,
   type ParentAccount,
+  type ParentHadith,
   type WeeklyReport,
   type TodayTaskResponse,
   type PhotoMeta,
 } from './api'
 
-type Tab = 'interview' | 'mission' | 'daily' | 'weekly' | 'profile'
+type Tab = 'today' | 'interview' | 'mission' | 'weekly' | 'profile'
 
 const root = document.querySelector('#parent-app') as HTMLElement
 const LS_PARENT = 'kanz_parent_session'
@@ -23,7 +24,7 @@ let session: Session | null = loadSession()
 let meta: Awaited<ReturnType<typeof parentApi.meta>> | null = null
 let children: ChildProfile[] = []
 let selectedId: string | null = null
-let tab: Tab = 'interview'
+let tab: Tab = 'today'
 let error = ''
 let busy = false
 let notifs: NotificationItem[] = []
@@ -36,6 +37,7 @@ let interviewMessages: Array<{ role: string; content: string }> = []
 let todayTask: TodayTaskResponse | null = null
 let photos: PhotoMeta[] = []
 let lastCheckNote = ''
+let missionDoneLocal = false
 
 function loadSession(): Session | null {
   try {
@@ -61,6 +63,106 @@ function esc(s: string) {
     .replace(/"/g, '&quot;')
 }
 
+function verifiedHadith(h: ParentHadith | null | undefined): ParentHadith | null {
+  if (!h) return null
+  // Never show explicitly unverified; game only surfaces bank-verified text.
+  if (h.verified === false) return null
+  if (!h.arabic?.trim() || !h.english?.trim()) return null
+  return h
+}
+
+function storyTitle(report: DailyReport | null): string {
+  if (!report) return ''
+  return (
+    report.story_title ||
+    report.episode?.title ||
+    report.played?.[0] ||
+    ''
+  )
+}
+
+function valuePractised(report: DailyReport | null): string {
+  if (!report) return ''
+  return (
+    report.value_label ||
+    report.value_practised ||
+    report.episode?.value_label ||
+    report.episode?.value ||
+    report.value_changes?.[0]?.label ||
+    ''
+  )
+}
+
+function whatHappenedLines(report: DailyReport | null): string[] {
+  if (!report) return []
+  const lines: string[] = []
+  if (report.what_happened?.length) {
+    for (const line of report.what_happened) {
+      if (line?.trim()) lines.push(line.trim())
+    }
+  } else {
+    const choice = report.episode?.choice || report.choices?.[0]
+    if (choice) lines.push(`They chose: ${choice}`)
+    const best = report.best_moment || report.episode?.best_moment
+    if (best) lines.push(`Best moment: ${best}`)
+    for (const c of report.choices || []) {
+      if (c && c !== choice && lines.length < 5) lines.push(c)
+    }
+    for (const v of report.value_changes || []) {
+      if (v.reason && lines.length < 5) lines.push(v.reason)
+    }
+  }
+  return lines.slice(0, 5)
+}
+
+function reflectionQuestion(report: DailyReport | null): string {
+  if (!report) return ''
+  return report.reflection_question || report.episode?.reflection_question || ''
+}
+
+function parentNote(report: DailyReport | null): string {
+  if (!report) return ''
+  return report.parent_note || report.episode?.parent_note || report.suggestion || ''
+}
+
+function reportHadith(report: DailyReport | null): ParentHadith | null {
+  if (!report) return null
+  return verifiedHadith(report.hadith) || verifiedHadith(report.episode?.hadith)
+}
+
+function hasEpisodeReport(report: DailyReport | null): boolean {
+  if (!report) return false
+  return Boolean(
+    storyTitle(report) ||
+      whatHappenedLines(report).length ||
+      reflectionQuestion(report) ||
+      parentNote(report) ||
+      reportHadith(report) ||
+      (report.played && report.played.length) ||
+      (report.choices && report.choices.length),
+  )
+}
+
+function missionTitle(): string {
+  if (todayTask?.title) return todayTask.title
+  const fromReport = daily?.real_life_tasks?.[0]?.task
+  if (fromReport) return String(fromReport)
+  return ''
+}
+
+function missionInstruction(): string {
+  if (todayTask?.instruction) return todayTask.instruction
+  return ''
+}
+
+function isMissionTicked(): boolean {
+  if (missionDoneLocal) return true
+  const status = String(todayTask?.status || '')
+  if (status === 'done' || status === 'confirmed' || status === 'probably_done') return true
+  if (daily?.real_life_tasks?.some((t) => t.done)) return true
+  return false
+}
+
 async function refreshAccount() {
   if (!session) return
   const data = await parentApi.account(session.parent.parent_id)
@@ -83,18 +185,22 @@ async function loadSelectedExtras() {
     draftEdit = null
     todayTask = null
     photos = []
+    missionDoneLocal = false
     return
   }
+  missionDoneLocal = false
   const iv = await parentApi.interview(selectedId)
   interviewMessages = iv.interview.messages || []
   draftEdit = iv.interview.draft_profile || null
-  if (iv.child.profile_confirmed) draftEdit = {
-    goals: iv.child.goals || [],
-    weak_values: iv.child.weak_values || [],
-    interests: iv.child.interests || [],
-    avoid: iv.child.avoid || [],
-    struggles: iv.child.struggles || [],
-    routine: iv.child.routine || '',
+  if (iv.child.profile_confirmed) {
+    draftEdit = {
+      goals: iv.child.goals || [],
+      weak_values: iv.child.weak_values || [],
+      interests: iv.child.interests || [],
+      avoid: iv.child.avoid || [],
+      struggles: iv.child.struggles || [],
+      routine: iv.child.routine || '',
+    }
   }
   try {
     daily = await parentApi.dailyReport(selectedId)
@@ -123,13 +229,14 @@ function render() {
     root.innerHTML = `
       <header class="parent-top">
         <div>
+          <p class="eyebrow">For parents</p>
           <h1 class="brand">Kanz ul Akhlaq <span>كنز الأخلاق</span></h1>
-          <p class="sub">Parent desk · API ${esc(AGENT_API_BASE)}</p>
+          <p class="sub">A calm look at today’s story — no music, just the heart of it.</p>
         </div>
       </header>
       <section class="panel sign-in">
         <h2>Sign in</h2>
-        <p class="muted">Enter your name and a 4-digit PIN. New names create an account (stored on this device’s agent).</p>
+        <p class="muted">Your name and a 4-digit PIN. New names create an account on this device’s agent.</p>
         <form id="signin-form" class="row">
           <div class="field"><label>Parent name</label><input name="name" required maxlength="80" placeholder="Ammi Fatima" /></div>
           <div class="field"><label>4-digit PIN</label><input name="pin" required pattern="\\d{4}" maxlength="4" inputmode="numeric" placeholder="1234" /></div>
@@ -147,11 +254,11 @@ function render() {
     <header class="parent-top">
       <div>
         <h1 class="brand">Kanz ul Akhlaq <span>كنز الأخلاق</span></h1>
-        <p class="sub">Assalamu alaikum, ${esc(session.parent.name)} · API ${esc(AGENT_API_BASE)}</p>
+        <p class="sub">Assalamu alaikum, ${esc(session.parent.name)}</p>
       </div>
       <div class="top-actions">
         <div class="bell-wrap">
-          <button class="bell" id="btn-bell" title="Notifications" type="button">🔔</button>
+          <button class="bell" id="btn-bell" title="Notifications" type="button" aria-label="Notifications">✉</button>
           ${unread ? `<span class="badge">${unread}</span>` : ''}
           ${notifOpen ? renderNotifs() : ''}
         </div>
@@ -159,8 +266,8 @@ function render() {
       </div>
     </header>
 
-    <section class="panel">
-      <h2>Children</h2>
+    <section class="panel children-panel">
+      <h2 class="sr-only">Children</h2>
       <div class="child-list" id="child-list">
         ${
           children.length
@@ -170,7 +277,7 @@ function render() {
           <button type="button" class="child-card ${c.child_id === selectedId ? 'active' : ''}" data-id="${esc(c.child_id)}">
             <div>
               <strong>${esc(c.name)}</strong>
-              <span class="muted">Age ${c.age} · Hero ${esc(c.hero)} · ${c.interview_complete ? (c.profile_confirmed ? 'Profile ready' : 'Confirm profile') : 'Interview needed'}</span>
+              <span class="muted">Age ${c.age} · ${c.interview_complete ? (c.profile_confirmed ? 'Ready' : 'Confirm profile') : 'Interview needed'}</span>
             </div>
           </button>`
                 )
@@ -178,8 +285,8 @@ function render() {
             : `<p class="muted">Add your first child to begin.</p>`
         }
       </div>
-      <details style="margin-top:12px">
-        <summary><strong>Add a child</strong></summary>
+      <details class="add-child">
+        <summary>Add a child</summary>
         <form id="add-child" class="row" style="margin-top:10px">
           <div class="field"><label>Name</label><input name="name" required /></div>
           <div class="field"><label>Age</label><input name="age" type="number" min="4" max="14" value="8" required /></div>
@@ -201,14 +308,14 @@ function render() {
     ${
       child
         ? `
-    <nav class="tabs">
-      ${(['interview', 'mission', 'daily', 'weekly', 'profile'] as Tab[])
+    <nav class="tabs" aria-label="Parent sections">
+      ${(['today', 'interview', 'mission', 'weekly', 'profile'] as Tab[])
         .map((t) => `<button type="button" class="tab ${tab === t ? 'on' : ''}" data-tab="${t}">${tabLabel(t)}</button>`)
         .join('')}
     </nav>
-    <section class="panel" id="tab-panel">
+    <div id="tab-panel">
       ${renderTab(child)}
-    </section>`
+    </div>`
         : ''
     }
   `
@@ -218,10 +325,10 @@ function render() {
 
 function tabLabel(t: Tab) {
   return {
+    today: 'Today',
     interview: 'Interview',
-    mission: 'Today’s mission',
-    daily: 'Daily report',
-    weekly: 'Weekly report',
+    mission: 'Mission',
+    weekly: 'Week',
     profile: 'Profile',
   }[t]
 }
@@ -243,7 +350,7 @@ function renderNotifs() {
       }
       ${
         n.photo_id
-          ? `<img src="${esc(parentApi.photoUrl(n.photo_id))}" alt="" style="max-width:100%;margin-top:6px;border-radius:8px" />`
+          ? `<img src="${esc(parentApi.photoUrl(n.photo_id))}" alt="" class="notif-photo" />`
           : ''
       }
     </button>`
@@ -252,17 +359,135 @@ function renderNotifs() {
 }
 
 function renderTab(child: ChildProfile) {
+  if (tab === 'today') return renderToday(child)
   if (tab === 'interview') return renderInterview(child)
   if (tab === 'mission') return renderMission(child)
-  if (tab === 'daily') return renderDaily(child)
   if (tab === 'weekly') return renderWeekly(child)
   return renderProfile(child)
+}
+
+function renderValueBars(): string {
+  if (!weekly?.chart || !Object.keys(weekly.chart).length) {
+    return `<p class="muted soft-line">Weekly value bars appear after a few days of play.</p>`
+  }
+  const rows = Object.entries(weekly.chart).map(([key, points]) => {
+    const last = points[points.length - 1]?.score ?? 50
+    const label =
+      (weekly!.strongest.find((s) => s.value === key) || weekly!.weakest.find((s) => s.value === key))
+        ?.label || key.replace(/_/g, ' ')
+    return `
+      <div class="value-bar" role="img" aria-label="${esc(label)} ${last} out of 100 this week">
+        <div class="value-bar-meta">
+          <span class="value-bar-label">${esc(label)}</span>
+          <span class="value-bar-score">${last}</span>
+        </div>
+        <div class="bar-track"><div class="bar-fill" style="width:${Math.max(0, Math.min(100, last))}%"></div></div>
+      </div>`
+  })
+  return `<div class="value-bars">${rows.join('')}</div>`
+}
+
+function renderHadithBlock(h: ParentHadith): string {
+  return `
+    <section class="report-card hadith-card" aria-label="Hadith from today’s story">
+      <p class="section-kicker">From today’s story</p>
+      <p class="hadith-arabic" lang="ar" dir="rtl">${esc(h.arabic)}</p>
+      <p class="hadith-english">${esc(h.english)}</p>
+      <p class="hadith-ref">${esc(h.reference || '')}</p>
+    </section>`
+}
+
+function renderEmptyToday(child: ChildProfile): string {
+  return `
+    <section class="report-shell empty-state">
+      <div class="empty-art" aria-hidden="true"></div>
+      <h2 class="empty-title">No story report yet</h2>
+      <p class="empty-copy">
+        When ${esc(child.name)} finishes today’s episode, you’ll see the choice they made,
+        a dinner question, and a tiny home mission — all here, quietly.
+      </p>
+      <p class="muted">Open the game, play a story, then refresh this page.</p>
+    </section>`
+}
+
+function renderToday(child: ChildProfile) {
+  if (!hasEpisodeReport(daily)) {
+    return renderEmptyToday(child)
+  }
+
+  const title = storyTitle(daily) || 'Today’s story'
+  const value = valuePractised(daily)
+  const lines = whatHappenedLines(daily)
+  const question = reflectionQuestion(daily)
+  const note = parentNote(daily)
+  const hadith = reportHadith(daily)
+  const mission = missionTitle()
+  const missionHint = missionInstruction()
+  const ticked = isMissionTicked()
+
+  return `
+    <article class="report-shell">
+      <header class="report-hero">
+        <p class="eyebrow">${esc(daily?.date || 'Today')}</p>
+        <h2 class="child-name">${esc(daily?.child_name || child.name)}</h2>
+        <p class="story-title">${esc(title)}</p>
+        ${
+          value
+            ? `<p class="value-pill">Value practised · <strong>${esc(value)}</strong></p>`
+            : ''
+        }
+        <div class="week-progress">
+          <p class="section-kicker">This week</p>
+          ${renderValueBars()}
+        </div>
+      </header>
+
+      <section class="report-card">
+        <h3>What happened</h3>
+        ${
+          lines.length
+            ? `<ul class="happen-list">${lines.map((l) => `<li>${esc(l)}</li>`).join('')}</ul>`
+            : `<p class="muted">A short summary will appear after the episode ends.</p>`
+        }
+      </section>
+
+      <section class="report-card dinner-card">
+        <h3>Talk at dinner</h3>
+        ${
+          question
+            ? `<p class="dinner-q">${esc(question)}</p>`
+            : `<p class="muted">No reflection question for this episode.</p>`
+        }
+        ${note ? `<p class="parent-note">${esc(note)}</p>` : ''}
+      </section>
+
+      <section class="report-card mission-card">
+        <h3>Try at home</h3>
+        ${
+          mission
+            ? `
+          <label class="mission-tick">
+            <input type="checkbox" id="mission-tick" ${ticked ? 'checked' : ''} ${ticked ? 'disabled' : ''} />
+            <span>
+              <strong>${esc(mission)}</strong>
+              ${missionHint ? `<span class="muted block">${esc(missionHint)}</span>` : ''}
+              ${ticked ? `<span class="ok-line">Done — well done, family.</span>` : ''}
+            </span>
+          </label>`
+            : `<p class="muted">No home mission yet. One appears with the day’s story.</p>`
+        }
+      </section>
+
+      ${hadith ? renderHadithBlock(hadith) : ''}
+    </article>
+  `
 }
 
 function renderMission(child: ChildProfile) {
   const photosOn = !!child.photo_tasks_enabled
   const y = child.yesterday_task_done
   return `
+    <section class="panel">
     <h2>Today’s real-life mission — ${esc(child.name)}</h2>
     <p class="muted">Safe home tasks under 15 minutes. Photo proof is <strong>${photosOn ? 'ON' : 'OFF'}</strong> (off by default).</p>
     <div class="row" style="margin-bottom:12px">
@@ -313,7 +538,7 @@ function renderMission(child: ChildProfile) {
                 (p) => `
         <div class="child-card" style="cursor:default">
           <div>
-            <img src="${esc(parentApi.photoUrl(p.photo_id))}" alt="mission photo" style="max-width:160px;border-radius:12px;display:block;margin-bottom:8px" />
+            <img src="${esc(parentApi.photoUrl(p.photo_id))}" alt="mission photo" class="mission-thumb" />
             <span class="muted">${esc(p.photo_id)} · ${esc(p.created_at || '')}</span>
           </div>
           <button type="button" class="btn secondary" data-del-photo="${esc(p.photo_id)}">Delete</button>
@@ -323,12 +548,14 @@ function renderMission(child: ChildProfile) {
           : `<p class="muted">No photos yet.</p>`
       }
     </div>
+    </section>
   `
 }
 
 function renderInterview(child: ChildProfile) {
   const done = child.profile_confirmed
   return `
+    <section class="panel">
     <h2>Parent interview — ${esc(child.name)}</h2>
     <p class="muted">${done ? 'Profile confirmed. A short check-in appears once a week.' : 'A short friendly chat so stories fit your child.'}</p>
     <div class="chat" id="chat">
@@ -355,48 +582,22 @@ function renderInterview(child: ChildProfile) {
       <div class="field"><label>Your message</label><input name="message" placeholder="Honesty and sharing matter most…" ${busy ? 'disabled' : ''} /></div>
       <button class="btn" type="submit" ${busy ? 'disabled' : ''}>Send</button>
     </form>
-  `
-}
-
-function renderDaily(child: ChildProfile) {
-  if (!daily) return `<h2>Daily progress</h2><p class="muted">No report yet for ${esc(child.name)}.</p>`
-  return `
-    <h2>Daily progress — ${esc(daily.child_name)}</h2>
-    <p class="muted">${esc(daily.date)}</p>
-    <h3>Played</h3>
-    <ul class="list-plain">${daily.played.map((p) => `<li>${esc(p)}</li>`).join('')}</ul>
-    <h3>Choices</h3>
-    <ul class="list-plain">${
-      daily.choices.length ? daily.choices.map((c) => `<li>${esc(c)}</li>`).join('') : '<li class="muted">No choices logged today.</li>'
-    }</ul>
-    <h3>Values</h3>
-    <ul class="list-plain">${
-      daily.value_changes.length
-        ? daily.value_changes
-            .map((v) => `<li><strong>${esc(v.label || '')}</strong> ${v.direction === 'up' ? '↑' : '↓'} — ${esc(v.reason || '')}</li>`)
-            .join('')
-        : '<li class="muted">No value changes today.</li>'
-    }</ul>
-    <h3>Real-life tasks</h3>
-    <ul class="list-plain">${
-      daily.real_life_tasks.length
-        ? daily.real_life_tasks.map((t) => `<li>${esc(String(t.task || ''))}</li>`).join('')
-        : '<li class="muted">None yet.</li>'
-    }</ul>
-    <p><strong>Suggestion:</strong> ${esc(daily.suggestion)}</p>
-    <button class="btn secondary" id="btn-task" type="button">Mark a real-life task done</button>
+    </section>
   `
 }
 
 function renderWeekly(child: ChildProfile) {
   if (!weekly) {
     return `
+      <section class="panel">
       <h2>Weekly report</h2>
       <p class="muted">No weekly data yet.</p>
       <button class="btn" id="btn-seed" type="button">Generate past 6 days (demo)</button>
+      </section>
     `
   }
   return `
+    <section class="panel">
     <h2>Weekly report — ${esc(weekly.child_name)}</h2>
     <p class="muted">${esc(weekly.week_start)} → ${esc(weekly.week_end)}</p>
     <p>${esc(weekly.summary)}</p>
@@ -405,7 +606,9 @@ function renderWeekly(child: ChildProfile) {
       ${Object.entries(weekly.chart || {})
         .map(([key, points]) => {
           const last = points[points.length - 1]?.score ?? 50
-          const label = (weekly.strongest.find((s) => s.value === key) || weekly.weakest.find((s) => s.value === key))?.label || key.replace(/_/g, ' ')
+          const label =
+            (weekly.strongest.find((s) => s.value === key) || weekly.weakest.find((s) => s.value === key))
+              ?.label || key.replace(/_/g, ' ')
           return `
           <div class="chart-row">
             <span>${esc(label)}</span>
@@ -435,11 +638,13 @@ function renderWeekly(child: ChildProfile) {
       <a class="btn" href="${parentApi.weeklyPdfUrl(child.child_id)}" target="_blank" rel="noopener">Download PDF</a>
       <button class="btn secondary" id="btn-seed" type="button">Refresh demo week data</button>
     </div>
+    </section>
   `
 }
 
 function renderProfile(child: ChildProfile) {
   return `
+    <section class="panel">
     <h2>Profile — ${esc(child.name)}</h2>
     <p><strong>Hero:</strong> ${esc(child.hero)} · <strong>Age:</strong> ${child.age}</p>
     <p><strong>Family:</strong> ${esc((child.family_members || []).join(', ') || '—')}</p>
@@ -451,7 +656,7 @@ function renderProfile(child: ChildProfile) {
     <p><strong>Routine:</strong> ${esc(child.routine || '—')}</p>
     <p><strong>Photo tasks:</strong> ${child.photo_tasks_enabled ? 'ON' : 'OFF'}</p>
     <p><strong>Yesterday’s task fact:</strong> ${esc(child.yesterday_task_done?.thank_you_line || '—')}</p>
-    <p class="muted">Story agents read this via get_child_profile("${esc(child.child_id)}").</p>
+    </section>
   `
 }
 
@@ -513,6 +718,7 @@ function bindApp() {
     el.addEventListener('click', async () => {
       selectedId = (el as HTMLElement).dataset.id || null
       error = ''
+      tab = 'today'
       busy = true
       render()
       try {
@@ -528,9 +734,32 @@ function bindApp() {
 
   document.querySelectorAll('[data-tab]').forEach((el) => {
     el.addEventListener('click', () => {
-      tab = ((el as HTMLElement).dataset.tab as Tab) || 'interview'
+      tab = ((el as HTMLElement).dataset.tab as Tab) || 'today'
       render()
     })
+  })
+
+  document.querySelector('#mission-tick')?.addEventListener('change', async (e) => {
+    const box = e.target as HTMLInputElement
+    if (!box.checked || !selectedId) return
+    const title = missionTitle()
+    if (!title) return
+    box.disabled = true
+    try {
+      if (todayTask?.task_id && (todayTask.status === 'probably_done' || todayTask.status === 'unclear')) {
+        await parentApi.confirmTask(todayTask.task_id, true)
+      } else {
+        await parentApi.realLifeTask(selectedId, title)
+      }
+      missionDoneLocal = true
+      await loadSelectedExtras()
+    } catch (err) {
+      error = err instanceof Error ? err.message : String(err)
+      box.checked = false
+      box.disabled = false
+    } finally {
+      render()
+    }
   })
 
   const familySelected = new Set<string>()
@@ -642,16 +871,6 @@ function bindApp() {
     }
   })
 
-  document.querySelector('#btn-task')?.addEventListener('click', async () => {
-    if (!selectedId) return
-    const task = window.prompt('What real-life task did they finish?', 'Shared toys with sibling')
-    if (!task) return
-    await parentApi.realLifeTask(selectedId, task)
-    daily = await parentApi.dailyReport(selectedId)
-    if (session) await refreshAccount()
-    render()
-  })
-
   document.querySelector('#btn-photo-toggle')?.addEventListener('click', async () => {
     if (!selectedId) return
     const child = children.find((c) => c.child_id === selectedId)
@@ -728,8 +947,8 @@ function bindApp() {
 async function boot() {
   try {
     meta = await parentApi.meta()
-  } catch (err) {
-    error = `Cannot reach parent API at ${AGENT_API_BASE}. Start the agent on port 8001.`
+  } catch {
+    error = `Cannot reach parent API at ${AGENT_API_BASE}. Start the agent, then open this page again.`
     meta = { heroes: ['Yusuf', 'Mariyam'], family_options: [], values: [] }
   }
   if (session) {

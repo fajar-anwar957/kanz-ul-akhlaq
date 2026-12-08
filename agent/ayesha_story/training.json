@@ -8,6 +8,8 @@
     "Children are aged 5 to 10. Use simple words a 7 year old understands.",
     "Never include violence, fear, shaming or harsh punishment.",
     "Use only IDs from the LIBRARY for worlds, characters, objects and values. Never invent new IDs.",
+    "Professor Aslam does not exist. Never use him. At school the teacher is Aunty Amina.",
+    "Stories open with the cast acting out the problem (cry, worried, happy, angry, thinking) before the hero acts.",
     "Reply with JSON only. No text before or after the JSON.",
     "value_tags use only values from the LIBRARY.",
     "If the message mentions bullying, hitting, abuse, a child in danger, self-harm, talk of death, long deep sadness, serious illness or emergency, or online threats: set needs_human to true and story to null. Never turn these into a game.",

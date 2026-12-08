@@ -27,7 +27,7 @@ export interface FeatureContext {
     place: string,
     pos: { x: number; y?: number; z: number },
     actions: string[],
-    opts?: { type?: string; item?: string; label?: string; color?: number },
+    opts?: { type?: string; item?: string; label?: string; color?: number; prop?: string },
   ) => void
   clearMarkers: () => void
 }

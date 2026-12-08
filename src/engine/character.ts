@@ -24,6 +24,17 @@ const HERO_HEIGHT_CLASS: Record<HeroId, CharacterHeightClass> = {
   mariyam: 'child',
 }
 
+/** Named story emotions — call via playEmotion('cry' | 'worried' | 'happy' | 'angry' | 'thinking'). */
+export type HeroStoryEmotion = 'cry' | 'worried' | 'happy' | 'angry' | 'thinking'
+
+export const HERO_STORY_EMOTIONS: HeroStoryEmotion[] = [
+  'cry',
+  'worried',
+  'happy',
+  'angry',
+  'thinking',
+]
+
 export class Character {
   root = new THREE.Group()
   mesh: THREE.Group
@@ -36,9 +47,13 @@ export class Character {
   private currentAction: string | null = null
   private hips: THREE.Object3D | null = null
   private hipsBind = new THREE.Vector3()
-  private actionMode: 'locomotion' | 'sit' | 'wave' | 'jump' | 'talk' = 'locomotion'
+  private actionMode: 'locomotion' | 'sit' | 'wave' | 'jump' | 'talk' | 'emotion' = 'locomotion'
   private oneShotTimer = 0
   private sitPoseBlend = 0
+  private emotion: HeroStoryEmotion | null = null
+  private emotionT = 0
+  private rigBones: ReturnType<typeof collectHeroBones> | null = null
+  private baseY = 0
 
   constructor(heroId: HeroId, heightClass?: CharacterHeightClass) {
     this.heroId = heroId
@@ -85,6 +100,8 @@ export class Character {
       if (this.hips) {
         this.hipsBind.copy(this.hips.position)
       }
+      this.rigBones = collectHeroBones(model)
+      this.baseY = model.position.y
 
       if (gltf.animations.length > 0) {
         this.mixer = new THREE.AnimationMixer(model)
@@ -131,17 +148,53 @@ export class Character {
   }
 
   /**
+   * Story emotions by name. Uses clip when present; otherwise procedural bone poses.
+   * - cry: sad pose, shoulders shake, soft sob (tone)
+   * - worried: looks around, hand to head
+   * - happy: small jump
+   * - angry: arms crossed
+   * - thinking: hand on chin
+   */
+  playEmotion(emotion: HeroStoryEmotion): boolean {
+    this.emotion = emotion
+    this.emotionT =
+      emotion === 'happy' ? 0.65 : emotion === 'cry' ? 2.4 : emotion === 'worried' ? 2.2 : 2.0
+    this.actionMode = 'emotion'
+    this.oneShotTimer = this.emotionT
+    if (emotion === 'happy' && this.actions.has('jump')) {
+      this.playAnim('jump', 0.08, true)
+    } else if (emotion === 'cry' && this.actions.has('sad')) {
+      this.playAnim('sad', 0.2)
+    } else {
+      this.playAnim('idle', 0.15)
+    }
+    return true
+  }
+
+  /**
    * Play a contextual action (sit, wave, jump, talk). Returns false if clip missing
    * and no fallback was applied.
    */
   playAction(
-    action: 'sit' | 'wave' | 'jump' | 'talk' | 'idle',
+    action: 'sit' | 'wave' | 'jump' | 'talk' | 'idle' | HeroStoryEmotion,
     opts?: { once?: boolean },
   ): boolean {
+    if (
+      action === 'cry' ||
+      action === 'worried' ||
+      action === 'happy' ||
+      action === 'angry' ||
+      action === 'thinking'
+    ) {
+      return this.playEmotion(action)
+    }
     if (action === 'idle') {
       this.actionMode = 'locomotion'
       this.oneShotTimer = 0
       this.sitPoseBlend = 0
+      this.emotion = null
+      this.emotionT = 0
+      this.resetHeroBones()
       this.applySitPose(0)
       this.playAnim('idle', 0.2)
       return true
@@ -203,12 +256,29 @@ export class Character {
   ): void {
     if (this.oneShotTimer > 0) {
       this.oneShotTimer -= dt
-      if (this.oneShotTimer <= 0 && this.actionMode !== 'sit' && this.actionMode !== 'talk') {
+      if (
+        this.oneShotTimer <= 0 &&
+        this.actionMode !== 'sit' &&
+        this.actionMode !== 'talk' &&
+        this.actionMode !== 'emotion'
+      ) {
         this.actionMode = 'locomotion'
         if (!this.mixer) {
           this.mesh.position.y = THREE.MathUtils.lerp(this.mesh.position.y, 0, 0.25)
           this.mesh.rotation.z = THREE.MathUtils.lerp(this.mesh.rotation.z, 0, 0.25)
         }
+      }
+    }
+
+    if (this.actionMode === 'emotion' && this.emotion) {
+      this.emotionT -= dt
+      this.applyHeroEmotion(this.emotion, this.emotionT)
+      if (this.emotionT <= 0) {
+        this.emotion = null
+        this.actionMode = 'locomotion'
+        this.resetHeroBones()
+        this.mesh.position.y = this.baseY
+        this.playAnim('idle', 0.2)
       }
     }
 
@@ -223,7 +293,8 @@ export class Character {
 
     if (this.mixer) {
       let next: string
-      if (this.actionMode === 'sit') next = this.actions.has('sit') ? 'sit' : 'idle'
+      if (this.actionMode === 'emotion') next = this.currentAction || 'idle'
+      else if (this.actionMode === 'sit') next = this.actions.has('sit') ? 'sit' : 'idle'
       else if (this.actionMode === 'talk') next = this.actions.has('talk') ? 'talk' : 'idle'
       else if (this.actionMode === 'wave') next = this.actions.has('wave') ? 'wave' : 'idle'
       else if (this.actionMode === 'jump') next = this.actions.has('jump') ? 'jump' : 'idle'
@@ -233,7 +304,7 @@ export class Character {
       else if (this.actions.has('run')) next = 'run'
       else next = 'idle'
 
-      this.playAnim(next)
+      if (this.actionMode !== 'emotion') this.playAnim(next)
 
       const action = this.currentAction ? this.actions.get(this.currentAction) : null
       if (action) {
@@ -252,6 +323,10 @@ export class Character {
       // Hard lock root/hip translation every frame (ignore root motion)
       if (this.hips) {
         this.hips.position.copy(this.hipsBind)
+      }
+      // Re-apply emotion bones after mixer
+      if (this.actionMode === 'emotion' && this.emotion) {
+        this.applyHeroEmotion(this.emotion, this.emotionT)
       }
       return
     }
@@ -303,11 +378,119 @@ export class Character {
     }, 400)
   }
 
+  private resetHeroBones(): void {
+    const r = this.rigBones
+    if (!r) return
+    for (const ref of Object.values(r)) {
+      if (!ref) continue
+      ref.bone.rotation.set(ref.bind.x, ref.bind.y, ref.bind.z)
+    }
+  }
+
+  private applyHeroEmotion(emotion: HeroStoryEmotion, tLeft: number): void {
+    const r = this.rigBones
+    if (!r) {
+      // Placeholder mesh: simple transforms
+      if (emotion === 'happy') {
+        const u = 1 - Math.max(0, tLeft) / 0.65
+        this.mesh.position.y = Math.sin(Math.min(1, u) * Math.PI) * 0.3
+      } else if (emotion === 'cry') {
+        this.mesh.rotation.x = 0.15
+        this.mesh.rotation.z = Math.sin(tLeft * 12) * 0.04
+      } else if (emotion === 'angry') {
+        this.mesh.rotation.x = -0.05
+      } else if (emotion === 'worried') {
+        this.mesh.rotation.y = Math.sin(tLeft * 2) * 0.2
+      } else if (emotion === 'thinking') {
+        this.mesh.rotation.y = 0.15
+      }
+      return
+    }
+    if (emotion === 'cry') {
+      if (r.head) r.head.bone.rotation.x = r.head.bind.x + 0.35
+      if (r.neck) r.neck.bone.rotation.x = r.neck.bind.x + 0.12
+      const shake = Math.sin(tLeft * 14) * 0.12
+      if (r.leftShoulder) r.leftShoulder.bone.rotation.z = r.leftShoulder.bind.z - 0.25 + shake
+      if (r.rightShoulder) r.rightShoulder.bone.rotation.z = r.rightShoulder.bind.z + 0.25 - shake
+    } else if (emotion === 'worried') {
+      if (r.head) {
+        r.head.bone.rotation.y = r.head.bind.y + Math.sin(tLeft * 2.2) * 0.55
+        r.head.bone.rotation.x = r.head.bind.x + 0.1
+      }
+      if (r.rightArm) {
+        r.rightArm.bone.rotation.x = r.rightArm.bind.x - 1.4
+        r.rightArm.bone.rotation.z = (r.rightArm.bind.z || 0) - 0.5
+      }
+      if (r.rightForeArm) r.rightForeArm.bone.rotation.x = r.rightForeArm.bind.x - 0.9
+    } else if (emotion === 'happy') {
+      const u = 1 - Math.max(0, tLeft) / 0.65
+      this.mesh.position.y = this.baseY + Math.sin(Math.min(1, u) * Math.PI) * 0.28
+      if (r.leftArm) r.leftArm.bone.rotation.z = (r.leftArm.bind.z || 0) + 0.55
+      if (r.rightArm) r.rightArm.bone.rotation.z = (r.rightArm.bind.z || 0) - 0.55
+    } else if (emotion === 'angry') {
+      if (r.leftArm) {
+        r.leftArm.bone.rotation.x = r.leftArm.bind.x - 1.1
+        r.leftArm.bone.rotation.z = (r.leftArm.bind.z || 0) + 0.85
+      }
+      if (r.rightArm) {
+        r.rightArm.bone.rotation.x = r.rightArm.bind.x - 1.1
+        r.rightArm.bone.rotation.z = (r.rightArm.bind.z || 0) - 0.85
+      }
+      if (r.leftForeArm) r.leftForeArm.bone.rotation.x = -1.2
+      if (r.rightForeArm) r.rightForeArm.bone.rotation.x = -1.2
+    } else if (emotion === 'thinking') {
+      if (r.head) {
+        r.head.bone.rotation.x = r.head.bind.x + 0.15
+        r.head.bone.rotation.y = r.head.bind.y + 0.2
+      }
+      if (r.rightArm) {
+        r.rightArm.bone.rotation.x = r.rightArm.bind.x - 1.55
+        r.rightArm.bone.rotation.z = (r.rightArm.bind.z || 0) - 0.35
+      }
+      if (r.rightForeArm) r.rightForeArm.bone.rotation.x = r.rightForeArm.bind.x - 1.35
+    }
+  }
+
   private stopMixer(): void {
     this.mixer?.stopAllAction()
     this.mixer = null
     this.actions.clear()
     this.currentAction = null
+  }
+}
+
+type HeroBoneRef = { bone: THREE.Object3D; bind: THREE.Euler }
+
+function findNamedBone(root: THREE.Object3D, patterns: RegExp[]): THREE.Object3D | null {
+  let found: THREE.Object3D | null = null
+  root.traverse((obj) => {
+    if (found) return
+    for (const p of patterns) {
+      if (p.test(obj.name)) {
+        found = obj
+        return
+      }
+    }
+  })
+  return found
+}
+
+function heroBone(root: THREE.Object3D, patterns: RegExp[]): HeroBoneRef | null {
+  const bone = findNamedBone(root, patterns)
+  if (!bone) return null
+  return { bone, bind: new THREE.Euler(bone.rotation.x, bone.rotation.y, bone.rotation.z) }
+}
+
+function collectHeroBones(root: THREE.Object3D) {
+  return {
+    head: heroBone(root, [/head$/i, /mixamorig:?head$/i]),
+    neck: heroBone(root, [/neck$/i, /mixamorig:?neck$/i]),
+    leftShoulder: heroBone(root, [/leftshoulder/i, /mixamorig:?leftshoulder/i]),
+    rightShoulder: heroBone(root, [/rightshoulder/i, /mixamorig:?rightshoulder/i]),
+    leftArm: heroBone(root, [/leftarm$/i, /mixamorig:?leftarm$/i]),
+    rightArm: heroBone(root, [/rightarm$/i, /mixamorig:?rightarm$/i]),
+    leftForeArm: heroBone(root, [/leftforearm/i, /mixamorig:?leftforearm/i]),
+    rightForeArm: heroBone(root, [/rightforearm/i, /mixamorig:?rightforearm/i]),
   }
 }
 
@@ -376,6 +559,12 @@ function normalizeAnimName(name: string): string {
   if (n.includes('wave') || n.includes('greet')) return 'wave'
   if (n.includes('sit')) return 'sit'
   if (n.includes('jump')) return 'jump'
+  if (n.includes('cry') || n.includes('weep')) return 'cry'
+  if (n.includes('worried') || n.includes('anxious')) return 'worried'
+  if (n.includes('happy') || n.includes('cheer')) return 'happy'
+  if (n.includes('angry') || n.includes('mad')) return 'angry'
+  if (n.includes('think') || n.includes('ponder')) return 'thinking'
+  if (n.includes('sad')) return 'sad'
   return n
 }
 

@@ -50,14 +50,8 @@
     {
       "id": "Aunty Amina",
       "age": 42,
-      "role": "neighbour",
-      "personality": "helpful"
-    },
-    {
-      "id": "Professor Aslam",
-      "age": 48,
       "role": "teacher",
-      "personality": "encouraging and fair"
+      "personality": "firm but kind"
     },
     {
       "id": "Shamma",
@@ -246,12 +240,22 @@
       "entrance",
       "courtyard",
       "prayer_mat",
-      "mihrab"
+      "prayer_hall",
+      "mihrab",
+      "shoe_rack",
+      "wudu",
+      "wudu_tap",
+      "prayer_shelf",
+      "prayer_caps",
+      "quran_shelf"
     ],
     "city": [
       "street",
       "market",
       "park",
+      "plaza",
+      "pavement",
+      "zebra_crossing",
       "uncle_saeed_shop_counter",
       "shamma_park_swing"
     ],

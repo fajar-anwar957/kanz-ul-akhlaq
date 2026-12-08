@@ -55,6 +55,7 @@ from shared.recipe_store import (  # noqa: E402
 from shared.recipe_validate import load_menu, validate_recipe  # noqa: E402
 from shared.validate_world import validate_world  # noqa: E402
 from shared.assemble_from_students import assemble_recipe  # noqa: E402
+from shared.episode_v3 import ensure_problem_intro, strip_professor_aslam  # noqa: E402
 from shared.llm import (  # noqa: E402
     episode_token_totals,
     print_token_table,
@@ -292,6 +293,7 @@ def load_fallback_recipe(
     note = recipe.get("parent_note") or "Today {hero} practised a good value."
     recipe["parent_note"] = str(note).replace("{hero}", hero).replace("Yusuf", hero).replace("Mariyam", hero)
     recipe = sanitize_recipe(recipe)
+    recipe = ensure_problem_intro(strip_professor_aslam(recipe))
     recipe["fallback_used"] = True
     recipe["fallback_kind"] = "static_backup"
     recipe["fallback_reason"] = reason
@@ -309,6 +311,11 @@ def load_fallback_recipe(
 def _write_latest(recipe: dict[str, Any]) -> None:
     _ensure_dirs()
     atomic_write_json(LATEST_RECIPE_PATH, recipe)
+
+
+def _finalize_playable(recipe: dict[str, Any]) -> dict[str, Any]:
+    """Strip removed cast and guarantee a problem-acting intro (≥4 shots)."""
+    return ensure_problem_intro(strip_professor_aslam(recipe))
 
 
 class _CallBudget:
@@ -441,6 +448,7 @@ def build_today_recipe(
 
     def _persist(recipe: dict[str, Any]) -> dict[str, Any]:
         recipe = strip_model_hadith_text(recipe)
+        recipe = _finalize_playable(recipe)
         recipe = _attach_reasoning(recipe)
         if not persist:
             return recipe
@@ -1100,6 +1108,8 @@ def start_session(child_id: str, hero: str) -> dict[str, Any]:
             "reflection_text": None,
             "live_inserts": [],
         }
+        recipe = _finalize_playable(recipe)
+        session["recipe"] = recipe
         save_session(session)
         _write_latest(recipe)
         return recipe
@@ -1111,6 +1121,7 @@ def start_session(child_id: str, hero: str) -> dict[str, Any]:
     else:
         recipe = build_today_recipe(child_id, hero)
 
+    recipe = _finalize_playable(recipe)
     session = {
         "recipe_id": recipe["recipe_id"],
         "child_id": child_id,
@@ -1142,7 +1153,7 @@ def prepare_session(child_id: str, hero: str) -> dict[str, Any]:
             "prepared": False,
             "review_mode": True,
         }
-    recipe = build_today_recipe(child_id, hero)
+    recipe = _finalize_playable(build_today_recipe(child_id, hero))
     memory = load_memory(child_id, hero)
     set_prepared(memory, recipe)
     _write_latest(recipe)

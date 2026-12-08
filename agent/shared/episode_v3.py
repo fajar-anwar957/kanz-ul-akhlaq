@@ -6,13 +6,32 @@ for session APIs; episode_id mirrors recipe_id.
 
 from __future__ import annotations
 
+import re
 from copy import deepcopy
-from typing import Any
+from typing import Any, Optional
 
 SHOT_KINDS = frozenset({"wide", "two_shot", "closeup", "over_shoulder", "pan"})
 ANIMS = frozenset(
-    {"idle", "talk", "walk", "wave", "point", "sit", "sad", "surprised", "laugh", "run"}
+    {
+        "idle",
+        "talk",
+        "walk",
+        "wave",
+        "point",
+        "sit",
+        "sad",
+        "surprised",
+        "laugh",
+        "run",
+        "cry",
+        "worried",
+        "happy",
+        "angry",
+        "thinking",
+    }
 )
+HERO_NAMES = frozenset({"hero", "yusuf", "mariyam"})
+ASLAM_RE = re.compile(r"professor\s*aslam|\baslam\b", re.I)
 HANDS_ON_V3 = frozenset(
     {
         "sit",
@@ -224,51 +243,105 @@ def normalize_cast_to_v3(cast: list[Any]) -> list[dict[str, Any]]:
     return out
 
 
+def _emotion_anim(label: str) -> str:
+    n = (label or "").lower()
+    if any(k in n for k in ("cry", "tear", "sob", "sad", "lost")):
+        return "cry"
+    if any(k in n for k in ("worry", "guilt", "afraid", "nervous", "anxious")):
+        return "worried"
+    if any(k in n for k in ("angry", "mad", "cross")):
+        return "angry"
+    if any(k in n for k in ("think", "ponder", "wonder")):
+        return "thinking"
+    if any(k in n for k in ("happy", "joy", "proud", "laugh")):
+        return "happy"
+    return "worried"
+
+
 def build_simple_cutscene(
     *,
     speakers: list[tuple[str, str, str]],
     spots: list[str],
     focus: str,
+    problem: Optional[str] = None,
 ) -> dict[str, Any]:
-    """Build 4–6 shots from (speaker, text, emotion) lines."""
+    """Build 4–6 shots where cast act out the problem with emotions before play."""
     shots: list[dict[str, Any]] = []
     if not speakers:
-        speakers = [(focus, "Assalamu alaikum.", "warm")]
-    n = max(4, min(7, len(speakers) + 1))
-    kinds = ["wide", "two_shot", "closeup", "over_shoulder", "pan", "closeup", "two_shot"]
+        speakers = [(focus, problem or "Something feels wrong.", "worried")]
+    # Drop hero lines from the opening act — cast shows the problem first
+    cast_speakers = [
+        (sid, text, emo)
+        for sid, text, emo in speakers
+        if str(sid).strip().lower() not in HERO_NAMES
+    ] or speakers
+    kinds = ["wide", "closeup", "two_shot", "over_shoulder", "pan", "closeup", "two_shot"]
     spot0 = spots[0] if spots else "centre"
     spot1 = spots[1] if len(spots) > 1 else spot0
-    # Opening wide
+    lead_id, lead_text, lead_emo = cast_speakers[0]
+    lead_anim = _emotion_anim(lead_emo or lead_text)
+    other_id = cast_speakers[1][0] if len(cast_speakers) > 1 else lead_id
+
     actors0 = []
-    for i, (sid, _, _) in enumerate(speakers[:3]):
+    for i, (sid, _, emo) in enumerate(cast_speakers[:3]):
         actors0.append(
             {
                 "id": sid,
                 "spot": spot0 if i % 2 == 0 else spot1,
-                "anim": "idle",
+                "anim": _emotion_anim(emo) if i == 0 else "worried",
             }
         )
     if not actors0:
-        actors0 = [{"id": focus, "spot": spot0, "anim": "idle"}]
+        actors0 = [{"id": focus, "spot": spot0, "anim": lead_anim}]
+
+    # 1) Wide: problem visible on the cast
     shots.append(
         {
             "shot": "wide",
-            "focus": focus,
-            "duration_s": 3,
+            "camera": "wide",
+            "focus": lead_id,
+            "duration_s": 3.2,
+            "duration": 3.2,
             "actors": actors0,
-            "lines": [],
+            "lines": [
+                {
+                    "speaker": "Narrator",
+                    "text": problem or lead_text,
+                    "emotion": "worried",
+                }
+            ],
         }
     )
-    for i, (sid, text, emotion) in enumerate(speakers[: n - 1]):
-        other = speakers[(i + 1) % len(speakers)][0]
+    # 2) Closeup of the upset / guilty character
+    shots.append(
+        {
+            "shot": "closeup",
+            "camera": "closeup",
+            "focus": lead_id,
+            "duration_s": 3.5,
+            "duration": 3.5,
+            "actors": [{"id": lead_id, "spot": spot0, "anim": lead_anim}],
+            "lines": [{"speaker": lead_id, "text": lead_text, "emotion": lead_emo or "worried"}],
+        }
+    )
+    # 3–N) Reaction / dialogue shots
+    for i, (sid, text, emotion) in enumerate(cast_speakers[1:4]):
+        other = cast_speakers[(i + 2) % len(cast_speakers)][0]
+        kind = kinds[(i + 2) % len(kinds)]
         shots.append(
             {
-                "shot": kinds[(i + 1) % len(kinds)],
+                "shot": kind,
+                "camera": kind,
                 "focus": sid,
                 "duration_s": 3 if len(text) < 60 else 4,
+                "duration": 3 if len(text) < 60 else 4,
                 "actors": [
                     {"id": sid, "spot": spot0, "anim": "talk"},
-                    {"id": other, "spot": spot1, "anim": "idle"},
+                    {
+                        "id": other,
+                        "spot": spot1,
+                        "anim": _emotion_anim(emotion) if other == lead_id else "worried",
+                    },
                 ],
                 "lines": [{"speaker": sid, "text": text, "emotion": emotion}],
             }
@@ -276,20 +349,132 @@ def build_simple_cutscene(
     while len(shots) < 4:
         shots.append(
             {
-                "shot": "closeup",
-                "focus": focus,
-                "duration_s": 3,
-                "actors": [{"id": focus, "spot": spot0, "anim": "surprised"}],
+                "shot": "over_shoulder",
+                "camera": "over_shoulder",
+                "focus": lead_id,
+                "duration_s": 3.2,
+                "duration": 3.2,
+                "actors": [
+                    {"id": lead_id, "spot": spot0, "anim": lead_anim},
+                    {"id": other_id, "spot": spot1, "anim": "thinking"},
+                ],
                 "lines": [
                     {
-                        "speaker": focus,
-                        "text": "We need to figure this out together.",
+                        "speaker": "Narrator",
+                        "text": "Can you help make this right?",
                         "emotion": "hopeful",
                     }
                 ],
             }
         )
     return {"shots": shots[:7]}
+
+
+def strip_professor_aslam(recipe: dict[str, Any]) -> dict[str, Any]:
+    """Professor Aslam no longer exists — Aunty Amina is the school teacher."""
+
+    def walk(v: Any) -> Any:
+        if isinstance(v, str):
+            out = ASLAM_RE.sub("Aunty Amina", v)
+            out = out.replace("professor_aslam", "aunty_amina").replace(
+                "Professor Aslam", "Aunty Amina"
+            )
+            return out
+        if isinstance(v, list):
+            return [walk(x) for x in v]
+        if isinstance(v, dict):
+            return {k: walk(val) for k, val in v.items()}
+        return v
+
+    out = walk(recipe)
+    cast = out.get("cast")
+    if isinstance(cast, list):
+        cleaned = []
+        for c in cast:
+            if not isinstance(c, dict):
+                continue
+            cid = str(c.get("id") or c.get("name") or "")
+            if ASLAM_RE.search(cid):
+                c = dict(c)
+                c["id"] = "Aunty Amina"
+                c["name"] = "Aunty Amina"
+            cleaned.append(c)
+        out["cast"] = cleaned
+    return out
+
+
+def ensure_problem_intro(recipe: dict[str, Any]) -> dict[str, Any]:
+    """Agent-built stories must open with ≥4 shots of cast acting the problem."""
+    out = strip_professor_aslam(deepcopy(recipe))
+    shots = _shots(out.get("intro_cutscene"))
+    needs = len(shots) < 4
+    if not needs:
+        # Must show an emotion on at least one actor
+        has_emo = False
+        for s in shots:
+            for a in s.get("actors") or []:
+                if isinstance(a, dict) and str(a.get("anim") or "").lower() in {
+                    "cry",
+                    "worried",
+                    "happy",
+                    "angry",
+                    "thinking",
+                    "sad",
+                }:
+                    has_emo = True
+                    break
+            if has_emo:
+                break
+        needs = not has_emo
+    if needs:
+        cast = out.get("cast") or []
+        cast_ids = [
+            str(c.get("id") or c.get("name"))
+            for c in cast
+            if isinstance(c, dict) and (c.get("id") or c.get("name"))
+        ]
+        cast_ids = [c for c in cast_ids if c.lower() not in HERO_NAMES] or cast_ids
+        focus = cast_ids[0] if cast_ids else "Aunty Amina"
+        card = out.get("problem_card") if isinstance(out.get("problem_card"), dict) else {}
+        problem = str(
+            (card or {}).get("goal")
+            or out.get("goal")
+            or out.get("intro_text")
+            or out.get("title")
+            or "Something feels wrong."
+        )
+        lines: list[tuple[str, str, str]] = []
+        for c in cast:
+            if not isinstance(c, dict):
+                continue
+            cid = str(c.get("id") or c.get("name") or "")
+            if not cid or cid.lower() in HERO_NAMES:
+                continue
+            feeling = str(c.get("feeling") or c.get("role_in_story") or "worried")
+            lines.append((cid, f"{problem}", feeling))
+            if len(lines) >= 3:
+                break
+        if not lines:
+            lines = [(focus, problem, "worried"), (focus, "Someone kind needs to help.", "thinking")]
+        spots: list[str] = []
+        for scene in out.get("scenes") or []:
+            if not isinstance(scene, dict):
+                continue
+            for ch in scene.get("characters") or []:
+                if isinstance(ch, dict) and ch.get("spot"):
+                    spots.append(str(ch["spot"]))
+        out["intro_cutscene"] = build_simple_cutscene(
+            speakers=lines[:5],
+            spots=spots or ["centre", "table"],
+            focus=focus,
+            problem=problem,
+        )
+    if not out.get("problem_card"):
+        out["problem_card"] = {
+            "title": out.get("title") or "Today's quest",
+            "goal": out.get("goal") or out.get("intro_text") or "Help kindly",
+        }
+    return out
 
 
 def upgrade_recipe_to_v3(recipe: dict[str, Any]) -> dict[str, Any]:
@@ -342,23 +527,43 @@ def upgrade_recipe_to_v3(recipe: dict[str, Any]) -> dict[str, Any]:
             if st == "stand_up":
                 step.setdefault("type", "stand")
 
-    if not out.get("intro_cutscene"):
+    card = out.get("problem_card") if isinstance(out.get("problem_card"), dict) else {}
+    problem_txt = str(
+        (card or {}).get("goal")
+        or out.get("goal")
+        or out.get("intro_text")
+        or "Something feels wrong."
+    )
+    if not out.get("intro_cutscene") or len(_shots(out.get("intro_cutscene"))) < 4:
         lines: list[tuple[str, str, str]] = []
+        for c in out.get("cast") or []:
+            if not isinstance(c, dict):
+                continue
+            cid = str(c.get("id") or c.get("name") or "")
+            if not cid or cid.lower() in HERO_NAMES:
+                continue
+            lines.append(
+                (cid, problem_txt, str(c.get("feeling") or "worried")),
+            )
+            if len(lines) >= 3:
+                break
         for scene in out.get("scenes") or []:
             if not isinstance(scene, dict):
                 continue
             for line in scene.get("dialogue") or []:
                 if isinstance(line, dict) and line.get("text"):
                     sp = line.get("speaker") or focus
-                    if sp in ("hero", "Hero"):
-                        sp = out.get("hero") or "Yusuf"
-                    lines.append((str(sp), str(line["text"]), "warm"))
+                    if str(sp).lower() in HERO_NAMES or str(sp) in ("hero", "Hero"):
+                        continue
+                    lines.append((str(sp), str(line["text"]), "worried"))
             if len(lines) >= 5:
                 break
         out["intro_cutscene"] = build_simple_cutscene(
-            speakers=lines[:5] or [(focus, out.get("intro_text") or "Let's begin.", "warm")],
+            speakers=lines[:5]
+            or [(focus, problem_txt or out.get("intro_text") or "Let's begin.", "worried")],
             spots=spots or ["centre"],
             focus=focus,
+            problem=problem_txt,
         )
 
     # Ensure find/inspect exists
@@ -479,4 +684,4 @@ def upgrade_recipe_to_v3(recipe: dict[str, Any]) -> dict[str, Any]:
                     ch["name"] = ch["id"]
     out.setdefault("reasoning_card", out.get("reasoning_card") or {})
     ensure_ids(out)
-    return out
+    return ensure_problem_intro(out)

@@ -401,10 +401,16 @@ export function createRecipePlayer(deps: RecipePlayerDeps): RecipePlayer {
   }
 
   function showMarkerOnCharacter(characterId: string): void {
-    // Never put the goal star on the playable heroes
-    if (/^(hero|yusuf|mariyam)$/i.test(characterId.trim())) return
+    // Never put the goal star on the playable heroes; hide when no valid target
+    if (/^(hero|yusuf|mariyam)$/i.test(String(characterId || '').trim())) {
+      clearMarker()
+      return
+    }
     const npc = getNpc(characterId)
-    if (!npc) return
+    if (!npc) {
+      clearMarker()
+      return
+    }
     const p = npc.root.position
     showMarkerAt({ x: p.x, y: p.y, z: p.z }, 2.35)
   }

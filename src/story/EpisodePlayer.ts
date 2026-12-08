@@ -25,6 +25,7 @@ import {
   type EpisodeV3,
 } from './types'
 import { normalizeLibraryEpisode } from './normalizeLibraryEpisode'
+import { ensureProblemIntro } from './ensureProblemIntro'
 import { createStoryPropRuntime, type StoryPropRuntime } from './storyProps'
 import { fetchFirstVerifiedHadith, showHadithAndReflection } from './HadithCard'
 import { getLoggedStandIns } from '../game/characterModels'
@@ -117,7 +118,9 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
   const completedStepKeys = new Set<string>()
   let stepBusy = false
   let shotVoiceEnded = true
+  /** Elapsed time when the current shot's voice finished (for timing). */
   let shotVoiceEndAt = 0
+  void shotVoiceEndAt
 
   function log(type: string, extra: Partial<PlayEvent> = {}): void {
     events.push({
@@ -216,16 +219,17 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
     clearMarker()
     const g = new THREE.Group()
     g.name = 'recipe-glow-marker'
-    // Keep the star at the goal — never on Yusuf/Mariyam's head
+    // Goal star only above the goal target — never on Yusuf/Mariyam
     let x = pos.x
     let z = pos.z
     const hero = deps.getPlayer()
     if (hero) {
       const hp = hero.getPosition()
-      if (Math.hypot(x - hp.x, z - hp.z) < 0.9) {
+      if (Math.hypot(x - hp.x, z - hp.z) < 1.05) {
+        // Push off the hero so the star marks the destination, not the child
         const facing = hero.character.root.rotation.y
-        x = hp.x + Math.sin(facing) * 1.6
-        z = hp.z + Math.cos(facing) * 1.6
+        x = hp.x + Math.sin(facing) * 1.85
+        z = hp.z + Math.cos(facing) * 1.85
       }
     }
     const starMat = new THREE.MeshBasicMaterial({
@@ -375,14 +379,35 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
   }
 
   function applyAnim(actor: NpcActor, anim: string): void {
-    if (anim.includes('sit')) actor.setBehavior({ kind: 'sit' })
-    else if (anim.includes('wave')) actor.play('wave')
-    else if (anim.includes('talk')) actor.play('talk')
-    else if (anim.includes('surpris')) actor.react('surprised')
-    else if (anim.includes('laugh') || anim.includes('happy')) actor.react('laugh')
-    else if (anim.includes('sad') || anim.includes('upset') || anim.includes('worried')) actor.react('sad')
-    else if (anim.includes('nod')) actor.play('nod')
-    else if (anim.includes('point')) actor.play('point')
+    const a = anim.toLowerCase()
+    if (a.includes('cry') || a.includes('weep') || a.includes('sob')) {
+      actor.playEmotion('cry')
+      return
+    }
+    if (a.includes('worried') || a.includes('anxious') || a.includes('nervous')) {
+      actor.playEmotion('worried')
+      return
+    }
+    if (a.includes('thinking') || a.includes('think') || a.includes('ponder')) {
+      actor.playEmotion('thinking')
+      return
+    }
+    if (a.includes('angry') || a.includes('mad') || a.includes('cross')) {
+      actor.playEmotion('angry')
+      return
+    }
+    if (a.includes('happy') || a.includes('cheer') || a.includes('joy')) {
+      actor.playEmotion('happy')
+      return
+    }
+    if (a.includes('sit')) actor.setBehavior({ kind: 'sit' })
+    else if (a.includes('wave')) actor.play('wave')
+    else if (a.includes('talk')) actor.play('talk')
+    else if (a.includes('surpris')) actor.react('surprised')
+    else if (a.includes('laugh')) actor.react('laugh')
+    else if (a.includes('sad') || a.includes('upset')) actor.playEmotion('cry')
+    else if (a.includes('nod')) actor.play('nod')
+    else if (a.includes('point')) actor.play('point')
     else actor.setBehavior({ kind: 'idle' })
   }
 
@@ -551,29 +576,32 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
       panT = Math.min(1, shotElapsed / dur)
       frameShot(shot, easeInOutCubic(panT))
     }
-    // Advance after max(duration, voice length); hard cap duration + 4s
+    // Advance after shot duration; wait for voice if it finishes sooner than +4s,
+    // but always move on by duration + 4s even if voice fails / never ends.
+    const hardCap = dur + 4
     if (shotElapsed < dur) return
-    const voiceLen = shotVoiceEnded ? shotVoiceEndAt : Number.POSITIVE_INFINITY
-    const target = Math.min(Math.max(dur, voiceLen), dur + 4)
-    if (shotElapsed >= target) advanceCutsceneShot()
+    if (!shot.line) {
+      advanceCutsceneShot()
+      return
+    }
+    if (shotVoiceEnded || shotElapsed >= hardCap) {
+      advanceCutsceneShot()
+    }
   }
 
   async function showProblemAndGlide(): Promise<void> {
     if (!episode) return
-    phase = 'problem_card'
-    ;(window as unknown as { __storyPhase?: string }).__storyPhase = 'problem_card'
     controlLocked = true
     const card = episode.problem_card || {
       title: episode.title || 'Adventure',
       goal: episode.goal || episode.intro_text || 'Be kind and help!',
     }
-    await getOverlay().showProblemCard(card.title, card.goal)
 
+    // Camera glides to Yusuf first, then the problem card, then control
     const hero = deps.getPlayer()
     if (hero) {
       setPhase('glide')
       deps.camera.glideToFollow(hero.character.root, 1.4)
-      // Wait until glide finishes
       await new Promise<void>((resolve) => {
         const start = performance.now()
         const tick = () => {
@@ -589,6 +617,11 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
     } else {
       deps.camera.endCinematicMode()
     }
+
+    phase = 'problem_card'
+    ;(window as unknown as { __storyPhase?: string }).__storyPhase = 'problem_card'
+    await getOverlay().showProblemCard(card.title, card.goal)
+
     controlLocked = false
     gameState.setPhase('playing')
     setPhase('playing')
@@ -1153,8 +1186,16 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
   }
 
   function showMarkerOnCharacter(characterId: string): void {
+    // Never put the goal star on the playable heroes
+    if (/^(hero|yusuf|mariyam)$/i.test(String(characterId || '').trim())) {
+      clearMarker()
+      return
+    }
     const npc = getNpc(characterId)
-    if (!npc) return
+    if (!npc) {
+      clearMarker()
+      return
+    }
     const p = npc.root.position
     showMarkerAt({ x: p.x, y: p.y, z: p.z }, 2.35)
   }
@@ -1546,7 +1587,7 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
           return
         }
       }
-      const ready = normalized as EpisodeV3
+      let ready = ensureProblemIntro(normalized as EpisodeV3)
       if (!ready.recipe_id && ready.episode_id) ready.recipe_id = ready.episode_id
       episode = ready
       events = []
@@ -1557,6 +1598,7 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
       sitHoldUntil = 0
       completedStepKeys.clear()
       stepBusy = false
+      clearMarker()
       document.body.classList.remove('story-talking')
       startedAt = performance.now()
       active = true
@@ -1568,7 +1610,7 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
 
       const first = ready.scenes[0]
       const cast = sceneCast(first || { id: 's0', characters: [] })
-      const place = resolvePlayablePlace(first?.place || next.place || 'school', {
+      const place = resolvePlayablePlace(first?.place || ready.place || 'school', {
         spots: cast.map((c) => c.spot),
         characters: cast.map((c) => ({ id: charName(c), spot: c.spot })),
       })
@@ -1584,7 +1626,7 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
       deps.ui.hideLoading()
       deps.ui.setStars(gameState.stars)
 
-      // Place cast before intro so shots can frame them
+      // Place cast before intro so shots can frame them acting the problem
       await spawnCast(
         cast.length
           ? cast
@@ -1594,18 +1636,20 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
       )
       await spawnEpisodeProps(deps.worldManager.current?.placeId || place)
 
-      // Park hero slightly aside so cutscene can show the cast
+      // Park hero slightly aside so cutscene shows the cast, not Yusuf
       const hero = deps.getPlayer()
       if (hero && ready.intro_cutscene?.shots?.[0]) {
         const placeId = deps.worldManager.current?.placeId || place
-        const entrance = resolveSpot(placeId, 'classroom_door') || resolveSpot(placeId, 'entrance')
+        const entrance = resolveSpot(placeId, 'classroom_door') || resolveSpot(placeId, 'entrance') || resolveSpot(placeId, 'door')
         if (entrance) {
-          hero.setPosition(entrance.x + 0.8, hero.getPosition().y, entrance.z + 0.8)
+          hero.setPosition(entrance.x + 1.2, hero.getPosition().y, entrance.z + 1.2)
         }
       }
 
       log('adventure_start', { detail: ready.recipe_id })
+      // Cast acts out the problem first (emotions + voices + cameras)
       await playCutscene(ready.intro_cutscene)
+      // Then camera glides to Yusuf, problem card, child takes control
       await showProblemAndGlide()
       await beginScene(0)
     },

@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import type RAPIER from '@dimforge/rapier3d-compat'
-import { createNpcActor, type NpcActor } from './npcActor'
+import { createNpcActor, type AmbientActivity, type NpcActor } from './npcActor'
 import { characterHasModel } from './characterModels'
 import { sound } from '../audio/sound'
 
@@ -11,21 +11,29 @@ interface BgNpcDef {
   child?: boolean
   modelUrl?: string
   height?: number
-  behavior: 'patrol' | 'idle' | 'sit' | 'talk_pair'
+  behavior: 'patrol' | 'idle' | 'sit' | 'talk_pair' | 'activity'
+  activity?: AmbientActivity
   /** Absolute world spots when absolute=true; otherwise offsets from spawn */
   spots: Array<{ x: number; z: number }>
   absolute?: boolean
+  /** Pair index for bench talk (shares look-at with another spawn) */
+  talkWith?: string
 }
 
 /**
- * Background cast — ONLY real-model characters who belong in that place.
- * No capsule dummies. Characters without GLBs are omitted.
- * Story recipes spawn their own cast; when storyNpcCount > 0 we skip ambient.
+ * Background cast — ONLY animated real-model characters who belong in that place.
+ * No capsule dummies. No T-pose models. Story recipes spawn their own cast.
  */
 const PLACE_CAST: Record<string, { ambient: PlaceAmbient; npcs: BgNpcDef[] }> = {
   home: {
     ambient: 'birds',
     npcs: [
+      {
+        id: 'Dada Jan',
+        behavior: 'activity',
+        activity: 'read',
+        spots: [{ x: -1.4, z: 0.6 }],
+      },
       {
         id: 'Bilal',
         child: true,
@@ -48,25 +56,35 @@ const PLACE_CAST: Record<string, { ambient: PlaceAmbient; npcs: BgNpcDef[] }> = 
         behavior: 'sit',
         spots: [{ x: -2.2, z: -1.6 }],
       },
-      // Dada Jan needs a model — omitted
       {
-        id: 'Aunty Amina',
-        child: false,
-        modelUrl: '/models/aunty_amina.glb',
-        behavior: 'sit',
+        id: 'Dada Jan',
+        behavior: 'activity',
+        activity: 'read',
         spots: [{ x: -1.2, z: 0.2 }],
       },
     ],
   },
   home_rooms: {
     ambient: 'soft',
-    // Dadi Jan needs a model — empty ambient cast
-    npcs: [],
+    npcs: [
+      {
+        id: 'Dada Jan',
+        behavior: 'activity',
+        activity: 'read',
+        spots: [{ x: 0.5, z: -0.8 }],
+      },
+    ],
   },
   kitchen: {
     ambient: 'kitchen',
-    // Ammi needs a model
-    npcs: [],
+    npcs: [
+      {
+        id: 'Dadi Jan',
+        behavior: 'activity',
+        activity: 'kitchen',
+        spots: [{ x: 0.6, z: -0.4 }],
+      },
+    ],
   },
   city: {
     ambient: 'city',
@@ -75,8 +93,12 @@ const PLACE_CAST: Record<string, { ambient: PlaceAmbient; npcs: BgNpcDef[] }> = 
         id: 'Uncle Saeed',
         modelUrl: '/models/uncle_saeed.glb',
         height: 1.75,
-        behavior: 'idle',
-        spots: [{ x: 5.5, z: 1.2 }],
+        behavior: 'activity',
+        activity: 'shop',
+        spots: [
+          { x: 5.5, z: 1.2 },
+          { x: 6.2, z: 0.6 },
+        ],
         absolute: true,
       },
       {
@@ -84,12 +106,45 @@ const PLACE_CAST: Record<string, { ambient: PlaceAmbient; npcs: BgNpcDef[] }> = 
         child: true,
         modelUrl: '/models/shamma.glb',
         height: 1.3,
-        behavior: 'patrol',
+        behavior: 'activity',
+        activity: 'play_ball',
         spots: [
           { x: -6.5, z: 2.5 },
           { x: -5.0, z: 1.0 },
+          { x: -4.2, z: 2.8 },
         ],
         absolute: true,
+      },
+      {
+        id: 'Bilal',
+        child: true,
+        modelUrl: '/models/bilal.glb',
+        behavior: 'activity',
+        activity: 'play_ball',
+        spots: [
+          { x: -5.5, z: 3.2 },
+          { x: -4.0, z: 1.5 },
+          { x: -6.0, z: 1.2 },
+        ],
+        absolute: true,
+      },
+      {
+        id: 'Ali',
+        child: true,
+        behavior: 'activity',
+        activity: 'bench_talk',
+        spots: [{ x: -2.0, z: 3.5 }],
+        absolute: true,
+        talkWith: 'Zara',
+      },
+      {
+        id: 'Zara',
+        child: true,
+        behavior: 'activity',
+        activity: 'bench_talk',
+        spots: [{ x: -1.2, z: 3.5 }],
+        absolute: true,
+        talkWith: 'Ali',
       },
     ],
   },
@@ -97,23 +152,24 @@ const PLACE_CAST: Record<string, { ambient: PlaceAmbient; npcs: BgNpcDef[] }> = 
     ambient: 'mosque',
     npcs: [
       {
-        id: 'Professor Aslam',
-        modelUrl: '/models/professor_aslam.glb',
-        height: 1.75,
-        behavior: 'idle',
-        spots: [{ x: -2.0, z: 2.0 }],
+        id: 'Abbu',
+        behavior: 'activity',
+        activity: 'sweep',
+        spots: [
+          { x: -2.0, z: 2.0 },
+          { x: 0.5, z: 2.4 },
+          { x: -1.0, z: 0.5 },
+        ],
       },
     ],
   },
   mosque_interior: {
     ambient: 'mosque',
-    // No generic worshipper/elder dummies
     npcs: [],
   },
   outdoor: {
     ambient: 'birds',
     npcs: [
-      // Animals first so the 3-slot ambient budget always includes them
       {
         id: 'cow',
         modelUrl: '/models/cow.glb',
@@ -169,34 +225,20 @@ const PLACE_CAST: Record<string, { ambient: PlaceAmbient; npcs: BgNpcDef[] }> = 
         behavior: 'sit',
         spots: [{ x: 1.5, z: -1.2 }],
       },
-      {
-        id: 'Bilal',
-        child: true,
-        modelUrl: '/models/bilal.glb',
-        behavior: 'idle',
-        spots: [{ x: -1.2, z: 0.8 }],
-      },
     ],
   },
   school: {
     ambient: 'playground',
     npcs: [
       {
-        id: 'Professor Aslam',
-        modelUrl: '/models/professor_aslam.glb',
-        height: 1.75,
-        behavior: 'idle',
-        spots: [{ x: 14, z: 24.5 }],
-        absolute: true,
-      },
-      {
         id: 'Aunty Amina',
         child: false,
         modelUrl: '/models/aunty_amina.glb',
-        behavior: 'patrol',
+        behavior: 'activity',
+        activity: 'bench_talk',
         spots: [
+          { x: 14, z: 24.5 },
           { x: 14.5, z: 19 },
-          { x: 10, z: 20 },
         ],
         absolute: true,
       },
@@ -205,10 +247,25 @@ const PLACE_CAST: Record<string, { ambient: PlaceAmbient; npcs: BgNpcDef[] }> = 
         child: true,
         modelUrl: '/models/shamma.glb',
         height: 1.3,
-        behavior: 'patrol',
+        behavior: 'activity',
+        activity: 'play_ball',
         spots: [
           { x: 8, z: 18 },
           { x: 12, z: 16 },
+          { x: 10, z: 20 },
+        ],
+        absolute: true,
+      },
+      {
+        id: 'Bilal',
+        child: true,
+        modelUrl: '/models/bilal.glb',
+        behavior: 'activity',
+        activity: 'play_ball',
+        spots: [
+          { x: 9, z: 17 },
+          { x: 11, z: 19 },
+          { x: 7.5, z: 19.5 },
         ],
         absolute: true,
       },
@@ -218,19 +275,12 @@ const PLACE_CAST: Record<string, { ambient: PlaceAmbient; npcs: BgNpcDef[] }> = 
     ambient: 'soft',
     npcs: [
       {
-        id: 'Professor Aslam',
-        modelUrl: '/models/professor_aslam.glb',
-        height: 1.75,
-        behavior: 'idle',
-        spots: [{ x: -3.5, z: 0.4 }],
-        absolute: true,
-      },
-      {
         id: 'Aunty Amina',
         child: false,
         modelUrl: '/models/aunty_amina.glb',
-        behavior: 'idle',
-        spots: [{ x: 0.8, z: -3.4 }],
+        behavior: 'activity',
+        activity: 'bench_talk',
+        spots: [{ x: -3.5, z: 0.4 }],
         absolute: true,
       },
       {
@@ -292,7 +342,6 @@ export function createLivingWorld(scene: THREE.Scene): LivingWorld {
     sound.startPlaceAmbient(ambient)
 
     if (!def) return
-    // Yard animals still spawn during a story — kids expect the calf and hens
     const yardAnimals = id === 'outdoor' || id === 'home'
     if (storyNpcCount > 0 && !yardAnimals) return
 
@@ -311,12 +360,13 @@ export function createLivingWorld(scene: THREE.Scene): LivingWorld {
       }
       seen.add(key)
       pick.push(n)
-      const cap = yardAnimals ? 4 : Math.min(3, room)
+      const cap = yardAnimals ? 4 : Math.min(4, room + 1)
       if (pick.length >= cap) break
     }
 
     const MIN_SEP = 0.8
     const occupied: Array<{ x: number; z: number }> = [{ x: spawn.x, z: spawn.z }]
+    const byId = new Map<string, NpcActor>()
 
     for (const n of pick) {
       if (disposed) return
@@ -328,7 +378,6 @@ export function createLivingWorld(scene: THREE.Scene): LivingWorld {
             y: floorY,
             z: spawn.z + origin.z,
           }
-      // Keep ≥0.8 m from hero spawn and other NPCs
       for (let attempt = 0; attempt < 12; attempt++) {
         const clash = occupied.find(
           (o) => Math.hypot(pos.x - o.x, pos.z - o.z) < MIN_SEP,
@@ -352,12 +401,19 @@ export function createLivingWorld(scene: THREE.Scene): LivingWorld {
         })
         if (!actor) continue
         root.add(actor.root)
-        if (n.behavior === 'patrol') {
-          const points = n.spots.map((s) =>
-            n.absolute
-              ? { x: s.x, y: floorY, z: s.z }
-              : { x: spawn.x + s.x, y: floorY, z: spawn.z + s.z },
-          )
+        const points = n.spots.map((s) =>
+          n.absolute
+            ? { x: s.x, y: floorY, z: s.z }
+            : { x: spawn.x + s.x, y: floorY, z: spawn.z + s.z },
+        )
+        if (n.behavior === 'activity' && n.activity) {
+          actor.setBehavior({
+            kind: 'activity',
+            activity: n.activity,
+            points,
+            speed: /play_ball/i.test(n.activity) ? 1.45 : 1.05,
+          })
+        } else if (n.behavior === 'patrol') {
           actor.setBehavior({
             kind: 'patrol',
             points,
@@ -365,12 +421,39 @@ export function createLivingWorld(scene: THREE.Scene): LivingWorld {
           })
         } else if (n.behavior === 'sit') {
           actor.setBehavior({ kind: 'sit' })
+        } else if (n.behavior === 'talk_pair') {
+          actor.setBehavior({ kind: 'talk_pair' })
         } else {
           actor.setBehavior({ kind: 'idle' })
         }
         actors.push(actor)
+        byId.set(n.id.trim().toLowerCase(), actor)
       } catch (err) {
         console.warn('[livingWorld] npc failed', n.id, err)
+      }
+    }
+
+    // Wire bench-talk partners to face each other
+    for (const n of pick) {
+      if (!n.talkWith) continue
+      const a = byId.get(n.id.trim().toLowerCase())
+      const b = byId.get(n.talkWith.trim().toLowerCase())
+      if (a && b) {
+        a.setTalkPartner(b.root.position.clone())
+        b.setTalkPartner(a.root.position.clone())
+        if (n.activity === 'bench_talk' || n.behavior === 'talk_pair') {
+          a.setBehavior({
+            kind: 'activity',
+            activity: 'bench_talk',
+            points: [
+              {
+                x: a.root.position.x,
+                y: floorY,
+                z: a.root.position.z,
+              },
+            ],
+          })
+        }
       }
     }
   }

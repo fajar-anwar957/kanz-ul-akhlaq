@@ -11,6 +11,7 @@ export function addGround(
     new THREE.CircleGeometry(size, 48),
     new THREE.MeshStandardMaterial({ color, roughness: 0.95 }),
   )
+  ground.name = 'yard_ground'
   ground.rotation.x = -Math.PI / 2
   ground.receiveShadow = true
   root.add(ground)

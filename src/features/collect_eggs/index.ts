@@ -12,13 +12,19 @@ export const collectEggs: FeatureModule = {
   async start(ctx) {
     got = 0
     await goPlace(ctx, 'outdoor', 5, 3)
+    ctx.spawnMarker('egg_basket', 'outdoor', { x: 5.2, z: 3.4 }, ['place', 'put_down', 'put_in'], {
+      type: 'basket',
+      prop: 'egg_basket',
+      label: 'Egg basket',
+      color: 0xd7ccc8,
+    })
     for (let i = 0; i < NEED; i++) {
       ctx.spawnMarker(
         `egg_${i}`,
         'outdoor',
         { x: 4.4 + (i % 2) * 0.7, z: 2.6 + Math.floor(i / 2) * 0.7 },
         ['pick_up', 'inspect'],
-        { type: 'egg', item: 'egg', label: 'Egg', color: 0xfff8e1 },
+        { type: 'egg', item: 'egg', prop: 'egg', label: 'Egg', color: 0xfff8e1 },
       )
     }
     ctx.reportProgress(0, NEED, 'Collect carefully')
@@ -33,15 +39,21 @@ export const collectEggs: FeatureModule = {
   },
   stop() {
     unsub?.()
+    unsub = null
   },
   async autoComplete(ctx) {
     await goPlace(ctx, 'outdoor', 5, 3)
+    ctx.spawnMarker('egg_basket', 'outdoor', { x: 5.2, z: 3.4 }, ['place', 'put_down'], {
+      type: 'basket',
+      prop: 'egg_basket',
+    })
     for (let i = 0; i < NEED; i++) {
       const x = 4.4 + (i % 2) * 0.7
       const z = 2.6 + Math.floor(i / 2) * 0.7
       ctx.spawnMarker(`egg_${i}`, 'outdoor', { x, z }, ['pick_up'], {
         type: 'egg',
         item: 'egg',
+        prop: 'egg',
       })
       ctx.setPlayerNear(x, 0.1, z)
       waitFrames(ctx, 3)

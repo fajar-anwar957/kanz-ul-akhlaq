@@ -29,14 +29,25 @@ export const movementSettings = {
   /** Soft floor under world if mesh collision fails (m below spawn) */
   fallResetY: -20,
 
-  /** Third-person camera — outdoors (full body + a little room, not in walls) */
-  cameraDistance: 4.4,
-  cameraHeight: 2.55,
-  cameraLookAtHeight: 1.05,
-  /** Third-person camera — indoors (closer, still full body) */
-  cameraDistanceIndoor: 2.9,
-  cameraHeightIndoor: 1.95,
-  cameraLookAtHeightIndoor: 1.05,
+  /** Outdoor follow: further back so full body sits in lower-middle frame */
+  cameraDistance: 5.0,
+  cameraHeight: 2.9,
+  cameraLookAtHeight: 0.95,
+  /** Indoor follow: closer + higher (~45° look-down) so walls stay clear */
+  cameraDistanceIndoor: 2.6,
+  cameraHeightIndoor: 2.35,
+  cameraLookAtHeightIndoor: 0.9,
+  /** Preferred pitch (radians): outdoor ~28°, indoor ~45° */
+  cameraPitchOutdoor: 0.48,
+  cameraPitchIndoor: 0.78,
+  /** How quickly orbit yaw settles behind Yusuf while he walks */
+  cameraFollowYawSpeed: 3.2,
+  /** Occluder fade opacity (walls/trees between lens and Yusuf) */
+  cameraOccluderOpacity: 0.22,
+  /** Seconds of blocked follow before switching to top-down rescue */
+  cameraBlockedBeforeTopDown: 0.5,
+  /** Top-down rescue height above feet (m) */
+  cameraTopDownHeight: 7.5,
 }
 
 /** Character target heights by age class (metres). */

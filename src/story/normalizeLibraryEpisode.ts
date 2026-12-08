@@ -9,6 +9,7 @@ import type {
   EpisodeStep,
   EpisodeV3,
 } from './types'
+import { ensureProblemIntro } from './ensureProblemIntro'
 
 function asRecord(v: unknown): Record<string, unknown> | null {
   return v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : null
@@ -265,5 +266,5 @@ export function normalizeLibraryEpisode(raw: unknown, hero = 'Yusuf'): EpisodeV3
     twist: asRecord(ep.twist) as EpisodeV3['twist'],
     main_mechanic: ep.main_mechanic ? String(ep.main_mechanic) : undefined,
   }
-  return out
+  return ensureProblemIntro(out)
 }

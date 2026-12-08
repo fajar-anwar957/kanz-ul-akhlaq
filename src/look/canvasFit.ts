@@ -29,9 +29,23 @@ export function fitCanvasCss(canvas: HTMLCanvasElement): void {
 }
 
 export function onViewportChange(cb: () => void): () => void {
-  const run = () => cb()
+  const pinScroll = () => {
+    // Page must never scroll — keep HUD and overlays on-screen
+    if (window.scrollX !== 0 || window.scrollY !== 0) {
+      window.scrollTo(0, 0)
+    }
+    const vv = window.visualViewport
+    if (vv && (vv.offsetTop !== 0 || vv.pageTop !== 0)) {
+      window.scrollTo(0, 0)
+    }
+  }
+  const run = () => {
+    pinScroll()
+    cb()
+  }
   window.addEventListener('resize', run)
   window.addEventListener('orientationchange', run)
+  window.addEventListener('scroll', pinScroll, { passive: true })
   const vv = window.visualViewport
   vv?.addEventListener('resize', run)
   vv?.addEventListener('scroll', run)
@@ -39,6 +53,7 @@ export function onViewportChange(cb: () => void): () => void {
   return () => {
     window.removeEventListener('resize', run)
     window.removeEventListener('orientationchange', run)
+    window.removeEventListener('scroll', pinScroll)
     vv?.removeEventListener('resize', run)
     vv?.removeEventListener('scroll', run)
     document.removeEventListener('fullscreenchange', run)

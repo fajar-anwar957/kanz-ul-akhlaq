@@ -4,18 +4,29 @@ import { movementSettings } from '../game/movementSettings'
 
 /** Never blocking: rugs, posters, leaves, glass panes, etc. */
 const SKIP_NAME =
-  /rug|carpet|mat\b|prayer.?mat|poster|painting|picture|decal|leaf|leaves|foliage|grass_card|grass_blade|plant_card|particle|vfx|sprite|billboard|flare|corona|glass|pane\b|window|curtain|cloth|paper|marking|sky|cloud|skirting|baseboard|tile\b|kerb|curb|trim\b|moulding|molding|threshold|door.?frame|doorframe|door.?sill/i
+  /rug|carpet|mat\b|prayer.?mat|poster|painting|picture|decal|leaf|leaves|foliage|grass_card|grass_blade|plant_card|particle|vfx|sprite|billboard|flare|corona|glass|pane\b|window|curtain|cloth|paper|marking|sky|cloud|skirting|baseboard|tile\b|kerb|curb|trim\b|moulding|molding|threshold|door.?frame|doorframe|door.?sill|zebra.?paint|crosswalk.?paint/i
 
 /** Portal openings — walkable; zone triggers load the next place. */
 const DOOR_OPEN =
   /doorway|door_frame|archway|portal|entrance_opening|exit_frame|door_spot|lr_door/i
 
-/** Explicit walkable surfaces. */
-const FLOOR_NAME = /floor|ground|terrain|road|path|pavement|yard|slab|carpet_floor/i
+/** Explicit walkable surfaces (roads are NOT walkable — see ROAD_NAME). */
+const FLOOR_NAME =
+  /floor|ground|terrain|path|pavement|sidewalk|plaza|park_ground|yard|slab|carpet_floor|zebra|crosswalk|crossing/i
 
-/** Explicit blockers (walls, furniture, cars, buildings, trees, pillars, fences). */
+/** City carriageway — blocked except at zebra / crosswalk meshes. */
+const ROAD_NAME = /\broad_|\broad\b|street_lane|asphalt|carriageway/i
+
+/** Crossings that stay walkable even when named like road pieces. */
+const ZEBRA_NAME = /zebra|crosswalk|crossing/i
+
+/** Explicit blockers (walls, furniture, cars, buildings, trees, planters, benches). */
 const BLOCK_NAME =
-  /wall|fence|hedge|pillar|column|furniture|sofa|couch|chair|cadeira|mesa|banco|table|bed|desk|cabinet|shelf|bookcase|fridge|stove|car\b|vehicle|building|house|tree|trunk|trunk_only|fence_post|gate_post|railing|counter|island|cupboard|wardrobe|tv\b|bathtub|toilet|sink_unit|board|quadro|cerca/i
+  /wall|fence|hedge|pillar|column|furniture|sofa|couch|chair|cadeira|mesa|banco|bench|bus_stop|table|bed|desk|cabinet|shelf|bookcase|fridge|stove|car_|futuristic_car|\bcar\b|vehicle|building|house|tower|tree|trunk|trunk_only|oak|pine|palm|planter|flower.?pot|\bpot\b|bush|fountain|trash|traffic_light|fence_post|gate_post|railing|counter|island|cupboard|wardrobe|tv\b|bathtub|toilet|sink_unit|board|quadro|cerca|eco_building|regular_building/i
+
+/** Outdoor building shells get a solid footprint (not floor-only). */
+const OUTDOOR_BUILDING =
+  /eco_building|regular_building|twistedtower|building|house|tower|mosque_exterior/i
 
 /** Autostep height — anything shorter never blocks walking. */
 const NON_BLOCK_HEIGHT = movementSettings.maxStepHeight
@@ -122,17 +133,86 @@ export function createWorldColliders(
     const volume = size.x * size.y * size.z
     const span = Math.max(size.x, size.z)
     const minSpan = Math.min(size.x, size.z)
+    const center = box.getCenter(new THREE.Vector3())
 
-    // Huge building / room shells: floor + perimeter wall slabs (never a solid blob)
+    // City roads: solid barrier so Yusuf stays on pavement / plaza / park.
+    // Road tiles that overlap a zebra crossing stay walkable.
+    if (role === 'road') {
+      const floorY = preferY !== undefined ? Math.min(box.max.y, preferY + 0.05) : box.max.y
+      floorYSamples.push(floorY)
+      if (roadOverlapsZebra(root, box)) {
+        const floor = physics.createCollider(
+          RAPIER.ColliderDesc.cuboid(size.x / 2, 0.12, size.z / 2)
+            .setTranslation(center.x, floorY - 0.12, center.z)
+            .setFriction(0.95)
+            .setRestitution(0),
+          body,
+        )
+        track(floor, `${name}:zebra-road`, 'floor')
+        addDebugBox(
+          debugRoot,
+          floorMat,
+          center.x,
+          floorY - 0.12,
+          center.z,
+          size.x,
+          0.24,
+          size.z,
+          `${name}:zebra-road`,
+        )
+        meshCount++
+        return
+      }
+      const barrierH = 1.15
+      const hy = barrierH / 2
+      const c = physics.createCollider(
+        RAPIER.ColliderDesc.cuboid(
+          Math.max(0.2, size.x * 0.48),
+          hy,
+          Math.max(0.2, size.z * 0.48),
+        )
+          .setTranslation(center.x, floorY + hy, center.z)
+          .setFriction(0.85)
+          .setRestitution(0),
+        body,
+      )
+      track(c, `${name}:road-barrier`, 'block')
+      addDebugBox(
+        debugRoot,
+        blockMat,
+        center.x,
+        floorY + hy,
+        center.z,
+        Math.max(0.4, size.x * 0.96),
+        barrierH,
+        Math.max(0.4, size.z * 0.96),
+        `${name}:road-barrier`,
+      )
+      meshCount++
+      return
+    }
+
+    // Outdoor buildings / cars / large props: solid footprint (never walk-through)
+    if (
+      role === 'block' &&
+      OUTDOOR_BUILDING.test(name) &&
+      span > 3 &&
+      size.y > 1.5
+    ) {
+      addCuboidProxy(physics, body, track, debugRoot, blockMat, box, size, name || 'building')
+      floorYSamples.push(box.min.y)
+      meshCount++
+      return
+    }
+
+    // Huge indoor room shells: floor only (real wall meshes still block below).
+    // Outdoor buildings already handled above so city towers stay solid.
     const isShell =
       role === 'block' &&
       ((volume > 40 && span > 6) ||
         (span > 10 && size.y > 2.2 && minSpan > 2.5) ||
-        (/building|house|room|interior|exterior/i.test(name) && span > 8))
+        (/room|interior|exterior/i.test(name) && span > 8 && !OUTDOOR_BUILDING.test(name)))
     if (isShell) {
-      // Floor only — never emit perimeter walls for every big mesh.
-      // Multiple shell wall sets were trapping the hero inside mosques/homes.
-      // Real wall meshes still become blockers below.
       const floorY = preferY ?? box.min.y
       const cx = (box.min.x + box.max.x) / 2
       const cz = (box.min.z + box.max.z) / 2
@@ -319,7 +399,7 @@ export function createWorldColliders(
   }
 }
 
-type MeshRole = 'floor' | 'block' | 'skip'
+type MeshRole = 'floor' | 'block' | 'skip' | 'road'
 
 function classifyMesh(
   name: string,
@@ -328,11 +408,17 @@ function classifyMesh(
   preferY?: number,
 ): MeshRole {
   if (DOOR_OPEN.test(name)) return 'skip'
-  if (SKIP_NAME.test(name)) return 'skip'
+  if (SKIP_NAME.test(name) && !ZEBRA_NAME.test(name)) return 'skip'
 
   const extent = Math.max(size.x, size.y, size.z)
   if (extent < 0.08) return 'skip'
   if (extent > 200) return 'skip'
+
+  // Zebra / crosswalk strips stay walkable
+  if (ZEBRA_NAME.test(name)) return 'floor'
+
+  // Carriageway: not walkable (barrier volume), except zebra above
+  if (ROAD_NAME.test(name)) return 'road'
 
   // Thin flat items on floor or wall — never block
   const minDim = Math.min(size.x, size.y, size.z)
@@ -343,7 +429,7 @@ function classifyMesh(
     if (flatOnFloor || flatOnWall) return 'skip'
   }
 
-  // Named floors / ground
+  // Named floors / ground / pavement / plaza
   if (FLOOR_NAME.test(name)) return 'floor'
 
   // Large flat slabs → walkable floor (skip upper storeys so heroes stay on ground)
@@ -355,15 +441,15 @@ function classifyMesh(
   // Upper-floor platforms / balconies — never walkable
   if (preferY !== undefined && box.min.y > preferY + 1.6 && size.y < 1.2) return 'skip'
 
+  // Explicit blocker names (cars, buildings, trees, planters, benches, …)
+  if (BLOCK_NAME.test(name)) return 'block'
+
   // Anything shorter than autostep is never a blocker (curbs, mats, small decor)
   if (size.y < NON_BLOCK_HEIGHT) {
     // Exception: thin tall-ish posts already handled; short wide platforms as floor
     if (span >= 1.5 && size.y < 0.2) return 'floor'
     return 'skip'
   }
-
-  // Explicit blocker names
-  if (BLOCK_NAME.test(name)) return 'block'
 
   // Default: solid enough to block
   if (size.y >= NON_BLOCK_HEIGHT) return 'block'
@@ -372,6 +458,25 @@ function classifyMesh(
 
 function cleanName(raw: string): string {
   return raw.replace(/\s+/g, ' ').trim()
+}
+
+/** True when a road AABB overlaps a decorated zebra / crosswalk mesh. */
+function roadOverlapsZebra(root: THREE.Object3D, roadBox: THREE.Box3): boolean {
+  let hit = false
+  root.traverse((obj) => {
+    if (hit || !(obj instanceof THREE.Mesh)) return
+    const n = cleanName(`${obj.name} ${obj.parent?.name ?? ''}`)
+    if (!ZEBRA_NAME.test(n)) return
+    const b = new THREE.Box3().setFromObject(obj)
+    if (b.isEmpty()) return
+    // Expand zebra slightly so adjacent road tiles open for crossing
+    b.min.x -= 0.35
+    b.max.x += 0.35
+    b.min.z -= 0.35
+    b.max.z += 0.35
+    if (roadBox.intersectsBox(b)) hit = true
+  })
+  return hit
 }
 
 /** World-space trimesh from a mesh, with optional triangle thinning. */

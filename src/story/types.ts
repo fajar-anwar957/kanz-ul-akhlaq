@@ -10,6 +10,9 @@ export type CutsceneCamera =
   | 'over_shoulder'
   | 'pan'
 
+/** Emotions the story player can ask of npcs (npcActor.playEmotion). */
+export type StoryEmotionName = 'cry' | 'worried' | 'happy' | 'angry' | 'thinking'
+
 export interface CutsceneActor {
   id: string
   spot?: string

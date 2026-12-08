@@ -4,9 +4,11 @@ import RAPIER from '@dimforge/rapier3d-compat'
 import { buildPlaceModule } from '../places'
 import type { CameraConfig, Vec3 } from '../types/data'
 import { createWorldColliders, type WorldColliderSet } from './colliders'
+import { decorateCityExterior } from './cityDecor'
 import { loadGltf } from './gltfLoader'
 import { disposeObjectDeep, optimizeWorldRoot } from './sceneOptimize'
 import { movementSettings } from '../game/movementSettings'
+import { decorateMosqueInterior } from '../places/mosqueInteriorProps'
 
 export interface WorldEntry {
   id: string
@@ -222,6 +224,14 @@ export class WorldLoader {
     const scale = this.placeScale(place, view)
     if (scale !== 1) root.scale.setScalar(scale)
     root.updateMatrixWorld(true)
+
+    // Place-specific props before colliders (zebra crossings, mosque hall)
+    if (place.place === 'city' && view === 'exterior') {
+      decorateCityExterior(root)
+    }
+    if (place.place === 'mosque' && view === 'interior') {
+      decorateMosqueInterior(root)
+    }
 
     // Drop other places from memory (keep any explicit preloads only)
     this.retain.delete(cacheKey)

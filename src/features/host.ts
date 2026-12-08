@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import type { HeroActions, HeroActionEvent } from '../game/heroActions'
 import { sound } from '../audio/sound'
 import { createFeatureHud } from './ui'
+import { makePropVisual } from './propVisuals'
 import type { FeatureContext, FeatureHostApi, FeatureModule } from './types'
 import { parkLitter } from './park_litter'
 import { feedHens } from './feed_hens'
@@ -113,6 +114,7 @@ export function attachFeatureHost(hero: HeroActions): FeatureHostApi {
       },
       spawnMarker(id, place, pos, actions, opts) {
         const fullId = `${markerPrefix}${id}`
+        const propId = opts?.prop || opts?.item
         hero.registerObject({
           id: fullId,
           place,
@@ -124,19 +126,22 @@ export function attachFeatureHost(hero: HeroActions): FeatureHostApi {
           label: opts?.label || id,
           spot: id,
         })
-        const mesh = new THREE.Mesh(
-          new THREE.SphereGeometry(0.14, 12, 10),
-          new THREE.MeshStandardMaterial({
-            color: opts?.color ?? 0xc5e1a5,
-            roughness: 0.55,
-          }),
-        )
-        mesh.name = `dynmesh:${fullId}`
-        mesh.position.set(pos.x, (pos.y ?? 0) + 0.14, pos.z)
-        findScene()?.add(mesh)
+        const y = (pos.y ?? 0) + 0.02
+        makePropVisual(propId, opts?.color ?? 0xc5e1a5, (obj) => {
+          obj.name = `dynmesh:${fullId}`
+          obj.position.set(pos.x, y, pos.z)
+          findScene()?.add(obj)
+        })
       },
       clearMarkers() {
         hero.clearDynamicObjects(markerPrefix)
+        const scene = findScene()
+        if (!scene) return
+        const doomed: THREE.Object3D[] = []
+        scene.traverse((o) => {
+          if (o.name.startsWith(`dynmesh:${markerPrefix}`)) doomed.push(o)
+        })
+        for (const o of doomed) o.parent?.remove(o)
       },
     }
   }

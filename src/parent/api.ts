@@ -183,6 +183,16 @@ export type InterviewMessageResult = {
   child: ChildProfile
 }
 
+/** Verified hadith only — never render if verified is false/missing arabic. */
+export type ParentHadith = {
+  arabic: string
+  english: string
+  reference: string
+  verified?: boolean
+  id?: string
+  type?: string
+}
+
 export type DailyReport = {
   ok: boolean
   date: string
@@ -192,6 +202,25 @@ export type DailyReport = {
   value_changes: Array<{ label?: string; direction?: string; reason?: string; delta?: number }>
   real_life_tasks: Array<{ task?: string; done?: boolean }>
   suggestion: string
+  /** Episode / parent-facing extras (optional from agent). */
+  story_title?: string
+  value_practised?: string
+  value_label?: string
+  best_moment?: string
+  what_happened?: string[]
+  reflection_question?: string
+  parent_note?: string
+  hadith?: ParentHadith | null
+  episode?: {
+    title?: string
+    value?: string
+    value_label?: string
+    choice?: string
+    best_moment?: string
+    reflection_question?: string
+    parent_note?: string
+    hadith?: ParentHadith | null
+  }
 }
 
 export type WeeklyReport = {

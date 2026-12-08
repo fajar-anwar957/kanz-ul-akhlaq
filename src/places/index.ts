@@ -18,3 +18,4 @@ export function buildPlaceModule(moduleId: string, physics: RAPIER.World): THREE
 }
 
 export { buildOutdoor, buildKitchen, buildMosque, buildBedroom }
+export { decorateMosqueInterior } from './mosqueInteriorProps'

@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import RAPIER from '@dimforge/rapier3d-compat'
 import { addGround, box } from './helpers'
+import { decorateMosqueInterior } from './mosqueInteriorProps'
 
 export function buildMosque(physics: RAPIER.World): THREE.Group {
   const root = new THREE.Group()
@@ -12,12 +13,15 @@ export function buildMosque(physics: RAPIER.World): THREE.Group {
     new THREE.PlaneGeometry(8, 6),
     new THREE.MeshStandardMaterial({ color: '#E0F2F1', roughness: 0.85 }),
   )
+  court.name = 'mosque_courtyard_floor'
   court.rotation.x = -Math.PI / 2
   court.position.set(0, 0.03, 2)
   root.add(court)
 
-  // Main hall
-  root.add(box(8, 3.4, 6, '#E0F7FA', 0, 1.7, -2.5, physics))
+  // Main hall shell (walls only — open front for entrance)
+  root.add(box(8, 3.4, 0.35, '#E0F7FA', 0, 1.7, -5.4, physics))
+  root.add(box(0.35, 3.4, 6, '#E0F7FA', -4.0, 1.7, -2.5, physics))
+  root.add(box(0.35, 3.4, 6, '#E0F7FA', 4.0, 1.7, -2.5, physics))
   // Dome
   const dome = new THREE.Mesh(
     new THREE.SphereGeometry(2.2, 20, 14, 0, Math.PI * 2, 0, Math.PI / 2),
@@ -35,15 +39,27 @@ export function buildMosque(physics: RAPIER.World): THREE.Group {
   cap.position.set(4.2, 5.5, -4.2)
   root.add(cap)
 
-  // Entrance arch
-  root.add(box(2.2, 2.6, 0.25, '#4DB6AC', 0, 1.3, 0.55, physics))
-  // Prayer mats (soft, no collider)
-  root.add(box(1.2, 0.04, 2.0, '#81C784', -1.5, 0.04, -2.2))
-  root.add(box(1.2, 0.04, 2.0, '#66BB6A', 0, 0.04, -2.2))
-  root.add(box(1.2, 0.04, 2.0, '#81C784', 1.5, 0.04, -2.2))
+  // Entrance posts (no filled teal door slab)
+  root.add(box(0.35, 2.6, 0.25, '#4DB6AC', -1.2, 1.3, 0.55, physics))
+  root.add(box(0.35, 2.6, 0.25, '#4DB6AC', 1.2, 1.3, 0.55, physics))
+  root.add(box(2.4, 0.35, 0.25, '#4DB6AC', 0, 2.5, 0.55, physics))
 
-  // Book shelf
-  root.add(box(1.6, 1.5, 0.4, '#A1887F', -3.2, 0.75, -1.2, physics))
+  // Hall floor marker (walkable)
+  const hallFloor = new THREE.Mesh(
+    new THREE.PlaneGeometry(7.2, 5.4),
+    new THREE.MeshStandardMaterial({ color: '#ECEFF1', roughness: 0.9 }),
+  )
+  hallFloor.name = 'mosque_prayer_hall_floor'
+  hallFloor.rotation.x = -Math.PI / 2
+  hallFloor.position.set(0, 0.04, -2.4)
+  root.add(hallFloor)
+
+  // Built-module props (same set as GLB interior decorate, shifted to local hall)
+  const hall = new THREE.Group()
+  hall.name = 'mosque-built-hall'
+  hall.position.set(-5.3, 0, -6)
+  decorateMosqueInterior(hall)
+  root.add(hall)
 
   return root
 }

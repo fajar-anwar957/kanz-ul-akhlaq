@@ -37,8 +37,11 @@ body {
   margin: 0;
   width: 100%;
   height: 100%;
-  overflow: hidden;
+  max-width: 100%;
+  max-height: 100%;
+  overflow: hidden !important;
   overscroll-behavior: none;
+  touch-action: none;
   position: fixed;
   inset: 0;
   font-family: var(--font);
@@ -55,6 +58,7 @@ body {
   overflow: hidden;
   position: fixed;
   inset: 0;
+  touch-action: none;
 }
 
 #game-canvas {
@@ -69,11 +73,12 @@ body {
 }
 
 #ui-root {
-  position: absolute;
+  position: fixed;
   inset: 0;
   overflow: hidden;
   pointer-events: none;
   z-index: 10;
+  touch-action: none;
 }
 
 .agent-status {
@@ -127,7 +132,9 @@ body {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 24px;
+  text-align: center;
+  padding: calc(24px + var(--safe-top)) calc(24px + var(--safe-right))
+    calc(24px + var(--safe-bottom)) calc(24px + var(--safe-left));
 }
 
 .screen.hidden {
@@ -438,6 +445,14 @@ body {
 }
 
 /* —— Menu / Title —— */
+#screen-menu,
+#screen-hero,
+#screen-library {
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
 #screen-menu {
   background: linear-gradient(180deg, #4fc3f7 0%, #81d4fa 45%, #fff59d 100%);
   overflow: hidden;
@@ -469,6 +484,17 @@ body {
 .menu-bg-cloud.c1 { width: 140px; height: 48px; top: 12%; left: 8%; animation-delay: 0s; }
 .menu-bg-cloud.c2 { width: 180px; height: 56px; top: 22%; right: 10%; animation-delay: -3s; }
 .menu-bg-cloud.c3 { width: 120px; height: 42px; bottom: 18%; left: 18%; animation-delay: -6s; }
+
+.menu-shell {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: min(520px, 92vw);
+  margin: 0 auto;
+}
 
 .menu-title {
   position: relative;
@@ -521,6 +547,29 @@ body {
 /* —— Hero select —— */
 #screen-hero {
   background: linear-gradient(160deg, #b3e5fc, #f8bbd0 55%, #fff9c4);
+  overflow: hidden;
+}
+
+#screen-library {
+  background: linear-gradient(180deg, #4fc3f7 0%, #b3e5fc 55%, #fff9c4 100%);
+  overflow: hidden;
+}
+
+.library-shell {
+  width: min(440px, 92vw);
+  max-height: min(70vh, 560px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin: 0 auto;
+}
+
+.library-list {
+  width: 100%;
+  max-height: 55vh;
+  overflow: auto;
+  padding: 8px;
+  -webkit-overflow-scrolling: touch;
 }
 
 .screen-heading {
@@ -533,6 +582,14 @@ body {
   margin: 0 0 28px;
   font-size: 1.15rem;
   color: var(--ink-soft);
+}
+
+.hero-select-shell {
+  width: min(560px, 94vw);
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
 }
 
 .hero-cards {
@@ -642,7 +699,7 @@ body {
 
 /* —— HUD —— */
 .hud {
-  position: absolute;
+  position: fixed;
   inset: 0;
   overflow: hidden;
   pointer-events: none;
@@ -652,10 +709,25 @@ body {
   display: none !important;
 }
 
-/* Hide entire HUD chrome during story cutscenes */
+/* Hide entire HUD during cutscenes, dialogue, choices, city map */
 body.cutscene-active #hud,
 body.cutscene-active .action-prompt,
-body.cutscene-active .agent-status {
+body.cutscene-active .agent-status,
+body.dialogue-active #hud,
+body.dialogue-active .action-prompt,
+body.dialogue-active .agent-status,
+body:has(#dialogue:not(.hidden)) #hud,
+body:has(#dialogue:not(.hidden)) .action-prompt,
+body:has(#dialogue:not(.hidden)) .agent-status,
+body:has(#choice-popup:not(.hidden)) #hud,
+body:has(#choice-popup:not(.hidden)) .action-prompt,
+body:has(#city-map-overlay:not(.hidden)) #hud,
+body:has(#city-map-overlay:not(.hidden)) .action-prompt,
+body:has(#city-map-overlay:not(.hidden)) .agent-status,
+body.city-map-active #hud,
+body.city-map-active .action-prompt,
+body.city-map-active .agent-status,
+body.city-map-active #btn-action-prompt {
   display: none !important;
   pointer-events: none !important;
 }
@@ -839,13 +911,14 @@ body.cutscene-active .agent-status {
 
 /* —— Dialogue —— */
 .dialogue {
-  position: absolute;
+  position: fixed;
   left: 50%;
   /* Own slot: bottom centre, clear of joystick (left) and above safe area */
   bottom: calc(22px + var(--safe-bottom));
   transform: translateX(-50%);
   width: min(680px, 92vw);
-  margin-left: 36px; /* visual balance vs left joystick on phones */
+  max-width: calc(100vw - 24px);
+  margin-left: 0;
   background: var(--panel);
   border: 3px solid rgba(38, 198, 218, 0.35);
   border-radius: var(--radius);
@@ -855,7 +928,8 @@ body.cutscene-active .agent-status {
   gap: 14px;
   align-items: center;
   padding: 16px 18px;
-  z-index: 18;
+  z-index: 30;
+  overflow: hidden;
 }
 
 .dialogue.hidden {
@@ -933,8 +1007,9 @@ body.cutscene-active .agent-status {
 
 /* —— Choice —— */
 .choice-popup {
-  position: absolute;
+  position: fixed;
   inset: 0;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -942,7 +1017,7 @@ body.cutscene-active .agent-status {
   gap: 16px;
   background: rgba(13, 71, 161, 0.32);
   padding: 24px;
-  z-index: 22;
+  z-index: 32;
 }
 
 .choice-popup.hidden {
@@ -1096,8 +1171,8 @@ body.cutscene-active .agent-status {
 }
 
 .talk-prompt {
-  position: absolute;
-  bottom: 140px;
+  position: fixed;
+  bottom: calc(140px + var(--safe-bottom));
   left: 50%;
   transform: translateX(-50%);
   pointer-events: auto;
@@ -1109,8 +1184,8 @@ body.cutscene-active .agent-status {
 }
 
 .action-prompt {
-  position: absolute;
-  bottom: 140px;
+  position: fixed;
+  bottom: calc(140px + var(--safe-bottom));
   left: 50%;
   transform: translateX(-50%);
   pointer-events: auto;
@@ -1122,13 +1197,22 @@ body.cutscene-active .agent-status {
   display: none !important;
 }
 
-/* Hide Talk/Search/Pick up while tutorial, city map, or popups are open */
+/* Talk/Search/Pick up only when free in the world — never over map/tutorial/dialogue/popups */
 body:has(#tutorial-host:not(.hidden) .tutorial-panel) .action-prompt,
 body:has(#city-map-card:not(.hidden)) .action-prompt,
 body:has(#city-map-overlay:not(.hidden)) .action-prompt,
 body:has(#choice-popup:not(.hidden)) .action-prompt,
-body:has(#hero-inspect-popup) .action-prompt {
+body:has(#dialogue:not(.hidden)) .action-prompt,
+body:has(#hero-inspect-popup) .action-prompt,
+body:has(#screen-pause:not(.hidden)) .action-prompt,
+body:has(#screen-settings:not(.hidden)) .action-prompt,
+body:has(#screen-reward:not(.hidden)) .action-prompt,
+body.cutscene-active .action-prompt,
+body.dialogue-active .action-prompt,
+body.story-talking .action-prompt {
   display: none !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
 }
 
 .glow-marker {
@@ -1430,15 +1514,17 @@ body:has(#hero-inspect-popup) .action-prompt {
   100% { opacity: 0; transform: translate(-50%, -80%) scale(1); }
 }
 
-/* �� Tutorial �� */
+/* Tutorial */
 .tutorial-host {
-  position: absolute;
+  position: fixed;
   left: 50%;
-  bottom: 96px;
+  bottom: calc(96px + var(--safe-bottom));
   transform: translateX(-50%);
   z-index: 14;
   width: min(420px, 92vw);
+  max-width: calc(100vw - 16px);
   pointer-events: auto;
+  overflow: hidden;
 }
 .tutorial-host.hidden { display: none !important; }
 .tutorial-panel {

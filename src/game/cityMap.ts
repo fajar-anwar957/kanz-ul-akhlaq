@@ -721,6 +721,7 @@ export function createCityMap(
     active = true
     root.visible = true
     overlay.classList.remove('hidden')
+    document.body.classList.add('city-map-active')
     hideCard()
     orbitTarget.copy(homeCentre)
     yaw = 0.42
@@ -732,6 +733,7 @@ export function createCityMap(
     active = false
     root.visible = false
     overlay.classList.add('hidden')
+    document.body.classList.remove('city-map-active')
     hideCard()
   }
 

@@ -15,6 +15,7 @@ export const waterPlants: FeatureModule = {
     ctx.spawnMarker('watering_can', 'outdoor', { x: -5.2, z: 3.5 }, ['pick_up'], {
       type: 'water',
       item: 'watering_can',
+      prop: 'watering_can',
       label: 'Watering can',
       color: 0x4fc3f7,
     })
@@ -24,17 +25,21 @@ export const waterPlants: FeatureModule = {
         'outdoor',
         { x: -6.5 + i * 0.8, z: 4.2 },
         ['place', 'put_down', 'put_in'],
-        { type: 'plant', label: 'Plant', color: 0x66bb6a },
+        {
+          type: 'plant',
+          prop: 'flower_pot',
+          label: 'Plant',
+          color: 0x66bb6a,
+        },
       )
     }
-    ctx.reportProgress(0, NEED)
+    ctx.reportProgress(0, NEED, 'Water each plant')
     unsub = ctx.onAction((ev) => {
       if (
         (ev.type === 'place' || ev.type === 'put_down' || ev.type === 'put_in') &&
         (ev.item === 'watering_can' || ev.item === 'water_bucket')
       ) {
         watered++
-        // Keep can for next plant
         if (watered < NEED) ctx.hero.setCarriedItem('watering_can')
         ctx.reportProgress(watered, NEED, `Watered ${watered}/${NEED}`)
         if (watered >= NEED) ctx.reportSuccess('Garden drinks happily')
@@ -43,16 +48,19 @@ export const waterPlants: FeatureModule = {
   },
   stop() {
     unsub?.()
+    unsub = null
   },
   async autoComplete(ctx) {
     await goPlace(ctx, 'outdoor', -5.2, 3.5)
     ctx.spawnMarker('watering_can', 'outdoor', { x: -5.2, z: 3.5 }, ['pick_up'], {
       type: 'water',
       item: 'watering_can',
+      prop: 'watering_can',
     })
     for (let i = 0; i < NEED; i++) {
       ctx.spawnMarker(`plant_${i}`, 'outdoor', { x: -6.5 + i * 0.8, z: 4.2 }, ['place', 'put_down'], {
         type: 'plant',
+        prop: 'flower_pot',
       })
     }
     waitFrames(ctx, 3)

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generated_at": "2026-12-07T17:35:30.083Z",
+  "generated_at": "2026-12-07T22:58:57.855Z",
   "type_actions": {
     "bench": [
       "sit",
@@ -1378,20 +1378,50 @@
           "y": 0,
           "z": 6
         },
+        "prayer_hall": {
+          "x": 5.3,
+          "y": 0,
+          "z": 6
+        },
         "mihrab": {
           "x": 5.3,
           "y": 0,
-          "z": 0
+          "z": 0.15
+        },
+        "shoe_rack": {
+          "x": 7.4,
+          "y": 0,
+          "z": 9.2
+        },
+        "wudu": {
+          "x": 2.2,
+          "y": 0,
+          "z": 9
+        },
+        "wudu_tap": {
+          "x": 2.2,
+          "y": 0,
+          "z": 9
+        },
+        "prayer_shelf": {
+          "x": 3.4,
+          "y": 0,
+          "z": 1.2
+        },
+        "prayer_caps": {
+          "x": 3.4,
+          "y": 0,
+          "z": 1.2
+        },
+        "quran_shelf": {
+          "x": 3.4,
+          "y": 0,
+          "z": 1.2
         },
         "mosque_entrance": {
           "x": 0,
           "y": 0,
           "z": 11.6
-        },
-        "prayer_hall": {
-          "x": 5.3,
-          "y": 0,
-          "z": 6
         },
         "mosque_prayer_area": {
           "x": 5.3,
@@ -1417,13 +1447,100 @@
           "meshName": "prayer_mat"
         },
         {
-          "id": "mosque_shelf",
+          "id": "mosque_mihrab",
           "type": "shelf",
           "place": "mosque",
           "position": {
-            "x": 3.5,
+            "x": 5.3,
             "y": 0,
-            "z": 1
+            "z": 0.15
+          },
+          "actions": [
+            "look",
+            "inspect"
+          ],
+          "source": "override"
+        },
+        {
+          "id": "mosque_shoe_rack",
+          "type": "shelf",
+          "place": "mosque",
+          "position": {
+            "x": 7.4,
+            "y": 0,
+            "z": 9.2
+          },
+          "actions": [
+            "look",
+            "put_item",
+            "take_item"
+          ],
+          "source": "override"
+        },
+        {
+          "id": "mosque_wudu_trough",
+          "type": "sink",
+          "place": "mosque",
+          "position": {
+            "x": 2.2,
+            "y": 0,
+            "z": 9
+          },
+          "actions": [
+            "wash_hands"
+          ],
+          "source": "override"
+        },
+        {
+          "id": "mosque_wudu_tap_1",
+          "type": "tap",
+          "place": "mosque",
+          "position": {
+            "x": 1.5,
+            "y": 0.85,
+            "z": 9
+          },
+          "actions": [
+            "wash_hands"
+          ],
+          "source": "override"
+        },
+        {
+          "id": "mosque_wudu_tap_2",
+          "type": "tap",
+          "place": "mosque",
+          "position": {
+            "x": 2.2,
+            "y": 0.85,
+            "z": 9
+          },
+          "actions": [
+            "wash_hands"
+          ],
+          "source": "override"
+        },
+        {
+          "id": "mosque_wudu_tap_3",
+          "type": "tap",
+          "place": "mosque",
+          "position": {
+            "x": 2.9,
+            "y": 0.85,
+            "z": 9
+          },
+          "actions": [
+            "wash_hands"
+          ],
+          "source": "override"
+        },
+        {
+          "id": "mosque_prayer_caps_shelf",
+          "type": "shelf",
+          "place": "mosque",
+          "position": {
+            "x": 3.4,
+            "y": 0,
+            "z": 1.2
           },
           "actions": [
             "look",
@@ -1434,16 +1551,18 @@
           "source": "override"
         },
         {
-          "id": "mosque_gate",
-          "type": "gate",
+          "id": "mosque_quran_shelf",
+          "type": "shelf",
           "place": "mosque",
           "position": {
-            "x": 0,
-            "y": 0,
-            "z": 11.6
+            "x": 3.4,
+            "y": 0.95,
+            "z": 1.2
           },
           "actions": [
-            "open"
+            "look",
+            "inspect",
+            "take_item"
           ],
           "source": "override"
         },
@@ -1462,6 +1581,116 @@
           ],
           "source": "override",
           "facing": 3.14
+        },
+        {
+          "id": "mosque_prayer_mat_row1_a",
+          "type": "prayer_mat",
+          "place": "mosque",
+          "position": {
+            "x": 4,
+            "y": 0,
+            "z": 7.2
+          },
+          "actions": [
+            "sit",
+            "stand_up"
+          ],
+          "source": "override",
+          "facing": 3.14
+        },
+        {
+          "id": "mosque_prayer_mat_row1_b",
+          "type": "prayer_mat",
+          "place": "mosque",
+          "position": {
+            "x": 5.3,
+            "y": 0,
+            "z": 7.2
+          },
+          "actions": [
+            "sit",
+            "stand_up"
+          ],
+          "source": "override",
+          "facing": 3.14
+        },
+        {
+          "id": "mosque_prayer_mat_row1_c",
+          "type": "prayer_mat",
+          "place": "mosque",
+          "position": {
+            "x": 6.6,
+            "y": 0,
+            "z": 7.2
+          },
+          "actions": [
+            "sit",
+            "stand_up"
+          ],
+          "source": "override",
+          "facing": 3.14
+        },
+        {
+          "id": "mosque_prayer_mat_row2_a",
+          "type": "prayer_mat",
+          "place": "mosque",
+          "position": {
+            "x": 4,
+            "y": 0,
+            "z": 5.65
+          },
+          "actions": [
+            "sit",
+            "stand_up"
+          ],
+          "source": "override",
+          "facing": 3.14
+        },
+        {
+          "id": "mosque_prayer_mat_row2_b",
+          "type": "prayer_mat",
+          "place": "mosque",
+          "position": {
+            "x": 5.3,
+            "y": 0,
+            "z": 5.65
+          },
+          "actions": [
+            "sit",
+            "stand_up"
+          ],
+          "source": "override",
+          "facing": 3.14
+        },
+        {
+          "id": "mosque_prayer_mat_row2_c",
+          "type": "prayer_mat",
+          "place": "mosque",
+          "position": {
+            "x": 6.6,
+            "y": 0,
+            "z": 5.65
+          },
+          "actions": [
+            "sit",
+            "stand_up"
+          ],
+          "source": "override",
+          "facing": 3.14
+        },
+        {
+          "id": "mosque_gate",
+          "type": "gate",
+          "place": "mosque",
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 11.6
+          },
+          "actions": [
+            "open"
+          ],
+          "source": "override"
         },
         {
           "id": "mosque_door",
@@ -1492,14 +1721,33 @@
           "spots": [
             "entrance",
             "prayer_mat",
-            "mihrab",
             "prayer_hall",
+            "mihrab",
+            "shoe_rack",
+            "wudu",
+            "wudu_tap",
+            "prayer_shelf",
+            "prayer_caps",
+            "quran_shelf",
             "mosque_prayer_area"
           ],
           "object_ids": [
             "mosque_prayer_mat_1000",
-            "mosque_shelf",
-            "mosque_prayer_mat"
+            "mosque_mihrab",
+            "mosque_shoe_rack",
+            "mosque_wudu_trough",
+            "mosque_wudu_tap_1",
+            "mosque_wudu_tap_2",
+            "mosque_wudu_tap_3",
+            "mosque_prayer_caps_shelf",
+            "mosque_quran_shelf",
+            "mosque_prayer_mat",
+            "mosque_prayer_mat_row1_a",
+            "mosque_prayer_mat_row1_b",
+            "mosque_prayer_mat_row1_c",
+            "mosque_prayer_mat_row2_a",
+            "mosque_prayer_mat_row2_b",
+            "mosque_prayer_mat_row2_c"
           ],
           "hint": "Prayer mats is waiting for you!"
         },
@@ -1516,11 +1764,25 @@
             "entrance",
             "prayer_mat",
             "prayer_hall",
+            "shoe_rack",
+            "wudu",
+            "wudu_tap",
             "mosque_prayer_area"
           ],
           "object_ids": [
             "mosque_prayer_mat_1000",
-            "mosque_prayer_mat"
+            "mosque_shoe_rack",
+            "mosque_wudu_trough",
+            "mosque_wudu_tap_1",
+            "mosque_wudu_tap_2",
+            "mosque_wudu_tap_3",
+            "mosque_prayer_mat",
+            "mosque_prayer_mat_row1_a",
+            "mosque_prayer_mat_row1_b",
+            "mosque_prayer_mat_row1_c",
+            "mosque_prayer_mat_row2_a",
+            "mosque_prayer_mat_row2_b",
+            "mosque_prayer_mat_row2_c"
           ],
           "hint": "Mosque gate is waiting for you!"
         }
@@ -1548,6 +1810,21 @@
           "x": -6,
           "y": 0,
           "z": 2
+        },
+        "plaza": {
+          "x": 0,
+          "y": 0,
+          "z": 6
+        },
+        "pavement": {
+          "x": 0,
+          "y": 0,
+          "z": 6.5
+        },
+        "zebra_crossing": {
+          "x": 0,
+          "y": 0,
+          "z": 4.2
         },
         "uncle_saeed_shop_counter": {
           "x": 5.5,
@@ -1681,6 +1958,36 @@
           ],
           "source": "override",
           "facing": 1.57
+        },
+        {
+          "id": "city_park_bench_2",
+          "type": "bench",
+          "place": "city",
+          "position": {
+            "x": -5.2,
+            "y": 0,
+            "z": 3.4
+          },
+          "actions": [
+            "sit",
+            "stand_up"
+          ],
+          "source": "override",
+          "facing": 0
+        },
+        {
+          "id": "city_plaza_planter",
+          "type": "tree",
+          "place": "city",
+          "position": {
+            "x": 2.5,
+            "y": 0,
+            "z": 6.2
+          },
+          "actions": [
+            "look"
+          ],
+          "source": "override"
         }
       ],
       "activity_zones": [
@@ -1696,6 +2003,7 @@
           "spots": [
             "street",
             "market",
+            "zebra_crossing",
             "uncle_saeed_shop_counter",
             "city_street",
             "city_market",
@@ -1706,7 +2014,8 @@
             "city_uncle_saeed_counter",
             "change_coins",
             "city_car_near",
-            "city_market_shelf"
+            "city_market_shelf",
+            "city_plaza_planter"
           ],
           "hint": "Shop front is waiting for you!"
         },
@@ -1723,6 +2032,9 @@
             "street",
             "market",
             "park",
+            "plaza",
+            "pavement",
+            "zebra_crossing",
             "uncle_saeed_shop_counter",
             "shamma_park_swing",
             "city_street",
@@ -1737,7 +2049,9 @@
             "change_coins",
             "lost_wallet",
             "city_market_shelf",
-            "city_park_bench"
+            "city_park_bench",
+            "city_park_bench_2",
+            "city_plaza_planter"
           ],
           "hint": "Park bench area is waiting for you!"
         },
@@ -1754,6 +2068,9 @@
             "street",
             "market",
             "park",
+            "plaza",
+            "pavement",
+            "zebra_crossing",
             "uncle_saeed_shop_counter",
             "city_street",
             "city_market",
@@ -1767,7 +2084,9 @@
             "change_coins",
             "lost_wallet",
             "city_market_shelf",
-            "city_park_bench"
+            "city_park_bench",
+            "city_park_bench_2",
+            "city_plaza_planter"
           ],
           "hint": "Street path is waiting for you!"
         }
@@ -3568,13 +3887,106 @@
       "kind": "prayer_mat"
     },
     {
-      "id": "mosque_shelf",
+      "id": "mosque_mihrab",
       "type": "shelf",
       "place": "mosque",
       "position": {
-        "x": 3.5,
+        "x": 5.3,
         "y": 0,
-        "z": 1
+        "z": 0.15
+      },
+      "actions": [
+        "look",
+        "inspect"
+      ],
+      "spot": "shelf",
+      "kind": "shelf"
+    },
+    {
+      "id": "mosque_shoe_rack",
+      "type": "shelf",
+      "place": "mosque",
+      "position": {
+        "x": 7.4,
+        "y": 0,
+        "z": 9.2
+      },
+      "actions": [
+        "look",
+        "put_item",
+        "take_item"
+      ],
+      "spot": "shelf",
+      "kind": "shelf"
+    },
+    {
+      "id": "mosque_wudu_trough",
+      "type": "sink",
+      "place": "mosque",
+      "position": {
+        "x": 2.2,
+        "y": 0,
+        "z": 9
+      },
+      "actions": [
+        "wash_hands"
+      ],
+      "spot": "sink",
+      "kind": "sink"
+    },
+    {
+      "id": "mosque_wudu_tap_1",
+      "type": "tap",
+      "place": "mosque",
+      "position": {
+        "x": 1.5,
+        "y": 0.85,
+        "z": 9
+      },
+      "actions": [
+        "wash_hands"
+      ],
+      "spot": "tap",
+      "kind": "tap"
+    },
+    {
+      "id": "mosque_wudu_tap_2",
+      "type": "tap",
+      "place": "mosque",
+      "position": {
+        "x": 2.2,
+        "y": 0.85,
+        "z": 9
+      },
+      "actions": [
+        "wash_hands"
+      ],
+      "spot": "tap",
+      "kind": "tap"
+    },
+    {
+      "id": "mosque_wudu_tap_3",
+      "type": "tap",
+      "place": "mosque",
+      "position": {
+        "x": 2.9,
+        "y": 0.85,
+        "z": 9
+      },
+      "actions": [
+        "wash_hands"
+      ],
+      "spot": "tap",
+      "kind": "tap"
+    },
+    {
+      "id": "mosque_prayer_caps_shelf",
+      "type": "shelf",
+      "place": "mosque",
+      "position": {
+        "x": 3.4,
+        "y": 0,
+        "z": 1.2
       },
       "actions": [
         "look",
@@ -3586,19 +3998,21 @@
       "kind": "shelf"
     },
     {
-      "id": "mosque_gate",
-      "type": "gate",
+      "id": "mosque_quran_shelf",
+      "type": "shelf",
       "place": "mosque",
       "position": {
-        "x": 0,
-        "y": 0,
-        "z": 11.6
+        "x": 3.4,
+        "y": 0.95,
+        "z": 1.2
       },
       "actions": [
-        "open"
+        "look",
+        "inspect",
+        "take_item"
       ],
-      "spot": "gate",
-      "kind": "gate"
+      "spot": "shelf",
+      "kind": "shelf"
     },
     {
       "id": "mosque_prayer_mat",
@@ -3616,6 +4030,123 @@
       "facing": 3.14,
       "spot": "prayer_mat",
       "kind": "prayer_mat"
+    },
+    {
+      "id": "mosque_prayer_mat_row1_a",
+      "type": "prayer_mat",
+      "place": "mosque",
+      "position": {
+        "x": 4,
+        "y": 0,
+        "z": 7.2
+      },
+      "actions": [
+        "sit",
+        "stand_up"
+      ],
+      "facing": 3.14,
+      "spot": "prayer_mat",
+      "kind": "prayer_mat"
+    },
+    {
+      "id": "mosque_prayer_mat_row1_b",
+      "type": "prayer_mat",
+      "place": "mosque",
+      "position": {
+        "x": 5.3,
+        "y": 0,
+        "z": 7.2
+      },
+      "actions": [
+        "sit",
+        "stand_up"
+      ],
+      "facing": 3.14,
+      "spot": "prayer_mat",
+      "kind": "prayer_mat"
+    },
+    {
+      "id": "mosque_prayer_mat_row1_c",
+      "type": "prayer_mat",
+      "place": "mosque",
+      "position": {
+        "x": 6.6,
+        "y": 0,
+        "z": 7.2
+      },
+      "actions": [
+        "sit",
+        "stand_up"
+      ],
+      "facing": 3.14,
+      "spot": "prayer_mat",
+      "kind": "prayer_mat"
+    },
+    {
+      "id": "mosque_prayer_mat_row2_a",
+      "type": "prayer_mat",
+      "place": "mosque",
+      "position": {
+        "x": 4,
+        "y": 0,
+        "z": 5.65
+      },
+      "actions": [
+        "sit",
+        "stand_up"
+      ],
+      "facing": 3.14,
+      "spot": "prayer_mat",
+      "kind": "prayer_mat"
+    },
+    {
+      "id": "mosque_prayer_mat_row2_b",
+      "type": "prayer_mat",
+      "place": "mosque",
+      "position": {
+        "x": 5.3,
+        "y": 0,
+        "z": 5.65
+      },
+      "actions": [
+        "sit",
+        "stand_up"
+      ],
+      "facing": 3.14,
+      "spot": "prayer_mat",
+      "kind": "prayer_mat"
+    },
+    {
+      "id": "mosque_prayer_mat_row2_c",
+      "type": "prayer_mat",
+      "place": "mosque",
+      "position": {
+        "x": 6.6,
+        "y": 0,
+        "z": 5.65
+      },
+      "actions": [
+        "sit",
+        "stand_up"
+      ],
+      "facing": 3.14,
+      "spot": "prayer_mat",
+      "kind": "prayer_mat"
+    },
+    {
+      "id": "mosque_gate",
+      "type": "gate",
+      "place": "mosque",
+      "position": {
+        "x": 0,
+        "y": 0,
+        "z": 11.6
+      },
+      "actions": [
+        "open"
+      ],
+      "spot": "gate",
+      "kind": "gate"
     },
     {
       "id": "mosque_door",
@@ -3729,6 +4260,38 @@
       "facing": 1.57,
       "spot": "bench",
       "kind": "bench"
+    },
+    {
+      "id": "city_park_bench_2",
+      "type": "bench",
+      "place": "city",
+      "position": {
+        "x": -5.2,
+        "y": 0,
+        "z": 3.4
+      },
+      "actions": [
+        "sit",
+        "stand_up"
+      ],
+      "facing": 0,
+      "spot": "bench",
+      "kind": "bench"
+    },
+    {
+      "id": "city_plaza_planter",
+      "type": "tree",
+      "place": "city",
+      "position": {
+        "x": 2.5,
+        "y": 0,
+        "z": 6.2
+      },
+      "actions": [
+        "look"
+      ],
+      "spot": "tree",
+      "kind": "tree"
     },
     {
       "id": "school_door_1000",
@@ -4425,12 +4988,12 @@
       "spots": 7
     },
     "mosque": {
-      "objects": 5,
-      "spots": 7
+      "objects": 18,
+      "spots": 13
     },
     "city": {
-      "objects": 6,
-      "spots": 11
+      "objects": 8,
+      "spots": 14
     },
     "school": {
       "objects": 24,

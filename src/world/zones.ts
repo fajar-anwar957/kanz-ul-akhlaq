@@ -40,7 +40,11 @@ export class ZoneSystem {
     for (const zone of relevant) {
       if (this.contains(zone, position)) {
         currentlyInside.add(zone.id)
-        const justEntered = !this.inside.has(zone.id)
+        // Doors never auto-travel on touch — WorldManager shows "Go to …? (E)"
+        // and only loads after E / tap. Keep justEntered false for load_area.
+        const rawEntered = !this.inside.has(zone.id)
+        const justEntered =
+          zone.action.type === 'load_area' ? false : rawEntered
         hits.push({ zone, justEntered })
       }
     }
@@ -55,6 +59,11 @@ export class ZoneSystem {
 
   clearInside(): void {
     this.inside.clear()
+  }
+
+  /** Zones that contain the point (does not change enter/exit tracking). */
+  zonesContaining(position: THREE.Vector3, areaId: string): ZoneDef[] {
+    return this.zonesForArea(areaId).filter((z) => this.contains(z, position))
   }
 
   private contains(zone: ZoneDef, p: THREE.Vector3): boolean {

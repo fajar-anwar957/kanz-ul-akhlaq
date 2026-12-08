@@ -60,7 +60,14 @@
         "entrance",
         "courtyard",
         "prayer_mat",
-        "mihrab"
+        "prayer_hall",
+        "mihrab",
+        "shoe_rack",
+        "wudu",
+        "wudu_tap",
+        "prayer_shelf",
+        "prayer_caps",
+        "quran_shelf"
       ]
     },
     {
@@ -71,6 +78,9 @@
         "street",
         "market",
         "park",
+        "plaza",
+        "pavement",
+        "zebra_crossing",
         "uncle_saeed_shop_counter",
         "shamma_park_swing"
       ]

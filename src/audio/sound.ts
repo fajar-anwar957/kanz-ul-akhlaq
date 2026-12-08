@@ -11,19 +11,14 @@ const SOUND_PATHS: Record<string, string> = {
   wrong_soft: '/sounds/wrong_soft.wav',
 }
 
-const AMBIENT_PATH = '/sounds/ambient_soft.mp3'
-
 class SoundManager {
   private buffers = new Map<string, AudioBuffer>()
   private ctx: AudioContext | null = null
   private ambientGain: GainNode | null = null
   private ambientSource: AudioBufferSourceNode | null = null
-  private ambientBuffer: AudioBuffer | null = null
   private ambientPlaying = false
   private introSource: AudioBufferSourceNode | null = null
   private introGain: GainNode | null = null
-  private introBuffer: AudioBuffer | null = null
-  private introPath: string | null = null
 
   private ensureCtx(): AudioContext {
     if (!this.ctx) {
@@ -42,8 +37,9 @@ class SoundManager {
 
   async preload(): Promise<void> {
     const ctx = this.ensureCtx()
-    await Promise.all([
-      ...Object.entries(SOUND_PATHS).map(async ([key, path]) => {
+    // SFX only — never preload music beds (intro theme / ambient mp3)
+    await Promise.all(
+      Object.entries(SOUND_PATHS).map(async ([key, path]) => {
         try {
           const res = await fetch(path)
           const buf = await res.arrayBuffer()
@@ -53,19 +49,7 @@ class SoundManager {
           console.warn(`Could not load sound: ${key}`)
         }
       }),
-      this.loadAmbient(ctx),
-    ])
-  }
-
-  private async loadAmbient(ctx: AudioContext): Promise<void> {
-    try {
-      const res = await fetch(AMBIENT_PATH)
-      if (!res.ok) throw new Error(`ambient ${res.status}`)
-      const arr = await res.arrayBuffer()
-      this.ambientBuffer = await ctx.decodeAudioData(arr.slice(0))
-    } catch {
-      console.warn('Could not load ambient_soft.mp3')
-    }
+    )
   }
 
   play(name: string, volume = 0.55): void {
@@ -127,45 +111,17 @@ class SoundManager {
     osc.stop(now + duration + 0.02)
   }
 
-  async playIntroTheme(path = '/intro/intro_theme.mp3', offsetSec = 0): Promise<void> {
-    if (!gameState.soundEnabled) return
-    if (this.introSource && this.introPath === path) {
-      this.ensureCtx()
-      return
-    }
+  /**
+   * No music anywhere — intro stays silent (soft nature bed starts later in-world).
+   * Kept as a no-op so callers do not play Intro_theme.mp3.
+   */
+  async playIntroTheme(_path = '/intro/intro_theme.mp3', _offsetSec = 0): Promise<void> {
     this.stopIntroTheme()
-    const ctx = this.ensureCtx()
-    try {
-      if (!this.introBuffer || this.introPath !== path) {
-        const res = await fetch(path)
-        if (!res.ok) throw new Error(`intro theme ${res.status}`)
-        const arr = await res.arrayBuffer()
-        this.introBuffer = await ctx.decodeAudioData(arr.slice(0))
-        this.introPath = path
-      }
-      const src = ctx.createBufferSource()
-      const gain = ctx.createGain()
-      gain.gain.value = 0.62
-      src.buffer = this.introBuffer
-      src.connect(gain)
-      gain.connect(ctx.destination)
-      const offset = Math.max(0, Math.min(offsetSec, this.introBuffer.duration - 0.05))
-      src.start(0, offset)
-      this.introSource = src
-      this.introGain = gain
-      src.onended = () => {
-        if (this.introSource === src) {
-          this.introSource = null
-          this.introGain = null
-        }
-      }
-    } catch (err) {
-      console.warn('Intro theme unavailable; continuing silently.', err)
-    }
+    // Silence instead of music
   }
 
   isIntroThemePlaying(): boolean {
-    return this.introSource !== null
+    return false
   }
 
   stopIntroTheme(): void {
@@ -185,25 +141,10 @@ class SoundManager {
   private placeNodes: AudioNode[] = []
   private placeKind: string | null = null
 
+  /** Soft nature bed only (birds / wind) — never loop a music file. */
   startAmbient(): void {
     if (!gameState.soundEnabled || this.ambientPlaying) return
-    const ctx = this.ensureCtx()
-    this.ambientGain = ctx.createGain()
-    this.ambientGain.gain.value = 0.22
-    this.ambientGain.connect(ctx.destination)
-
-    if (this.ambientBuffer) {
-      const src = ctx.createBufferSource()
-      src.buffer = this.ambientBuffer
-      src.loop = true
-      src.connect(this.ambientGain)
-      src.start()
-      this.ambientSource = src
-      this.ambientPlaying = true
-      return
-    }
-
-    this.startPlaceAmbient('soft')
+    this.startPlaceAmbient('birds')
   }
 
   /**
@@ -372,6 +313,7 @@ class SoundManager {
     }
     this.placeNodes = []
     this.placeKind = null
+    this.ambientPlaying = false
   }
 
   stopAmbient(): void {

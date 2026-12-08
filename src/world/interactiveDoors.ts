@@ -23,28 +23,40 @@ type DoorBit = {
   body: RAPIER.RigidBody | null
 }
 
+export interface LinkDoorOptions {
+  /**
+   * When the place already has a real GLB doorway, keep only invisible
+   * colliders (no coloured frames / panels).
+   */
+  visible?: boolean
+}
+
 /**
- * Framed door panels for place `links`.
- * Closed doors block with a Rapier cuboid; Open removes the collider and swings the panel.
+ * Link-door blockers for place `links`.
+ * With a real 3D world, meshes stay invisible — colliders + zone triggers only.
  */
 export function createLinkDoors(
   place: PlaceEntry,
   scale = 1,
   physics?: RAPIER.World | null,
+  opts?: LinkDoorOptions,
 ): InteractiveDoorSet | null {
   const links = place.links
   if (!links?.length) return null
 
+  const visible = opts?.visible === true
   const root = new THREE.Group()
   root.name = 'interactive-doors'
 
   const frameMat = new THREE.MeshStandardMaterial({
     color: '#6D4C41',
     roughness: 0.7,
+    visible,
   })
   const panelMat = new THREE.MeshStandardMaterial({
     color: '#A1887F',
     roughness: 0.55,
+    visible,
   })
 
   const doors: DoorBit[] = []
@@ -60,6 +72,7 @@ export function createLinkDoors(
     group.name = `door-${link.id}`
     group.userData.doorId = link.id
     group.userData.openable = true
+    group.visible = visible
 
     if (facing === 'left') group.rotation.y = Math.PI / 2
     else if (facing === 'right') group.rotation.y = -Math.PI / 2
@@ -124,6 +137,7 @@ export function createLinkDoors(
   }
 
   function update(_heroPos: THREE.Vector3, dt: number): void {
+    if (!visible) return
     for (const d of doors) {
       const target = d.open ? d.openYaw : 0
       d.current = THREE.MathUtils.damp(d.current, target, 8, dt)

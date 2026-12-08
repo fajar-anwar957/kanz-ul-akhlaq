@@ -67,28 +67,11 @@ export function createPlaceholderOutdoor(
     emissive: '#00838F',
     emissiveIntensity: 0.15,
   })
+  // Invisible door opening — posts stay as soft landmarks; no teal panel / sign
   const door = new THREE.Mesh(new THREE.BoxGeometry(1.6, 2.1, 0.12), doorMat)
   door.position.set(0, 1.05, 0)
+  door.visible = false
   doorFrame.add(left, right, top, door)
-
-  // Glow sign
-  const canvas = document.createElement('canvas')
-  canvas.width = 256
-  canvas.height = 64
-  const ctx = canvas.getContext('2d')!
-  ctx.fillStyle = '#FFF8E1'
-  ctx.fillRect(0, 0, 256, 64)
-  ctx.fillStyle = '#00695C'
-  ctx.font = 'bold 28px Baloo 2, sans-serif'
-  ctx.textAlign = 'center'
-  ctx.fillText('Living room →', 128, 42)
-  const tex = new THREE.CanvasTexture(canvas)
-  const sign = new THREE.Mesh(
-    new THREE.PlaneGeometry(1.8, 0.45),
-    new THREE.MeshBasicMaterial({ map: tex }),
-  )
-  sign.position.set(0, 2.7, 0.2)
-  doorFrame.add(sign)
   root.add(doorFrame)
 
   // Trees (simple cones)

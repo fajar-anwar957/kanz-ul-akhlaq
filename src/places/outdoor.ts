@@ -10,11 +10,16 @@ export function buildOutdoor(physics: RAPIER.World): THREE.Group {
   const root = new THREE.Group()
   root.name = 'place-outdoor'
   addGround(root, physics, 22, '#81C784')
+  const groundMesh = root.children.find(
+    (c) => c instanceof THREE.Mesh && (c.geometry as THREE.BufferGeometry)?.type === 'CircleGeometry',
+  )
+  if (groundMesh) groundMesh.name = 'yard_ground'
 
   const path = new THREE.Mesh(
     new THREE.PlaneGeometry(3.2, 12),
     new THREE.MeshStandardMaterial({ color: '#D7CCC8', roughness: 1 }),
   )
+  path.name = 'yard_path'
   path.rotation.x = -Math.PI / 2
   path.position.set(0, 0.02, 1)
   path.receiveShadow = true
@@ -30,11 +35,14 @@ export function buildOutdoor(physics: RAPIER.World): THREE.Group {
   root.add(box(0.12, 0.7, 2.4, '#8D6E63', 2.7, 0.35, 2.5, physics))
   root.add(box(0.12, 0.7, 2.4, '#8D6E63', 5.7, 0.35, 2.5, physics))
 
-  // Door frame to home
+  // Door posts + invisible opening collider (no teal placeholder panel)
   root.add(box(0.25, 2.4, 0.25, '#8D6E63', -1, 1.2, -4.5, physics))
   root.add(box(0.25, 2.4, 0.25, '#8D6E63', 1, 1.2, -4.5, physics))
   root.add(box(2.25, 0.25, 0.25, '#8D6E63', 0, 2.35, -4.5, physics))
-  root.add(box(1.6, 2.1, 0.12, '#26C6DA', 0, 1.05, -4.5))
+  const doorPanel = box(1.6, 2.1, 0.12, '#26C6DA', 0, 1.05, -4.5)
+  doorPanel.name = 'outdoor_door_opening'
+  doorPanel.visible = false
+  root.add(doorPanel)
 
   // Water trough near the calf
   root.add(box(0.7, 0.28, 0.45, '#90A4AE', 3.6, 0.14, 2.0, physics))

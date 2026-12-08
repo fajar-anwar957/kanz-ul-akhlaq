@@ -1,8 +1,9 @@
 /**
  * First-time guided tutorial at home.
+ * Runs once ever (first start only). Replay from Settings clears the flag.
  */
 import type { HeroId } from '../types/data'
-import { setTutorialDone } from './childProgress'
+import { isTutorialDone, setTutorialDone } from './childProgress'
 
 export type TutorialStepId =
   | 'move'
@@ -107,7 +108,6 @@ export interface TutorialController {
 
 export function createTutorial(deps: TutorialDeps): TutorialController {
   let active = false
-  let hero: HeroId = 'yusuf'
   let index = 0
   let walkStart = 0
   let lookStart = 0
@@ -171,7 +171,9 @@ export function createTutorial(deps: TutorialDeps): TutorialController {
 
   function finish(openMap: boolean): void {
     active = false
-    setTutorialDone(hero, true)
+    // Once ever for every hero — first start only
+    setTutorialDone('yusuf', true)
+    setTutorialDone('mariyam', true)
     deps.hidePanel()
     deps.hideChoices()
     deps.hideDialogue()
@@ -179,7 +181,13 @@ export function createTutorial(deps: TutorialDeps): TutorialController {
   }
 
   function start(h: HeroId): void {
-    hero = h
+    // Already done for this hero (and finish marks both) — open map, do not re-run
+    if (isTutorialDone(h)) {
+      active = false
+      deps.hidePanel()
+      deps.onComplete()
+      return
+    }
     active = true
     index = 0
     flags.open = flags.sit = flags.talk = flags.map = false

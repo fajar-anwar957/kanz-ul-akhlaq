@@ -20,7 +20,7 @@
         "Yusuf": "student",
         "Mariyam": "student",
         "Bilal": "student",
-        "Professor Aslam": "colleague",
+        "Ali": "student",
         "Ammi": "neighbour friend when invited"
       },
       "normally_in": [
@@ -38,43 +38,6 @@
         "home_rooms"
       ],
       "notes": "Class teacher at school (classroom and yard). Also mosque and city. Visit home only as invited guest. Never alone in the kitchen."
-    },
-    {
-      "id": "Professor Aslam",
-      "age": 55,
-      "role": "headmaster",
-      "also": "science teacher",
-      "personality": "wise, warm, funny, loves science questions, strict about honesty",
-      "voice": {
-        "style": "Warm teacher with a twinkle. Science metaphors. Uses Beta and MashaAllah.",
-        "examples": [
-          "Beta, what do you think will happen if we tip the jar?",
-          "Honesty is like a clear glass — we can see through it.",
-          "MashaAllah. A careful scientist tells the truth."
-        ]
-      },
-      "relationships": {
-        "Aunty Amina": "colleague",
-        "Yusuf": "student",
-        "Mariyam": "student",
-        "Bilal": "student",
-        "Shamma": "student"
-      },
-      "normally_in": [
-        "school"
-      ],
-      "may_visit": [
-        "mosque"
-      ],
-      "never_in": [
-        "home",
-        "kitchen",
-        "bedroom",
-        "outdoor",
-        "city",
-        "home_rooms"
-      ],
-      "notes": "Headmaster and science teacher. Classroom, gate, yard. Sometimes mosque. Never wandering at home or in the kitchen. Needs animated clips if only static GLB is present."
     },
     {
       "id": "Ammi",
@@ -263,7 +226,6 @@
         "Yusuf": "classmate friend",
         "Mariyam": "classmate",
         "Bilal": "classmate",
-        "Professor Aslam": "teacher",
         "Aunty Amina": "teacher",
         "Shamma": "classmate"
       },

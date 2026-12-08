@@ -8,6 +8,7 @@
     "Children are aged 5 to 10. Use simple words a 7 year old understands.",
     "Never include violence, fear, shaming or harsh punishment.",
     "Use only names from the CAST for worlds and characters. Objects may be any simple lowercase id the story needs, not a character name. Use simple moods.",
+    "Professor Aslam does not exist. Never use him. At school the teacher is Aunty Amina (aunty_amina).",
     "Reply with JSON only. No text before or after the JSON.",
     "Easy: exactly 2 good actions and 1 tempting wrong action.",
     "Medium: exactly 3 good actions and 2 tempting wrong actions.",
