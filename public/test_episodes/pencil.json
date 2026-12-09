@@ -5,11 +5,11 @@
   "value": "honesty",
   "title": "The Missing Pencil",
   "place": "school",
-  "goal": "Help Ali find his pencil and tell the truth",
-  "intro_text": "Ali cannot find his favourite pencil before the writing lesson.",
+  "goal": "Help Shamma find his pencil and tell the truth",
+  "intro_text": "Shamma cannot find his favourite pencil before the writing lesson.",
   "cast": [
     {
-      "name": "Ali",
+      "name": "Shamma",
       "role_in_story": "classmate who lost his pencil",
       "goal": "find the pencil before class starts",
       "feeling": "worried",
@@ -42,7 +42,7 @@
         "camera": "wide",
         "duration": 1.6,
         "look_at": "Teacher Amina",
-        "look_at_b": "Ali",
+        "look_at_b": "Shamma",
         "actors": [
           {
             "id": "Teacher Amina",
@@ -50,7 +50,7 @@
             "anim": "idle"
           },
           {
-            "id": "Ali",
+            "id": "Shamma",
             "spot": "desk_row_2",
             "anim": "sad",
             "face": "Teacher Amina"
@@ -59,7 +59,7 @@
             "id": "Bilal",
             "spot": "desk_row_1",
             "anim": "idle",
-            "face": "Ali"
+            "face": "Shamma"
           }
         ],
         "line": {
@@ -70,28 +70,28 @@
       {
         "camera": "closeup",
         "duration": 1.5,
-        "look_at": "Ali",
+        "look_at": "Shamma",
         "actors": [
           {
-            "id": "Ali",
+            "id": "Shamma",
             "spot": "desk_row_2",
             "anim": "sad",
             "face": "Bilal"
           }
         ],
         "line": {
-          "speaker": "Ali",
+          "speaker": "Shamma",
           "text": "Oh no… my favourite pencil is gone!"
         }
       },
       {
         "camera": "two_shot",
         "duration": 1.6,
-        "look_at": "Ali",
+        "look_at": "Shamma",
         "look_at_b": "Bilal",
         "actors": [
           {
-            "id": "Ali",
+            "id": "Shamma",
             "spot": "desk_row_2",
             "anim": "talk",
             "face": "Bilal"
@@ -100,7 +100,7 @@
             "id": "Bilal",
             "spot": "desk_row_1",
             "anim": "idle",
-            "face": "Ali"
+            "face": "Shamma"
           }
         ],
         "line": {
@@ -112,10 +112,10 @@
         "camera": "over_shoulder",
         "duration": 1.4,
         "look_at": "Teacher Amina",
-        "look_at_b": "Ali",
+        "look_at_b": "Shamma",
         "actors": [
           {
-            "id": "Ali",
+            "id": "Shamma",
             "spot": "desk_row_2",
             "anim": "idle",
             "face": "Teacher Amina"
@@ -124,28 +124,28 @@
             "id": "Teacher Amina",
             "spot": "teacher_desk",
             "anim": "talk",
-            "face": "Ali"
+            "face": "Shamma"
           }
         ],
         "line": {
           "speaker": "Teacher Amina",
-          "text": "Yusuf, will you help Ali search with honest eyes?"
+          "text": "Yusuf, will you help Shamma search with honest eyes?"
         }
       }
     ]
   },
   "problem_card": {
     "title": "The Missing Pencil",
-    "goal": "Find Ali's pencil and choose the honest path"
+    "goal": "Find Shamma's pencil and choose the honest path"
   },
   "scenes": [
     {
       "id": "s1",
       "place": "school",
-      "goal": "Talk to Ali, then search the desks",
+      "goal": "Talk to Shamma, then search the desks",
       "characters": [
         {
-          "name": "Ali",
+          "name": "Shamma",
           "spot": "desk_row_2",
           "state": "worried"
         },
@@ -164,14 +164,14 @@
         {
           "type": "go_to",
           "spot": "desk_row_2",
-          "hint": "Walk over to Ali"
+          "hint": "Walk over to Shamma"
         },
         {
           "type": "talk",
-          "character": "Ali",
+          "character": "Shamma",
           "lines": [
             {
-              "speaker": "Ali",
+              "speaker": "Shamma",
               "text": "Assalamu alaikum, Yusuf. I cannot find my pencil."
             },
             {
@@ -179,17 +179,17 @@
               "text": "Wa alaikum assalam. We will look carefully."
             },
             {
-              "speaker": "Ali",
+              "speaker": "Shamma",
               "text": "Bilal was drawing near the desks yesterday…"
             }
           ],
           "say_options": [
             {
               "id": "kind",
-              "text": "Don't worry Ali, I will help you look.",
+              "text": "Don't worry Shamma, I will help you look.",
               "tone": "kind",
               "reaction": {
-                "speaker": "Ali",
+                "speaker": "Shamma",
                 "text": "Really? Jazak Allah, Yusuf!",
                 "emotion": "happy"
               }
@@ -199,7 +199,7 @@
               "text": "That's your problem, not mine.",
               "tone": "unkind",
               "reaction": {
-                "speaker": "Ali",
+                "speaker": "Shamma",
                 "text": "Oh... okay.",
                 "emotion": "cry"
               }
@@ -209,7 +209,7 @@
               "text": "Where did you last see it?",
               "tone": "honest",
               "reaction": {
-                "speaker": "Ali",
+                "speaker": "Shamma",
                 "text": "In class yesterday. Bilal was sitting next to me.",
                 "emotion": "thinking"
               }
@@ -255,14 +255,14 @@
               "label": "Give it back and tell Teacher Amina the truth",
               "points": 10,
               "next": "ending_honest",
-              "response": "Honesty feels light. Ali smiles."
+              "response": "Honesty feels light. Shamma smiles."
             },
             {
               "id": "quiet_return",
-              "label": "Quietly give it to Ali only",
+              "label": "Quietly give it to Shamma only",
               "points": 5,
               "next": "ending_quiet",
-              "response": "Ali is glad, but Bilal still looks worried."
+              "response": "Shamma is glad, but Bilal still looks worried."
             },
             {
               "id": "keep_secret",
@@ -300,23 +300,23 @@
     {
       "id": "ending_honest",
       "title": "Truth wins",
-      "text": "Teacher Amina nods. Bilal apologises. Ali shares a spare eraser. Everyone feels lighter.",
+      "text": "Teacher Amina nods. Bilal apologises. Shamma shares a spare eraser. Everyone feels lighter.",
       "outro_cutscene": {
         "shots": [
           {
             "camera": "two_shot",
             "duration": 1.5,
             "look_at": "Bilal",
-            "look_at_b": "Ali",
+            "look_at_b": "Shamma",
             "actors": [
               {
                 "id": "Bilal",
                 "spot": "desk_row_1",
                 "anim": "talk",
-                "face": "Ali"
+                "face": "Shamma"
               },
               {
-                "id": "Ali",
+                "id": "Shamma",
                 "spot": "desk_row_2",
                 "anim": "laugh",
                 "face": "Bilal"
@@ -324,7 +324,7 @@
             ],
             "line": {
               "speaker": "Bilal",
-              "text": "I am sorry, Ali. Next time I will ask first."
+              "text": "I am sorry, Shamma. Next time I will ask first."
             }
           },
           {
@@ -349,22 +349,22 @@
     {
       "id": "ending_quiet",
       "title": "Quiet kindness",
-      "text": "Ali has his pencil, but Bilal never said sorry out loud.",
+      "text": "Shamma has her pencil, but Bilal never said sorry out loud.",
       "outro_cutscene": {
         "shots": [
           {
             "camera": "closeup",
             "duration": 1.4,
-            "look_at": "Ali",
+            "look_at": "Shamma",
             "actors": [
               {
-                "id": "Ali",
+                "id": "Shamma",
                 "spot": "desk_row_2",
                 "anim": "idle"
               }
             ],
             "line": {
-              "speaker": "Ali",
+              "speaker": "Shamma",
               "text": "Shukriya, Yusuf. I can write again."
             }
           }
@@ -374,17 +374,17 @@
     {
       "id": "ending_secret",
       "title": "A heavy secret",
-      "text": "The pencil stays hidden. Ali looks sad. Teacher Amina waits.",
+      "text": "The pencil stays hidden. Shamma looks sad. Teacher Amina waits.",
       "outro_cutscene": {
         "shots": [
           {
             "camera": "wide",
             "duration": 1.4,
-            "look_at": "Ali",
+            "look_at": "Shamma",
             "look_at_b": "Teacher Amina",
             "actors": [
               {
-                "id": "Ali",
+                "id": "Shamma",
                 "spot": "desk_row_2",
                 "anim": "sad"
               },

@@ -51,7 +51,7 @@ export const STAND_IN_PROFILES: Record<string, StandInProfile> = {
     modelKey: 'yusuf',
     modelLabel: 'Yusuf',
     scale: 0.9,
-    tint: '#26A69A',
+    tint: '#D7F0EC',
   },
 }
 
