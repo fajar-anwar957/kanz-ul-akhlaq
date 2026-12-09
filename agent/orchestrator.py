@@ -481,7 +481,9 @@ def build_today_recipe(
         )
         if lib_ep:
             adapted = adapt_library_episode(lib_ep, hero=hero)
-            adapted = strip_model_hadith_text(sanitize_recipe(adapted))
+            # Library stories are already checked by the v3 validator. The old recipe
+            # sanitizer rewrote their props to "flower" and their spots to the sofa.
+            adapted = strip_model_hadith_text(adapted)
             adapted["source"] = "library"
             adapted.setdefault("episode_id", adapted.get("recipe_id"))
             budget.agents_ran.append("library_pick")

@@ -840,25 +840,29 @@ def ensure_problem_intro(recipe: dict[str, Any]) -> dict[str, Any]:
     """Agent-built stories must open with ≥4 shots of cast acting the problem."""
     out = strip_professor_aslam(deepcopy(recipe))
     shots = _shots(out.get("intro_cutscene"))
-    needs = len(shots) < 4
+    # Keep the writer's shots whenever there are any. Rebuilding them made every
+    # character say the story goal ("Help Billu come down safely").
+    needs = len(shots) < 1
     if not needs:
-        # Must show an emotion on at least one actor
-        has_emo = False
-        for s in shots:
-            for a in s.get("actors") or []:
-                if isinstance(a, dict) and str(a.get("anim") or "").lower() in {
-                    "cry",
-                    "worried",
-                    "happy",
-                    "angry",
-                    "thinking",
-                    "sad",
-                }:
-                    has_emo = True
+        feeling = re.compile(r"cry|worried|happy|angry|thinking|sad|surpris|scared|laugh", re.I)
+        has_emo = any(
+            isinstance(a, dict) and feeling.search(str(a.get("anim") or ""))
+            for s in shots
+            for a in (s.get("actors") or [])
+        )
+        if not has_emo:
+            for s in reversed(shots):
+                actor = next(
+                    (
+                        a
+                        for a in (s.get("actors") or [])
+                        if isinstance(a, dict) and str(a.get("id") or "").lower() not in HERO_NAMES
+                    ),
+                    None,
+                )
+                if actor is not None:
+                    actor["anim"] = "worried"
                     break
-            if has_emo:
-                break
-        needs = not has_emo
     if needs:
         cast = out.get("cast") or []
         cast_ids = [
