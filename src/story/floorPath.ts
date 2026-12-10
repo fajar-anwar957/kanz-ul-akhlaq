@@ -47,7 +47,10 @@ export function createFloorQuery(
   colliders: WorldColliderSet | null,
   floorY: number,
 ): FloorQuery {
-  const shape = new RAPIER.Capsule(capsuleHalfHeight(), movementSettings.capsuleRadius * 0.9)
+  const fullShape = new RAPIER.Capsule(capsuleHalfHeight(), movementSettings.capsuleRadius * 0.9)
+  // Between classroom desks the aisles are narrow: a slimmer body still finds a way.
+  const slimShape = new RAPIER.Capsule(capsuleHalfHeight(), movementSettings.capsuleRadius * 0.5)
+  let shape = fullShape
   const centerOff = capsuleCenterOffset()
   const names = colliders?.colliderNames
   const kinds = colliders?.colliderKinds
@@ -96,6 +99,17 @@ export function createFloorQuery(
   }
 
   function findPath(from: { x: number; z: number }, to: { x: number; z: number }): FloorPoint[] {
+    shape = fullShape
+    let path = findPathWith(from, to)
+    if (!path.length) {
+      shape = slimShape
+      path = findPathWith(from, to)
+      shape = fullShape
+    }
+    return path
+  }
+
+  function findPathWith(from: { x: number; z: number }, to: { x: number; z: number }): FloorPoint[] {
     const bounds = colliders?.bounds
     let minX = Math.min(from.x, to.x) - 3.2
     let maxX = Math.max(from.x, to.x) + 3.2

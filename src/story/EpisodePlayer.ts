@@ -16,9 +16,11 @@ import type { ActionFeedback } from '../game/actionFeedback'
 import { createStoryOverlay, type StoryOverlay } from './StoryOverlay'
 import {
   applyShotPose,
+  fadeOccludersBetween,
   clearShotOccluderFades,
   pickStoryCamera,
 } from './cinematicFraming'
+import { buildRoomRig, pickClearShot, pickStageShot, type RoomRig, type ShotKind, type ShotSubject } from './clearShot'
 import { createFloorQuery, type FloorQuery, type FloorRoom } from './floorPath'
 import { runStoryFeature } from './FeatureRegistry'
 import {
@@ -163,7 +165,6 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
   let stageLook: THREE.Vector3 | null = null
   let walkingToGoal = false
   let walkDest: THREE.Vector3 | null = null
-  let walkStartedAt = 0
   let walkPath: Array<{ x: number; y: number; z: number }> = []
   let walkPathIndex = 0
   let walkRescue: 'none' | 'out' | 'in' = 'none'
@@ -631,10 +632,33 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
     placeId: string,
     spotName: string,
     floorY: number,
+    selfId?: string,
   ): { x: number; y: number; z: number } | null {
     const spot = resolveSpot(placeId, spotName)
     if (!spot) return null
     const cleared = deps.worldManager.findClearStand({ x: spot.x, y: floorY, z: spot.z })
+    // Two people never stand in the same place: step aside to free floor nearby.
+    const others: Array<{ x: number; z: number }> = []
+    for (const n of npcs.values()) {
+      if (selfId && canonId(n.id) === canonId(selfId)) continue
+      others.push({ x: n.root.position.x, z: n.root.position.z })
+    }
+    const hero = deps.getPlayer()
+    if (hero && !(selfId && isHeroId(selfId))) {
+      const p = hero.getPosition()
+      others.push({ x: p.x, z: p.z })
+    }
+    const taken = (x: number, z: number) => others.some((o) => Math.hypot(o.x - x, o.z - z) < 0.6)
+    if (!taken(cleared.x, cleared.z)) return { x: cleared.x, y: floorY, z: cleared.z }
+    for (const r of [0.75, 1.1]) {
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2
+        const x = cleared.x + Math.sin(a) * r
+        const z = cleared.z + Math.cos(a) * r
+        if (taken(x, z) || floorQuery().blocked(x, z)) continue
+        return { x, y: floorY, z }
+      }
+    }
     return { x: cleared.x, y: floorY, z: cleared.z }
   }
 
@@ -754,8 +778,34 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
       if (blocksView(pos, look)) return false
       return !sightBlocked(pos, look)
     }
-    // Whole scene so walls and props in front of the actors fade.
-    applyShotPose(deps.camera, shot.camera, lookA, lookB, pan, deps.scene, { clear, group })
+    // Clear Shot: the best measured camera point in this room for this shot.
+    let usedClearShot = false
+    const rig = shot.camera === 'pan' ? null : currentRig()
+    if (rig) {
+      const subj = (s: { position: THREE.Vector3; height: number; yaw: number }): ShotSubject => ({
+        position: s.position,
+        height: s.height,
+        yaw: s.yaw,
+      })
+      const filmed = [lookA.position, ...(lookB ? [lookB.position] : [])]
+      const blocked = (from: THREE.Vector3, to: THREE.Vector3) =>
+        bodyBlocks(from, to, filmed) || sightBlocked(from, to)
+      const picked = pickClearShot(
+        rig,
+        shot.camera as ShotKind,
+        subj(lookA),
+        lookB ? subj(lookB) : null,
+        group.map(subj),
+        blocked,
+      )
+      if (picked) {
+        deps.camera.setWorldPose(picked.position, picked.lookAt)
+        fadeOccludersBetween(picked.position, picked.lookAt, deps.scene)
+        usedClearShot = true
+      }
+    }
+    // Fallback: the older pose search (also used for pans).
+    if (!usedClearShot) applyShotPose(deps.camera, shot.camera, lookA, lookB, pan, deps.scene, { clear, group })
     // A one-person closeup: the speaker turns to the lens so we never film the back of a head.
     if (shot.camera === 'closeup' && focusId && (shot.actors || []).length <= 1) {
       const cam = deps.camera.camera.position
@@ -770,11 +820,16 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
     const cam = deps.camera.camera
     ;(window as unknown as { __lastShot?: unknown }).__lastShot = {
       kind: shot.camera,
+      clearShot: usedClearShot,
       focusId,
       actors: (shot.actors || []).map((x) => `${x.id}@${x.spot}`).join(' '),
       line: (shot.line?.text || '').slice(0, 30),
       a: { x: +lookA.position.x.toFixed(2), y: +lookA.position.y.toFixed(2), z: +lookA.position.z.toFixed(2), h: lookA.height, yaw: +lookA.yaw.toFixed(2) },
       cam: { x: +cam.position.x.toFixed(2), y: +cam.position.y.toFixed(2), z: +cam.position.z.toFixed(2) },
+      bodies: [
+        ...[...npcs.values()].map((n) => `${n.id}:${n.root.position.x.toFixed(2)},${n.root.position.z.toFixed(2)}`),
+        `hero:${deps.getPlayer()?.getPosition().x.toFixed(2)},${deps.getPlayer()?.getPosition().z.toFixed(2)}/${deps.getPlayer()?.character.root.position.x.toFixed(2)},${deps.getPlayer()?.character.root.position.z.toFixed(2)}`,
+      ].join(' '),
     }
   }
 
@@ -785,7 +840,7 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
     const moving: Array<{ id: string; spot: { x: number; y: number; z: number } }> = []
     for (const a of shot.actors || []) {
       if (!a.spot) continue
-      const spot = standPoint(placeId, a.spot, floorY)
+      const spot = standPoint(placeId, a.spot, floorY, a.id)
       if (!spot) continue
       moving.push({ id: a.id, spot })
       if (isHeroId(a.id)) {
@@ -809,6 +864,12 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
         last = now
         tickStoryCast(dt)
         const elapsed = (now - t0) / 1000
+        const heroMove = moving.find((m) => isHeroId(m.id))
+        if (heroMove) {
+          const hp = deps.getPlayer()?.getPosition()
+          const far = hp ? Math.hypot(hp.x - heroMove.spot.x, hp.z - heroMove.spot.z) > 0.45 : false
+          deps.getPlayer()?.setScriptedWalk(far ? 1.4 : 0)
+        }
         const arrived = moving.every((m) => {
           const sub = subjectOf(m.id)
           if (!sub) return true
@@ -822,6 +883,7 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
       }
       requestAnimationFrame(tick)
     })
+    deps.getPlayer()?.setScriptedWalk(0)
     for (const m of moving) {
       if (isHeroId(m.id)) {
         const hero = deps.getPlayer()
@@ -1148,6 +1210,105 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
 
   /** Fixed wide view from a high corner inside the story room. */
   // ---------------------------------------------------------------------------
+  // Hidden stars: three small stars on free floor in the story room. The child
+  // finds them by walking Yusuf around between story moments.
+  // ---------------------------------------------------------------------------
+  const hiddenStars: THREE.Mesh[] = []
+  let starsFound = 0
+
+  function clearHiddenStars(): void {
+    for (const s of hiddenStars) {
+      s.removeFromParent()
+      s.geometry.dispose()
+      ;(s.material as THREE.Material).dispose()
+    }
+    hiddenStars.length = 0
+  }
+
+  function spawnHiddenStars(): void {
+    clearHiddenStars()
+    starsFound = 0
+    const room = stageRoom ?? storyRoom()
+    const floorY = deps.worldManager.floorY
+    const taken: Array<{ x: number; z: number }> = castPoints()
+    const hero = deps.getPlayer()
+    if (hero) taken.push({ x: hero.getPosition().x, z: hero.getPosition().z })
+    for (let i = 0; i < 3; i++) {
+      // Spread them: one per third of the room, away from people.
+      const a = (i / 3) * Math.PI * 2 + Math.random() * 1.2
+      const r = 0.55 + Math.random() * 0.3
+      const prefer = { x: room.cx + Math.sin(a) * room.hx * r, z: room.cz + Math.cos(a) * room.hz * r }
+      const spot = floorQuery().freeStand(prefer, room, taken, 1.6)
+      taken.push({ x: spot.x, z: spot.z })
+      const mesh = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.13, 0),
+        new THREE.MeshStandardMaterial({ color: 0xffd54f, emissive: 0xffb300, emissiveIntensity: 0.7, roughness: 0.3 }),
+      )
+      mesh.name = 'hidden-star'
+      mesh.position.set(spot.x, floorY + 0.35, spot.z)
+      deps.scene.add(mesh)
+      hiddenStars.push(mesh)
+    }
+    ;(window as unknown as { __hiddenStars?: () => unknown }).__hiddenStars = () => ({
+      left: hiddenStars.map((s) => [+s.position.x.toFixed(2), +s.position.z.toFixed(2)]),
+      found: starsFound,
+      // Test hook: put Yusuf on a star to check that collecting works.
+      grab: () => {
+        const s = hiddenStars[0]
+        const hero = deps.getPlayer()
+        if (s && hero) hero.setPosition(s.position.x, deps.worldManager.floorY, s.position.z)
+      },
+    })
+  }
+
+  function updateHiddenStars(dt: number, heroPos: THREE.Vector3): void {
+    for (let i = hiddenStars.length - 1; i >= 0; i--) {
+      const s = hiddenStars[i]
+      s.rotation.y += dt * 2.2
+      s.position.y += Math.sin(performance.now() / 400 + i) * 0.002
+      if (Math.hypot(s.position.x - heroPos.x, s.position.z - heroPos.z) < 0.7) {
+        s.removeFromParent()
+        hiddenStars.splice(i, 1)
+        starsFound++
+        points += 2
+        gameState.addStars(1)
+        deps.ui.setStars(gameState.stars, true)
+        sound.play('star', 0.55)
+        void getOverlay().showClue(`⭐ You found a hidden star! (${starsFound} of 3)`)
+      }
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Self-check before playing: every line's speaker is in the shot, every place
+  // name is a real spot. Fixes what it can and writes a short report.
+  // ---------------------------------------------------------------------------
+  function preflight(ep: EpisodeV3): void {
+    const placeId = deps.worldManager.current?.placeId ?? ep.place
+    const report: string[] = []
+    const fixShots = (shots: CutsceneShot[] | undefined, label: string) => {
+      for (const [i, shot] of (shots || []).entries()) {
+        const speaker = shot.line?.speaker
+        const actors = (shot.actors ||= [])
+        if (speaker && !/^narrator$/i.test(speaker) && !actors.some((a) => canonId(a.id) === canonId(speaker))) {
+          const prev = (shots || []).slice(0, i).reverse().flatMap((s) => s.actors || []).find((a) => canonId(a.id) === canonId(speaker))
+          actors.push({ id: speaker, spot: prev?.spot || actors[0]?.spot || 'centre', anim: 'talk' })
+          report.push(`${label} ${i + 1}: added ${speaker} so the speaker is on screen`)
+        }
+        for (const a of actors) {
+          if (a.spot && !resolveSpot(placeId, a.spot)) {
+            report.push(`${label} ${i + 1}: unknown place "${a.spot}" for ${a.id}`)
+          }
+        }
+      }
+    }
+    fixShots(ep.intro_cutscene?.shots, 'intro shot')
+    for (const en of ep.endings || []) fixShots(en.outro_cutscene?.shots, `${en.id} shot`)
+    ;(window as unknown as { __storyCheck?: string[] }).__storyCheck = report
+    console.info(`[story check] ${report.length ? report.join(' | ') : 'all shots OK'}`)
+  }
+
+  // ---------------------------------------------------------------------------
   // Line of sight for story cameras: anything tall (wall, hedge, pillar, bookcase)
   // between the lens and the person blocks the view, whatever its mesh is called.
   // ---------------------------------------------------------------------------
@@ -1177,6 +1338,71 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
     }
     tallCache.set(obj, tall)
     return tall
+  }
+
+  /** Distance to the first tall solid along a ray, or null. */
+  function probeTall(from: THREE.Vector3, dir: THREE.Vector3, far: number): number | null {
+    sightRay.set(from, dir)
+    sightRay.near = 0.02
+    sightRay.far = far
+    sightRay.camera = deps.camera.camera
+    const hits = sightRay.intersectObjects(deps.scene.children, true)
+    for (const h of hits) {
+      if (!h.object.visible) continue
+      if (isTallBlocker(h.object)) return h.distance
+    }
+    return null
+  }
+
+  let roomRig: RoomRig | null = null
+  let roomRigKey = ''
+
+  /** Camera points for the current story room, measured once per room. */
+  function currentRig(): RoomRig | null {
+    const placeId = deps.worldManager.current?.placeId ?? ''
+    const room = storyRoom()
+    const key = `${placeId}:${room.cx.toFixed(1)}:${room.cz.toFixed(1)}`
+    if (roomRig && roomRigKey === key) return roomRig
+    const floorY = deps.worldManager.floorY
+    const rig = buildRoomRig(new THREE.Vector3(room.cx, floorY, room.cz), floorY, probeTall)
+    ;(window as unknown as { __roomRig?: unknown }).__roomRig = {
+      key,
+      points: rig.points.length,
+      walls: rig.wallDist.map((d) => +d.toFixed(1)),
+    }
+    if (rig.points.length < 3) return null
+    roomRig = rig
+    roomRigKey = key
+    return rig
+  }
+
+  /** Bodies standing between lens and face block the view too (everyone except the filmed). */
+  function bodyBlocks(from: THREE.Vector3, to: THREE.Vector3, skip: THREE.Vector3[]): boolean {
+    const seg = new THREE.Vector3(to.x - from.x, 0, to.z - from.z)
+    const len = seg.length()
+    if (len < 0.01) return false
+    seg.multiplyScalar(1 / len)
+    const bodies: THREE.Vector3[] = []
+    for (const n of npcs.values()) bodies.push(n.root.position)
+    const hero = deps.getPlayer()
+    if (hero) bodies.push(hero.getPosition())
+    for (const b of bodies) {
+      // A lens inside or right behind anyone's head is never a good shot.
+      const near = Math.hypot(b.x - from.x, b.z - from.z)
+      if (near < 0.6) return true
+      if (skip.some((s) => Math.hypot(b.x - s.x, b.z - s.z) < 0.3)) {
+        // The partner may be in frame, but not as a big blur in front of the lens.
+        if (near < 1.5) return true
+        continue
+      }
+      const t = (b.x - from.x) * seg.x + (b.z - from.z) * seg.z
+      if (t < 0 || t > len - 0.3) continue
+      // Anyone in the near part of the frame covers the picture, not only those on the line.
+      const lateral = Math.hypot(b.x - (from.x + seg.x * t), b.z - (from.z + seg.z * t))
+      const reach = t < len * 0.85 ? 0.3 + t * 0.4 : 0.36
+      if (lateral < reach) return true
+    }
+    return false
   }
 
   function sightBlocked(from: THREE.Vector3, to: THREE.Vector3): boolean {
@@ -1215,7 +1441,16 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
         const p = hero.getPosition()
         sights.push(new THREE.Vector3(p.x, floorY + 1.15, p.z))
       }
-      const pose = pickStoryCamera(room, floorY, look, sights, (from, to) => sightBlocked(from, to))
+      const people: ShotSubject[] = []
+      for (const n of npcs.values()) {
+        people.push({ position: n.root.position.clone(), height: Number(n.root.userData.storyHeight) || 1.35, yaw: n.root.rotation.y })
+      }
+      if (hero) {
+        people.push({ position: hero.getPosition().clone(), height: hero.character.targetHeight || 1.25, yaw: hero.character.root.rotation.y })
+      }
+      const rig = currentRig()
+      const staged = rig ? pickStageShot(rig, people, (from, to) => sightBlocked(from, to)) : null
+      const pose = staged ?? pickStoryCamera(room, floorY, look, sights, (from, to) => sightBlocked(from, to))
       stagePos = pose.position
       stageLook = pose.lookAt
     }
@@ -1891,10 +2126,10 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
   /** Step along the floor path. A blocked step does not push the hero through a wall. */
   function stepHeroAlongPath(player: NonNullable<ReturnType<EpisodePlayerDeps['getPlayer']>>, dt: number): void {
     const floorY = deps.worldManager.floorY
-    const q = floorQuery()
     let px = player.getPosition().x
     let pz = player.getPosition().z
     let left = 1.5 * dt
+    player.setScriptedWalk(walkPathIndex < walkPath.length ? 1.5 : 0)
     while (left > 0.0001 && walkPathIndex < walkPath.length) {
       const wp = walkPath[walkPathIndex]
       const dx = wp.x - px
@@ -1907,7 +2142,7 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
       const step = Math.min(left, d)
       const nx = px + (dx / d) * step
       const nz = pz + (dz / d) * step
-      if (q.blocked(nx, nz)) return
+      // The path was planned around furniture already; just follow it.
       player.setPosition(nx, floorY, nz)
       player.character.faceDirection(dx, dz)
       player.clearNavigateTarget()
@@ -1915,6 +2150,30 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
       pz = nz
       left -= step
     }
+  }
+
+  /** Test hook: why a story walk fell back to a fade. */
+  function walkLog(reason: string, dist: number): void {
+    const w = window as unknown as { __walkLog?: string[] }
+    ;(w.__walkLog ||= []).push(`${reason}:${dist.toFixed(2)}`)
+  }
+
+  let walkProgressAt = 0
+  let walkSimT = 0
+  let walkBestDist = Infinity
+
+  /** Metres left along the planned path. */
+  function walkPathLength(player: NonNullable<ReturnType<EpisodePlayerDeps['getPlayer']>>): number {
+    const p = player.getPosition()
+    let len = 0
+    let px = p.x
+    let pz = p.z
+    for (let i = walkPathIndex; i < walkPath.length; i++) {
+      len += Math.hypot(walkPath[i].x - px, walkPath[i].z - pz)
+      px = walkPath[i].x
+      pz = walkPath[i].z
+    }
+    return len
   }
 
   function beginGoalWalk(step: EpisodeStep): void {
@@ -1944,12 +2203,36 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
       arriveAndAct(step)
       return
     }
-    const path = floorQuery().findPath({ x: pos.x, z: pos.z }, { x: dest.x, z: dest.z })
+    let path = floorQuery().findPath({ x: pos.x, z: pos.z }, { x: dest.x, z: dest.z })
+    // No route to that exact point: try free floor around it before any fade.
+    if (!path.length) {
+      outer: for (const r of [0.6, 1.0, 1.4]) {
+        for (let i = 0; i < 8; i++) {
+          const a = (i / 8) * Math.PI * 2
+          const x = dest.x + Math.sin(a) * r
+          const z = dest.z + Math.cos(a) * r
+          if (floorQuery().blocked(x, z)) continue
+          const alt = floorQuery().findPath({ x: pos.x, z: pos.z }, { x, z })
+          if (alt.length) {
+            path = alt
+            dest.set(x, dest.y, z)
+            break outer
+          }
+        }
+      }
+    }
+    if (!path.length) {
+      // Still no route (tight desks): walk straight there rather than vanish.
+      walkLog('nopath', Math.hypot(pos.x - dest.x, pos.z - dest.z))
+      path = [{ x: dest.x, y: dest.y, z: dest.z }]
+    }
     walkingToGoal = true
     walkDest = dest
     walkPath = path
     walkPathIndex = 0
-    walkStartedAt = performance.now()
+    walkProgressAt = 0
+    walkSimT = 0
+    walkBestDist = Infinity
     walkRescue = 'none'
     walkRescueT = 0
     hero.setMovementLocked(true)
@@ -2843,6 +3126,7 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
       minThinkSeconds: 5,
     })
 
+    clearHiddenStars()
     active = false
     document.body.classList.remove('story-playing')
     setPhase('done')
@@ -3149,9 +3433,11 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
 
       log('adventure_start', { detail: ready.recipe_id })
       // Cast acts out the problem first (emotions + voices + cameras)
+      preflight(ready)
       await playCutscene(ready.intro_cutscene)
       // Then camera glides to Yusuf, problem card, child takes control
       await showProblemAndGlide()
+      spawnHiddenStars()
       await beginScene(0)
     },
 
@@ -3188,6 +3474,8 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
         frameStoryStage(false)
         lockStoryMotion()
         if (canRoam()) keepInRoom()
+        if (!walkingToGoal) player.setScriptedWalk(0)
+        updateHiddenStars(dt, pos)
       }
 
       const budget = { used: 0, max: 5 }
@@ -3263,14 +3551,25 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
           return
         }
         stepHeroAlongPath(player, dt)
+        walkSimT += Math.min(0.05, dt)
         const here = player.getPosition()
         const dist = Math.hypot(here.x - walkDest.x, here.z - walkDest.z)
         if (dist < 0.7) {
           arriveAndAct(step)
           return
         }
-        if ((performance.now() - walkStartedAt) / 1000 > 2.5) {
+        // Fade-jump only when really stuck: no progress for 1.5 s, or far over the time the path needs.
+        // Game time, not wall time: a slow computer must not cause a fade-jump.
+        const left = walkPathLength(player)
+        if (left < walkBestDist - 0.15) {
+          walkBestDist = left
+          walkProgressAt = walkSimT
+        }
+        const allowed = 4 + (walkPathLength(player) / 1.5) * 3
+        if (walkSimT - walkProgressAt > 1.5 || walkSimT > allowed) {
+          walkLog(walkSimT - walkProgressAt > 1.5 ? 'stuck' : 'timeout', dist)
           player.clearNavigateTarget()
+          player.setScriptedWalk(0)
           walkRescue = 'out'
           walkRescueT = 0
         }
@@ -3363,6 +3662,7 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
     getPhase: () => phase,
     tapGoal,
     dispose(): void {
+      clearHiddenStars()
       active = false
       walkingToGoal = false
       walkRescue = 'none'

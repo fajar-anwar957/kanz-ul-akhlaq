@@ -59,6 +59,8 @@ export interface PlayerController {
   isGrounded(): boolean
   /** When true, horizontal input is ignored (sitting, cutscene). */
   setMovementLocked(locked: boolean): void
+  /** Story walks move Yusuf by script: play the walk cycle at this speed (0 = stop). */
+  setScriptedWalk(speed: number): void
   dispose(world: RAPIER.World): void
 }
 
@@ -125,6 +127,7 @@ export function createPlayer(
   let baseWalkVisual = walkSpeed
   let baseRunVisual = runSpeed
   let movementLocked = false
+  let scriptedWalk = 0
   const jumpVelocity = 3.6
 
   // Interpolation buffers (feet position)
@@ -388,7 +391,7 @@ export function createPlayer(
     const yaw = prevYaw + dy * a
     character.setPosition(x, y, z)
     character.root.rotation.y = yaw
-    const locoSpeed = movementLocked ? 0 : lastSpeed
+    const locoSpeed = scriptedWalk > 0 ? scriptedWalk : movementLocked ? 0 : lastSpeed
     character.update(renderDt, locoSpeed, wantRunVisual && !movementLocked, baseWalkVisual, baseRunVisual)
   }
 
@@ -507,6 +510,9 @@ export function createPlayer(
     tryJump,
     isGrounded,
     setMovementLocked,
+    setScriptedWalk(speed: number) {
+      scriptedWalk = Math.max(0, speed)
+    },
     dispose,
   }
 }
