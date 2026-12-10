@@ -172,19 +172,39 @@ def tts_voices() -> dict[str, Any]:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
 
 
+def _child_for_play(child_id: str) -> str:
+    """Use the child the parent described. The default id has no parent notes."""
+    requested = (child_id or "").strip()
+    try:
+        from parent.store import latest_play_child_id
+        from shared.child_profile import get_child_profile
+    except Exception:
+        return requested or "c001"
+    if requested and requested != "c001":
+        profile = get_child_profile(requested)
+        if isinstance(profile, dict) and (
+            profile.get("profile_confirmed") or profile.get("weak_values") or profile.get("goals")
+        ):
+            return requested
+    picked = latest_play_child_id()
+    return picked or requested or "c001"
+
+
 @app.post("/session/prepare")
 def session_prepare(body: PrepareBody) -> dict[str, Any]:
     """Build the next game early (e.g. during intro video)."""
+    child_id = _child_for_play(body.child_id)
     try:
-        return prepare_session(body.child_id, body.hero)
+        return prepare_session(child_id, body.hero)
     except Exception as exc:
         raise HTTPException(status_code=500, detail=str(exc)) from exc
 
 
 @app.post("/session/start")
 def session_start(body: StartBody) -> dict[str, Any]:
+    child_id = _child_for_play(body.child_id)
     try:
-        return start_session(body.child_id, body.hero)
+        return start_session(child_id, body.hero)
     except Exception as exc:
         # Corrupted memory JSON must never 500 the game — recover via fallback
         detail = str(exc)
@@ -194,9 +214,9 @@ def session_start(body: StartBody) -> dict[str, Any]:
 
             hero = _normalize_hero(body.hero)
             try:
-                memory = load_memory(body.child_id, hero)
+                memory = load_memory(child_id, hero)
             except Exception:
-                memory = default_memory(body.child_id, hero)
+                memory = default_memory(child_id, hero)
                 save_memory(memory)
             menu = load_menu()
             value = _pick_value(memory, menu)
@@ -213,9 +233,22 @@ def session_events(body: EventsBody) -> dict[str, Any]:
     return result
 
 
+def _mirror_progress_session(recipe_id: str) -> None:
+    """Copy a finished game into progress tracking when the child was onboarded."""
+    try:
+        from progress.sessions import record_game_if_tracked
+
+        session = load_session(recipe_id)
+        if isinstance(session, dict):
+            record_game_if_tracked(session)
+    except Exception as exc:
+        print(f"[progress] session mirror skipped: {exc}")
+
+
 @app.post("/session/end")
 def session_end(body: EndBody) -> dict[str, Any]:
     result = end_session(body.recipe_id)
+    _mirror_progress_session(body.recipe_id)
     return {
         "reflection_text": result.get("reflection_text")
         or "Thanks for playing. Come back tomorrow!",
@@ -775,6 +808,25 @@ def parent_delete_photo(photo_id: str, parent_id: str | None = None) -> dict[str
     if not result.get("ok"):
         raise HTTPException(status_code=404, detail=result.get("error") or "not found")
     return result
+
+
+try:
+    from progress.routes import router as progress_router
+
+    app.include_router(progress_router)
+except Exception as exc:
+    print(f"[progress] routes unavailable: {exc}")
+
+
+@app.on_event("startup")
+def _start_progress_scheduler() -> None:
+    """Daily/weekly/monthly reports. Failures here must not stop the game API."""
+    try:
+        from progress.scheduler import start_scheduler
+
+        start_scheduler()
+    except Exception as exc:
+        print(f"[progress] scheduler not started: {exc}")
 
 
 if __name__ == "__main__":

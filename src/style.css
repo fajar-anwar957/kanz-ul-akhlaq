@@ -141,6 +141,14 @@ body {
   display: none !important;
 }
 
+#screen-progress:not(.hidden) {
+  overflow: auto;
+  align-items: stretch;
+  justify-content: flex-start;
+  text-align: left;
+  padding: 0;
+}
+
 /* —— Buttons (cartoon, touch-friendly) —— */
 .btn {
   font-family: var(--font);
@@ -847,6 +855,23 @@ body.city-map-active #btn-action-prompt {
   min-width: 96px;
 }
 
+#btn-view {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.05;
+  gap: 2px;
+}
+
+#view-mode-label {
+  font-style: normal;
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  opacity: 0.9;
+}
+
 .hud-hint {
   position: absolute;
   /* Own slot: centre, above dialogue / joystick, never under Map or Pause */
@@ -907,6 +932,55 @@ body.city-map-active #btn-action-prompt {
   box-shadow: 0 4px 0 #ef6c00, 0 8px 16px rgba(239, 108, 0, 0.35);
   transform: translate(0, 0);
   will-change: transform;
+}
+
+.look-pad {
+  position: absolute;
+  bottom: calc(18px + var(--safe-bottom));
+  right: calc(16px + var(--safe-right));
+  width: 132px;
+  height: 132px;
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  grid-template-rows: 1fr 1fr 1fr;
+  gap: 4px;
+  pointer-events: auto;
+  z-index: 20;
+  touch-action: none;
+  user-select: none;
+}
+
+.look-btn {
+  border: 0;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.55);
+  color: #01579b;
+  font-size: 1.15rem;
+  font-weight: 800;
+  box-shadow: 0 3px 0 rgba(1, 87, 155, 0.18);
+  cursor: pointer;
+  touch-action: none;
+}
+
+.look-btn:active {
+  transform: translateY(1px);
+  background: #fff8e1;
+}
+
+#look-up { grid-column: 2; grid-row: 1; }
+#look-left { grid-column: 1; grid-row: 2; }
+#look-right { grid-column: 3; grid-row: 2; }
+#look-down { grid-column: 2; grid-row: 3; }
+
+.look-pad-label {
+  grid-column: 2;
+  grid-row: 2;
+  display: grid;
+  place-items: center;
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: #01579b;
+  pointer-events: none;
 }
 
 /* —— Dialogue —— */
@@ -1642,6 +1716,11 @@ body.story-talking .action-prompt {
   .mobile-pad {
     width: 100px;
     height: 100px;
+    bottom: calc(10px + var(--safe-bottom));
+  }
+  .look-pad {
+    width: 108px;
+    height: 108px;
     bottom: calc(10px + var(--safe-bottom));
   }
   .joy-base { width: 100px; height: 100px; }

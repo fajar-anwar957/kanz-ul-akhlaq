@@ -17,6 +17,7 @@ type Tab = 'today' | 'interview' | 'mission' | 'weekly' | 'profile'
 
 const root = document.querySelector('#parent-app') as HTMLElement
 const LS_PARENT = 'kanz_parent_session'
+const LS_PLAY_CHILD = 'kanz_play_child'
 
 type Session = { parent: ParentAccount; pin?: string }
 
@@ -172,6 +173,7 @@ async function refreshAccount() {
   if (selectedId && !children.find((c) => c.child_id === selectedId)) {
     selectedId = children[0]?.child_id ?? null
   }
+  if (selectedId) localStorage.setItem(LS_PLAY_CHILD, selectedId)
   const n = await parentApi.notifications(session.parent.parent_id)
   notifs = n.items
   unread = n.unread
@@ -717,6 +719,7 @@ function bindApp() {
   document.querySelectorAll('[data-id]').forEach((el) => {
     el.addEventListener('click', async () => {
       selectedId = (el as HTMLElement).dataset.id || null
+      if (selectedId) localStorage.setItem(LS_PLAY_CHILD, selectedId)
       error = ''
       tab = 'today'
       busy = true

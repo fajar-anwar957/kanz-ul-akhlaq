@@ -2,7 +2,7 @@ import './style.css'
 import * as THREE from 'three'
 import RAPIER from '@dimforge/rapier3d-compat'
 import { createGameScene } from './engine/scene'
-import { createFollowCamera, endCinematic } from './engine/camera'
+import { createFollowCamera, endCinematic, PLAYER_VIEW_LABEL } from './engine/camera'
 import { createInput } from './engine/input'
 import { Character } from './engine/character'
 import { createPlayer, type PlayerController } from './engine/player'
@@ -14,7 +14,7 @@ import { createIntro, type IntroController } from './game/intro'
 import { createDebugOverlay } from './game/debugOverlay'
 import { configureGltfLoader, loadGltf } from './world/gltfLoader'
 import { createAgentClient, type FallbackCause } from './agent/AgentClient'
-import { AGENT_LOADING_WAIT_MS, AGENT_RETRY_MS, DEFAULT_CHILD_ID } from './game/agentConfig'
+import { AGENT_LOADING_WAIT_MS, AGENT_RETRY_MS, playChildId } from './game/agentConfig'
 import { createAgentInspector } from './game/agentInspector'
 import { createActionFeedback } from './game/actionFeedback'
 import { createRecipePlayer, type RecipePlayer } from './agent/RecipePlayer'
@@ -115,7 +115,7 @@ async function main(): Promise<void> {
         }
         // Quietly prepare next story so later adventures start instantly
         const hero = lastAdventureHero || gameSettings.getSavedHero() || 'yusuf'
-        void agent.prepareSession(hero as HeroId, DEFAULT_CHILD_ID)
+        void agent.prepareSession(hero as HeroId, playChildId())
       })
     }, AGENT_RETRY_MS)
   }
@@ -193,7 +193,7 @@ async function main(): Promise<void> {
     (el) => {
       if (!(el instanceof Element)) return false
       return !!el.closest(
-        '#joy-base, .mobile-pad, .btn, .overlay-panel, .screen, .dialogue, .choice-popup, #btn-action-prompt',
+        '#joy-base, .mobile-pad, .look-pad, .btn, .overlay-panel, .screen, .dialogue, .choice-popup, #btn-action-prompt',
       )
     },
     (clientX, clientY) => {
@@ -312,6 +312,9 @@ async function main(): Promise<void> {
     onBackToMenu: () => {
       returnToMenu()
     },
+    onCycleView: () => {
+      input.requestViewCycle()
+    },
     onHint: () => {
       if (recipePlayer?.isActive()) {
         ui.showHint(gameState.currentTask || 'Follow the glowing marker.')
@@ -415,6 +418,8 @@ async function main(): Promise<void> {
       input.setAxis(x, z)
     },
   })
+  ui.bindLookPad((yaw, pitch) => input.addLookHold(yaw, pitch))
+  ui.setCameraViewLabel(PLAYER_VIEW_LABEL[camera.getPlayerView()])
 
   // —— Boot ——
   ui.showLoading()
@@ -981,7 +986,7 @@ async function main(): Promise<void> {
     }
     if (ok) {
       const hero = gameSettings.getSavedHero() || 'yusuf'
-      void agent.prepareSession(hero as HeroId, DEFAULT_CHILD_ID)
+      void agent.prepareSession(hero as HeroId, playChildId())
     }
     startAgentRetryLoop()
   })
@@ -1192,7 +1197,7 @@ async function main(): Promise<void> {
       }
     }
     if (!recipe) {
-      const started = await agent.startSession(hero)
+      const started = await agent.startSession(hero, playChildId())
       recipe = started.recipe
       fromFallback = started.fromFallback
       cause = started.cause
@@ -1209,7 +1214,7 @@ async function main(): Promise<void> {
       console.info(`[kanz] Backup story: ${statusReason}`)
     } else {
       // Prefetch tomorrow / next session in the background
-      void agent.prepareSession(hero, DEFAULT_CHILD_ID)
+      void agent.prepareSession(hero, playChildId())
     }
 
     pendingRecipe = recipe
@@ -1953,12 +1958,23 @@ async function main(): Promise<void> {
         gameState.phase === 'choice' ||
         gameState.phase === 'reward')
     ) {
+      if (input.consumeViewCycle()) {
+        ui.setCameraViewLabel(PLAYER_VIEW_LABEL[camera.cyclePlayerView()])
+      }
       const look = input.consumeLook()
       if (look.deltaYaw || look.deltaPitch) {
         lookAccum += Math.abs(look.deltaYaw) + Math.abs(look.deltaPitch)
         camera.applyLook(look.deltaYaw, look.deltaPitch)
       }
+      const hold = input.lookHold()
+      if (hold.yaw || hold.pitch) {
+        const rate = 2.4 * (gameSettings.get().lookSensitivity / 0.55)
+        lookAccum += (Math.abs(hold.yaw) + Math.abs(hold.pitch)) * rate * dt
+        camera.applyLook(hold.yaw * rate * dt, hold.pitch * rate * dt)
+      }
       if (look.zoomDelta) camera.applyZoom(look.zoomDelta)
+    } else if (input.consumeViewCycle()) {
+      ui.setCameraViewLabel(PLAYER_VIEW_LABEL[camera.cyclePlayerView()])
     }
 
     tutorial?.update(dt)
@@ -1985,6 +2001,14 @@ async function main(): Promise<void> {
           physicsAccum -= FIXED_DT
         }
         player.syncVisual(physicsAccum / FIXED_DT, dt)
+        if (
+          gameState.phase === 'playing' &&
+          camera.isForwardView() &&
+          !camera.isCinematic() &&
+          !player.isMovementLocked()
+        ) {
+          player.setFacing(camera.getLookFacing())
+        }
         if (input.consumeWave()) heroActions.tryWave()
         const placeId = gameState.currentAreaId ?? worldManager?.current?.placeId ?? null
         heroActions.update(dt, placeId)
@@ -2066,6 +2090,8 @@ async function main(): Promise<void> {
         player.syncVisual(1, dt)
       }
       camera.follow(player.character.root, dt)
+      const showBody = camera.getPlayerView() !== 'ahead' || camera.isCinematic()
+      player.character.mesh.visible = showBody
       if (worldManager?.current) {
         fadeCameraOccluders(
           gameScene.scene,
@@ -2076,6 +2102,8 @@ async function main(): Promise<void> {
       }
     } else if (player && gameState.phase === 'paused') {
       camera.follow(player.character.root, dt)
+      const showBody = camera.getPlayerView() !== 'ahead' || camera.isCinematic()
+      player.character.mesh.visible = showBody
     }
 
     gameScene.updateSkyFollow(camera.camera)

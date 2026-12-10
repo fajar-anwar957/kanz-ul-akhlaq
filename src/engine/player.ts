@@ -59,6 +59,7 @@ export interface PlayerController {
   isGrounded(): boolean
   /** When true, horizontal input is ignored (sitting, cutscene). */
   setMovementLocked(locked: boolean): void
+  isMovementLocked(): boolean
   dispose(world: RAPIER.World): void
 }
 
@@ -482,6 +483,10 @@ export function createPlayer(
     }
   }
 
+  function isMovementLocked(): boolean {
+    return movementLocked
+  }
+
   function dispose(world: RAPIER.World): void {
     world.removeCharacterController(controller)
     world.removeRigidBody(body)
@@ -507,6 +512,7 @@ export function createPlayer(
     tryJump,
     isGrounded,
     setMovementLocked,
+    isMovementLocked,
     dispose,
   }
 }
