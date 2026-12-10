@@ -1,3 +1,4 @@
+import { AGENT_API_BASE } from '../../game/agentConfig'
 import {
   DEFAULT_TASKS,
   STATUS_LABEL,
@@ -19,11 +20,15 @@ import {
 
 const ROOT_ID = 'daily-tasks-root'
 const STYLE_ID = 'daily-tasks-styles'
+const VERIFY_FAIL_MESSAGE = 'Could not check right now, try again'
 
 let store: DailyTasksStore = loadStore()
 let rootEl: HTMLDivElement | null = null
 let onCloseCb: (() => void) | null = null
 const objectUrls = new Set<string>()
+let kindBanner: { text: string; tone: 'ok' | 'retry' | 'error' } | null = null
+let kindBannerTimer: ReturnType<typeof setTimeout> | null = null
+let verifyingTaskId: string | null = null
 
 function ensureStyles(): void {
   if (document.getElementById(STYLE_ID)) return
@@ -303,6 +308,33 @@ function ensureStyles(): void {
       box-shadow: 0 4px 12px rgba(31, 61, 50, 0.15);
       border: 3px solid #fff;
     }
+    #${ROOT_ID} .dt-banner {
+      border-radius: 18px;
+      padding: 14px 16px;
+      font-weight: 800;
+      font-size: 1.02rem;
+      line-height: 1.35;
+      color: var(--dt-ink);
+      box-shadow: 0 8px 18px rgba(31, 61, 50, 0.12);
+      animation: dt-banner-in 0.35s ease both;
+    }
+    #${ROOT_ID} .dt-banner.ok {
+      background: linear-gradient(160deg, #d4f5e4, #b8f0d2);
+    }
+    #${ROOT_ID} .dt-banner.retry {
+      background: linear-gradient(160deg, #fff1c9, #ffe6a0);
+    }
+    #${ROOT_ID} .dt-banner.error {
+      background: linear-gradient(160deg, #ffe0d6, #ffcfc2);
+    }
+    @keyframes dt-banner-in {
+      from { opacity: 0; transform: translateY(-8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    #${ROOT_ID} .dt-photo-btn.busy {
+      opacity: 0.7;
+      pointer-events: none;
+    }
     #${ROOT_ID} .dt-confetti {
       pointer-events: none;
       position: fixed;
@@ -365,6 +397,41 @@ function celebrate(): void {
   window.setTimeout(() => layer.remove(), 2200)
 }
 
+function showKindMessage(text: string, tone: 'ok' | 'retry' | 'error' = 'retry'): void {
+  kindBanner = { text, tone }
+  if (kindBannerTimer) clearTimeout(kindBannerTimer)
+  kindBannerTimer = setTimeout(() => {
+    kindBanner = null
+    kindBannerTimer = null
+    if (rootEl && !rootEl.classList.contains('hidden')) paint()
+  }, 5200)
+}
+
+function fileToBase64(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => {
+      const result = String(reader.result || '')
+      const comma = result.indexOf(',')
+      resolve(comma >= 0 ? result.slice(comma + 1) : result)
+    }
+    reader.onerror = () => reject(reader.error || new Error('read failed'))
+    reader.readAsDataURL(file)
+  })
+}
+
+function agentBase(): string {
+  return String(AGENT_API_BASE || '/agent-api').replace(/\/$/, '')
+}
+
+function escapeHtml(text: string): string {
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+}
+
 function daySnapshot(): DayRecord {
   return getDayRecord(store, todayKey())
 }
@@ -415,7 +482,10 @@ function renderStreak(): string {
 function renderCard(task: DailyTaskDef, day: DayRecord): string {
   const state = day.tasks[task.id] || { status: 'todo' as TaskStatus }
   const status = state.status
-  const disabled = status === 'done' ? 'disabled' : ''
+  const busy = verifyingTaskId === task.id
+  const disabled = status === 'done' || busy ? 'disabled' : ''
+  const busyClass = busy ? ' busy' : ''
+  const btnLabel = busy ? '⏳ Checking…' : '📷 Add photo'
   const preview = state.photoPreview
     ? `<img class="dt-preview" src="${state.photoPreview}" alt="Photo for ${task.title}" />`
     : ''
@@ -427,8 +497,8 @@ function renderCard(task: DailyTaskDef, day: DayRecord): string {
         <span class="dt-status ${status}">${STATUS_LABEL[status]}</span>
       </div>
       <div class="dt-actions">
-        <label class="dt-photo-btn">
-          📷 Add photo
+        <label class="dt-photo-btn${busyClass}">
+          ${btnLabel}
           <input type="file" accept="image/*" capture="environment" data-task-id="${task.id}" ${disabled} />
         </label>
         ${preview}
@@ -440,6 +510,9 @@ function renderCard(task: DailyTaskDef, day: DayRecord): string {
 function paint(bounceTaskId?: string): void {
   if (!rootEl) return
   const day = daySnapshot()
+  const banner = kindBanner
+    ? `<div class="dt-banner ${kindBanner.tone}" role="status">${escapeHtml(kindBanner.text)}</div>`
+    : ''
   rootEl.innerHTML = `
     <div class="dt-shell">
       <div class="dt-top">
@@ -449,6 +522,7 @@ function paint(bounceTaskId?: string): void {
         </div>
         <button type="button" class="dt-close" aria-label="Close">✕</button>
       </div>
+      ${banner}
       ${renderProgress(day)}
       ${renderStreak()}
       <div class="dt-list">
@@ -478,11 +552,13 @@ function paint(bounceTaskId?: string): void {
 }
 
 /**
- * Marks the task "Waiting for check". Photo stays local (preview only).
- * Agent / parent review is not wired yet.
+ * Marks the task "Waiting for check", then asks the unique_task_verifier agent.
+ * On verified=true → Done + celebration. On false → kind retry. On error → stay Waiting.
  */
 export async function submitTaskPhoto(taskId: string, file: File): Promise<void> {
   const date = todayKey()
+  const task = DEFAULT_TASKS.find((t) => t.id === taskId)
+  const taskTitle = task?.title || taskId
   const day = getDayRecord(store, date)
   const prev = day.tasks[taskId]
   if (prev?.photoPreview) revokePreview(prev.photoPreview)
@@ -499,12 +575,59 @@ export async function submitTaskPhoto(taskId: string, file: File): Promise<void>
     status: 'waiting',
     photoPreview: preview,
   })
-
-  // TODO(agent): call the parent/review agent with taskId + file
-  // e.g. await agentClient.submitDailyTaskPhoto({ taskId, date, file })
-  // On approval, call markTaskDone(taskId).
-
+  verifyingTaskId = taskId
   paint()
+
+  let imageBase64 = ''
+  try {
+    imageBase64 = await fileToBase64(file)
+  } catch {
+    verifyingTaskId = null
+    showKindMessage(VERIFY_FAIL_MESSAGE, 'error')
+    paint()
+    return
+  }
+
+  try {
+    const res = await fetch(`${agentBase()}/agents/unique_task_verifier`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        task_title: taskTitle,
+        image_base64: imageBase64,
+      }),
+    })
+    if (!res.ok) throw new Error(`HTTP ${res.status}`)
+    const data = (await res.json()) as { verified?: boolean; message?: string }
+    verifyingTaskId = null
+
+    if (data.verified === true) {
+      const before = daySnapshot().tasks[taskId]?.status
+      setTaskState(store, date, taskId, { status: 'done' })
+      showKindMessage(
+        String(data.message || 'MashaAllah — that looks done!').trim() || 'MashaAllah — that looks done!',
+        'ok',
+      )
+      paint(taskId)
+      if (before !== 'done') celebrate()
+      return
+    }
+
+    // verified=false — stay Waiting so the child can try another photo
+    setTaskState(store, date, taskId, { status: 'waiting' })
+    showKindMessage(
+      String(data.message || 'Almost! Can you try another photo?').trim() ||
+        'Almost! Can you try another photo?',
+      'retry',
+    )
+    paint()
+  } catch {
+    verifyingTaskId = null
+    // Keep Waiting for check
+    setTaskState(store, date, taskId, { status: 'waiting' })
+    showKindMessage(VERIFY_FAIL_MESSAGE, 'error')
+    paint()
+  }
 }
 
 /** Call when a grown-up / agent confirms the task. Triggers confetti + bounce. */
@@ -512,6 +635,7 @@ export function markTaskDone(taskId: string): void {
   const date = todayKey()
   const before = daySnapshot().tasks[taskId]?.status
   setTaskState(store, date, taskId, { status: 'done' })
+  showKindMessage('MashaAllah — task done!', 'ok')
   paint(taskId)
   if (before !== 'done') celebrate()
 }

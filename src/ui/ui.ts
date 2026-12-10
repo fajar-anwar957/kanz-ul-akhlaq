@@ -53,6 +53,8 @@ export interface UICallbacks {
   onExploreCity?: () => void
   /** Dev: launch one library episode by id. */
   onPlayLibraryEpisode?: (episodeId: string) => void
+  /** LOCAL TEST: open Daily Tasks panel from the main menu. */
+  onOpenDailyTasks?: () => void
 }
 
 export interface IntroScreenOptions {
@@ -840,6 +842,7 @@ function wire(host: HTMLElement, cb: UICallbacks): void {
   click('#btn-intro-play', () => cb.onIntroPlay())
   click('#btn-intro-skip', () => cb.onSkipIntro())
   click('#btn-menu-play', () => cb.onPlay())
+  click('#btn-menu-daily-tasks', () => cb.onOpenDailyTasks?.()) // LOCAL TEST — restore before commit
   click('#btn-menu-library', () => cb.onOpenLibrary?.())
   click('#btn-library-back', () => (cb.onCloseLibrary ? cb.onCloseLibrary() : cb.onBackToMenu()))
   click('#btn-menu-settings', () => cb.onOpenSettings())
@@ -1007,6 +1010,8 @@ function buildMarkup(): string {
       </div>
       <div class="menu-actions">
         <button id="btn-menu-play" class="btn btn-play">Play today's story</button>
+        <!-- LOCAL TEST — restore before commit -->
+        <button id="btn-menu-daily-tasks" class="btn btn-secondary" type="button">Daily Tasks</button>
       </div>
     </div>
     <button id="btn-menu-settings" class="menu-gear" type="button" aria-label="Settings">⚙</button>
