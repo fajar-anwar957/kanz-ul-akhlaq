@@ -135,6 +135,8 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
   const completedStepKeys = new Set<string>()
   let stepBusy = false
   let searchingHide = false
+  /** The room the story camera covers; Yusuf may roam inside it. */
+  let stageRoom: FloorRoom | null = null
   /** Bumped on every new step so an old card loop never shows its cards again. */
   let cardsToken = 0
   /** Extra scene actions already used, as sceneIndex:id, so they are offered once. */
@@ -750,7 +752,7 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
     const clear = (pos: THREE.Vector3, look: THREE.Vector3): boolean => {
       if (Math.abs(pos.x - room.cx) > room.hx + 0.2 || Math.abs(pos.z - room.cz) > room.hz + 0.2) return false
       if (blocksView(pos, look)) return false
-      return !deps.camera.wallBetween(pos, look)
+      return !sightBlocked(pos, look)
     }
     // Whole scene so walls and props in front of the actors fade.
     applyShotPose(deps.camera, shot.camera, lookA, lookB, pan, deps.scene, { clear, group })
@@ -1002,11 +1004,34 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
     done?.()
   }
 
+  /** The child may walk Yusuf around the room between story moments (never out of it). */
+  function canRoam(): boolean {
+    if (phase !== 'playing' && phase !== 'find') return false
+    if (walkingToGoal || stepBusy || searchingHide || walkRescue !== 'none') return false
+    const cls = document.body.classList
+    return !cls.contains('cutscene-active') && !cls.contains('story-talking')
+  }
+
   function lockStoryMotion(): void {
     document.body.classList.add('story-playing')
     const hero = deps.getPlayer()
-    hero?.setMovementLocked(true)
-    if (!walkingToGoal) hero?.clearNavigateTarget()
+    const roam = canRoam()
+    hero?.setMovementLocked(!roam)
+    document.body.classList.toggle('story-roam', roam)
+    if (!walkingToGoal && !roam) hero?.clearNavigateTarget()
+  }
+
+  /** Keep Yusuf inside the story room while the child walks him. */
+  function keepInRoom(): void {
+    if (!stageRoom || walkingToGoal) return
+    const hero = deps.getPlayer()
+    if (!hero) return
+    const p = hero.getPosition()
+    const r = stageRoom
+    const margin = 0.35
+    const x = THREE.MathUtils.clamp(p.x, r.cx - r.hx + margin, r.cx + r.hx - margin)
+    const z = THREE.MathUtils.clamp(p.z, r.cz - r.hz + margin, r.cz + r.hz - margin)
+    if (Math.abs(x - p.x) > 0.01 || Math.abs(z - p.z) > 0.01) hero.setPosition(x, p.y, z)
   }
 
   function floorQuery(): FloorQuery {
@@ -1122,9 +1147,62 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
   }
 
   /** Fixed wide view from a high corner inside the story room. */
+  // ---------------------------------------------------------------------------
+  // Line of sight for story cameras: anything tall (wall, hedge, pillar, bookcase)
+  // between the lens and the person blocks the view, whatever its mesh is called.
+  // ---------------------------------------------------------------------------
+  const sightRay = new THREE.Raycaster()
+  sightRay.camera = new THREE.PerspectiveCamera()
+  const tallCache = new WeakMap<THREE.Object3D, boolean>()
+  const sightBox = new THREE.Box3()
+  const sightSize = new THREE.Vector3()
+
+  function isTallBlocker(obj: THREE.Object3D): boolean {
+    const known = tallCache.get(obj)
+    if (known !== undefined) return known
+    let tall = false
+    let o: THREE.Object3D | null = obj
+    let skip = false
+    while (o) {
+      if (/hero|npc|character|story-npc|story-props|prop-|dynmesh|marker|guide|sky|floor|ground|terrain|rug|carpet|grass|road/i.test(o.name || '')) {
+        skip = true
+        break
+      }
+      o = o.parent
+    }
+    if (!skip && (obj as THREE.Mesh).isMesh && !(obj as THREE.SkinnedMesh).isSkinnedMesh) {
+      sightBox.setFromObject(obj)
+      sightBox.getSize(sightSize)
+      tall = sightSize.y > 1.2 && Math.max(sightSize.x, sightSize.z) > 0.25
+    }
+    tallCache.set(obj, tall)
+    return tall
+  }
+
+  function sightBlocked(from: THREE.Vector3, to: THREE.Vector3): boolean {
+    if (deps.camera.wallBetween(from, to)) return true
+    const dir = new THREE.Vector3().subVectors(to, from)
+    const dist = dir.length()
+    if (dist < 0.3) return false
+    dir.multiplyScalar(1 / dist)
+    sightRay.set(from, dir)
+    sightRay.near = 0.05
+    sightRay.far = Math.max(0.1, dist - 0.35)
+    sightRay.camera = deps.camera.camera
+    const hits = sightRay.intersectObjects(deps.scene.children, true)
+    for (const h of hits) {
+      if (!h.object.visible) continue
+      const mat = (h.object as THREE.Mesh).material as THREE.Material | undefined
+      if (mat && mat.transparent && (mat.opacity ?? 1) < 0.5) continue
+      if (isTallBlocker(h.object)) return true
+    }
+    return false
+  }
+
   function frameStoryStage(rebuild = false): void {
     if (!stagePos || !stageLook || rebuild) {
       const room = storyRoom()
+      stageRoom = room
       const floorY = deps.worldManager.floorY
       const look = new THREE.Vector3(room.cx, floorY + 1.05, room.cz)
       const sights: THREE.Vector3[] = [look.clone()]
@@ -1137,9 +1215,7 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
         const p = hero.getPosition()
         sights.push(new THREE.Vector3(p.x, floorY + 1.15, p.z))
       }
-      const pose = pickStoryCamera(room, floorY, look, sights, (from, to) =>
-        deps.camera.wallBetween(from, to),
-      )
+      const pose = pickStoryCamera(room, floorY, look, sights, (from, to) => sightBlocked(from, to))
       stagePos = pose.position
       stageLook = pose.lookAt
     }
@@ -3111,6 +3187,7 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
       if (phase === 'playing' || phase === 'find' || phase === 'talk') {
         frameStoryStage(false)
         lockStoryMotion()
+        if (canRoam()) keepInRoom()
       }
 
       const budget = { used: 0, max: 5 }

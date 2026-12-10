@@ -351,8 +351,11 @@ body {
   pointer-events: none !important;
 }
 
-body.story-playing .mobile-pad,
-body.story-playing #joy-base {
+/* Stories: the joystick shows only while the child may walk Yusuf around the room. */
+body.story-playing:not(.story-roam) .mobile-pad,
+body.story-playing:not(.story-roam) #joy-base,
+body.cutscene-active .mobile-pad,
+body.cutscene-active #joy-base {
   display: none !important;
   pointer-events: none !important;
 }

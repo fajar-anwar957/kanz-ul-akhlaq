@@ -57,6 +57,13 @@ export class StoryAreaController {
 
   /** Soft-pull Yusuf inside; show edge hint + arrow when near/outside. */
   enforce(player: PlayerController): void {
+    // Cutscenes and talks place Yusuf themselves: no pull, no "The story is here!" hint.
+    const cls = document.body.classList
+    if (cls.contains('cutscene-active') || cls.contains('story-talking')) {
+      this.clearGuide()
+      this.hideToast()
+      return
+    }
     const pos = player.getPosition()
     const cx = this.zone.centre.x
     const cz = this.zone.centre.z
