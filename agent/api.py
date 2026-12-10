@@ -228,7 +228,28 @@ def session_start(body: StartBody) -> dict[str, Any]:
             value = _pick_value(memory, menu)
             recipe = load_fallback_recipe(value, hero, reason=f"memory_recover:{detail[:80]}")
             return recipe
-        raise HTTPException(status_code=500, detail=detail) from exc
+        # Any other error: save the full error to a file (so it can be checked
+        # later) and still give the child a library story instead of a 500.
+        import traceback
+        from datetime import datetime
+        from pathlib import Path
+
+        try:
+            log = Path(__file__).resolve().parent / "output" / "last_error.txt"
+            log.parent.mkdir(parents=True, exist_ok=True)
+            log.write_text(
+                f"{datetime.now().isoformat()} /session/start\n{traceback.format_exc()}",
+                encoding="utf-8",
+            )
+        except Exception:
+            pass
+        traceback.print_exc()
+        try:
+            from orchestrator import load_fallback_recipe, _normalize_hero
+
+            return load_fallback_recipe("kindness", _normalize_hero(body.hero), reason=f"agent_error:{detail[:120]}")
+        except Exception:
+            raise HTTPException(status_code=500, detail=detail) from exc
 
 
 @app.post("/session/events")
