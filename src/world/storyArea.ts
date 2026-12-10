@@ -59,7 +59,8 @@ export class StoryAreaController {
   enforce(player: PlayerController): void {
     // Cutscenes and talks place Yusuf themselves: no pull, no "The story is here!" hint.
     const cls = document.body.classList
-    if (cls.contains('cutscene-active') || cls.contains('story-talking')) {
+    // During a story the story player keeps Yusuf inside the room itself.
+    if (cls.contains('cutscene-active') || cls.contains('story-talking') || cls.contains('story-playing')) {
       this.clearGuide()
       this.hideToast()
       return

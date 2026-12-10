@@ -129,7 +129,9 @@ export function pickClearShot(
   group: ShotSubject[],
   blocked: SightTest,
 ): PickedShot | null {
-  const [near, far] = WANT[kind] ?? WANT.closeup
+  const small = a.height < 0.8 && kind !== 'wide'
+  // A kitten or a hen: come close and low, like kneeling next to it.
+  const [near, far] = small ? [1.0, 1.5] : WANT[kind] ?? WANT.closeup
   const look =
     kind === 'wide' && group.length > 1
       ? groupLook(group)
@@ -148,7 +150,8 @@ export function pickClearShot(
     const want = THREE.MathUtils.clamp(dist0, near, far)
     if (dist0 > want) {
       from.addScaledVector(toLook.normalize(), dist0 - want)
-      if (kind !== 'wide') from.y = THREE.MathUtils.lerp(from.y, look.y, 0.5)
+      if (small) from.y = look.y + 0.55
+      else if (kind !== 'wide') from.y = THREE.MathUtils.lerp(from.y, look.y, 0.5)
     }
     const fa = face(a)
     if (blocked(from, fa) && blocked(from, chest(a))) continue

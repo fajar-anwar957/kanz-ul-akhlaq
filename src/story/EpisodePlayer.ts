@@ -1392,7 +1392,7 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
       if (near < 0.6) return true
       if (skip.some((s) => Math.hypot(b.x - s.x, b.z - s.z) < 0.3)) {
         // The partner may be in frame, but not as a big blur in front of the lens.
-        if (near < 1.5) return true
+        if (near < 1.8) return true
         continue
       }
       const t = (b.x - from.x) * seg.x + (b.z - from.z) * seg.z
