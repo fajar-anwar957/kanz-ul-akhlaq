@@ -173,7 +173,34 @@ function classifyError(err: unknown, httpStatus?: number, bodyText?: string): Fa
   return 'unknown'
 }
 
+/**
+ * Backup library stories (v3 cartoon episodes) bundled into the game, so a
+ * backup story still plays with the new cutscenes, walking and cards even when
+ * the agent is down or returns an error.
+ */
+const BACKUP_EPISODES = import.meta.glob('../../agent/library/episodes/*.json', {
+  import: 'default',
+})
+
+async function loadBackupEpisode(): Promise<SceneRecipe | null> {
+  const loaders = Object.values(BACKUP_EPISODES)
+  if (!loaders.length) return null
+  const start = Math.floor(Math.random() * loaders.length)
+  for (let i = 0; i < loaders.length; i++) {
+    try {
+      const raw = await loaders[(start + i) % loaders.length]()
+      const story = asPlayableStory(JSON.parse(JSON.stringify(raw)))
+      if (story) return toSceneRecipe(story)
+    } catch {
+      /* try the next one */
+    }
+  }
+  return null
+}
+
 async function loadFallbackRecipe(): Promise<SceneRecipe> {
+  const episode = await loadBackupEpisode()
+  if (episode) return episode
   const pick = FALLBACK_LIST[Math.floor(Math.random() * Math.min(10, FALLBACK_LIST.length))]
   const tried = [pick, ...FALLBACK_LIST.filter((p) => p !== pick)]
   for (const path of tried) {
@@ -188,6 +215,15 @@ async function loadFallbackRecipe(): Promise<SceneRecipe> {
     }
   }
   return builtInFallback()
+}
+
+/** v3 episodes keep all their fields; older recipes go through normalizeRecipe. */
+function toPlayableRecipe(raw: unknown): SceneRecipe | null {
+  if (raw && typeof raw === 'object' && Number((raw as { version?: unknown }).version ?? 0) >= 3) {
+    const story = asPlayableStory(raw)
+    return story ? toSceneRecipe(story) : null
+  }
+  return normalizeRecipe(raw)
 }
 
 /** How long "Play today's story" waits for the prepared story before the library. */
@@ -517,7 +553,7 @@ export function createAgentClient(baseUrl = AGENT_API_BASE): AgentClient {
         } catch {
           throw Object.assign(new Error('session/start: bad JSON'), { cause: 'schema' as FallbackCause })
         }
-        const recipe = normalizeRecipe(data.recipe ?? data)
+        const recipe = toPlayableRecipe(data.recipe ?? data)
         if (!recipe) {
           throw Object.assign(new Error('session/start: unexpected recipe shape'), {
             cause: 'schema' as FallbackCause,
@@ -590,7 +626,7 @@ export function createAgentClient(baseUrl = AGENT_API_BASE): AgentClient {
           reasoning: data.reasoning ?? (data.recipe as { reasoning?: unknown })?.reasoning,
           critic_score: data.critic_score ?? (data.recipe as { critic_score?: number })?.critic_score,
         }
-        const recipe = normalizeRecipe(data.recipe ? { ...(data.recipe as object), ...merged } : data)
+        const recipe = toPlayableRecipe(data.recipe ? { ...(data.recipe as object), ...merged } : data)
         if (!recipe) return null
         lastStatus = data.fallback_used ? 'backup' : 'agent'
         lastCause = data.fallback_used ? 'validation' : 'ok'

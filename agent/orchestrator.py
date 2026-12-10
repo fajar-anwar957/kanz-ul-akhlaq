@@ -280,6 +280,33 @@ def load_fallback_recipe(
     reason: str = "pipeline_failed",
 ) -> dict[str, Any]:
     hero = _normalize_hero(hero)
+    # Prefer a hand-written library episode (v3), so the backup still plays with
+    # the new cartoon cutscenes. Old recipes are only the last resort.
+    try:
+        ep = pick_library_episode(value=value, hero=hero)
+        if ep is None:
+            from library.loader import get_episode, list_episodes
+
+            rows = list_episodes()
+            if rows:
+                ep = get_episode(rows[uuid.uuid4().int % len(rows)]["id"])
+        if ep is not None:
+            recipe = strip_model_hadith_text(adapt_library_episode(ep, hero=hero))
+            recipe["recipe_id"] = (
+                f"fallback-{date.today().isoformat()}-{recipe.get('episode_id') or 'lib'}-{uuid.uuid4().hex[:6]}"
+            )
+            recipe["version"] = 3
+            recipe["fallback_used"] = True
+            recipe["fallback_kind"] = "library_backup"
+            recipe["fallback_reason"] = reason
+            recipe["agents_ran"] = []
+            recipe["timings_ms"] = {}
+            recipe["groq_calls"] = 0
+            recipe["critic_score"] = 8.0
+            recipe["critic_notes"] = {"pass": True, "fixes": [], "local": True}
+            return recipe
+    except Exception as exc:  # noqa: BLE001
+        print(f"[fallback] library backup failed, using old recipe: {exc}")
     path = FALLBACK_DIR / f"{value}.json"
     if not path.exists():
         files = sorted(FALLBACK_DIR.glob("*.json"))
