@@ -1,12 +1,27 @@
 # Kanz AI Kids App: Build Prompts
 
-Run these one at a time, in order. Start a NEW agent chat for each prompt.
-Wait until one finishes before starting the next.
+## How to run them (unattended, overnight)
 
-Before prompt 1: merge the branch that contains `app/SPEC.md` and this file.
+There are two lanes that can run AT THE SAME TIME, in two separate agent
+chats, because they work in different folders:
 
-Every prompt already contains the shared rules, so you can paste each one
-as it is.
+* Lane A (agent backend, folder agent/ only): Prompt 3.
+  Start it in its own chat right away.
+* Lane B (the app, folder app/ only): Prompts 1, 2, 4, 5, 6, 7, 8, 9, 10
+  in this order. Paste Prompt 1 in a second chat, then type each next
+  prompt into the same chat while it is still working, so they queue and
+  run one after another. Every prompt re-reads app/SPEC.md and
+  app/BUILD_LOG.md, so a long chat is fine.
+
+Never run two Lane B prompts at the same time.
+Prompt 4 waits for Lane A by itself (it checks that agent/kids/ exists).
+Prompt 10 is the final check that makes sure every feature in SPEC.md
+works end to end and fixes what is missing.
+
+Turn on auto run for terminal commands in the agent settings, so nothing
+stops overnight waiting for a click.
+
+Every prompt already contains the shared rules, so paste each one as it is.
 
 ---
 
@@ -79,7 +94,7 @@ Task (Phase 3): Build the package agent/kids/ exactly as SPEC.md section 7 and t
 6. router.py with all endpoints in SPEC 7.6, mounted in agent/api.py under /kids. Keep every existing endpoint working. Errors never return 500 to the app: log the traceback to agent/output/last_error.txt and return a safe fallback.
 7. demo seed endpoint that writes 7 days of believable history in which one value is weak at the start and gets better after the agent adapts, so the thinking panel tells a clear story.
 8. Tests in agent/kids/tests/: profile save and load, today returns 3 missions that fit the home, the same plan is returned twice on the same day, parent message gets answered, swap works once, value_scores update, hadith endpoint returns only verified entries (and 204 when none), demo seed produces 7 days and a log. Run `py -m pytest agent/kids/tests -q` and `py -m pytest agent -q` (use python3 if py is missing) and fix until both pass.
-9. Run copy-models so app/src/data/ gets the new mission_bank.json and lines.json, and update app/src/agent/offline.ts to use them.
+9. Work ONLY inside agent/ (plus the start scripts if needed). Another agent is building app/ at the same time, so do not create or edit anything in app/ except appending your entry to app/BUILD_LOG.md at the very end.
 ```
 
 ---
@@ -92,6 +107,8 @@ Model: the strongest Claude model (Opus).
 Read app/SPEC.md fully. Shared rules: no git commands; never touch agent/.env or keys; no em dashes or en dashes in UI text; do not stop to ask questions; finish with `npm run build` passing in app/ and a BUILD_LOG entry.
 
 Task (Phase 4): Build SPEC.md sections 6.2, 6.3 and 6.9.
+- First check that agent/kids/router.py exists (built by Prompt 3 in another chat). If it does not exist yet, wait: check again every 2 minutes for up to 60 minutes. If it is still missing, build the app against the API shapes in SPEC 7.6 with the offline fallback, and note it in BUILD_LOG.
+- Run app/scripts/copy-models.mjs so app/src/data/ gets agent/kids/mission_bank.json and lines.json, and update app/src/agent/offline.ts to use them (offline planner must give the same kind of plan as the agent: 3 missions plus 1 together mission that fit the home and age).
 - app/src/agent/client.ts with every /kids endpoint, 6 second timeout, offline fallback through offline.ts, and an online or offline status.
 - Home screen: top bar, week strip, MascotStage with Yusuf (or Mariyam) and Billu in a room background that changes with time of day, swipeable Today's plan cards (Missions, Story, Game, Prayers) with progress, START MY DAY flow.
 - Missions screen: the 3 daily missions plus the together mission (tagged "with Ammi" or "with Abbu", needs both the child tick and the parent PIN) as SPEC 6.11 says. Mission cards flip open, I DID IT and CAN'T TODAY, the three proof types (self plus feeling, photo with compression to max 800 px, parent PIN for double coins), mission swap once per day.
@@ -187,3 +204,22 @@ Task (Phase 9):
 5. Polish pass over every screen at 390 x 844 and 768 x 1024: no overflow, no console errors, consistent spacing, all text translated in en, ur and roman, Urdu right to left, loading skeletons, empty states with the mascot, every async action has a timeout and an offline path.
 6. Write app/README.md: how to run, how to demo for judges in 3 minutes (onboarding, today's missions, mark one done, play one game, open the parent area and the agent thinking panel, run demo mode), and the list of agent roles.
 ```
+
+---
+
+## Prompt 10: Final check, every feature working end to end
+
+Model: the strongest Claude model (Opus). Not Auto.
+
+```
+Read app/SPEC.md and app/BUILD_LOG.md fully. Shared rules: no git commands; never read, print or change agent/.env or keys; no em dashes or en dashes in UI text; never show hadith text unless it is a verified bank entry; do not stop to ask questions, fix things yourself.
+
+Task (Phase 10): make sure the whole app works as one product, with every feature in SPEC.md section 6 and 7.
+1. Make a checklist in app/FEATURE_CHECK.md: one line per feature and sub feature in SPEC sections 4, 5, 6 and 7 (onboarding steps, home, missions with all proof types, together missions, mirror world, Billu care and growth, room, garden, shop, mascot customise, all 10 games, Motion Story with all 15 shots and the choice and quiz, prayers with lamps, times and streak, night recap, rewards with coins, XP, levels, streak freeze, 20 badges, weekly gift, real rewards, family goal, parent area with every setting, agent thinking panel, demo mode, i18n en, ur, roman with RTL, sounds and music toggles, haptics, PWA install and offline).
+2. Go through the checklist one by one. For each item, open the code and test it (run the app, use Playwright or the browser tools if available, at 390 x 844). Mark it DONE, FIXED or MISSING. Build every MISSING item and fix every broken one now. Do not leave placeholders where SPEC asks for a real feature.
+3. Start the agent (python3 api.py inside agent/, or py on Windows) and test the full flow with the agent ON: onboarding, today's plan from /kids/today, mark a mission done, swap a mission, play a game, read the story, light a prayer lamp, send a parent message and check tomorrow's plan answers it, run demo mode and see the thinking panel. Then stop the agent and test the same flow OFFLINE. Fix anything that breaks.
+4. Run `npm run build` in app/ and `py -m pytest agent -q` (python3 -m pytest on Mac) and fix until both pass with zero errors.
+5. Add start.sh in the repo root for Mac: starts the agent (agent/.venv if it exists, python3 api.py) and the app (npm run dev in app/) and opens http://localhost:5180. Make it executable. Keep start.bat working on Windows.
+6. Finish app/README.md (how to run on Windows and Mac, the 3 minute judge demo) and add the final BUILD_LOG entry with the full checklist result.
+```
+
