@@ -217,6 +217,51 @@ Unlocking: 1 game is free each day, more unlock as missions are done.
   simple illustrated SVG backgrounds by place: home, school, farm, masjid,
   street).
 
+### 6.7b Motion Story (looks like a cartoon video, made by templates)
+The agent is NOT a video maker, so it never controls the camera or timing
+directly. All the professional work lives in tested code templates. The
+agent only fills in a small JSON and picks from fixed menus.
+
+* Player: `app/src/story/MotionStoryPlayer.tsx`. Each page plays one shot
+  template for 4 to 8 seconds: background image layer, optional foreground
+  layer, the 3D Yusuf and Billu (or their PNG portraits) on top, subtitle
+  with word highlight, narration (speechSynthesis), music bed and sound
+  effects. Tap to skip ahead, auto advance, pause button.
+* Shot templates (`app/src/story/shots.ts`), each with fixed easing,
+  duration, layer motion and default sound:
+  `establish_zoom_in`, `pan_left_to_right`, `pan_right_to_left`,
+  `hero_walks_in_left`, `hero_walks_in_right`, `closeup_hero`,
+  `closeup_pet`, `two_shot`, `pet_jumps_heart`, `surprise_shake`,
+  `thinking_pause`, `celebrate_confetti`, `sad_soft_rain`,
+  `day_to_night_fade`, `choice_freeze` (pauses and shows the choice cards).
+* Moods allowed: happy, sad, think, cheer, talk, sleep, surprised.
+* Backgrounds: a scene library in `app/public/scenes/<place>_<variant>.webp`
+  (places: home_kitchen, home_room, home_courtyard, garden, farm,
+  classroom, school_yard, masjid_courtyard, street, park, night_sky).
+  Until real art exists, ship good looking illustrated SVG placeholders
+  for every place so nothing is ever blank.
+* Agent output (from the Storyteller), validated by a strict schema:
+```
+{ "story_id", "title", "value", "pages": [
+    { "shot": <template name>, "place": <place>, "hero_mood": <mood>,
+      "pet_mood": <mood>|null, "line": str, "sfx": str|null,
+      "choice": null | { "prompt": str, "options": [ {"text": str, "next_page": int} ] } } ],
+  "quiz": [ {"q": str, "options": [str], "answer": int} ] }
+```
+* Checker: any unknown shot, place or mood is replaced with a safe default
+  (`two_shot`, `home_room`, `happy`), lines longer than 140 characters are
+  trimmed at a sentence end, and the story must have 5 to 8 pages and one
+  choice. Invalid stories fall back to a library story.
+* Optional free background generation (off unless keys exist in
+  `agent/.env`): the agent may generate a NEW background with NO people in
+  it through Cloudflare Workers AI (FLUX schnell, free daily allowance),
+  then Pollinations as a second try, and caches every image under
+  `agent/output/kids/scenes/` so each prompt is made once. Characters are
+  always our own Yusuf and Billu layered on top, never generated. A fixed
+  safe style prompt is added ("soft children's book illustration, warm
+  colours, no people, no text"). Parents can hide any generated image.
+  If generation fails or is off, the scene library is used.
+
 ### 6.8 Prayers
 * Five lamps: Fajr, Dhuhr, Asr, Maghrib, Isha. Tap to light after praying.
 * Prayer times computed offline with the `adhan` npm package. Location:
@@ -250,7 +295,13 @@ Unlocking: 1 game is free each day, more unlock as missions are done.
 * Agent report in plain words (see 7.5).
 * "Tell the agent" box: parent writes a message ("He fought with his
   brother today") and the agent changes tomorrow's plan.
-* Add custom missions. Set real rewards. Turn games on or off.
+* Add custom missions. Set real rewards.
+* Together missions: the agent also plans 1 small mission per day that a
+  parent and child do together (pray one salah together, read a story
+  together, cook something simple together, visit Dada and Dadi). It shows
+  on the child's mission list with a "with Ammi" or "with Abbu" tag and in
+  the parent area. Both must tick it (parent with PIN). Extra coins for
+  the child and a "Family Team" badge path. Turn games on or off.
   Daily screen time limit. Notification toggles. Language.
 * Multiple child profiles on one device.
 
@@ -298,6 +349,8 @@ Mission = { "id", "title", "why", "value", "icon", "coins",
   language. Fallback: `agent/kids/mission_bank.json` with at least 80
   missions tagged by value, age groups and needs (for example
   needs `goat`, `plants`, `dadi`).
+* Also plans 1 together mission (parent plus child), see 6.11. Mission
+  bank entries for these have `"together": true`.
 * Writes 2 to 4 log lines explaining the choices.
 
 ### 7.3 Storyteller
