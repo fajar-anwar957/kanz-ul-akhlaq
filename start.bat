@@ -12,11 +12,16 @@ set "AGENT_PORT=8000"
 set "GAME_URL=http://localhost:5173"
 set "HEALTH_URL=http://localhost:%AGENT_PORT%/health"
 
+REM Pick a working Python: "python" can be the Microsoft Store shortcut, then use "py".
+set "PY=python"
+python --version >nul 2>&1
+if errorlevel 1 set "PY=py"
+
 REM Start agent if /health is not already answering
 curl -s -m 2 "%HEALTH_URL%" >nul 2>&1
 if errorlevel 1 (
   echo Starting agent on port %AGENT_PORT% ...
-  start "Kanz Agent" cmd /k "cd /d "%~dp0agent" && set PORT=%AGENT_PORT% && python api.py"
+  start "Kanz Agent" cmd /k "cd /d "%~dp0agent" && set PORT=%AGENT_PORT% && %PY% api.py"
 ) else (
   echo Agent already answering on port %AGENT_PORT%.
 )
