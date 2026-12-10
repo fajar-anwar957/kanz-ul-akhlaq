@@ -59,7 +59,7 @@
   <!-- Arabic — larger, wider feel -->
   <text x="430" y="158" text-anchor="middle" direction="rtl"
     font-family="'Amiri','Scheherazade New','Noto Naskh Arabic','Arial',sans-serif"
-    font-size="118" font-weight="700" letter-spacing="6"
+    font-size="118" font-weight="700"
     fill="url(#gold)" stroke="#6D4C00" stroke-width="2.2" filter="url(#glow)">كنز الأخلاق</text>
 
   <!-- Latin — wider tracking, richer teal -->
