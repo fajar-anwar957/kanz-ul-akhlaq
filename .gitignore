@@ -30,3 +30,7 @@ agent/logs/
 agent/output/
 agent/eval/output/
 agent/data/
+
+# Python virtual env (Mac/Linux)
+.venv/
+agent/.venv/
