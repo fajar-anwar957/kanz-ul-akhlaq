@@ -61,6 +61,7 @@ export interface PlayerController {
   setMovementLocked(locked: boolean): void
   /** Story walks move Yusuf by script: play the walk cycle at this speed (0 = stop). */
   setScriptedWalk(speed: number): void
+  isMovementLocked(): boolean
   dispose(world: RAPIER.World): void
 }
 
@@ -485,6 +486,10 @@ export function createPlayer(
     }
   }
 
+  function isMovementLocked(): boolean {
+    return movementLocked
+  }
+
   function dispose(world: RAPIER.World): void {
     world.removeCharacterController(controller)
     world.removeRigidBody(body)
@@ -513,6 +518,7 @@ export function createPlayer(
     setScriptedWalk(speed: number) {
       scriptedWalk = Math.max(0, speed)
     },
+    isMovementLocked,
     dispose,
   }
 }

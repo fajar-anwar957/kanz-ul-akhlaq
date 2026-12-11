@@ -16,6 +16,7 @@ import {
 import { fetchNotedHadith, peekStoryQuestion, type NotedHadith } from '../agent/AgentClient'
 import type { AreaDef, ChoiceDef, DialogueLine, HeroId } from '../types/data'
 import { getKidsReturnUrl, goKidsReturn } from '../game/kidsReturn'
+import { mountProgress } from '../progress/main'
 
 export interface LibraryEpisodeSummary {
   id: string
@@ -38,6 +39,8 @@ export interface UICallbacks {
   onBackToMap: () => void
   onBackToMenu: () => void
   onHint: () => void
+  /** Cycle Behind / Shoulder / Ahead. */
+  onCycleView?: () => void
   onDialogueNext: () => void
   onChoice: (choice: ChoiceDef) => void
   onRewardContinue: () => void
@@ -54,6 +57,8 @@ export interface UICallbacks {
   onExploreCity?: () => void
   /** Dev: launch one library episode by id. */
   onPlayLibraryEpisode?: (episodeId: string) => void
+  /** LOCAL TEST: open Daily Tasks panel from the main menu. */
+  onOpenDailyTasks?: () => void
 }
 
 export interface IntroScreenOptions {
@@ -116,6 +121,9 @@ export interface UIController {
   bindMobilePad(handlers: {
     setAxis: (x: number, z: number) => void
   }): void
+  /** Hold Look buttons. The returned function releases that hold. */
+  bindLookPad(onHold: (yaw: number, pitch: number) => () => void): void
+  setCameraViewLabel(label: string): void
   setAgentStatus(
     status: 'live' | 'offline' | 'unknown' | 'hidden' | 'agent' | 'backup',
     reason?: string,
@@ -331,6 +339,17 @@ export function createUI(host: HTMLElement, cb: UICallbacks): UIController {
     show('#screen-menu')
     syncKidsReturnButtons()
   }
+
+  function showProgress(): void {
+    show('#screen-progress')
+    const el = host.querySelector<HTMLElement>('#progress-in-game')
+    if (el) mountProgress(el, { onBack: () => showMenu() })
+  }
+
+  host.querySelector('#btn-menu-progress')?.addEventListener('click', () => {
+    sound.play('click')
+    showProgress()
+  })
 
   function showLibrary(episodes: LibraryEpisodeSummary[]): void {
     show('#screen-library')
@@ -793,6 +812,44 @@ export function createUI(host: HTMLElement, cb: UICallbacks): UIController {
     })
   }
 
+  function bindLookPad(onHold: (yaw: number, pitch: number) => () => void): void {
+    const bind = (id: string, yaw: number, pitch: number) => {
+      const el = host.querySelector<HTMLElement>(id)
+      if (!el) return
+      let release: (() => void) | null = null
+      const start = (e: PointerEvent) => {
+        e.preventDefault()
+        e.stopPropagation()
+        if (release) return
+        release = onHold(yaw, pitch)
+        try {
+          el.setPointerCapture(e.pointerId)
+        } catch {
+          /* ignore */
+        }
+      }
+      const end = (e: PointerEvent) => {
+        if (e.pointerId != null) e.preventDefault()
+        release?.()
+        release = null
+      }
+      el.addEventListener('pointerdown', start)
+      el.addEventListener('pointerup', end)
+      el.addEventListener('pointercancel', end)
+    }
+    bind('#look-left', -1, 0)
+    bind('#look-right', 1, 0)
+    bind('#look-up', 0, -1)
+    bind('#look-down', 0, 1)
+  }
+
+  function setCameraViewLabel(label: string): void {
+    const el = host.querySelector('#view-mode-label')
+    if (el) el.textContent = label
+    const btn = host.querySelector<HTMLButtonElement>('#btn-view')
+    if (btn) btn.setAttribute('aria-label', `Camera view: ${label}. Press to change.`)
+  }
+
   return {
     root: host,
     setLoadingProgress,
@@ -832,6 +889,8 @@ export function createUI(host: HTMLElement, cb: UICallbacks): UIController {
     showReward,
     hideAllScreens,
     bindMobilePad,
+    bindLookPad,
+    setCameraViewLabel,
     setAgentStatus,
   }
 }
@@ -851,6 +910,10 @@ function wire(host: HTMLElement, cb: UICallbacks): void {
   click('#btn-intro-play', () => cb.onIntroPlay())
   click('#btn-intro-skip', () => cb.onSkipIntro())
   click('#btn-menu-play', () => cb.onPlay())
+  click('#btn-menu-daily-tasks', () => cb.onOpenDailyTasks?.())
+  click('#btn-menu-parents', () => {
+    window.location.href = '/parent.html'
+  })
   click('#btn-menu-library', () => cb.onOpenLibrary?.())
   click('#btn-library-back', () => (cb.onCloseLibrary ? cb.onCloseLibrary() : cb.onBackToMenu()))
   click('#btn-menu-settings', () => cb.onOpenSettings())
@@ -859,6 +922,7 @@ function wire(host: HTMLElement, cb: UICallbacks): void {
   click('#btn-hero-mariyam', () => cb.onSelectHero('mariyam'))
   click('#btn-pause', () => cb.onPause())
   click('#btn-hint', () => cb.onHint())
+  click('#btn-view', () => cb.onCycleView?.())
   click('#btn-back-map', () => cb.onBackToMap())
   click('#btn-resume', () => cb.onResume())
   click('#btn-pause-settings', () => cb.onOpenSettings())
@@ -1021,9 +1085,17 @@ function buildMarkup(): string {
       </div>
       <div class="menu-actions">
         <button id="btn-menu-play" class="btn btn-play">Play today's story</button>
+        <button id="btn-menu-daily-tasks" class="btn btn-secondary" type="button">Daily Tasks</button>
+        <button id="btn-menu-parents" class="btn btn-secondary">Parents</button>
+        <button id="btn-menu-progress" class="btn btn-secondary">Progress</button>
+        <button id="btn-menu-library" class="btn btn-secondary">Library</button>
       </div>
     </div>
     <button id="btn-menu-settings" class="menu-gear" type="button" aria-label="Settings">⚙</button>
+  </div>
+
+  <div id="screen-progress" class="screen hidden">
+    <div id="progress-in-game"></div>
   </div>
 
   <div id="screen-library" class="screen hidden">
@@ -1081,6 +1153,10 @@ function buildMarkup(): string {
     </div>
     <div id="hud-goal-star" class="hud-goal-star hidden" aria-hidden="true">⭐</div>
     <div class="hud-actions">
+      <button id="btn-view" class="btn btn-secondary" type="button" aria-label="Camera view: Behind. Press to change.">
+        View
+        <em id="view-mode-label">Behind</em>
+      </button>
       <button id="btn-hint" class="btn btn-ghost">Hint</button>
       <button id="btn-pause" class="btn btn-secondary">Pause</button>
     </div>
@@ -1089,6 +1165,13 @@ function buildMarkup(): string {
       <div id="joy-base" class="joy-base">
         <div id="joy-knob" class="joy-knob"></div>
       </div>
+    </div>
+    <div class="look-pad" aria-label="Look around">
+      <button id="look-up" class="look-btn" type="button" aria-label="Look up">▲</button>
+      <button id="look-left" class="look-btn" type="button" aria-label="Turn left">◀</button>
+      <span class="look-pad-label">Look</span>
+      <button id="look-right" class="look-btn" type="button" aria-label="Turn right">▶</button>
+      <button id="look-down" class="look-btn" type="button" aria-label="Look down">▼</button>
     </div>
   </div>
 

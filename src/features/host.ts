@@ -14,6 +14,7 @@ import { ballWithBilal } from './ball_with_bilal'
 import { tidyBedroom } from './tidy_bedroom'
 import { collectEggs } from './collect_eggs'
 import { waterPlants } from './water_plants'
+import { dailyTasks } from './daily_tasks' // LOCAL TEST — restore before commit
 
 const FEATURES: FeatureModule[] = [
   parkLitter,
@@ -26,6 +27,7 @@ const FEATURES: FeatureModule[] = [
   tidyBedroom,
   collectEggs,
   waterPlants,
+  dailyTasks, // LOCAL TEST — restore before commit
 ]
 
 const byId = new Map(FEATURES.map((f) => [f.id, f]))

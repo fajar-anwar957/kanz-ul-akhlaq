@@ -1,0 +1,128 @@
+.progress-body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: "Baloo 2", "Segoe UI", sans-serif;
+  color: #0c4a6e;
+  background:
+    radial-gradient(ellipse 80% 40% at 0% 0%, rgba(240, 180, 41, 0.35), transparent 55%),
+    linear-gradient(180deg, #5eb8e8 0%, #e8f6fc 55%);
+}
+
+#progress-app,
+#screen-progress {
+  --ink: #0c4a6e;
+  --teal: #0d9488;
+  --gold: #d97706;
+  --panel: rgba(255, 255, 255, 0.94);
+  --line: rgba(12, 74, 110, 0.12);
+  --font: "Baloo 2", "Segoe UI", sans-serif;
+  --font-ar: "Amiri", serif;
+  color: var(--ink);
+  font-family: var(--font);
+  text-align: left;
+}
+
+#progress-app .wrap,
+#screen-progress .wrap {
+  width: min(1080px, calc(100% - 28px));
+  margin: 0 auto;
+  padding: 28px 0 48px;
+}
+
+#progress-app h1,
+#screen-progress h1 { margin: 0 0 6px; font-size: 2rem; }
+
+#progress-app .lede,
+#screen-progress .lede { margin: 0 0 18px; max-width: 46rem; }
+
+#progress-app .panel,
+#screen-progress .panel {
+  background: var(--panel);
+  border-radius: 22px;
+  padding: 18px;
+  box-shadow: 0 12px 32px rgba(12, 74, 110, 0.12);
+  margin-bottom: 16px;
+}
+
+#progress-app label,
+#screen-progress label { display: block; font-weight: 700; margin: 12px 0 4px; }
+
+#progress-app input,
+#progress-app select,
+#progress-app textarea,
+#screen-progress input,
+#screen-progress select,
+#screen-progress textarea {
+  width: 100%;
+  font: inherit;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 2px solid var(--line);
+  background: #fff;
+}
+
+#progress-app .check,
+#screen-progress .check { display: flex; gap: 10px; align-items: flex-start; font-weight: 600; margin-top: 14px; }
+
+#progress-app .check input,
+#screen-progress .check input { width: auto; margin-top: 4px; }
+
+#progress-app button,
+#progress-app .linkish,
+#screen-progress button,
+#screen-progress .linkish {
+  font: inherit;
+  font-weight: 800;
+  border: 0;
+  border-radius: 999px;
+  padding: 10px 16px;
+  background: var(--teal);
+  color: white;
+  cursor: pointer;
+}
+
+#progress-app button.ghost,
+#screen-progress button.ghost { background: white; color: var(--ink); border: 2px solid var(--line); }
+
+#progress-app .row,
+#screen-progress .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+#progress-app .error,
+#screen-progress .error { color: #b91c1c; font-weight: 700; }
+
+#progress-app .muted,
+#screen-progress .muted { color: #0369a1; }
+
+#progress-app .grid,
+#screen-progress .grid { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 16px; }
+
+#progress-app .cards,
+#screen-progress .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
+
+#progress-app .card,
+#screen-progress .card { background: #f0fdfa; border-radius: 16px; padding: 12px; }
+
+#progress-app .card strong,
+#screen-progress .card strong { display: block; font-size: 1.6rem; }
+
+#progress-app .badge,
+#screen-progress .badge {
+  display: inline-block;
+  margin: 4px 4px 0 0;
+  background: #fff7ed;
+  color: var(--gold);
+  border-radius: 999px;
+  padding: 2px 8px;
+  font-size: 0.85rem;
+}
+
+#progress-app .urdu,
+#screen-progress .urdu { font-family: var(--font-ar); font-size: 1.25rem; direction: rtl; }
+
+#progress-app canvas,
+#screen-progress canvas { width: 100%; height: auto; background: #fff; border-radius: 16px; }
+
+@media (max-width: 800px) {
+  #progress-app .grid,
+  #screen-progress .grid { grid-template-columns: 1fr; }
+}

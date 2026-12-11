@@ -273,6 +273,22 @@ def _pick_value(memory: dict[str, Any], menu: dict[str, Any]) -> str:
     return values[len(recent) % len(values)] if values else "kindness"
 
 
+def _progress_game_value(child_id: str, menu_values: list[str]) -> str | None:
+    """Prefer a progress-tracking target when this child was onboarded.
+
+    Returns None for every other child, so existing generation is unchanged.
+    """
+    try:
+        from progress.bridge import preferred_game_value
+
+        picked = preferred_game_value(child_id, menu_values)
+    except Exception:
+        return None
+    if picked in menu_values:
+        return picked
+    return None
+
+
 def load_fallback_recipe(
     value: str,
     hero: str,
@@ -412,6 +428,12 @@ def build_today_recipe(
                 if key in values:
                     value_hint = key
                     break
+        # Onboarded progress children practise their chosen values.
+        # An explicit `value=` argument still wins.
+        if value is None:
+            focused = _progress_game_value(child_id, values)
+            if focused:
+                value_hint = focused
     budget = _CallBudget()
     best_recipe: dict[str, Any] | None = None
     best_score = -1.0
