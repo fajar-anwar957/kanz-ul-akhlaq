@@ -76,7 +76,11 @@ function prepareModel(root: THREE.Object3D, castShadow: boolean): void {
             standard.side = THREE.DoubleSide
           } else {
             standard.roughness = Math.min(0.92, Math.max(0.35, standard.roughness ?? 0.7))
-            standard.metalness = Math.min(0.25, standard.metalness ?? 0.05)
+            // High metalness without an env map turns textured characters charcoal-dark.
+            standard.metalness = Math.min(0.12, standard.metalness ?? 0.05)
+            if (standard.emissive && standard.map) {
+              standard.emissiveIntensity = Math.max(standard.emissiveIntensity ?? 0, 0.05)
+            }
           }
         }
         return mat

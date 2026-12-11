@@ -53,7 +53,7 @@ export function startMusic(): void {
   try {
     if (!useSettings.getState().music) return
     if (!music) {
-      music = make('/audio/music.wav', true, 0.22)
+      music = make('/audio/music.wav', true, 0.12)
       music.on('load', () => {
         musicOk = true
       })

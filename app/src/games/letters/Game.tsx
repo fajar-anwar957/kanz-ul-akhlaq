@@ -43,12 +43,29 @@ export function LetterGame() {
   const { t } = useT()
   return (
     <GameShell gameId="letters" title={t('game_letters')} rules={t('rules_letters')} seconds={120}>
-      {(api) => <Trace count={api.difficulty === 1 ? 4 : api.difficulty === 2 ? 8 : 28} running={api.running} onDone={api.finish} />}
+      {(api) => (
+        <Trace
+          count={api.difficulty === 1 ? 4 : api.difficulty === 2 ? 8 : 28}
+          running={api.running}
+          onDone={api.finish}
+          onFeedback={api.feedback}
+        />
+      )}
     </GameShell>
   )
 }
 
-function Trace({ count, running, onDone }: { count: number; running: boolean; onDone: (stars: Stars) => void }) {
+function Trace({
+  count,
+  running,
+  onDone,
+  onFeedback,
+}: {
+  count: number
+  running: boolean
+  onDone: (stars: Stars) => void
+  onFeedback: (ok: boolean) => void
+}) {
   const { t } = useT()
   const [index, setIndex] = useState(0)
   const [stroke, setStroke] = useState(0)
@@ -63,6 +80,7 @@ function Trace({ count, running, onDone }: { count: number; running: boolean; on
     const x = ((event.clientX - rect.left) / rect.width) * 300
     const y = ((event.clientY - rect.top) / rect.height) * 300
     if (!near(path, x, y)) {
+      if (!bad) onFeedback(false)
       setBad(true)
       return
     }
@@ -71,6 +89,7 @@ function Trace({ count, running, onDone }: { count: number; running: boolean; on
     if (hit >= 0) seen.current.add(hit)
     if (seen.current.size >= Math.ceil(path.length * 0.7)) {
       seen.current.clear()
+      onFeedback(true)
       if (stroke + 1 < letter.strokes.length) setStroke(stroke + 1)
       else if (index + 1 < count) {
         setIndex(index + 1)
@@ -82,8 +101,16 @@ function Trace({ count, running, onDone }: { count: number; running: boolean; on
   return (
     <div className="stack">
       <p>{t('trace_letter')} {letter.name} · {index + 1}/{count}</p>
-      {bad ? <p className="error">{t('stay_on_path')}</p> : null}
-      <svg viewBox="0 0 300 300" className="play-area" onPointerMove={point} onPointerDown={point}>
+      <div className="game-progress" aria-hidden>
+        <span style={{ width: `${((index + stroke / Math.max(1, letter.strokes.length)) / count) * 100}%` }} />
+      </div>
+      {bad ? <p className={`error${bad ? ' game-card-shake' : ''}`}>{t('stay_on_path')}</p> : null}
+      <svg
+        viewBox="0 0 300 300"
+        className={`play-area letter-trace${bad ? ' letter-trace--bad' : ''}`}
+        onPointerMove={point}
+        onPointerDown={point}
+      >
         <polyline points={path.map((pair) => pair.join(',')).join(' ')} fill="none" stroke="#A5C4FF" strokeWidth="18" strokeLinecap="round" />
         {path.map(([x, y], i) => <circle key={i} cx={x} cy={y} r="6" fill="#3B2A6B" />)}
       </svg>

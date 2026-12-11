@@ -32,8 +32,8 @@ function unlockSpeechOnce(): void {
 }
 
 /**
- * Bilal's voice caption — no portrait emoji, no speaker button.
- * He talks out loud; a soft subtitle mirrors the line.
+ * Host voice caption — Zuzu (and speech.ts) sync Talking via utterance onStart/onEnd.
+ * Soft subtitle mirrors the spoken line; no duplicate audio.
  */
 export function BilalTalk({ text, lang, auto = true, onceKey, onSpeakingChange }: Props) {
   const { lang: current } = useT()
@@ -71,9 +71,9 @@ export function BilalTalk({ text, lang, auto = true, onceKey, onSpeakingChange }
         return
       }
       lastSpoken.current = text
-      onSpeakRef.current?.(true)
       speakCute(text, {
         lang: voice,
+        onStart: () => onSpeakRef.current?.(true),
         onEnd: () => {
           if (!cancelled) onSpeakRef.current?.(false)
         },
@@ -114,7 +114,7 @@ export function BilalTalk({ text, lang, auto = true, onceKey, onSpeakingChange }
   return (
     <div className="bilal-talk" role="status" aria-live="polite">
       <p className="bilal-talk-text">{visible}</p>
-      <span className="bilal-talk-hint">Bilal</span>
+      <span className="bilal-talk-hint">Zuzu</span>
     </div>
   )
 }

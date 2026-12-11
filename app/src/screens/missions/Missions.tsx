@@ -76,10 +76,10 @@ export function Missions() {
     : t('with_ammi')
 
   return (
-    <ScreenShell>
+    <ScreenShell className="companion-rail">
       <div className="missions-layout">
         <TopBar />
-        <BilalTalk text={bilalStall('missions', lang, 'missions-open')} auto={false} />
+        <BilalTalk text={bilalStall('missions', lang, 'missions-open')} auto onceKey="missions-open" />
         {flow ? <p className="tiny">{t('step_of', { n: 1, total: 4 })}</p> : null}
         <div className="missions-list">
           {cards.map((mission) => {

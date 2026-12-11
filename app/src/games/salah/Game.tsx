@@ -17,7 +17,14 @@ export function SalahGame() {
   const { t } = useT()
   return (
     <GameShell gameId="salah" title={t('game_salah')} rules={t('rules_salah')} seconds={100}>
-      {(api) => <OrderGame steps={STEPS.slice(0, api.difficulty === 1 ? 5 : api.difficulty === 2 ? 6 : 8)} running={api.running} onDone={api.finish} />}
+      {(api) => (
+        <OrderGame
+          steps={STEPS.slice(0, api.difficulty === 1 ? 5 : api.difficulty === 2 ? 6 : 8)}
+          running={api.running}
+          onDone={api.finish}
+          onFeedback={api.feedback}
+        />
+      )}
     </GameShell>
   )
 }

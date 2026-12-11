@@ -24,6 +24,7 @@ const names = [
   'thief_animated.glb',
   'uncle_saeed.glb',
   'yusuf.glb',
+  'zuzu.glb',
 ]
 
 await mkdir(destDir, { recursive: true })

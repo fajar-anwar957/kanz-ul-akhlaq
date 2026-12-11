@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { motion } from 'framer-motion'
+import { motion, AnimatePresence } from 'framer-motion'
 import { GameShell } from '../shell/GameShell'
 import { SITUATIONS } from './data'
 import { useT } from '../../i18n'
@@ -9,12 +9,32 @@ export function GoodOrNotGame() {
   const { t } = useT()
   return (
     <GameShell gameId="good-or-not" title={t('game_good')} rules={t('rules_good')} seconds={90}>
-      {(api) => <Deck difficulty={api.difficulty} age={api.age} running={api.running} onDone={api.finish} />}
+      {(api) => (
+        <Deck
+          difficulty={api.difficulty}
+          age={api.age}
+          running={api.running}
+          onDone={api.finish}
+          onFeedback={api.feedback}
+        />
+      )}
     </GameShell>
   )
 }
 
-function Deck({ difficulty, age, running, onDone }: { difficulty: 1 | 2 | 3; age: string; running: boolean; onDone: (stars: Stars) => void }) {
+function Deck({
+  difficulty,
+  age,
+  running,
+  onDone,
+  onFeedback,
+}: {
+  difficulty: 1 | 2 | 3
+  age: string
+  running: boolean
+  onDone: (stars: Stars) => void
+  onFeedback: (ok: boolean) => void
+}) {
   const { lang, t } = useT()
   const cards = useMemo(() => {
     const pool = SITUATIONS.filter((item) => item.age === 'all' || item.age === age)
@@ -23,44 +43,58 @@ function Deck({ difficulty, age, running, onDone }: { difficulty: 1 | 2 | 3; age
   }, [age, difficulty])
   const [index, setIndex] = useState(0)
   const [right, setRight] = useState(0)
+  const [flash, setFlash] = useState<'good' | 'bad' | null>(null)
   const card = cards[index]
   if (!card) return null
 
   function answer(kind: boolean) {
     if (!running) return
     const good = kind === card.kind
+    onFeedback(good)
+    setFlash(good ? 'good' : 'bad')
     const nextRight = right + (good ? 1 : 0)
     setRight(nextRight)
-    if (index + 1 >= cards.length) {
-      const ratio = nextRight / cards.length
-      onDone(ratio >= 0.85 ? 3 : ratio >= 0.6 ? 2 : ratio >= 0.3 ? 1 : 0)
-    } else setIndex(index + 1)
+    window.setTimeout(() => {
+      setFlash(null)
+      if (index + 1 >= cards.length) {
+        const ratio = nextRight / cards.length
+        onDone(ratio >= 0.85 ? 3 : ratio >= 0.6 ? 2 : ratio >= 0.3 ? 1 : 0)
+      } else setIndex(index + 1)
+    }, 420)
   }
 
   return (
     <div className="stack">
       <div className="game-progress" aria-hidden>
-        <span style={{ width: `${((index) / Math.max(1, cards.length)) * 100}%` }} />
+        <span style={{ width: `${(index / Math.max(1, cards.length)) * 100}%` }} />
       </div>
       <p className="tiny">{t('kind_side')} → · ← {t('not_kind')}</p>
-      <motion.div
-        key={card.text[lang]}
-        className="good-card"
-        initial={{ rotateY: -90, opacity: 0.4 }}
-        animate={{ rotateY: 0, opacity: 1 }}
-        transition={{ duration: 0.28 }}
-        drag="x"
-        dragConstraints={{ left: 0, right: 0 }}
-        onDragEnd={(_, info) => {
-          if (info.offset.x > 80) answer(true)
-          if (info.offset.x < -80) answer(false)
-        }}
-      >
-        <p>{card.text[lang]}</p>
-      </motion.div>
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={card.text[lang]}
+          className={`good-card${flash === 'good' ? ' good-card--yes' : ''}${flash === 'bad' ? ' good-card--no' : ''}`}
+          initial={{ rotateY: -90, opacity: 0.4, scale: 0.94 }}
+          animate={{
+            rotateY: 0,
+            opacity: 1,
+            scale: flash === 'good' ? 1.04 : flash === 'bad' ? 0.98 : 1,
+            x: flash === 'bad' ? [0, -8, 8, -6, 6, 0] : 0,
+          }}
+          exit={{ rotateY: 90, opacity: 0, scale: 0.92 }}
+          transition={{ duration: 0.32 }}
+          drag="x"
+          dragConstraints={{ left: 0, right: 0 }}
+          onDragEnd={(_, info) => {
+            if (info.offset.x > 80) answer(true)
+            if (info.offset.x < -80) answer(false)
+          }}
+        >
+          <p>{card.text[lang]}</p>
+        </motion.div>
+      </AnimatePresence>
       <div className="grid-2">
-        <button type="button" className="option" onClick={() => answer(false)}>{t('not_kind')}</button>
-        <button type="button" className="option" onClick={() => answer(true)}>{t('kind_side')}</button>
+        <button type="button" className="option option-press" onClick={() => answer(false)}>{t('not_kind')}</button>
+        <button type="button" className="option option-press" onClick={() => answer(true)}>{t('kind_side')}</button>
       </div>
     </div>
   )

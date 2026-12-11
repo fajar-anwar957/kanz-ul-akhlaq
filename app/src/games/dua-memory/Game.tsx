@@ -10,12 +10,29 @@ export function DuaMemoryGame() {
   const { t } = useT()
   return (
     <GameShell gameId="dua-memory" title={t('game_dua')} rules={t('rules_dua')} seconds={100}>
-      {(api) => <Board pairs={api.difficulty === 1 ? 4 : api.difficulty === 2 ? 5 : 6} running={api.running} onDone={api.finish} />}
+      {(api) => (
+        <Board
+          pairs={api.difficulty === 1 ? 4 : api.difficulty === 2 ? 5 : 6}
+          running={api.running}
+          onDone={api.finish}
+          onFeedback={api.feedback}
+        />
+      )}
     </GameShell>
   )
 }
 
-function Board({ pairs, running, onDone }: { pairs: number; running: boolean; onDone: (stars: Stars) => void }) {
+function Board({
+  pairs,
+  running,
+  onDone,
+  onFeedback,
+}: {
+  pairs: number
+  running: boolean
+  onDone: (stars: Stars) => void
+  onFeedback: (ok: boolean) => void
+}) {
   const { lang } = useT()
   const cards = useMemo(() => {
     const picked = DUAS.slice(0, pairs)
@@ -28,6 +45,7 @@ function Board({ pairs, running, onDone }: { pairs: number; running: boolean; on
   const [open, setOpen] = useState<string[]>([])
   const [matched, setMatched] = useState<string[]>([])
   const [tries, setTries] = useState(0)
+  const [shakeKey, setShakeKey] = useState<string | null>(null)
 
   function tap(card: Card) {
     if (!running || matched.includes(card.pair) || open.includes(card.key)) return
@@ -41,6 +59,7 @@ function Board({ pairs, running, onDone }: { pairs: number; running: boolean; on
     const good = a?.pair === card.pair
     setTries((value) => value + 1)
     if (good) {
+      onFeedback(true)
       const done = [...matched, card.pair]
       setMatched(done)
       setOpen([])
@@ -49,8 +68,13 @@ function Board({ pairs, running, onDone }: { pairs: number; running: boolean; on
         onDone(ratio > 0.8 ? 3 : ratio > 0.5 ? 2 : 1)
       }
     } else {
+      onFeedback(false)
       setOpen(next)
-      window.setTimeout(() => setOpen([]), 700)
+      setShakeKey(card.key)
+      window.setTimeout(() => {
+        setOpen([])
+        setShakeKey(null)
+      }, 700)
     }
   }
 
@@ -59,14 +83,15 @@ function Board({ pairs, running, onDone }: { pairs: number; running: boolean; on
       {cards.map((card) => {
         const show = open.includes(card.key) || matched.includes(card.pair)
         const isMatched = matched.includes(card.pair)
+        const shaking = shakeKey === card.key || (shakeKey && open.includes(card.key))
         return (
           <button
             key={card.key}
             type="button"
-            className={`game-card-flip${show ? ' open' : ''}${isMatched ? ' matched' : ''}`}
+            className={`game-card-flip${show ? ' open' : ''}${isMatched ? ' matched' : ''}${shaking ? ' game-card-shake' : ''}`}
             onClick={() => tap(card)}
           >
-            {show ? card.label : '؟'}
+            <span className="game-card-face">{show ? card.label : '؟'}</span>
           </button>
         )
       })}

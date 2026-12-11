@@ -52,32 +52,78 @@ type Props = {
   onSpot: (id: string, label: string, reward: number) => void
 }
 
-function frameCamera(placeId: MapPlaceId, width: number) {
+function frameCamera(placeId: MapPlaceId, width: number, height: number) {
   const cam = EXPLORE_CAM[placeId]
+  const aspect = width / Math.max(1, height)
   const phone = width < 860
-  const pull = phone ? 0.5 : 0.92
+  const wide = aspect >= 1.2
+  // Keep the set in frame: slightly closer on phones, a touch higher/farther on ultrawide.
+  const pull = phone ? 0.62 : wide ? 1.05 : 0.92
+  const lift = phone ? 0.82 : wide ? 1.18 : 1.0
   const pos: [number, number, number] = [
     cam.target[0] + (cam.pos[0] - cam.target[0]) * pull,
-    cam.target[1] + (cam.pos[1] - cam.target[1]) * (phone ? 0.72 : 0.96),
+    cam.target[1] + (cam.pos[1] - cam.target[1]) * lift + (wide ? 0.8 : 0),
     cam.target[2] + (cam.pos[2] - cam.target[2]) * pull,
   ]
-  const fov = phone ? Math.min(48, cam.fov + 4) : cam.fov
-  return { pos, target: cam.target, fov, phone }
+  // Aim a bit lower on wide screens so grass fills the lower half instead of empty sky.
+  const target: [number, number, number] = [
+    cam.target[0],
+    cam.target[1] - (wide ? 0.35 : 0),
+    cam.target[2],
+  ]
+  const fov = phone ? Math.min(48, cam.fov + 4) : wide ? Math.min(46, cam.fov + 6) : cam.fov
+  return { pos, target, fov, phone, wide }
+}
+
+function ViewportSync() {
+  const gl = useThree((state) => state.gl)
+  const camera = useThree((state) => state.camera)
+  const setSize = useThree((state) => state.setSize)
+
+  useEffect(() => {
+    const el = gl.domElement.parentElement?.parentElement ?? gl.domElement.parentElement
+    if (!el || typeof ResizeObserver === 'undefined') return
+
+    const apply = () => {
+      const width = Math.max(1, Math.round(el.clientWidth))
+      const height = Math.max(1, Math.round(el.clientHeight))
+      setSize(width, height)
+      const perspective = camera as THREE.PerspectiveCamera
+      if (typeof perspective.aspect === 'number') {
+        perspective.aspect = width / Math.max(1, height)
+        perspective.updateProjectionMatrix()
+      }
+      gl.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5))
+    }
+
+    apply()
+    const ro = new ResizeObserver(() => apply())
+    ro.observe(el)
+    window.addEventListener('resize', apply)
+    return () => {
+      ro.disconnect()
+      window.removeEventListener('resize', apply)
+    }
+  }, [gl, camera, setSize])
+
+  return null
 }
 
 function ExploreCamera({ placeId }: { placeId: MapPlaceId }) {
   const camera = useThree((state) => state.camera)
   const width = useThree((state) => state.size.width)
-  const phone = width < 860
-  const frame = useMemo(() => frameCamera(placeId, phone ? 700 : 1200), [placeId, phone])
+  const height = useThree((state) => state.size.height)
+  const frame = useMemo(() => frameCamera(placeId, width, height), [placeId, width, height])
   const target = useMemo(() => new THREE.Vector3(...frame.target), [frame])
 
   useEffect(() => {
     camera.position.set(...frame.pos)
+    camera.lookAt(target)
     const perspective = camera as THREE.PerspectiveCamera
     perspective.fov = frame.fov
+    perspective.aspect = width / Math.max(1, height)
     perspective.updateProjectionMatrix()
-  }, [camera, frame])
+  }, [camera, frame, target, width, height])
 
   return (
     <OrbitControls
@@ -86,7 +132,7 @@ function ExploreCamera({ placeId }: { placeId: MapPlaceId }) {
       enablePan={false}
       enableDamping
       autoRotate
-      autoRotateSpeed={0.35}
+      autoRotateSpeed={frame.wide ? 0.12 : 0.28}
       minPolarAngle={0.45}
       maxPolarAngle={1.28}
       minDistance={frame.phone ? 2.15 : 3.4}
@@ -132,13 +178,18 @@ function ExploreWorld({
         shadow-bias={-0.0004}
       />
       <WorldAtmosphere />
+      {/* Wide underlay so ultrawide viewports never show empty clear-color voids */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.05, 0]} receiveShadow>
+        <circleGeometry args={[48, 48]} />
+        <meshStandardMaterial color={GROUND[placeId]} roughness={1} metalness={0} />
+      </mesh>
       <mesh
         rotation={[-Math.PI / 2, 0, 0]}
         position={[0, -0.02, 0]}
         receiveShadow
         material={paint(GROUND[placeId], { roughness: 0.95 })}
       >
-        <circleGeometry args={[10, 28]} />
+        <circleGeometry args={[16, 40]} />
       </mesh>
       {placeId === 'mosque' ? (
         <PlaceModels
@@ -205,6 +256,7 @@ function ExploreWorld({
           </Html>
         )
       })}
+      <ViewportSync />
       <ExploreCamera placeId={placeId} />
     </>
   )

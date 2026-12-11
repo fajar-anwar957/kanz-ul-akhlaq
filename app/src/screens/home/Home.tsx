@@ -5,6 +5,7 @@ import { WorldHUD } from '../../design/WorldHUD'
 import { Button } from '../../design/Button'
 import { MascotStage } from '../../three/MascotStage'
 import type { MascotGesture } from '../../three/Mascot3D'
+import { ZuzuStage } from '../../three/ZuzuStage'
 import { NeighbourhoodScene, WorldErrorBoundary, type NeighbourhoodPin } from '../../three/world/NeighbourhoodScene'
 import { useProfile } from '../../state/profile'
 import { useDay } from '../../state/day'
@@ -12,6 +13,7 @@ import { useSession } from '../../state/session'
 import { useRewards } from '../../state/rewards'
 import { useMood } from '../../state/mood'
 import { useWorld } from '../../state/world'
+import { useZuzuCompanion } from '../../state/zuzuCompanion'
 import { todayKey } from '../../lib/date'
 import { ensureToday } from '../../logic/engine'
 import { celebrate } from '../../fx'
@@ -21,8 +23,6 @@ import { haptic } from '../../haptics'
 import { playCute } from '../../fxCute'
 import { MAP_PLACES, type MapPlace } from '../../data/mapPlaces'
 import { DAILY_REWARD } from '../../lib/dailyReward'
-import { bilalWelcome } from '../../data/bilalTour'
-import { speakWelcomeOnce } from '../../speech'
 import { useT } from '../../i18n'
 
 export function Home() {
@@ -39,6 +39,10 @@ export function Home() {
   const musicOn = useSettings((state) => state.music)
   const setHeroMood = useMood((state) => state.setHero)
   const mood = useMood((state) => state.hero)
+  const zuzuGesture = useZuzuCompanion((state) => state.gesture)
+  const zuzuMood = useZuzuCompanion((state) => state.mood)
+  const zuzuSpeaking = useZuzuCompanion((state) => state.speaking)
+  const reactZuzu = useZuzuCompanion((state) => state.react)
   type HubPlace = MapPlace & { locked: boolean; title: string }
   const [selected, setSelected] = useState<HubPlace | null>(null)
   const [gesture, setGesture] = useState<MascotGesture>('none')
@@ -68,15 +72,13 @@ export function Home() {
     return () => stopMusic()
   }, [musicOn])
 
-
   useEffect(() => {
     if (!booted || !child) return
-    const line = bilalWelcome(lang, child.name, `welcome-${child.id}`)
     const id = window.setTimeout(() => {
-      speakWelcomeOnce(line, { lang })
+      reactZuzu('wave')
     }, 500)
     return () => window.clearTimeout(id)
-  }, [booted, child, lang])
+  }, [booted, child, reactZuzu])
 
   useEffect(() => {
     if (!activeId) return
@@ -114,6 +116,7 @@ export function Home() {
     setSelected(place)
     setGesture('cheer')
     setHeroMood('cheer')
+    reactZuzu('point')
     window.setTimeout(() => setGesture('none'), 900)
   }
 
@@ -122,6 +125,7 @@ export function Home() {
     const route = selected.route
     play('success')
     haptic(12)
+    reactZuzu('wave')
     setEntering(true)
     window.setTimeout(() => navigate(route), 320)
   }
@@ -132,6 +136,7 @@ export function Home() {
     haptic(12)
     setGesture('wave')
     setHeroMood('happy')
+    reactZuzu('cheer')
     useRewards.getState().addCoins(activeId, 2)
     window.setTimeout(() => setGesture('none'), 1000)
   }
@@ -140,9 +145,25 @@ export function Home() {
     if (claimDaily(activeId, todayKey())) {
       celebrate()
       play('success')
+      reactZuzu('jump')
+      window.setTimeout(() => reactZuzu('cheer'), 900)
     }
     setDailyOpen(false)
   }
+
+  const buddyGesture = zuzuSpeaking ? 'talk' : (selected ? 'point' : zuzuGesture)
+  const buddyMood = zuzuSpeaking ? 'talk' : zuzuMood
+  const buddyCaption = zuzuSpeaking
+    ? (lang === 'ur' ? 'زوزو بات کر رہی ہے…' : 'Zuzu is talking…')
+    : selected
+      ? (lang === 'ur' ? `چلو ${selected.title} دیکھیں!` : `Let's check the ${selected.label}!`)
+      : (lang === 'ur' ? `السلام علیکم ${child.name}! چلو گھومیں!` : `Assalamu alaikum ${child.name}! Let's explore!`)
+
+  // Steer Zuzu toward the chosen neighbourhood pin so pointing feels intentional.
+  const zuzuDock =
+    selected?.id === 'park' || selected?.id === 'mosque' || selected?.id === 'city' ? 'left'
+      : selected?.id === 'school' || selected?.id === 'kitchen' || selected?.id === 'yard' ? 'right'
+        : selected?.id === 'home' ? 'mid' : 'home'
 
   return (
     <ScreenShell className="hub-shell" tabs>
@@ -193,10 +214,6 @@ export function Home() {
             </div>
           ) : null}
 
-          <button type="button" className="hub-poke" onClick={pokeHero}>
-            Tap friends
-          </button>
-
           {greeting ? (
             <button type="button" className="hub-greeting" onClick={() => setGreeting(false)}>
               <span className="hub-sun">☀️</span>
@@ -204,9 +221,31 @@ export function Home() {
             </button>
           ) : null}
 
-          <div className="hub-buddy">
-            <img src="/portraits/mariyam_cheer.svg" alt="" />
-            <p>{bilalWelcome(lang, child.name, `welcome-${child.id}`)}</p>
+          <button type="button" className="hub-poke" onClick={pokeHero}>
+            Tap friends
+          </button>
+
+          <div
+            className={`hub-buddy hub-buddy--free hub-buddy--${zuzuDock}${zuzuSpeaking ? ' is-talking' : ''}${selected ? ' is-pointing' : ''}`}
+            aria-label="Zuzu"
+          >
+            <button
+              type="button"
+              className="hub-buddy-zuzu"
+              onClick={() => reactZuzu(selected ? 'point' : 'wave')}
+            >
+              <ZuzuStage
+                size="lg"
+                transparent
+                mood={buddyMood}
+                gesture={buddyGesture}
+                onTap={() => reactZuzu(selected ? 'point' : 'wave')}
+              />
+            </button>
+            <p className="hub-buddy-bubble">
+              <strong>Zuzu</strong>
+              <span>{buddyCaption}</span>
+            </p>
           </div>
 
           <div className={`hub-enter-shade${entering ? ' on' : ''}`} />
