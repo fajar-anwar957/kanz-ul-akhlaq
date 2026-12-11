@@ -248,6 +248,12 @@ async function main(): Promise<void> {
       }
       void playTodaysStory(saved)
     },
+    // LOCAL TEST — restore before commit
+    onOpenDailyTasks: () => {
+      void import('./features/daily_tasks').then((mod) => {
+        mod.openDailyTasksPanel()
+      })
+    },
     onOpenLibrary: () => {
       void (async () => {
         try {
@@ -1952,6 +1958,11 @@ async function main(): Promise<void> {
       })
       story.registerStoryFeature('classroom_look', async () => {
         ui.showHint('You look carefully around the classroom.')
+      })
+      // LOCAL TEST — restore before commit
+      story.registerStoryFeature('daily_tasks', async () => {
+        const mod = await import('./features/daily_tasks')
+        mod.openDailyTasksPanel()
       })
     })
 
