@@ -4,8 +4,21 @@ export const AGENT_API_BASE =
   // Prefer Vite proxy in the browser so CORS never blocks the game
   (typeof window !== 'undefined' ? '/agent-api' : 'http://localhost:8000')
 
-/** Default child id used when starting a session (until a parent/login flow exists). */
+/** Default child id used when no parent has saved a child on this device. */
 export const DEFAULT_CHILD_ID = 'c001'
+
+const PLAY_CHILD_KEY = 'kanz_play_child'
+
+/** Child the parent page last selected. The story uses that profile. */
+export function playChildId(): string {
+  try {
+    const saved = localStorage.getItem(PLAY_CHILD_KEY)
+    if (saved && saved.trim()) return saved.trim()
+  } catch {
+    /* private mode */
+  }
+  return DEFAULT_CHILD_ID
+}
 
 /** Short probe for /health. */
 export const AGENT_HEALTH_TIMEOUT_MS = 5_000

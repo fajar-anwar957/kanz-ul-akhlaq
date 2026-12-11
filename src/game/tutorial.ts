@@ -34,7 +34,7 @@ const STEPS: TutorialStep[] = [
     id: 'look',
     title: 'Look around',
     guide: 'Great! Now look around the room.',
-    instruction: 'Drag on the screen (or move the mouse) to turn the camera.',
+    instruction: 'Use the Look buttons, or drag the screen, to turn and see what is in front of you. Press View to change the camera.',
     hintKind: 'look',
   },
   {

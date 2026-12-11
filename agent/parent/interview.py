@@ -71,71 +71,162 @@ def needs_interview(child: dict[str, Any]) -> tuple[bool, str]:
     return False, "none"
 
 
-def _fallback_reply(mode: str, turn: int, parent_text: str) -> dict[str, Any]:
-    """Rule-based path when the LLM is unavailable."""
-    low = (parent_text or "").lower()
-    questions = [
-        "Which values should we gently practise first — honesty, sharing, helping, or respect for elders?",
-        "What does your child struggle with most at home right now?",
-        "What does your child love — hobbies, animals, games, stories?",
-        "Are there any topics or scenes we should avoid in the game?",
-        "What does a normal school day look like for them (morning, after school, bedtime)?",
-    ]
-    if turn <= 1:
-        return {
-            "reply": (
-                "Assalamu alaikum! I'm here to learn about your child so the stories feel right. "
-                + questions[0]
-            ),
-            "interview_done": False,
-            "draft_profile": None,
-        }
-    if turn < 6:
-        return {
-            "reply": f"JazakAllah khair — noted. {questions[min(turn - 1, len(questions) - 1)]}",
-            "interview_done": False,
-            "draft_profile": None,
-        }
+# Parent words → menu value ids. Longer phrases are checked by listing specific keys first.
+_VALUE_WORDS: tuple[tuple[str, tuple[str, ...]], ...] = (
+    ("respect_for_elders", ("respect", "elder", "father", "abbu", "dada", "dadi", "grandfather", "grandmother")),
+    ("kindness_to_animals", ("animal", "cat", "dog", "bird")),
+    ("keeping_promises", ("promise",)),
+    ("cleanliness", ("clean",)),
+    ("gratitude", ("grateful", "gratitude", "shukr")),
+    ("staying_safe", ("stranger", "staying safe")),
+    ("honesty", ("honest", "truth", "lie", "lying")),
+    ("sharing", ("share",)),
+    ("helping", ("help",)),
+    ("patience", ("patient", "patience")),
+    ("kindness", ("kind",)),
+)
 
-    goals = []
-    for key in (
-        "honesty",
-        "sharing",
-        "helping",
-        "respect",
-        "kindness",
-        "patience",
-        "gratitude",
-        "cleanliness",
-        "promise",
-        "animal",
-        "safe",
-    ):
-        if key in low or any(key in m.get("content", "").lower() for m in []):
-            pass
-    # Parse lightly from last message
-    goals = [g for g in ["honesty", "sharing", "helping", "respect_for_elders"] if g.replace("_", " ") in low or g in low]
+_NOTHING = {"no", "none", "nothing", "nope", "nah", "n/a", "na", "no thanks"}
+
+_NEXT_QUESTION = {
+    "goals": "Which values should we gently practise first — honesty, sharing, helping, or respect for elders?",
+    "struggles": "What does your child struggle with most at home right now?",
+    "interests": "What does your child love — hobbies, animals, games, stories?",
+    "avoid": "Are there any topics or scenes we should avoid in the game?",
+    "routine": "What does a normal school day look like for them (morning, after school, bedtime)?",
+}
+
+
+def _values_in(text: str) -> list[str]:
+    low = (text or "").lower()
+    found: list[str] = []
+    for key, words in _VALUE_WORDS:
+        if any(word in low for word in words) and key not in found:
+            found.append(key)
+    return found
+
+
+def _slot_for_question(question: str) -> str:
+    q = (question or "").lower()
+    if "struggle" in q:
+        return "struggles"
+    if "love" in q or "hobbies" in q or "interest" in q:
+        return "interests"
+    if "avoid" in q:
+        return "avoid"
+    if "school day" in q or "routine" in q:
+        return "routine"
+    return "goals"
+
+
+def _is_nothing(text: str) -> bool:
+    low = (text or "").strip().lower().rstrip(".!")
+    return low in _NOTHING or low.startswith("no ") or low.startswith("nothing")
+
+
+def profile_from_messages(messages: list[dict[str, Any]]) -> dict[str, Any]:
+    """Read the parent's own answers. Each reply belongs to the question before it."""
+    goals: list[str] = []
+    weak: list[str] = []
+    struggles: list[str] = []
+    interests: list[str] = []
+    avoid: list[str] = []
+    routine = ""
+    asked = {"goals": False, "struggles": False, "interests": False, "avoid": False, "routine": False}
+    question = ""
+    for message in messages:
+        role = message.get("role")
+        content = str(message.get("content") or "").strip()
+        if role == "assistant":
+            question = content
+            continue
+        if role != "user" or not content:
+            continue
+        slot = _slot_for_question(question)
+        asked[slot] = True
+        if slot == "goals":
+            for value in _values_in(content):
+                if value not in goals:
+                    goals.append(value)
+        elif slot == "struggles":
+            struggles = [content[:160]]
+            for value in _values_in(content):
+                if value not in weak:
+                    weak.append(value)
+        elif slot == "interests":
+            if not _is_nothing(content):
+                interests = [content[:80]]
+        elif slot == "avoid":
+            if not _is_nothing(content):
+                avoid = [content[:80]]
+        elif slot == "routine":
+            if not _is_nothing(content):
+                routine = content[:160]
+    if not weak:
+        weak = list(goals[:2])
     if not goals:
-        goals = ["honesty", "sharing"]
-    weak = ["sharing"] if "shar" in low else ["honesty"] if "truth" in low or "honest" in low else ["helping"]
-    draft = {
+        goals = list(weak[:3])
+    return {
         "goals": goals[:3],
         "weak_values": weak[:2],
-        "interests": ["stories", "play"],
-        "avoid": [],
-        "struggles": weak[:2],
-        "routine": "School days with play time after school.",
+        "interests": interests,
+        "avoid": avoid,
+        "struggles": struggles or weak[:2],
+        "routine": routine,
+        "asked": asked,
     }
-    if "avoid" in low or "don't" in low or "do not" in low:
-        draft["avoid"] = [parent_text.strip()[:80]] if parent_text.strip() else []
+
+
+def _fallback_reply(mode: str, messages: list[dict[str, Any]]) -> dict[str, Any]:
+    """Rule-based path when the LLM is unavailable. Uses every parent answer, not the last line."""
+    facts = profile_from_messages(messages)
+    asked = facts.pop("asked")
+    order = ("goals", "struggles", "interests", "avoid", "routine")
+    missing = next((slot for slot in order if not asked.get(slot)), None)
+    if missing:
+        question = _NEXT_QUESTION[missing]
+        if not any(m.get("role") == "assistant" for m in messages):
+            reply = (
+                "Assalamu alaikum! I'm here to learn about your child so the stories feel right. "
+                + question
+            )
+        else:
+            reply = f"JazakAllah khair — noted. {question}"
+        return {"reply": reply, "interview_done": False, "draft_profile": None}
+
     summary = (
-        f"Thanks! I'll focus on {', '.join(draft['goals'])}. "
-        f"We'll practise gently around {', '.join(draft['weak_values'])}. "
+        f"Thanks! I'll focus on {', '.join(facts['goals']) or 'kindness'}. "
+        f"We'll practise gently around {', '.join(facts['weak_values']) or 'that'}. "
         "Please confirm or edit the summary on the next screen."
     )
     if mode == "weekly":
         summary = "Weekly check-in saved. " + summary
-    return {"reply": summary, "interview_done": True, "draft_profile": draft}
+    return {"reply": summary, "interview_done": True, "draft_profile": facts}
+
+
+def _prefer_parent_words(draft: dict[str, Any], facts: dict[str, Any]) -> dict[str, Any]:
+    """Keep values the parent actually said when a model reply copies the example."""
+    asked = facts.get("asked") or {}
+    merged = {
+        "goals": list(draft.get("goals") or []),
+        "weak_values": list(draft.get("weak_values") or []),
+        "interests": list(draft.get("interests") or []),
+        "avoid": list(draft.get("avoid") or []),
+        "struggles": list(draft.get("struggles") or []),
+        "routine": str(draft.get("routine") or ""),
+    }
+    if facts.get("goals"):
+        merged["goals"] = list(facts["goals"])
+    if asked.get("struggles"):
+        merged["weak_values"] = list(facts.get("weak_values") or [])
+        merged["struggles"] = list(facts.get("struggles") or [])
+    if asked.get("interests"):
+        merged["interests"] = list(facts.get("interests") or [])
+    if asked.get("avoid"):
+        merged["avoid"] = list(facts.get("avoid") or [])
+    if asked.get("routine"):
+        merged["routine"] = str(facts.get("routine") or "")
+    return merged
 
 
 def _history_blob(messages: list[dict[str, Any]]) -> str:
@@ -221,7 +312,6 @@ def send_message(child_id: str, text: str) -> dict[str, Any]:
         ensure_ascii=False,
     )
 
-    turn = sum(1 for m in messages if m.get("role") == "user")
     parsed: dict[str, Any]
     try:
         raw = ask_llm(
@@ -236,7 +326,11 @@ def send_message(child_id: str, text: str) -> dict[str, Any]:
         if not isinstance(parsed, dict):
             raise ValueError("not a dict")
     except (LLMError, json.JSONDecodeError, ValueError, TypeError):
-        parsed = _fallback_reply(str(state.get("mode") or "first"), turn, parent_text)
+        parsed = _fallback_reply(str(state.get("mode") or "first"), messages)
+
+    facts = profile_from_messages(messages)
+    if not parsed.get("interview_done") and all(facts.get("asked", {}).values()):
+        parsed = _fallback_reply(str(state.get("mode") or "first"), messages)
 
     reply = str(parsed.get("reply") or "Thank you — tell me a little more.").strip()
     messages.append({"role": "assistant", "content": reply})
@@ -245,6 +339,8 @@ def send_message(child_id: str, text: str) -> dict[str, Any]:
     done = bool(parsed.get("interview_done"))
     draft = parsed.get("draft_profile")
     if done and isinstance(draft, dict):
+        draft = _prefer_parent_words(draft, facts)
+        parsed["draft_profile"] = draft
         state["draft_profile"] = {
             "goals": list(draft.get("goals") or []),
             "weak_values": list(draft.get("weak_values") or []),

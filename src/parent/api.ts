@@ -1,10 +1,17 @@
-/** Parent desk talks to the parent test agent (default port 8001). */
+/** Parent desk uses the same agent as the game when opened from Vite. */
+
+function defaultParentApi(): string {
+  if (typeof window !== 'undefined' && (window.location.port === '5173' || window.location.port === '4173')) {
+    return '/agent-api'
+  }
+  return 'http://localhost:8001'
+}
 
 export const AGENT_API_BASE =
   (typeof localStorage !== 'undefined' && localStorage.getItem('parent_api_base')) ||
   (typeof import.meta !== 'undefined' && (import.meta.env?.VITE_PARENT_API_URL as string)) ||
   (typeof import.meta !== 'undefined' && (import.meta.env?.VITE_AGENT_URL as string)) ||
-  'http://localhost:8001'
+  defaultParentApi()
 
 async function req<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`${AGENT_API_BASE}${path}`, {

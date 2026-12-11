@@ -32,6 +32,13 @@ export interface InputController {
   consumeWave(): boolean
   /** Drain look/zoom deltas accumulated since last call. */
   consumeLook(): LookInput
+  /** Held look from the look pad or Z/C/R/F. yaw -1..1 left/right, pitch -1..1 up/down. */
+  lookHold(): { yaw: number; pitch: number }
+  /** Press and hold a look direction. Call the returned function to release. */
+  addLookHold(yaw: number, pitch: number): () => void
+  /** Ask the game loop to switch Behind / Shoulder / Ahead. */
+  requestViewCycle(): void
+  consumeViewCycle(): boolean
   /**
    * Bind look/zoom to the game canvas (drag outside joystick, scroll, pinch).
    * Optional onTap fires for short clicks/taps (click-to-walk).
@@ -66,6 +73,13 @@ export function createInput(): InputController {
   let lookYaw = 0
   let lookPitch = 0
   let zoomDelta = 0
+  let holdYaw = 0
+  let holdPitch = 0
+  let keyTurnLeft = false
+  let keyTurnRight = false
+  let keyLookUp = false
+  let keyLookDown = false
+  let viewCycle = false
 
   let dragging = false
   let dragPointerId: number | null = null
@@ -130,6 +144,21 @@ export function createInput(): InputController {
           wavePressed = true
         }
         break
+      case 'KeyV':
+        if (!e.repeat) viewCycle = true
+        break
+      case 'KeyZ':
+        keyTurnLeft = true
+        break
+      case 'KeyC':
+        keyTurnRight = true
+        break
+      case 'KeyR':
+        keyLookUp = true
+        break
+      case 'KeyF':
+        keyLookDown = true
+        break
       case 'ShiftLeft':
       case 'ShiftRight':
         state.run = true
@@ -164,6 +193,18 @@ export function createInput(): InputController {
         break
       case 'KeyQ':
         state.wave = false
+        break
+      case 'KeyZ':
+        keyTurnLeft = false
+        break
+      case 'KeyC':
+        keyTurnRight = false
+        break
+      case 'KeyR':
+        keyLookUp = false
+        break
+      case 'KeyF':
+        keyLookDown = false
         break
       case 'ShiftLeft':
       case 'ShiftRight':
@@ -298,6 +339,37 @@ export function createInput(): InputController {
       lookPitch = 0
       zoomDelta = 0
       return out
+    },
+    lookHold(): { yaw: number; pitch: number } {
+      let yaw = holdYaw
+      let pitch = holdPitch
+      if (keyTurnLeft) yaw -= 1
+      if (keyTurnRight) yaw += 1
+      if (keyLookUp) pitch -= 1
+      if (keyLookDown) pitch += 1
+      return {
+        yaw: Math.max(-1, Math.min(1, yaw)),
+        pitch: Math.max(-1, Math.min(1, pitch)),
+      }
+    },
+    addLookHold(yaw: number, pitch: number): () => void {
+      holdYaw += yaw
+      holdPitch += pitch
+      let released = false
+      return () => {
+        if (released) return
+        released = true
+        holdYaw -= yaw
+        holdPitch -= pitch
+      }
+    },
+    requestViewCycle(): void {
+      viewCycle = true
+    },
+    consumeViewCycle(): boolean {
+      if (!viewCycle) return false
+      viewCycle = false
+      return true
     },
     bindLookCanvas(canvas, isJoystickTarget, onTap): void {
       canvasEl = canvas
