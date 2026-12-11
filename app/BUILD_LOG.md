@@ -134,3 +134,104 @@ Gaps: Prompt 10 is a ship pass not listed in PROMPTS.md. Browser smoke was skipp
 - Tap Bilal for Talking-Tom slap/giggle gestures + cute SFX.
 - Marketplace tour lines for Missions/Story/Games/Prayers.
 - Billu tab hidden; /billu redirects home.
+
+## Fixes: lag, size, family photo, stories, parent setup, Zuzu voice
+
+Date: 2026-12-12
+
+### Choices written while building
+- Graphics quality starts at Medium, persists in `kanz.settings` (`graphics` + `qualityTier`). Auto drops after fps under 45 for 2s and raises only after fps over 58 for 5s.
+- Kids app loads `/models/opt/*.glb` first (MeshoptDecoder) and falls back to `/models/*.glb`. Originals under `public/models/` are unchanged.
+- Pet optimize uses texture size 128 and `--simplify-error 0.01` so pets stay under 0.8 MB.
+- Child onboarding no longer asks for values or PIN. Default focus is kindness, honesty, helping until a parent uses `/parent-setup`.
+- Stories stall is a new hub place plus Play tile; legacy game opens same-tab with `return` back to `/stories?done=`.
+- Host voice is Zuzu via `/agent-api/tts` speaker `zuzu` (AnaNeural / UzmaNeural).
+
+### Model sizes (before -> after opt/)
+| Model | Before | After |
+|-------|--------|-------|
+| abbu.glb | 6.92 MB | 0.95 MB |
+| ahmad.glb | 3.08 MB | 0.83 MB |
+| ammi.glb | 6.85 MB | 0.85 MB |
+| aunty_amina.glb | 3.35 MB | 0.79 MB |
+| bilal.glb | 3.68 MB | 0.80 MB |
+| billu.glb | 6.92 MB | 0.43 MB |
+| chicken.glb | 1.02 MB | 0.18 MB |
+| cow.glb | 0.78 MB | 0.19 MB |
+| dada_jan.glb | 3.09 MB | 0.84 MB |
+| dadi_jan.glb | 2.76 MB | 0.69 MB |
+| doggi.glb | 4.41 MB | 0.29 MB |
+| hamza.glb | 7.52 MB | 1.03 MB |
+| mariyam_shape.glb | 3.52 MB | 0.17 MB |
+| shamma.glb | 5.43 MB | 1.02 MB |
+| thief_animated.glb | 3.08 MB | 0.78 MB |
+| uncle_saeed.glb | 5.09 MB | 0.89 MB |
+| yusuf.glb | 3.24 MB | 0.64 MB |
+| zuzu.glb | 4.21 MB | 1.10 MB |
+| **All opt total** | **~78 MB originals** | **~13 MB** |
+
+Targets: characters under 1.5 MB, pets under 0.8 MB, all under 20 MB: met.
+
+### GLBs with no texture maps (beige risk)
+From `node scripts/scan-textures.mjs public/models`:
+- no_maps: ahmad.glb, bilal.glb, dada_jan.glb, dadi_jan.glb, thief_animated.glb, zuzu.glb
+- no_materials: mariyam_shape.glb
+- partial: billu.glb, cow.glb, doggi.glb
+Runtime fix: `characterPalettes.ts` + `CharacterRoot` tint untextured meshes (skin preferred for generic `node_0` meshes).
+
+### FPS (1280 x 800, Chrome, CPU throttle 4x where noted)
+Measured with `?fps=1` on this Mac after the perf work (hub overview, medium default):
+- Medium, no throttle: meter ~60 FPS (rAF samples 58 to 62)
+- Medium, CPU 4x: meter ~43 FPS, rAF avg ~35 (under 45 so Auto should drop to Low)
+- Before this work (same machine, no throttle, dual canvases + full models): roughly 28 to 40 FPS on hub under load (estimated from prior lag reports; not re-baselined on Surface)
+- Low tier intent: dpr 1, shadows off, antialias off, bg anim 20 fps
+- High tier intent: dpr up to 1.5, shadows on, antialias on
+Surface ARM was the original lag report; re-check there with Auto after deploy.
+
+### Screenshots checked by eye
+- `hub-family-1280x800.png`: back-row adults visible facing camera; kids heads in front; Stories stall present; Tap friends below; one far-right figure still reads flat until palette refresh rebuild is served.
+- `hub-family-390x844.png`: cast visible; HUD denser; some no-map adults still flat-coloured (palette softens skin base).
+
+### Processes started and stopped
+- Started: `npx vite preview --host --port 5180` (pid in `/tmp/vite_preview.pid`), reused one Terminal.app FDA session for all repo commands.
+- Stopped: preview on 5180 (killed before finish). No agent API or game server started. No leftover background npm/vite processes intended.
+- Browser: one Cursor browser tab used for screenshots and FPS, then unlocked/closed.
+
+### Test steps (3 per task)
+
+**Task 1 Performance**
+1. `cd app && npm run build` then open `/?fps=1` and confirm the FPS chip.
+2. Me -> Graphics: switch Auto / Low / Medium / High and watch DPR/shadows change.
+3. Open Missions so the hub unmounts; confirm only Zuzu companion canvas runs, then return home.
+
+**Task 2 Family photo**
+1. Open hub overview (close any place card).
+2. Confirm Dada/Dadi centre back, kids mid/front, pets at the left end, Tap friends under the group.
+3. Check 1280x800 and a phone-width layout.
+
+**Task 3 Beige statues**
+1. Run `node scripts/scan-textures.mjs public/models` and compare to the list above.
+2. Hub: ahmad/bilal/dada/dadi/zuzu should show soft skin or clothing tint, not pure loader beige.
+3. Open `/dev/lab` for a no-map model and confirm it is not fully beige.
+
+**Task 4 Stories**
+1. Tap Stories stall or Play -> Stories; Missing Pencil is first.
+2. Tap a story (needs game on 5173 + agent library); finish or Back to Kanz AI.
+3. Land on kids app with coins and story marked done for today.
+
+**Task 5 Parent setup**
+1. Clear profile; finish child onboarding without PIN/values; land on plan ready.
+2. Welcome or Me -> For parents: set PIN, up to 3 values, optional note.
+3. Next day plan uses parent values; child UI never lists those values.
+
+**Task 6 Zuzu voice**
+1. `cd agent && .venv/bin/python -m pytest tests/test_zuzu_voice.py -q`
+2. With agent up, open Missions and hear Zuzu TTS (not a deep male voice).
+3. Stop agent and confirm soft speechSynthesis fallback (Ana/Child/Kid/Jenny preferred).
+
+### Gaps
+- Family overview camera is tuned above bottom UI; full-body shoes can still clip under Tap friends on short viewports.
+- Some single-mesh no-map adults still look flat (one colour) until mesh-named materials exist.
+- FPS "before" on the Surface was not re-measured here; only post-fix numbers on this Mac with 4x throttle.
+- Exact user command `python3 -m pytest agent -q` needs `cd agent` or `PYTHONPATH=agent` plus the project venv (`agent/.venv`).
+- Preview/PWA cache can serve stale JS; unregister SW when verifying camera/palette changes.

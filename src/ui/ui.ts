@@ -15,6 +15,7 @@ import {
 } from '../look'
 import { fetchNotedHadith, peekStoryQuestion, type NotedHadith } from '../agent/AgentClient'
 import type { AreaDef, ChoiceDef, DialogueLine, HeroId } from '../types/data'
+import { getKidsReturnUrl, goKidsReturn } from '../game/kidsReturn'
 
 export interface LibraryEpisodeSummary {
   id: string
@@ -319,8 +320,16 @@ export function createUI(host: HTMLElement, cb: UICallbacks): UIController {
     video.load()
   }
 
+  function syncKidsReturnButtons(): void {
+    const on = Boolean(getKidsReturnUrl())
+    host.querySelectorAll('.kids-return-btn').forEach((el) => {
+      el.classList.toggle('hidden', !on)
+    })
+  }
+
   function showMenu(): void {
     show('#screen-menu')
+    syncKidsReturnButtons()
   }
 
   function showLibrary(episodes: LibraryEpisodeSummary[]): void {
@@ -611,6 +620,7 @@ export function createUI(host: HTMLElement, cb: UICallbacks): UIController {
     hideAllScreens()
     showHud()
     $('#screen-pause').classList.remove('hidden')
+    syncKidsReturnButtons()
   }
 
   function showReward(stars: number, value: string, headline: string, message: string): void {
@@ -652,6 +662,7 @@ export function createUI(host: HTMLElement, cb: UICallbacks): UIController {
     }
     burstConfetti($('#confetti'), 72)
     sound.play('level_complete', 0.6)
+    syncKidsReturnButtons()
   }
 
   function paintHadith(hadith: NotedHadith): void {
@@ -852,6 +863,9 @@ function wire(host: HTMLElement, cb: UICallbacks): void {
   click('#btn-resume', () => cb.onResume())
   click('#btn-pause-settings', () => cb.onOpenSettings())
   click('#btn-back-menu', () => cb.onBackToMenu())
+  click('#btn-kids-return-pause', () => goKidsReturn())
+  click('#btn-kids-return-reward', () => goKidsReturn())
+  click('#btn-kids-return-menu', () => goKidsReturn())
   click('#btn-dialogue-next', () => {
     skipVoiceLine()
     cb.onDialogueNext()
@@ -1101,6 +1115,7 @@ function buildMarkup(): string {
         <button id="btn-resume" class="btn btn-play">Resume</button>
         <button id="btn-pause-settings" class="btn btn-secondary">Settings</button>
         <button id="btn-back-menu" class="btn btn-ghost">Back to menu</button>
+        <button id="btn-kids-return-pause" class="btn btn-play kids-return-btn hidden" type="button">Back to Kanz AI</button>
       </div>
     </div>
   </div>
@@ -1191,6 +1206,7 @@ function buildMarkup(): string {
       </div>
       <p class="reward-tomorrow">Come back tomorrow for a new story!</p>
       <div class="reward-actions">
+        <button id="btn-kids-return-reward" class="btn btn-play kids-return-btn hidden" type="button">Back to Kanz AI</button>
         <button id="btn-reward-continue" class="btn btn-play">Play again</button>
         <button id="btn-reward-explore" class="btn btn-ghost reward-explore" type="button">Explore the city</button>
       </div>

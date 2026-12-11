@@ -190,7 +190,7 @@ export function LocationScreen() {
             ))}
           </div>
           <div className="loc-footer">
-            <p>Visited places: {bag.visitedPlaces.length}/7 · Coins {bag.coins}</p>
+            <p>Visited places: {bag.visitedPlaces.length}/8 · Coins {bag.coins}</p>
             <Button variant="ghost" onClick={backToMap}>Back to neighbourhood</Button>
           </div>
         </div>

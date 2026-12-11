@@ -230,7 +230,7 @@ function MariyamModel({ mood, onTap }: { mood: Mood; onTap?: () => void }) {
         onTap?.()
       }}
     >
-      <CharacterRoot url={GIRL_URL} targetHeight={1.42} logical="Idle" />
+      <CharacterRoot characterId="mariyam" url={GIRL_URL} targetHeight={1.42} logical="Idle" priority />
     </group>
   )
 }

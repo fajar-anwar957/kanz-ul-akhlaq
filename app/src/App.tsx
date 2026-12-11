@@ -19,6 +19,8 @@ import { PlayScreen, GamePage } from './screens/play/Play'
 import { BilluScreen } from './screens/billu/Billu'
 import { RoomScreen, GardenScreen, ShopScreen } from './screens/room/Decor'
 import { StoryScreen } from './screens/story/Story'
+import { LibraryStoriesScreen } from './screens/stories/LibraryStories'
+import { ParentSetupScreen } from './screens/parent/ParentSetup'
 import { PrayersScreen } from './screens/prayers/Prayers'
 import { NightScreen } from './screens/night/Night'
 import { BadgesScreen, MeScreen } from './screens/me/Me'
@@ -99,6 +101,8 @@ export function App() {
           <Route path="/garden" element={<GardenScreen />} />
           <Route path="/shop" element={<ShopScreen />} />
           <Route path="/story" element={<StoryScreen />} />
+          <Route path="/stories" element={<LibraryStoriesScreen />} />
+          <Route path="/parent-setup" element={<ParentSetupScreen />} />
           <Route path="/prayers" element={<PrayersScreen />} />
           <Route path="/night" element={<NightScreen />} />
           <Route path="/me" element={<MeScreen />} />

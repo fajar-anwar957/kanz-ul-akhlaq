@@ -4,11 +4,14 @@ import { Component, useEffect, useRef, useState, type ReactNode } from 'react'
 import * as THREE from 'three'
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib'
 import type { MapPlaceId } from '../../data/mapPlaces'
-import { preloadGlbs } from '../AssetCache'
+import { modelUrl, preloadGlbs } from '../AssetCache'
+import { AdaptiveQuality } from '../AdaptiveQuality'
+import { ApplyRendererQuality } from '../CanvasQuality'
+import { getQualityConfig, useActiveTier } from '../quality'
 import { HubCast } from './HubCast'
 import { HubDressing } from './HubDressing'
 import { LocationMarker } from './LocationMarker'
-import { ANCHORS, HUB_FRAME, PLACE_ORDER, ROAD } from './layout'
+import { ANCHORS, HUB_CAST_FRAME, HUB_FRAME, PLACE_ORDER, ROAD } from './layout'
 import { CityBlock } from './locations/CityBlock'
 import { HomeBuilding } from './locations/HomeBuilding'
 import { KitchenCutaway } from './locations/KitchenCutaway'
@@ -16,7 +19,8 @@ import { MosqueBuilding } from './locations/MosqueBuilding'
 import { ParkArea } from './locations/ParkArea'
 import { SchoolBuilding } from './locations/SchoolBuilding'
 import { YardArea } from './locations/YardArea'
-import { GrassCarpet, LampPost, Ribbon, RoadDashes, RoundTree } from './props'
+import { StoriesStall } from './locations/StoriesStall'
+import { GrassCarpet, InstancedLampPosts, InstancedRoundTrees, Ribbon, RoadDashes } from './props'
 import { WorldAtmosphere } from './WorldAtmosphere'
 
 export type NeighbourhoodPin = {
@@ -36,6 +40,7 @@ type Props = {
   onPoke: () => void
   onReady?: () => void
   onCastError?: () => void
+  paused?: boolean
 }
 
 type BoundaryProps = { children: ReactNode; fallback: ReactNode }
@@ -68,15 +73,17 @@ const _right = new THREE.Vector3()
 const _up = new THREE.Vector3()
 const _rel = new THREE.Vector3()
 const _worldUp = new THREE.Vector3(0, 1, 0)
+const CAST_Z = 0.15
+/** Overview frames the family photo with a little padding (not the whole village). */
 const FRAME_POINTS = [
-  new THREE.Vector3(HUB_FRAME.minX, 0.15, HUB_FRAME.minZ),
-  new THREE.Vector3(HUB_FRAME.maxX, 0.15, HUB_FRAME.minZ),
-  new THREE.Vector3(HUB_FRAME.minX, HUB_FRAME.roof, HUB_FRAME.minZ),
-  new THREE.Vector3(HUB_FRAME.maxX, HUB_FRAME.roof, HUB_FRAME.minZ),
-  new THREE.Vector3(HUB_FRAME.minX, 0.15, HUB_FRAME.maxZ),
-  new THREE.Vector3(HUB_FRAME.maxX, 0.15, HUB_FRAME.maxZ),
-  new THREE.Vector3(HUB_FRAME.minX, 3.2, HUB_FRAME.maxZ),
-  new THREE.Vector3(HUB_FRAME.maxX, 3.2, HUB_FRAME.maxZ),
+  new THREE.Vector3(HUB_CAST_FRAME.minX - 0.6, 0.05, HUB_CAST_FRAME.minZ + CAST_Z - 0.35),
+  new THREE.Vector3(HUB_CAST_FRAME.maxX + 0.6, 0.05, HUB_CAST_FRAME.minZ + CAST_Z - 0.35),
+  new THREE.Vector3(HUB_CAST_FRAME.minX - 0.6, HUB_CAST_FRAME.headY + 0.25, HUB_CAST_FRAME.minZ + CAST_Z - 0.35),
+  new THREE.Vector3(HUB_CAST_FRAME.maxX + 0.6, HUB_CAST_FRAME.headY + 0.25, HUB_CAST_FRAME.minZ + CAST_Z - 0.35),
+  new THREE.Vector3(HUB_CAST_FRAME.minX - 0.6, 0.05, HUB_CAST_FRAME.maxZ + CAST_Z + 0.55),
+  new THREE.Vector3(HUB_CAST_FRAME.maxX + 0.6, 0.05, HUB_CAST_FRAME.maxZ + CAST_Z + 0.55),
+  new THREE.Vector3(HUB_CAST_FRAME.minX - 0.6, HUB_CAST_FRAME.headY + 0.25, HUB_CAST_FRAME.maxZ + CAST_Z + 0.55),
+  new THREE.Vector3(HUB_CAST_FRAME.maxX + 0.6, HUB_CAST_FRAME.headY + 0.25, HUB_CAST_FRAME.maxZ + CAST_Z + 0.55),
 ]
 
 /** Distance that keeps every lot inside the padded frame for this viewport. */
@@ -85,18 +92,18 @@ function frameOverview(width: number, height: number, position: THREE.Vector3, t
   const fov = narrow ? 40 : width < 980 ? 36 : 32
   const phi = narrow ? 0.76 : 0.7
   const heading = narrow ? 0.05 : 0.12
-  target.set(0, 1.2, (HUB_FRAME.minZ + HUB_FRAME.maxZ) / 2)
+  target.set(0, 1.12, CAST_Z + (HUB_CAST_FRAME.minZ + HUB_CAST_FRAME.maxZ) * 0.5)
   _dir.set(Math.sin(phi) * Math.sin(heading), Math.cos(phi), Math.sin(phi) * Math.cos(heading)).normalize()
   const vHalf = THREE.MathUtils.degToRad(fov) * 0.5
   const hHalf = Math.atan(Math.tan(vHalf) * (width / Math.max(height, 1)))
   const tanV = Math.tan(vHalf)
   const tanH = Math.tan(hHalf)
-  const padX = narrow ? 0.02 : 0.028
-  const padTop = narrow ? 0.04 : 0.04
-  const padBot = narrow ? 0.05 : 0.045
-  let lo = 12
-  let hi = 140
-  let best = 140
+  const padX = narrow ? 0.08 : 0.1
+  const padTop = narrow ? 0.12 : 0.14
+  const padBot = narrow ? 0.18 : 0.2
+  let lo = 3.5
+  let hi = 28
+  let best = 28
   for (let step = 0; step < 16; step += 1) {
     const dist = (lo + hi) * 0.5
     position.copy(target).addScaledVector(_dir, dist)
@@ -162,8 +169,14 @@ function CameraRig({ focus }: { focus: { x: number; z: number } | null }) {
       desired.current.set(focus.x + (narrow ? 3.2 : 5.2), narrow ? 7.2 : 6.6, focus.z + (narrow ? 6.4 : 7.2))
       look.current.set(focus.x, 1.35, focus.z)
     } else {
-      fov = frameOverview(width, height, desired.current, look.current)
-      desired.current.x += Math.sin(state.clock.elapsedTime / 3.4) * (narrow ? 0.12 : 0.28)
+      // Family photo overview: frame the cast above bottom UI chrome.
+      fov = narrow ? 36 : 32
+      look.current.set(-0.1, 0.25, 0.35)
+      desired.current.set(
+        Math.sin(state.clock.elapsedTime / 3.4) * (narrow ? 0.04 : 0.1),
+        narrow ? 3.6 : 3.95,
+        narrow ? 7.4 : 8.2,
+      )
     }
     const alpha = posed.current ? 1 - Math.exp(-delta * 2.8) : 1
     posed.current = true
@@ -214,9 +227,27 @@ function SelectRing({ id }: { id: MapPlaceId | null }) {
   )
 }
 
-function SceneBody({ places, selectedId, heroId, cheering, onSelect, onPoke, onCastError }: Omit<Props, 'onReady'>) {
+const HUB_TREES: { position: [number, number, number]; scale: number }[] = [
+  { position: [-3.4, 0, -2.2], scale: 0.85 },
+  { position: [3.5, 0, -1.8], scale: 0.8 },
+  { position: [-2.6, 0, 2.5], scale: 0.72 },
+  { position: [2.8, 0, 2.7], scale: 0.78 },
+]
+
+const HUB_LAMPS: { position: [number, number, number] }[] = [
+  { position: [-4.6, 0, -3.4] },
+  { position: [4.7, 0, -3.1] },
+  { position: [-4.4, 0, 3.5] },
+  { position: [4.5, 0, 3.6] },
+  { position: [-1.4, 0, 10.4] },
+  { position: [1.6, 0, 10.6] },
+]
+
+function SceneBody({ places, selectedId, heroId, cheering, onSelect, onPoke, onCastError }: Omit<Props, 'onReady' | 'paused'>) {
   const focus = selectedId ? ANCHORS[selectedId] : null
   const byId = new Map(places.map((place) => [place.id, place]))
+  const tier = useActiveTier()
+  const quality = getQualityConfig(tier)
 
   return (
     <>
@@ -228,9 +259,9 @@ function SceneBody({ places, selectedId, heroId, cheering, onSelect, onPoke, onC
         position={[14, 24, 12]}
         intensity={1.75}
         color="#fff3d4"
-        castShadow
-        shadow-mapSize-width={1024}
-        shadow-mapSize-height={1024}
+        castShadow={quality.shadows}
+        shadow-mapSize-width={quality.shadowMap}
+        shadow-mapSize-height={quality.shadowMap}
         shadow-camera-near={2}
         shadow-camera-far={70}
         shadow-camera-left={-26}
@@ -252,16 +283,9 @@ function SceneBody({ places, selectedId, heroId, cheering, onSelect, onPoke, onC
       <Place id="kitchen"><KitchenCutaway /></Place>
       <Place id="city"><CityBlock /></Place>
       <Place id="yard"><YardArea /></Place>
-      <RoundTree position={[-3.4, 0, -2.2]} scale={0.85} />
-      <RoundTree position={[3.5, 0, -1.8]} scale={0.8} />
-      <RoundTree position={[-2.6, 0, 2.5]} scale={0.72} />
-      <RoundTree position={[2.8, 0, 2.7]} scale={0.78} />
-      <LampPost position={[-4.6, 0, -3.4]} />
-      <LampPost position={[4.7, 0, -3.1]} />
-      <LampPost position={[-4.4, 0, 3.5]} />
-      <LampPost position={[4.5, 0, 3.6]} />
-      <LampPost position={[-1.4, 0, 10.4]} />
-      <LampPost position={[1.6, 0, 10.6]} />
+      <Place id="stories"><StoriesStall /></Place>
+      <InstancedRoundTrees trees={HUB_TREES} />
+      <InstancedLampPosts lamps={HUB_LAMPS} />
       <SelectRing id={selectedId} />
       <HubCast heroId={heroId} cheering={cheering} onPoke={onPoke} onError={() => onCastError?.()} />
       {PLACE_ORDER.map((id) => {
@@ -309,8 +333,10 @@ const HUB_CANVAS_CSS = `
 `
 
 export function NeighbourhoodScene(props: Props) {
-  const { onReady, heroId, ...scene } = props
+  const { onReady, heroId, paused = false, ...scene } = props
   const [hidden, setHidden] = useState(false)
+  const tier = useActiveTier()
+  const quality = getQualityConfig(tier)
 
   useEffect(() => {
     const onVis = () => setHidden(document.hidden)
@@ -319,26 +345,29 @@ export function NeighbourhoodScene(props: Props) {
   }, [])
 
   useEffect(() => {
-    const heroUrl = heroId === 'mariyam' ? '/models/mariyam_shape.glb' : '/models/yusuf.glb'
-    void preloadGlbs([heroUrl, '/models/billu.glb', '/models/doggi.glb', '/models/bilal.glb'])
+    const heroUrl = heroId === 'mariyam' ? modelUrl('mariyam_shape.glb') : modelUrl('yusuf.glb')
+    void preloadGlbs([heroUrl, modelUrl('billu.glb'), modelUrl('doggi.glb'), modelUrl('bilal.glb')])
   }, [heroId])
 
   return (
     <div className="hub-canvas">
       <style>{HUB_CANVAS_CSS}</style>
       <Canvas
-        shadows
-        dpr={[1, 1.5]}
-        frameloop={hidden ? 'never' : 'always'}
+        shadows={quality.shadows}
+        dpr={[quality.dprMin, quality.dprMax]}
+        frameloop={hidden || paused ? 'never' : 'always'}
         style={{ width: '100%', height: '100%', display: 'block' }}
-        gl={{ antialias: true, alpha: false, powerPreference: 'high-performance' }}
+        gl={{ antialias: quality.antialias, alpha: false, powerPreference: 'high-performance' }}
         camera={{ position: [4.6, 34, 32], fov: 32, near: 0.2, far: 900 }}
         onCreated={({ gl }) => {
           gl.toneMapping = THREE.ACESFilmicToneMapping
           gl.toneMappingExposure = 1.08
+          gl.shadowMap.enabled = quality.shadows
           onReady?.()
         }}
       >
+        <AdaptiveQuality />
+        <ApplyRendererQuality />
         <SceneBody {...scene} heroId={heroId} />
       </Canvas>
     </div>

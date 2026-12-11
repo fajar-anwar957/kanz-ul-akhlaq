@@ -15,7 +15,7 @@ import { useMood } from '../../state/mood'
 import { useWorld } from '../../state/world'
 import { useZuzuCompanion } from '../../state/zuzuCompanion'
 import { todayKey } from '../../lib/date'
-import { ensureToday } from '../../logic/engine'
+import { completeLibraryStory, ensureToday } from '../../logic/engine'
 import { celebrate } from '../../fx'
 import { startMusic, stopMusic, play } from '../../sound'
 import { useSettings } from '../../state/settings'
@@ -61,6 +61,18 @@ export function Home() {
     void ensureToday()
     setHeroMood('happy')
   }, [activeId, setHeroMood])
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search)
+    const done = params.get('storyDone')
+    if (!done) return
+    void completeLibraryStory(done).finally(() => {
+      const url = new URL(window.location.href)
+      url.searchParams.delete('storyDone')
+      const next = `${url.pathname}${url.search}${url.hash}`
+      window.history.replaceState({}, '', next)
+    })
+  }, [activeId])
 
   useEffect(() => {
     if (masha) celebrate()
@@ -163,7 +175,7 @@ export function Home() {
   const zuzuDock =
     selected?.id === 'park' || selected?.id === 'mosque' || selected?.id === 'city' ? 'left'
       : selected?.id === 'school' || selected?.id === 'kitchen' || selected?.id === 'yard' ? 'right'
-        : selected?.id === 'home' ? 'mid' : 'home'
+        : selected?.id === 'home' || selected?.id === 'stories' ? 'mid' : 'home'
 
   return (
     <ScreenShell className="hub-shell" tabs>
@@ -186,6 +198,7 @@ export function Home() {
               places={pins}
               selectedId={selected?.id ?? null}
               heroId={heroIsGirl ? 'mariyam' : 'yusuf'}
+              paused={dailyOpen}
               cheering={gesture !== 'none'}
               onSelect={(id) => {
                 const place = places.find((item) => item.id === id)

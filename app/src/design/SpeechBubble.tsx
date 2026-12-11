@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { memo, useEffect, useState } from 'react'
 import { haptic } from '../haptics'
 import { speak } from '../speech'
 import type { Lang } from '../types'
@@ -11,9 +11,13 @@ type Props = {
   mood?: string
 }
 
-export function SpeechBubble({ text, lang, portrait, mood = 'happy' }: Props) {
-  const { lang: current, t } = useT()
-  const voice = lang ?? current
+type TypedLineProps = {
+  text: string
+  onDone?: () => void
+  onSkip?: () => void
+}
+
+const TypedLine = memo(function TypedLine({ text, onDone, onSkip }: TypedLineProps) {
   const [count, setCount] = useState(0)
   const [done, setDone] = useState(false)
 
@@ -26,25 +30,37 @@ export function SpeechBubble({ text, lang, portrait, mood = 'happy' }: Props) {
         if (value >= text.length) {
           window.clearInterval(id)
           setDone(true)
+          onDone?.()
           return value
         }
         const next = value + 1
         if (next % 2 === 0) haptic(5)
-        if (next >= text.length) setDone(true)
+        if (next >= text.length) {
+          setDone(true)
+          onDone?.()
+        }
         return next
       })
     }, 25)
     return () => window.clearInterval(id)
-  }, [text])
+  }, [text, onDone])
 
+  return (
+    <button type="button" className="bubble" onClick={() => { setCount(text.length); setDone(true); onSkip?.() }}>
+      <span>{text.slice(0, count)}</span>
+      {!done ? <span className="caret">|</span> : null}
+    </button>
+  )
+})
+
+export function SpeechBubble({ text, lang, portrait, mood = 'happy' }: Props) {
+  const { lang: current, t } = useT()
+  const voice = lang ?? current
   const hero = portrait ?? 'yusuf'
   return (
     <div className="bubble-row">
       <img className="portrait" src={`/portraits/${hero}_${mood}.svg`} alt="" />
-      <button type="button" className="bubble" onClick={() => { setCount(text.length); setDone(true) }}>
-        <span>{text.slice(0, count)}</span>
-        {!done ? <span className="caret">|</span> : null}
-      </button>
+      <TypedLine key={text} text={text} />
       <button
         type="button"
         className="speaker"

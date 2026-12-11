@@ -1,6 +1,6 @@
-/** Interactive neighbourhood hubs — positions tuned to world_hub.jpg */
+/** Interactive neighbourhood hubs: positions tuned to world_hub.jpg */
 
-export type MapPlaceId = 'mosque' | 'home' | 'school' | 'park' | 'kitchen' | 'city' | 'yard'
+export type MapPlaceId = 'mosque' | 'home' | 'school' | 'park' | 'kitchen' | 'city' | 'yard' | 'stories'
 
 export type MapActivity = {
   id: string
@@ -96,6 +96,7 @@ export const MAP_PLACES: MapPlace[] = [
     route: '/world/school',
     npcs: ['Professor Aslam', 'Friends'],
     activities: [
+      { id: 'stories', title: 'Story stall', blurb: 'Classic library tales', to: '/stories', icon: '📚' },
       { id: 'letters', title: 'Arabic letters', blurb: 'Trace beautiful letters', to: '/play/letters', icon: 'ا' },
       { id: 'good', title: 'Good or not', blurb: 'Choose the kind choice', to: '/play/good-or-not', icon: '✅' },
       { id: 'thinking', title: 'Thinking log', blurb: 'See what you learned', to: '/thinking', icon: '🧠' },
@@ -113,7 +114,7 @@ export const MAP_PLACES: MapPlace[] = [
     labelUr: 'پارک',
     labelRoman: 'Park',
     color: '#3ecf6e',
-    description: 'Gazebo, pond, swan, and soft grass — perfect for games with friends.',
+    description: 'Gazebo, pond, swan, and soft grass, perfect for games with friends.',
     left: 20,
     top: 58,
     scene: 'park_day',
@@ -122,6 +123,7 @@ export const MAP_PLACES: MapPlace[] = [
     route: '/world/park',
     npcs: ['Billu', 'Friends'],
     activities: [
+      { id: 'stories', title: 'Story tent', blurb: 'Play a library adventure', to: '/stories', icon: '📖' },
       { id: 'find', title: 'Find Billu', blurb: 'Where is the cat hiding?', to: '/play/find-billu', icon: '🐱' },
       { id: 'run', title: 'Park runner', blurb: 'Jump and collect stars', to: '/play/runner', icon: '⭐' },
       { id: 'garden', title: 'Garden plot', blurb: 'Grow your plants', to: '/garden', icon: '🌸' },
@@ -183,6 +185,30 @@ export const MAP_PLACES: MapPlace[] = [
       { id: 'car', label: 'Wave at a passing car', reward: 5 },
       { id: 'shopfront', label: 'Peek in a shop window', reward: 7 },
       { id: 'palm', label: 'Count the palm trees', reward: 6 },
+    ],
+  },
+  {
+    id: 'stories',
+    label: 'Stories',
+    labelUr: 'کہانیاں',
+    labelRoman: 'Kahaniyan',
+    color: '#ff7eb9',
+    description: 'A bright story tent with shelves of classic adventures to play.',
+    left: 50,
+    top: 48,
+    scene: 'park_day',
+    emoji: '📖',
+    unlockAt: 0,
+    route: '/stories',
+    npcs: ['Zuzu'],
+    activities: [
+      { id: 'browse', title: 'Pick a story', blurb: 'Ten library episodes', to: '/stories', icon: '📚' },
+      { id: 'today', title: "Today's story", blurb: 'Motion story in app', to: '/story', icon: '✨' },
+    ],
+    spots: [
+      { id: 'books', label: 'Straighten the story books', reward: 8 },
+      { id: 'bench', label: 'Sit and listen', reward: 6 },
+      { id: 'lamp', label: 'Polish the reading lamp', reward: 7 },
     ],
   },
   {

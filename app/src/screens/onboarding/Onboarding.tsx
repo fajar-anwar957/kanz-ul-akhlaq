@@ -1,17 +1,18 @@
 import { useMemo, useState, type ReactNode } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { ScreenShell } from '../../design/ScreenShell'
 import { Button } from '../../design/Button'
 import { OptionButton } from '../../design/OptionButton'
 import { SpeechBubble } from '../../design/SpeechBubble'
 import { MascotStage } from '../../three/MascotStage'
 import { useT } from '../../i18n'
-import { AGES, ANIMALS, FAMILY, VALUES, type AgeGroup, type Hero } from '../../types'
-import { hashPin, isFourDigits } from '../../lib/pin'
+import { AGES, ANIMALS, FAMILY, type AgeGroup, type Hero } from '../../types'
 import { uid } from '../../lib/date'
 import { useProfile } from '../../state/profile'
 import { publishProfile } from '../../logic/engine'
 import { play } from '../../sound'
+
+const DEFAULT_FOCUS = ['kindness', 'honesty', 'helping'] as const
 
 const FAMILY_EMOJI: Record<string, string> = {
   ammi: '👩', abbu: '👨', dada: '👴', dadi: '👵', nana: '👴', nani: '👵', brothers: '👦', sisters: '👧',
@@ -19,6 +20,8 @@ const FAMILY_EMOJI: Record<string, string> = {
 const ANIMAL_EMOJI: Record<string, string> = {
   cat: '🐱', goat: '🐐', hens: '🐔', cow: '🐄', parrot: '🦜', plants: '🪴', garden: '🌻', none: '🚫',
 }
+
+const PLAN_WEEKS = ['plan_week_1', 'plan_week_2', 'plan_week_3'] as const
 
 function Cinematic({ stage, children }: { stage?: ReactNode; children: ReactNode }) {
   if (!stage) return <>{children}</>
@@ -43,10 +46,6 @@ export function Onboarding() {
   const [family, setFamily] = useState<string[]>(['ammi', 'abbu'])
   const [animals, setAnimals] = useState<string[]>(['cat'])
   const [goal, setGoal] = useState(10)
-  const [values, setValues] = useState<string[]>([])
-  const [pin, setPin] = useState('')
-  const [pin2, setPin2] = useState('')
-  const [pinError, setPinError] = useState('')
   const [busy, setBusy] = useState(false)
   const [showProfiles, setShowProfiles] = useState(false)
   const [buildLine, setBuildLine] = useState(0)
@@ -62,23 +61,11 @@ export function Onboarding() {
     set(without.includes(id) ? without.filter((item) => item !== id) : [...without, id])
   }
 
-  function toggleValue(id: string) {
-    setValues((current) => {
-      if (current.includes(id)) return current.filter((item) => item !== id)
-      if (current.length >= 3) return current
-      return [...current, id]
-    })
-  }
-
   async function build() {
-    if (!isFourDigits(pin) || pin !== pin2) {
-      setPinError(t('pin_mismatch'))
-      return
-    }
-    setPinError('')
     setStep(8)
     setBusy(true)
     const timers = [0, 1, 2, 3].map((index) => window.setTimeout(() => setBuildLine(index), index * 700))
+    const focusValues = [...DEFAULT_FOCUS]
     const child = {
       id: uid('child'),
       name: name.trim(),
@@ -87,14 +74,13 @@ export function Onboarding() {
       family,
       animals,
       goalMinutes: goal,
-      focusValues: values,
-      valueScores: Object.fromEntries(values.map((value) => [value, 0.35])),
+      focusValues,
+      valueScores: Object.fromEntries(focusValues.map((value) => [value, 0.35])),
       created: new Date().toISOString(),
       parentMessage: null,
       customMissions: [],
     }
-    const hash = pinHash || (await hashPin(pin))
-    useProfile.getState().complete(child, hash, lang)
+    useProfile.getState().complete(child, pinHash || '', lang)
     await publishProfile(child, lang)
     timers.forEach((id) => window.clearTimeout(id))
     setBusy(false)
@@ -133,6 +119,7 @@ export function Onboarding() {
           <SpeechBubble text={t('splash_line')} portrait="yusuf" />
           <Button onClick={() => setStep(1)}>{t('continue')}</Button>
           <Button variant="ghost" onClick={() => setShowProfiles(true)}>{t('have_profile')}</Button>
+          <Link to="/parent-setup" className="linkish for-parents-link">🔒 {t('for_parents')}</Link>
           {showProfiles && profiles.length === 0 ? <p>{t('no_profile_yet')}</p> : null}
           {showProfiles && profiles.length > 0 ? profiles.map((child) => (
             <OptionButton key={child.id} label={child.name} emoji={child.hero === 'mariyam' ? '👧' : '👦'} onClick={() => {
@@ -214,25 +201,7 @@ export function Onboarding() {
               <OptionButton key={mins} label={t('minutes', { n: mins })} selected={goal === mins} onClick={() => setGoal(mins)} />
             ))}
           </div>
-          <Button onClick={() => setStep(8)}>{t('continue')}</Button>
-        </>
-      )}
-
-      {step === 8 && !busy && (
-        <>
-          <SpeechBubble text={t('parent_line')} portrait={hero} mood="think" />
-          <h2>{t('values_prompt')}</h2>
-          <div className="stack">
-            {VALUES.map((value) => (
-              <OptionButton key={value} label={t(`val_${value}`)} selected={values.includes(value)} onClick={() => toggleValue(value)} />
-            ))}
-          </div>
-          <h2>{t('pin_prompt')}</h2>
-          <input className="field" inputMode="numeric" maxLength={4} value={pin} onChange={(event) => setPin(event.target.value.replace(/\D/g, '').slice(0, 4))} />
-          <h2>{t('pin_again')}</h2>
-          <input className="field" inputMode="numeric" maxLength={4} value={pin2} onChange={(event) => setPin2(event.target.value.replace(/\D/g, '').slice(0, 4))} />
-          {pinError ? <p className="error">{pinError}</p> : null}
-          <Button disabled={values.length < 1} onClick={() => void build()}>{t('continue')}</Button>
+          <Button onClick={() => void build()}>{t('continue')}</Button>
         </>
       )}
 
@@ -253,11 +222,11 @@ export function Onboarding() {
       {step === 9 && (
         <Cinematic stage={<MascotStage hero={hero} mood="cheer" size="md" />}>
           <h1>{t('plan_ready', { name: name.trim() })}</h1>
-          <SpeechBubble text={t('plan_line')} portrait={hero} mood="cheer" />
-          {values.concat(values[0] ? [values[0]] : []).slice(0, 3).map((value, index) => (
-            <div key={`${value}-${index}`}>
-              <div className="card"><strong>{t('week', { n: index + 1 })}</strong><p>{t(`val_${value}`)}</p></div>
-              {index < 2 ? <div className="path" /> : null}
+          <SpeechBubble text={t('plan_line_child')} portrait={hero} mood="cheer" />
+          {PLAN_WEEKS.map((key, index) => (
+            <div key={key}>
+              <div className="card"><strong>{t('week', { n: index + 1 })}</strong><p>{t(key)}</p></div>
+              {index < PLAN_WEEKS.length - 1 ? <div className="path" /> : null}
             </div>
           ))}
           <Button onClick={() => navigate('/')}>{t('get_started')}</Button>

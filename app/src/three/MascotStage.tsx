@@ -1,8 +1,12 @@
 import { ContactShadows } from '@react-three/drei'
 import { Canvas, useThree } from '@react-three/fiber'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import type { PerspectiveCamera } from 'three'
 import type { Hero, Mood } from '../types'
+import { AdaptiveQuality } from './AdaptiveQuality'
+import { ApplyRendererQuality } from './CanvasQuality'
+import { DemandInvalidate } from './DemandInvalidate'
+import { getQualityConfig, useActiveTier } from './quality'
 import { Mascot3D, type MascotGesture } from './Mascot3D'
 
 type Size = 'sm' | 'md' | 'lg'
@@ -57,6 +61,13 @@ export function MascotStage({
   const [sparkles, setSparkles] = useState<number[]>([])
   const cam = CAMERA[size]
   const light = size === 'sm'
+  const tier = useActiveTier()
+  const quality = getQualityConfig(tier)
+  const animating = useMemo(
+    () => gesture !== 'none' || mood === 'talk' || mood === 'cheer',
+    [gesture, mood],
+  )
+  const frameloop = hidden ? 'never' : light && !animating ? 'demand' : 'always'
 
   useEffect(() => {
     const onVis = () => setHidden(document.hidden)
@@ -67,12 +78,15 @@ export function MascotStage({
   return (
     <div className={`stage stage-${size}`}>
       <Canvas
-        shadows={!light}
-        dpr={light ? [1, 1.15] : [1, 1.5]}
-        frameloop={hidden ? 'never' : 'always'}
-        gl={{ antialias: !light, alpha: true, powerPreference: 'high-performance' }}
+        shadows={!light && quality.shadows}
+        dpr={[quality.dprMin, light ? Math.min(1.15, quality.dprMax) : quality.dprMax]}
+        frameloop={frameloop}
+        gl={{ antialias: !light && quality.antialias, alpha: true, powerPreference: 'high-performance' }}
         camera={{ position: cam.position, fov: cam.fov, near: 0.1, far: 40 }}
       >
+        <AdaptiveQuality />
+        <ApplyRendererQuality />
+        <DemandInvalidate active={frameloop === 'demand'} />
         <CameraLock size={size} />
         <color attach="background" args={['#f4eefc']} />
         <ambientLight intensity={light ? 1.25 : 0.95} />
@@ -80,9 +94,9 @@ export function MascotStage({
         <directionalLight
           position={[2.6, 4.6, 2.8]}
           intensity={light ? 1.8 : 1.9}
-          castShadow={!light}
-          shadow-mapSize-width={1024}
-          shadow-mapSize-height={1024}
+          castShadow={!light && quality.shadows}
+          shadow-mapSize-width={quality.shadowMap}
+          shadow-mapSize-height={quality.shadowMap}
         />
         {light ? null : <directionalLight position={[-2.4, 2.4, -1.6]} intensity={0.48} color="#b7a0ff" />}
         {light ? null : <directionalLight position={[0.2, 2.2, 3.4]} intensity={0.4} color="#fff0d2" />}

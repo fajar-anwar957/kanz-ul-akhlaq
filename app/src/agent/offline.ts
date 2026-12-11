@@ -65,8 +65,16 @@ export function lineFor(moment: string, lang: Lang, seed: string): string {
   return list[hashString(seed) % list.length] ?? list[0]
 }
 
+const BALANCED_FOCUS = ['kindness', 'honesty', 'helping', 'sharing', 'gratitude'] as const
+
+export function effectiveFocusValues(child: Child, seed = child.id): string[] {
+  if (child.focusValues.length) return child.focusValues
+  const start = Math.abs(hashString(seed)) % BALANCED_FOCUS.length
+  return [0, 1, 2].map((i) => BALANCED_FOCUS[(start + i) % BALANCED_FOCUS.length])
+}
+
 function weakest(child: Child): string {
-  const focus = child.focusValues.length ? child.focusValues : ['kindness']
+  const focus = effectiveFocusValues(child)
   return [...focus].sort((a, b) => (child.valueScores[a] ?? 0.4) - (child.valueScores[b] ?? 0.4))[0] ?? 'kindness'
 }
 
@@ -203,8 +211,9 @@ export function planDraft(child: Child, lang: Lang, date: string): PlanDraft {
   const together = togetherItem ? localize(togetherItem, lang) : null
   const story = sanitizeStory(storyFromLibrary(child, focus, lang, date) ?? makeStory(focus, child.name, lang, date))
   const gameId = GAME_IDS[hashString(`${child.id}:${date}:game`) % GAME_IDS.length]
+  const mix = effectiveFocusValues(child, date)
   const weeks = [0, 1, 2].map((index) => {
-    const value = child.focusValues[index] || child.focusValues[0] || focus
+    const value = mix[index] || mix[0] || focus
     return { week: index + 1, value, blurb: blurb(value, lang) }
   })
   const morning = lineFor('morning', lang, `${date}:m`)
@@ -281,7 +290,7 @@ export function weekReport(child: Child, plans: DayPlan[], lang: Lang): { text: 
   })
   const bars = Object.entries(counts).map(([value, count]) => ({ value, count }))
   const grew = bars.sort((a, b) => b.count - a.count)[0]
-  const weak = [...child.focusValues].sort((a, b) => (child.valueScores[a] ?? 0.4) - (child.valueScores[b] ?? 0.4))[0] ?? 'kindness'
+  const weak = [...effectiveFocusValues(child)].sort((a, b) => (child.valueScores[a] ?? 0.4) - (child.valueScores[b] ?? 0.4))[0] ?? 'kindness'
   const name = grew ? grew.value.split('_').join(' ') : 'kindness'
   const weakName = weak.split('_').join(' ')
   const text = lang === 'ur'

@@ -88,6 +88,7 @@ STYLES: dict[str, VoiceStyle] = {
     "zara": VoiceStyle(_CHILD_GIRL_US, rate=-8, pitch=0, volume=-10),
     "ali": VoiceStyle(_CHILD_GIRL_GB, rate=-6, pitch=-6, volume=-6),
     "hiba": VoiceStyle(_CHILD_GIRL_GB, rate=8, pitch=6, volume=2),
+    "zuzu": VoiceStyle(_CHILD_GIRL_US, rate=6, pitch=4, volume=2),
     # Parents — warm adults, unhurried.
     "ammi": VoiceStyle("en-IN-NeerjaNeural", rate=-4, pitch=3, volume=0),
     "abbu": VoiceStyle("en-IN-PrabhatNeural", rate=-4, pitch=-2, volume=0),
@@ -109,6 +110,9 @@ DEFAULT_VOICE = DEFAULT_STYLE.voice
 # Character → neural ShortName. Rate and pitch live on STYLES.
 VOICE_MAP: dict[str, str] = {name: style.voice for name, style in STYLES.items()}
 VOICE_MAP["hero"] = STYLES["yusuf"].voice
+
+_ZUZU_URDU = VoiceStyle("ur-PK-UzmaNeural", rate=4, pitch=10, volume=0)
+_URDU_RE = re.compile(r"[\u0600-\u06FF]")
 
 _NEEDLES = tuple(sorted(STYLES, key=len, reverse=True))
 _CURRENT_STYLE: contextvars.ContextVar[VoiceStyle | None] = contextvars.ContextVar(
@@ -277,6 +281,16 @@ def _base_style(voice: str, speaker: str | None) -> VoiceStyle:
     return VoiceStyle(voice or DEFAULT_VOICE, 0, 0, 0)
 
 
+def _zuzu_delivery(text: str, language: str | None) -> VoiceStyle | None:
+    key = _norm_speaker("zuzu")
+    if key not in STYLES:
+        return None
+    lang = (language or "").strip().lower()
+    if lang.startswith("ur") or _URDU_RE.search(text):
+        return _ZUZU_URDU
+    return STYLES["zuzu"]
+
+
 def _cache_key(text: str, voice: str, rate: str, pitch: str, volume: str) -> str:
     raw = f"{voice}\n{rate}\n{pitch}\n{volume}\n{text}".encode("utf-8")
     return hashlib.sha1(raw).hexdigest()
@@ -333,12 +347,14 @@ async def synthesize(
     *,
     speaker: str | None = None,
     emotion: str | None = None,
+    language: str | None = None,
 ) -> Path:
     cleaned = clean_text(text)
     if not cleaned:
         raise ValueError("empty text")
 
-    style = _base_style(voice, speaker).shifted(resolve_mood(cleaned, emotion))
+    zuzu = _zuzu_delivery(cleaned, language) if _norm_speaker(speaker) == "zuzu" else None
+    style = (zuzu or _base_style(voice, speaker)).shifted(resolve_mood(cleaned, emotion))
     rate = _fmt_rate(style.rate)
     pitch = _fmt_pitch(style.pitch)
     volume = _fmt_volume(style.volume)
@@ -364,16 +380,24 @@ async def synthesize(
     return path
 
 
-def synthesize_sync(text: str, voice: str) -> Path:
+def synthesize_sync(
+    text: str,
+    voice: str,
+    *,
+    speaker: str | None = None,
+    language: str | None = None,
+) -> Path:
     # Re-apply the character delivery inside the new loop. asyncio.run copies
     # context, and we also pass the style in a closure so a shared neural voice
     # still keeps this speaker's rate and pitch.
     style = _CURRENT_STYLE.get()
+    sp = speaker
+    lang = language
 
     async def _run() -> Path:
         if style is not None:
             _CURRENT_STYLE.set(style)
-        return await synthesize(text, voice)
+        return await synthesize(text, voice, speaker=sp, language=lang)
 
     return asyncio.run(_run())
 
