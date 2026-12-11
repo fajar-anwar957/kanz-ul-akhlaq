@@ -3,13 +3,14 @@ setlocal EnableExtensions
 cd /d "%~dp0"
 
 echo ========================================
-echo   Kanz ul Akhlaq — start agent + game
+echo   Kanz ul Akhlaq: start agent, game, kids
 echo ========================================
 echo.
 
 REM Do not kill an agent already on 8000 (tests use 8001).
 set "AGENT_PORT=8000"
 set "GAME_URL=http://localhost:5173"
+set "KIDS_URL=http://localhost:5180"
 set "HEALTH_URL=http://localhost:%AGENT_PORT%/health"
 
 REM Pick a working Python: "python" can be the Microsoft Store shortcut, then use "py".
@@ -35,6 +36,15 @@ if errorlevel 1 (
   echo Game already running at %GAME_URL%.
 )
 
+REM Start the kids app if needed
+curl -s -m 2 "%KIDS_URL%" >nul 2>&1
+if errorlevel 1 (
+  echo Starting kids app ^(Vite 5180^) ...
+  start "Kanz Kids" cmd /k "cd /d "%~dp0app" && npm run dev"
+) else (
+  echo Kids app already running at %KIDS_URL%.
+)
+
 echo.
 echo Waiting for agent /health ...
 set /a tries=0
@@ -58,12 +68,14 @@ echo Agent is ready.
 REM Brief wait for Vite
 timeout /t 2 /nobreak >nul
 start "" "%GAME_URL%"
+start "" "%KIDS_URL%"
 
 echo.
 echo Agent:  %HEALTH_URL%
 echo Game:   %GAME_URL%
+echo Kids:   %KIDS_URL%
 echo Review: %GAME_URL%/review.html
 echo.
-echo Tip: tests must use port 8001 — never stop the agent on %AGENT_PORT%.
-echo Close the Agent / Game windows to stop.
+echo Tip: tests must use port 8001. Never stop the agent on %AGENT_PORT%.
+echo Close the Agent / Game / Kids windows to stop.
 endlocal

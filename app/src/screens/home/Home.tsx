@@ -1,0 +1,259 @@
+import { useEffect, useMemo, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { ScreenShell } from '../../design/ScreenShell'
+import { WorldHUD } from '../../design/WorldHUD'
+import { Button } from '../../design/Button'
+import { MascotStage } from '../../three/MascotStage'
+import type { MascotGesture } from '../../three/Mascot3D'
+import { NeighbourhoodScene, WorldErrorBoundary, type NeighbourhoodPin } from '../../three/world/NeighbourhoodScene'
+import { useProfile } from '../../state/profile'
+import { useDay } from '../../state/day'
+import { useSession } from '../../state/session'
+import { useRewards } from '../../state/rewards'
+import { useMood } from '../../state/mood'
+import { useWorld } from '../../state/world'
+import { todayKey } from '../../lib/date'
+import { ensureToday } from '../../logic/engine'
+import { celebrate } from '../../fx'
+import { startMusic, stopMusic, play } from '../../sound'
+import { useSettings } from '../../state/settings'
+import { haptic } from '../../haptics'
+import { playCute } from '../../fxCute'
+import { MAP_PLACES, type MapPlace } from '../../data/mapPlaces'
+import { DAILY_REWARD } from '../../lib/dailyReward'
+import { bilalWelcome } from '../../data/bilalTour'
+import { speakWelcomeOnce } from '../../speech'
+import { useT } from '../../i18n'
+
+export function Home() {
+  const { t, lang } = useT()
+  const navigate = useNavigate()
+  const child = useProfile((state) => state.children.find((item) => item.id === state.activeId))
+  const activeId = useProfile((state) => state.activeId)
+  const plan = useDay((state) => state.byChild[activeId]?.[todayKey()])
+  const rawBag = useRewards((state) => state.byChild[activeId])
+  const lastDaily = rawBag?.lastDaily ?? ''
+  const claimDaily = useRewards((state) => state.claimDaily)
+  const world = useWorld((state) => state.byChild[activeId])
+  const masha = useSession((state) => state.masha)
+  const musicOn = useSettings((state) => state.music)
+  const setHeroMood = useMood((state) => state.setHero)
+  const mood = useMood((state) => state.hero)
+  type HubPlace = MapPlace & { locked: boolean; title: string }
+  const [selected, setSelected] = useState<HubPlace | null>(null)
+  const [gesture, setGesture] = useState<MascotGesture>('none')
+  const [dailyOpen, setDailyOpen] = useState(false)
+  const [greeting, setGreeting] = useState(true)
+  const [booted, setBooted] = useState(false)
+  const [entering, setEntering] = useState(false)
+  const [castFailed, setCastFailed] = useState(false)
+
+  const missionsDone = plan?.done.length ?? 0
+  const hour = new Date().getHours()
+  const hello = hour < 12 ? 'Good Morning!' : hour < 17 ? 'Good Afternoon!' : 'Good Evening!'
+  const heroIsGirl = child?.hero === 'mariyam'
+
+  useEffect(() => {
+    void ensureToday()
+    setHeroMood('happy')
+  }, [activeId, setHeroMood])
+
+  useEffect(() => {
+    if (masha) celebrate()
+  }, [masha])
+
+  useEffect(() => {
+    if (musicOn) startMusic()
+    else stopMusic()
+    return () => stopMusic()
+  }, [musicOn])
+
+
+  useEffect(() => {
+    if (!booted || !child) return
+    const line = bilalWelcome(lang, child.name, `welcome-${child.id}`)
+    const id = window.setTimeout(() => {
+      speakWelcomeOnce(line, { lang })
+    }, 500)
+    return () => window.clearTimeout(id)
+  }, [booted, child, lang])
+
+  useEffect(() => {
+    if (!activeId) return
+    if (lastDaily !== todayKey()) {
+      const tmr = window.setTimeout(() => setDailyOpen(true), 900)
+      return () => window.clearTimeout(tmr)
+    }
+  }, [activeId, lastDaily])
+
+  const places = useMemo(
+    () => MAP_PLACES.map((place) => ({
+      ...place,
+      locked: place.unlockAt > missionsDone,
+      title: lang === 'ur' ? place.labelUr : lang === 'roman' ? place.labelRoman : place.label,
+    })),
+    [missionsDone, lang],
+  )
+
+  const pins: NeighbourhoodPin[] = useMemo(
+    () => places.map((place) => ({
+      id: place.id,
+      title: place.title,
+      color: place.color,
+      emoji: place.emoji,
+      locked: place.locked,
+    })),
+    [places],
+  )
+
+  if (!child) return null
+
+  function tapPlace(place: (typeof places)[number]) {
+    play('tap')
+    haptic(10)
+    setSelected(place)
+    setGesture('cheer')
+    setHeroMood('cheer')
+    window.setTimeout(() => setGesture('none'), 900)
+  }
+
+  function enterSelected() {
+    if (!selected || selected.locked || entering) return
+    const route = selected.route
+    play('success')
+    haptic(12)
+    setEntering(true)
+    window.setTimeout(() => navigate(route), 320)
+  }
+
+  function pokeHero() {
+    playCute('yay')
+    play('tap')
+    haptic(12)
+    setGesture('wave')
+    setHeroMood('happy')
+    useRewards.getState().addCoins(activeId, 2)
+    window.setTimeout(() => setGesture('none'), 1000)
+  }
+
+  function takeDaily() {
+    if (claimDaily(activeId, todayKey())) {
+      celebrate()
+      play('success')
+    }
+    setDailyOpen(false)
+  }
+
+  return (
+    <ScreenShell className="hub-shell" tabs>
+      <div className="hub">
+        <div className="hub-top">
+          <WorldHUD />
+        </div>
+
+        <div className="hub-map" aria-label="Neighbourhood world">
+          <WorldErrorBoundary
+            fallback={<img className="hub-art" src="/world_hub.jpg" alt="Yusuf's bright Islamic city" draggable={false} />}
+          >
+            {!booted ? (
+              <div className="hub-boot" role="status">
+                <span className="hub-sun" aria-hidden>☀️</span>
+                <p>Painting the neighbourhood…</p>
+              </div>
+            ) : null}
+            <NeighbourhoodScene
+              places={pins}
+              selectedId={selected?.id ?? null}
+              heroId={heroIsGirl ? 'mariyam' : 'yusuf'}
+              cheering={gesture !== 'none'}
+              onSelect={(id) => {
+                const place = places.find((item) => item.id === id)
+                if (place) tapPlace(place)
+              }}
+              onPoke={pokeHero}
+              onReady={() => setBooted(true)}
+              onCastError={() => setCastFailed(true)}
+            />
+          </WorldErrorBoundary>
+
+          {castFailed ? (
+            <div className="hub-hero" onClick={pokeHero} role="button" tabIndex={0} onKeyDown={(event) => event.key === 'Enter' && pokeHero()}>
+              <MascotStage
+                hero={heroIsGirl ? 'mariyam' : 'yusuf'}
+                mood={mood}
+                billuMood="happy"
+                showBillu
+                size="sm"
+                kurta={world?.kurta}
+                capColor={world?.capColor}
+                capOn={false}
+                gesture={gesture}
+                onMascotTap={pokeHero}
+              />
+            </div>
+          ) : null}
+
+          <button type="button" className="hub-poke" onClick={pokeHero}>
+            Tap friends
+          </button>
+
+          {greeting ? (
+            <button type="button" className="hub-greeting" onClick={() => setGreeting(false)}>
+              <span className="hub-sun">☀️</span>
+              <span>{hello}</span>
+            </button>
+          ) : null}
+
+          <div className="hub-buddy">
+            <img src="/portraits/mariyam_cheer.svg" alt="" />
+            <p>{bilalWelcome(lang, child.name, `welcome-${child.id}`)}</p>
+          </div>
+
+          <div className={`hub-enter-shade${entering ? ' on' : ''}`} />
+        </div>
+
+        {selected ? (
+          <div className="hub-card" role="dialog">
+            <button type="button" className="hub-card-x" onClick={() => setSelected(null)} aria-label="Close">×</button>
+            <div className="hub-card-art" style={{ borderColor: selected.color }}>
+              <img src={`/scenes/${selected.scene}.svg`} alt="" />
+            </div>
+            <h3 style={{ color: selected.color }}>{selected.title}</h3>
+            <p>{selected.description}</p>
+            <div className="hub-card-npcs">
+              {selected.npcs.map((name) => <span key={name}>{name}</span>)}
+            </div>
+            <Button disabled={selected.locked || entering} onClick={enterSelected}>
+              {selected.locked ? t('locked') : `Enter ${selected.label}`}
+            </Button>
+          </div>
+        ) : null}
+
+        {dailyOpen ? (
+          <div className="hub-daily-layer">
+            <div className="hub-daily-backdrop" />
+            <div className="hub-daily" role="dialog" aria-labelledby="daily-reward-title">
+              <div className="hub-daily-gift" aria-hidden>🎁</div>
+              <h2 id="daily-reward-title">Daily Reward</h2>
+              <p>Welcome back! Claim today&apos;s gift.</p>
+              <ul className="hub-daily-loot">
+                <li><span aria-hidden>🪙</span><strong>+{DAILY_REWARD.coins}</strong><small>Coins</small></li>
+                <li><span aria-hidden>💎</span><strong>+{DAILY_REWARD.gems}</strong><small>Gems</small></li>
+                <li><span aria-hidden>❤️</span><strong>+{DAILY_REWARD.hearts}</strong><small>Hearts</small></li>
+                <li><span aria-hidden>⭐</span><strong>+{DAILY_REWARD.xp}</strong><small>XP</small></li>
+              </ul>
+              <Button onClick={takeDaily}>Claim</Button>
+            </div>
+          </div>
+        ) : null}
+      </div>
+
+      {masha ? (
+        <div className="masha">
+          <h1 className="layered">{t('mashaallah')}</h1>
+          <Button onClick={() => useSession.getState().setMasha(false)}>{t('continue')}</Button>
+        </div>
+      ) : null}
+    </ScreenShell>
+  )
+}

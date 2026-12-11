@@ -1,0 +1,390 @@
+{
+ "episode_id": "lib_005_missing_eggs",
+ "title": "The Case of the Missing Eggs",
+ "value": "honesty",
+ "secondary_values": [
+  "kindness_to_animals",
+  "responsibility"
+ ],
+ "pattern": "mystery with clues",
+ "place": "outdoor",
+ "zone": "yard_path_area",
+ "age_range": "8-12",
+ "duration_min": 6,
+ "cast": [
+  {
+   "id": "Dadi Jan",
+   "role_in_story": "asks the hero to collect eggs",
+   "feeling": "cheerful",
+   "secret_or_reason": "she wants to make halwa"
+  },
+  {
+   "id": "Doggi",
+   "role_in_story": "carried the eggs to his kennel to play",
+   "feeling": "playful",
+   "secret_or_reason": "the coop gate was left open"
+  },
+  {
+   "id": "Hen",
+   "role_in_story": "the hens are upset",
+   "feeling": "upset",
+   "secret_or_reason": "Doggi chased them"
+  }
+ ],
+ "props": [
+  {
+   "id": "egg_basket_empty",
+   "prop": "egg_basket",
+   "at": "coop"
+  },
+  {
+   "id": "egg_1",
+   "prop": "egg",
+   "at": "doggi_kennel"
+  },
+  {
+   "id": "egg_2",
+   "prop": "egg",
+   "at": "doggi_kennel"
+  },
+  {
+   "id": "grain",
+   "prop": "grain_bag",
+   "at": "water_bowl"
+  }
+ ],
+ "intro_cutscene": {
+  "shots": [
+   {
+    "shot": "wide",
+    "focus": "yard_path_area",
+    "duration_s": 4,
+    "actors": [
+     {
+      "id": "Dadi Jan",
+      "spot": "path",
+      "anim": "talk"
+     },
+     {
+      "id": "Hen",
+      "spot": "coop",
+      "anim": "idle"
+     },
+     {
+      "id": "Doggi",
+      "spot": "doggi_kennel",
+      "anim": "idle"
+     }
+    ],
+    "lines": [
+     {
+      "speaker": "Dadi Jan",
+      "text": "Beta, please bring me the eggs from the coop. I'm making halwa today!",
+      "emotion": "happy"
+     }
+    ],
+    "sfx": "hens_clucking"
+   },
+   {
+    "shot": "closeup",
+    "focus": "Hen",
+    "duration_s": 3,
+    "actors": [
+     {
+      "id": "Hen",
+      "spot": "coop",
+      "anim": "surprised"
+     }
+    ],
+    "lines": [
+     {
+      "speaker": "Hen",
+      "text": "Bawk bawk bawk!",
+      "emotion": "upset"
+     }
+    ],
+    "sfx": "hens_upset"
+   },
+   {
+    "shot": "closeup",
+    "focus": "hero",
+    "duration_s": 3,
+    "actors": [
+     {
+      "id": "hero",
+      "spot": "coop",
+      "anim": "surprised"
+     }
+    ],
+    "lines": [
+     {
+      "speaker": "hero",
+      "text": "The basket is empty! Where did all the eggs go?",
+      "emotion": "confused"
+     }
+    ]
+   },
+   {
+    "shot": "wide",
+    "focus": "yard_path_area",
+    "duration_s": 3,
+    "actors": [
+     {
+      "id": "Doggi",
+      "spot": "doggi_kennel",
+      "anim": "wave"
+     }
+    ],
+    "lines": [
+     {
+      "speaker": "Doggi",
+      "text": "Woof!",
+      "emotion": "happy"
+     }
+    ],
+    "sfx": "dog_bark_happy"
+   }
+  ]
+ },
+ "problem_card": {
+  "title": "The Case of the Missing Eggs",
+  "goal": "Find out where the eggs went"
+ },
+ "scenes": [
+  {
+   "id": "s1",
+   "zone": "yard_path_area",
+   "goal_text": "Search the yard for clues",
+   "steps": [
+    {
+     "type": "find",
+     "item": "egg_1",
+     "hiding_spots": [
+      "coop",
+      "outdoor_tree_main",
+      "outdoor_water_bowl",
+      "doggi_kennel"
+     ],
+     "correct": "doggi_kennel",
+     "clues": [
+      {
+       "at": "coop",
+       "text": "The coop gate is open! And there are muddy paw prints going out."
+      },
+      {
+       "at": "outdoor_tree_main",
+       "text": "More paw prints under the tree... they lead to the kennel."
+      },
+      {
+       "at": "outdoor_water_bowl",
+       "text": "Doggi's water bowl. A wet paw print!"
+      }
+     ]
+    },
+    {
+     "type": "pick_up",
+     "item": "egg_1"
+    },
+    {
+     "type": "pick_up",
+     "item": "egg_2"
+    },
+    {
+     "type": "inspect",
+     "object": "outdoor_water_bowl",
+     "reveal_text": "Next to the water bowl is the hens' grain bag. You remember: this morning YOU fed the hens and forgot to close the coop gate."
+    }
+   ],
+   "activity_zone": "yard_path_area"
+  },
+  {
+   "id": "s2",
+   "zone": "yard_path_area",
+   "goal_text": "Tell Dadi Jan what happened",
+   "steps": [
+    {
+     "type": "talk",
+     "with": "Dadi Jan",
+     "lines": [
+      {
+       "speaker": "Dadi Jan",
+       "text": "Only two eggs? What happened, beta?",
+       "emotion": "surprised"
+      }
+     ]
+    },
+    {
+     "type": "choice",
+     "prompt": "Doggi took the eggs because the coop was open. You forgot to close it. What do you say?",
+     "options": [
+      {
+       "text": "Doggi is naughty! He stole them!",
+       "set": {
+        "honesty": -1,
+        "kindness_to_animals": -1
+       },
+       "next": "end_blame"
+      },
+      {
+       "text": "I forgot to close the coop gate this morning. Doggi just found them.",
+       "set": {
+        "honesty": 2
+       },
+       "next": "end_truth"
+      },
+      {
+       "text": "I don't know what happened",
+       "set": {
+        "honesty": -2
+       },
+       "next": "end_dontknow"
+      }
+     ]
+    }
+   ],
+   "activity_zone": "yard_path_area"
+  },
+  {
+   "id": "s3",
+   "zone": "yard_calf_pen",
+   "goal_text": "Feed the hens and close the coop gate",
+   "steps": [
+    {
+     "type": "activity",
+     "feature": "feed_hens"
+    }
+   ],
+   "activity_zone": "yard_calf_pen"
+  }
+ ],
+ "endings": [
+  {
+   "id": "end_truth",
+   "title": "Honest and Responsible",
+   "value_change": {
+    "honesty": 2
+   },
+   "outro_cutscene": {
+    "shots": [
+     {
+      "shot": "two_shot",
+      "focus": "Dadi Jan",
+      "duration_s": 4,
+      "actors": [
+       {
+        "id": "Dadi Jan",
+        "spot": "path",
+        "anim": "laugh"
+       },
+       {
+        "id": "Doggi",
+        "spot": "doggi_kennel",
+        "anim": "idle"
+       }
+      ],
+      "lines": [
+       {
+        "speaker": "Dadi Jan",
+        "text": "Ha ha! Thank you for telling me the truth. Two eggs are enough for a small halwa. Tomorrow, close the gate, okay?",
+        "emotion": "warm"
+       },
+       {
+        "speaker": "hero",
+        "text": "I promise, Dadi Jan!",
+        "emotion": "happy"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "end_blame",
+   "title": "Poor Doggi",
+   "value_change": {
+    "honesty": -1
+   },
+   "outro_cutscene": {
+    "shots": [
+     {
+      "shot": "closeup",
+      "focus": "Doggi",
+      "duration_s": 3,
+      "actors": [
+       {
+        "id": "Doggi",
+        "spot": "doggi_kennel",
+        "anim": "sad"
+       }
+      ],
+      "lines": [
+       {
+        "speaker": "Doggi",
+        "text": "Whimper...",
+        "emotion": "sad"
+       }
+      ],
+      "sfx": "dog_whimper"
+     },
+     {
+      "shot": "closeup",
+      "focus": "hero",
+      "duration_s": 3,
+      "actors": [
+       {
+        "id": "hero",
+        "spot": "path",
+        "anim": "sad"
+       }
+      ],
+      "lines": [
+       {
+        "speaker": "hero",
+        "text": "Doggi got the blame for my mistake. That's not fair.",
+        "emotion": "guilty"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "end_dontknow",
+   "title": "A Mystery Without the Truth",
+   "value_change": {
+    "honesty": -2
+   },
+   "outro_cutscene": {
+    "shots": [
+     {
+      "shot": "two_shot",
+      "focus": "Dadi Jan",
+      "duration_s": 4,
+      "actors": [
+       {
+        "id": "Dadi Jan",
+        "spot": "path",
+        "anim": "sad"
+       }
+      ],
+      "lines": [
+       {
+        "speaker": "Dadi Jan",
+        "text": "Hmm. No halwa today then.",
+        "emotion": "sad"
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ],
+ "reflection_question": "Why is it brave to admit your own mistake, instead of blaming someone else?",
+ "hadith_ids": [
+  "honesty_paradise",
+  "every_living_thing"
+ ],
+ "parent_note": "Your child solved a yard mystery and found that the real cause was their own mistake. Ask: is it hard to say 'it was my fault'?",
+ "real_life_mission": "Do one small job at home today and finish it completely (for example close the door, put away your shoes).",
+ "version": 3
+}

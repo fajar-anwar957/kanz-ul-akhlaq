@@ -1,0 +1,503 @@
+"""Kids HTTP API mounted under /kids."""
+
+from __future__ import annotations
+
+import traceback
+from datetime import date, datetime, timedelta, timezone
+from pathlib import Path
+from typing import Any
+
+from fastapi import APIRouter, Response
+from fastapi.responses import FileResponse
+from pydantic import BaseModel, Field
+
+from kids import checker, coach, hadith, planner, scenes, storyteller, store
+from kids.store import FOCUS_VALUES, append_log, day_key, ensure_day
+
+ROOT = Path(__file__).resolve().parent.parent
+ERROR_FILE = ROOT / "output" / "last_error.txt"
+
+router = APIRouter(tags=["kids"])
+
+
+def _write_error(exc: BaseException) -> None:
+    try:
+        ERROR_FILE.parent.mkdir(parents=True, exist_ok=True)
+        ERROR_FILE.write_text(
+            "".join(traceback.format_exception(type(exc), exc, exc.__traceback__)),
+            encoding="utf-8",
+        )
+    except OSError:
+        pass
+
+
+def _safe(handler, fallback: Any):
+    try:
+        return handler()
+    except Exception as exc:  # noqa: BLE001 — never 500 to the kids app
+        _write_error(exc)
+        if callable(fallback):
+            try:
+                return fallback()
+            except Exception as exc2:  # noqa: BLE001
+                _write_error(exc2)
+                return {"ok": False, "error": "fallback_failed"}
+        return fallback
+
+
+class ProfileBody(BaseModel):
+    child_id: str = Field(..., min_length=1, max_length=80)
+    name: str | None = None
+    hero: str | None = None
+    age_group: str | None = None
+    family: list[str] | None = None
+    animals: list[str] | None = None
+    goal_minutes: int | None = Field(default=None, ge=5, le=60)
+    focus_values: list[str] | None = None
+    language: str | None = None
+
+
+class MissionDoneBody(BaseModel):
+    child_id: str
+    date: str | None = None
+    mission_id: str
+    proof: str | None = "self"
+    mood: str | None = None
+    photo_b64: str | None = None
+
+
+class MissionSwapBody(BaseModel):
+    child_id: str
+    date: str | None = None
+    mission_id: str
+
+
+class StoryDoneBody(BaseModel):
+    child_id: str
+    date: str | None = None
+    story_id: str
+    choice: Any | None = None
+    quiz_score: int | None = 0
+
+
+class GameDoneBody(BaseModel):
+    child_id: str
+    date: str | None = None
+    game_id: str
+    stars: int = Field(default=1, ge=0, le=3)
+
+
+class PrayerBody(BaseModel):
+    child_id: str
+    date: str | None = None
+    prayer: str
+
+
+class ParentMessageBody(BaseModel):
+    child_id: str
+    text: str = Field(..., min_length=1, max_length=2000)
+
+
+class DemoSeedBody(BaseModel):
+    child_id: str = Field(..., min_length=1, max_length=80)
+
+
+@router.post("/profile")
+def kids_profile(body: ProfileBody) -> dict[str, Any]:
+    def run() -> dict[str, Any]:
+        child = store.load_child(body.child_id) or store.default_record(body.child_id)
+        if body.name is not None:
+            child["name"] = body.name.strip() or child.get("name") or "Friend"
+        if body.hero is not None:
+            hero = body.hero.strip().lower()
+            child["hero"] = "mariyam" if hero.startswith("mari") else "yusuf"
+        if body.age_group is not None:
+            child["age_group"] = body.age_group
+        if body.family is not None:
+            child["family"] = list(body.family)
+        if body.animals is not None:
+            child["animals"] = list(body.animals)
+        if body.goal_minutes is not None:
+            child["goal_minutes"] = int(body.goal_minutes)
+        if body.focus_values is not None:
+            vals = []
+            for v in body.focus_values:
+                key = str(v).strip().lower().replace(" ", "_")
+                key = {
+                    "respect_for_elders": "respect_for_elders",
+                    "helping_at_home": "helping",
+                    "keeping_promises": "keeping_promises",
+                    "kindness_to_animals": "kindness_to_animals",
+                }.get(key, key)
+                if key in FOCUS_VALUES and key not in vals:
+                    vals.append(key)
+            child["focus_values"] = vals[:3] or child.get("focus_values") or ["kindness", "honesty", "helping"]
+        if body.language is not None:
+            lang = body.language.strip().lower()
+            child["language"] = "ur" if lang.startswith("ur") else ("roman" if lang.startswith("roman") else "en")
+        child = store.save_child(child)
+        return {"ok": True, "child": child}
+
+    return _safe(run, {"ok": False, "child": store.default_record(body.child_id)})
+
+
+@router.get("/today")
+def kids_today(child_id: str, date: str | None = None) -> dict[str, Any]:
+    def run() -> dict[str, Any]:
+        child = store.get_or_create(child_id)
+        key = day_key(date)
+        day = ensure_day(child, key)
+        if day.get("missions"):
+            # idempotent: same plan twice on the same day
+            return {
+                "ok": True,
+                "date": key,
+                "missions": day.get("missions") or [],
+                "done": day.get("done") or [],
+                "swapped": day.get("swapped") or [],
+                "story_id": day.get("story_id") or "",
+                "story": day.get("story"),
+                "game_ids": day.get("game_ids") or [],
+                "mascot_lines": day.get("mascot_lines") or {},
+                "created": False,
+            }
+
+        plan = planner.plan_day(child, key)
+        story_value = (plan.get("story") or {}).get("value") or "kindness"
+        story = storyteller.story_for(child, str(story_value))
+        day["missions"] = plan.get("missions") or []
+        day["story_id"] = story.get("story_id") or ""
+        day["story"] = story
+        day["game_ids"] = plan.get("game_ids") or []
+        day["mascot_lines"] = plan.get("mascot_lines") or {}
+        child["days"][key] = day
+        store.save_child(child)
+        return {
+            "ok": True,
+            "date": key,
+            "missions": day["missions"],
+            "done": [],
+            "swapped": [],
+            "story_id": day["story_id"],
+            "story": story,
+            "game_ids": day["game_ids"],
+            "mascot_lines": day["mascot_lines"],
+            "created": True,
+        }
+
+    def fallback() -> dict[str, Any]:
+        child = store.get_or_create(child_id)
+        key = day_key(date)
+        # minimal offline-ish plan
+        bank_plan = planner.plan_day(child, key)
+        return {
+            "ok": True,
+            "date": key,
+            "missions": bank_plan.get("missions") or [],
+            "done": [],
+            "swapped": [],
+            "story_id": "",
+            "story": None,
+            "game_ids": bank_plan.get("game_ids") or [],
+            "mascot_lines": bank_plan.get("mascot_lines") or {},
+            "created": False,
+            "fallback": True,
+        }
+
+    return _safe(run, fallback)
+
+
+@router.post("/mission/done")
+def kids_mission_done(body: MissionDoneBody) -> dict[str, Any]:
+    def run() -> dict[str, Any]:
+        child = store.get_or_create(body.child_id)
+        key = day_key(body.date)
+        day = ensure_day(child, key)
+        mid = body.mission_id
+        done = list(day.get("done") or [])
+        if mid not in done:
+            done.append(mid)
+        day["done"] = done
+        moods = dict(day.get("moods") or {})
+        if body.mood:
+            moods[mid] = body.mood
+        day["moods"] = moods
+
+        mission = next((m for m in (day.get("missions") or []) if isinstance(m, dict) and m.get("id") == mid), None)
+        value = str((mission or {}).get("value") or "kindness")
+        proof = (body.proof or (mission or {}).get("proof") or "self").lower()
+        parent_confirmed = proof == "parent"
+        if body.photo_b64:
+            checker.maybe_photo_check(body.photo_b64)
+        checker.update_value_scores(
+            child,
+            value=value,
+            done=True,
+            parent_confirmed=parent_confirmed,
+        )
+        append_log(child, "Checker", f"Mission {mid} marked done ({proof}).")
+        line = coach.mascot_lines(child, "mission_done" if len(done) < len(day.get("missions") or []) else "all_done")
+        child["days"][key] = day
+        store.save_child(child)
+        return {
+            "ok": True,
+            "done": done,
+            "value_scores": child.get("value_scores"),
+            "mascot_line": line,
+            "coins": int((mission or {}).get("coins") or 10) * (2 if parent_confirmed else 1),
+        }
+
+    return _safe(run, {"ok": False, "done": [], "fallback": True})
+
+
+@router.post("/mission/swap")
+def kids_mission_swap(body: MissionSwapBody) -> dict[str, Any]:
+    def run() -> dict[str, Any]:
+        child = store.get_or_create(body.child_id)
+        key = day_key(body.date)
+        day = ensure_day(child, key)
+        if not day.get("missions"):
+            kids_today(body.child_id, key)
+            child = store.get_or_create(body.child_id)
+            day = ensure_day(child, key)
+        old = next(
+            (m for m in (day.get("missions") or []) if isinstance(m, dict) and m.get("id") == body.mission_id),
+            None,
+        )
+        old_value = str((old or {}).get("value") or "kindness")
+        new_m = planner.swap_mission(child, key, body.mission_id)
+        if new_m is None:
+            day = ensure_day(child, key)
+            return {
+                "ok": False,
+                "error": "swap_unavailable",
+                "missions": day.get("missions") or [],
+                "swapped": day.get("swapped") or [],
+            }
+        checker.update_value_scores(child, value=old_value, swapped=True)
+        store.save_child(child)
+        day = ensure_day(child, key)
+        return {
+            "ok": True,
+            "mission": new_m,
+            "missions": day.get("missions") or [],
+            "swapped": day.get("swapped") or [],
+            "value_scores": child.get("value_scores"),
+        }
+
+    return _safe(run, {"ok": False, "error": "swap_failed", "fallback": True})
+
+
+@router.post("/story/done")
+def kids_story_done(body: StoryDoneBody) -> dict[str, Any]:
+    def run() -> dict[str, Any]:
+        child = store.get_or_create(body.child_id)
+        key = day_key(body.date)
+        day = ensure_day(child, key)
+        day["story_done"] = True
+        day["story_id"] = body.story_id or day.get("story_id") or ""
+        day["story_choice"] = body.choice
+        day["quiz_score"] = int(body.quiz_score or 0)
+        child["days"][key] = day
+        append_log(child, "Storyteller", f"Story {day['story_id']} finished, quiz={day['quiz_score']}.")
+        store.save_child(child)
+        return {"ok": True, "story_done": True, "quiz_score": day["quiz_score"]}
+
+    return _safe(run, {"ok": False, "fallback": True})
+
+
+@router.post("/game/done")
+def kids_game_done(body: GameDoneBody) -> dict[str, Any]:
+    def run() -> dict[str, Any]:
+        child = store.get_or_create(body.child_id)
+        key = day_key(body.date)
+        day = ensure_day(child, key)
+        games = list(day.get("games") or [])
+        games.append({"id": body.game_id, "stars": int(body.stars)})
+        day["games"] = games
+        child["days"][key] = day
+        store.save_child(child)
+        return {"ok": True, "games": games}
+
+    return _safe(run, {"ok": False, "fallback": True})
+
+
+@router.post("/prayer")
+def kids_prayer(body: PrayerBody) -> dict[str, Any]:
+    def run() -> dict[str, Any]:
+        child = store.get_or_create(body.child_id)
+        key = day_key(body.date)
+        day = ensure_day(child, key)
+        prayers = list(day.get("prayers") or [])
+        name = body.prayer.strip().lower()
+        if name and name not in prayers:
+            prayers.append(name)
+        day["prayers"] = prayers
+        child["days"][key] = day
+        store.save_child(child)
+        return {"ok": True, "prayers": prayers}
+
+    return _safe(run, {"ok": False, "fallback": True})
+
+
+@router.post("/parent/message")
+def kids_parent_message(body: ParentMessageBody) -> dict[str, Any]:
+    def run() -> dict[str, Any]:
+        child = store.get_or_create(body.child_id)
+        messages = list(child.get("parent_messages") or [])
+        messages.append(
+            {
+                "at": datetime.now(timezone.utc).isoformat(),
+                "text": body.text.strip(),
+                "handled": False,
+            }
+        )
+        child["parent_messages"] = messages[-50:]
+        append_log(child, "Planner", "Parent message received; will shape tomorrow's plan.")
+        store.save_child(child)
+        return {"ok": True, "messages": child["parent_messages"]}
+
+    return _safe(run, {"ok": False, "fallback": True})
+
+
+@router.get("/report")
+def kids_report(child_id: str) -> dict[str, Any]:
+    def run() -> dict[str, Any]:
+        child = store.get_or_create(child_id)
+        report = coach.week_report(child)
+        store.save_child(child)
+        return {"ok": True, "report": report}
+
+    return _safe(run, {"ok": False, "report": {"summary": "Report unavailable.", "tips": []}})
+
+
+@router.get("/log")
+def kids_log(child_id: str) -> dict[str, Any]:
+    def run() -> dict[str, Any]:
+        child = store.get_or_create(child_id)
+        return {"ok": True, "log": list(child.get("log") or [])}
+
+    return _safe(run, {"ok": True, "log": []})
+
+
+@router.get("/hadith")
+def kids_hadith(value: str = "") -> Any:
+    def run() -> Any:
+        hit = hadith.verified_for_value(value)
+        if not hit:
+            return Response(status_code=204)
+        return {"ok": True, "hadith": hit}
+
+    return _safe(run, Response(status_code=204))
+
+
+@router.get("/scene/{name}")
+def kids_scene(name: str) -> Any:
+    def run() -> Any:
+        cached = scenes.get_cached_scene(name)
+        if cached is None:
+            # try generate once; skip silently if keys missing / fail
+            cached = scenes.generate_scene(name)
+        if cached is None or not cached.exists():
+            return Response(status_code=204)
+        media = "image/webp" if cached.suffix.lower() == ".webp" else "image/png"
+        if cached.suffix.lower() in {".jpg", ".jpeg"}:
+            media = "image/jpeg"
+        return FileResponse(cached, media_type=media)
+
+    return _safe(run, Response(status_code=204))
+
+
+@router.post("/demo/seed")
+def kids_demo_seed(body: DemoSeedBody) -> dict[str, Any]:
+    """Create 7 days of history where honesty starts weak and improves."""
+
+    def run() -> dict[str, Any]:
+        child = store.get_or_create(
+            body.child_id,
+            name="Ayaan",
+            hero="yusuf",
+            age_group="7-8",
+            family=["ammi", "abbu", "dadi"],
+            animals=["cat", "plants"],
+            focus_values=["honesty", "kindness", "helping"],
+            language="en",
+        )
+        scores = {v: 0.55 for v in FOCUS_VALUES}
+        scores["honesty"] = 0.22
+        scores["kindness"] = 0.48
+        scores["helping"] = 0.50
+        child["value_scores"] = scores
+        child["log"] = []
+        child["parent_messages"] = []
+        child["days"] = {}
+
+        today = date.today()
+        append_log(child, "Planner", "Demo seed: honesty starts weak after a hard week of fibs.")
+        append_log(child, "Coach", "Parent note: please grow honesty gently.")
+
+        for i in range(7, 0, -1):
+            d = today - timedelta(days=i)
+            key = d.isoformat()
+            # Force honesty focus early, then show improvement
+            child["value_scores"]["honesty"] = round(0.22 + (7 - i) * 0.09, 3)
+            plan = planner.plan_day(child, key)
+            story = storyteller.story_for(child, "honesty" if i > 3 else "kindness")
+            missions = plan.get("missions") or []
+            # complete most honesty missions in later days
+            done_ids = []
+            for m in missions:
+                if not isinstance(m, dict):
+                    continue
+                if i >= 5 and m.get("value") != "honesty":
+                    # early days: miss honesty sometimes
+                    if m.get("value") == "helping":
+                        done_ids.append(m["id"])
+                    continue
+                done_ids.append(m["id"])
+                checker.update_value_scores(
+                    child,
+                    value=str(m.get("value") or "kindness"),
+                    done=True,
+                    parent_confirmed=(i <= 3 and m.get("proof") == "parent"),
+                )
+            day = {
+                "missions": missions,
+                "done": done_ids,
+                "swapped": [],
+                "moods": {mid: "proud" for mid in done_ids},
+                "story_id": story.get("story_id") or "",
+                "story": story,
+                "story_done": True,
+                "games": [{"id": "good_or_not", "stars": 2}],
+                "prayers": ["fajr", "maghrib"] if i <= 4 else ["maghrib"],
+                "game_ids": plan.get("game_ids") or [],
+                "mascot_lines": plan.get("mascot_lines") or {},
+            }
+            child["days"][key] = day
+            append_log(
+                child,
+                "Checker",
+                f"Day {key}: honesty score now {child['value_scores'].get('honesty', 0):.2f}.",
+            )
+
+        # Day 3 parent message that gets handled on a later plan
+        child["parent_messages"] = [
+            {
+                "at": (today - timedelta(days=4)).isoformat(),
+                "text": "He told a small lie about homework. Please grow honesty.",
+                "handled": True,
+            }
+        ]
+        append_log(child, "Planner", "Adapted: more honesty missions after parent message.")
+        append_log(child, "Coach", "Honesty climbed after gentle practice and parent praise.")
+        child = store.save_child(child)
+        return {
+            "ok": True,
+            "child_id": child["child_id"],
+            "days": len(child.get("days") or {}),
+            "value_scores": child.get("value_scores"),
+            "log_len": len(child.get("log") or []),
+        }
+
+    return _safe(run, {"ok": False, "fallback": True})

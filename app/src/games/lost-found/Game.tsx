@@ -1,0 +1,70 @@
+import { useMemo, useState } from 'react'
+import { GameShell } from '../shell/GameShell'
+import { Button } from '../../design/Button'
+import { useT } from '../../i18n'
+import type { Stars } from '../../types'
+
+const SCENES = [
+  { id: 'scene_room', bg: 'home_room', items: ['👓', '✏️', '👛', '🔑', '📿'] },
+  { id: 'scene_kitchen', bg: 'home_kitchen', items: ['🥄', '🥣', '🍞', '🍋', '🫖'] },
+  { id: 'scene_class', bg: 'classroom', items: ['📚', '✏️', '📏', '🎒', '🖍️'] },
+  { id: 'scene_masjid', bg: 'masjid_courtyard', items: ['📿', '🧢', '📖', '🧴', '🧦'] },
+]
+
+export function LostFoundGame() {
+  const { t } = useT()
+  return (
+    <GameShell gameId="lost-found" title={t('game_lost')} rules={t('rules_lost')} seconds={100}>
+      {(api) => <Scene easy={api.age === '5-6'} running={api.running} onDone={api.finish} />}
+    </GameShell>
+  )
+}
+
+function Scene({ easy, running, onDone }: { easy: boolean; running: boolean; onDone: (stars: Stars) => void }) {
+  const { t } = useT()
+  const [scene, setScene] = useState(0)
+  const [found, setFound] = useState<number[]>([])
+  const [hint, setHint] = useState<number | null>(null)
+  const [wrong, setWrong] = useState(0)
+  const current = SCENES[scene]
+  const spots = useMemo(() => current.items.map((_, index) => ({
+    left: 8 + (index * 17) % 78,
+    top: 18 + (index * 23) % 60,
+  })), [current])
+
+  function tap(index: number, real: boolean) {
+    if (!running) return
+    if (!real) {
+      setWrong((value) => value + 1)
+      return
+    }
+    if (found.includes(index)) return
+    const next = [...found, index]
+    setFound(next)
+    if (next.length >= 5) {
+      if (scene + 1 < SCENES.length && wrong < 8) {
+        setScene(scene + 1)
+        setFound([])
+        setHint(null)
+      } else {
+        const ratio = 1 - wrong / 12
+        onDone(ratio > 0.8 ? 3 : ratio > 0.5 ? 2 : 1)
+      }
+    }
+  }
+
+  return (
+    <div className="stack">
+      <p>{t(current.id)} · {found.length}/5</p>
+      <div className="scene-board" style={{ backgroundImage: `url(/scenes/${current.bg}_day.svg)` }}>
+        {current.items.map((item, index) => (
+          <button key={item} type="button" className="hot" style={{ left: `${spots[index].left}%`, top: `${spots[index].top}%`, outline: hint === index ? '3px solid #E0567A' : undefined }} onClick={() => tap(index, true)}>
+            {item}
+          </button>
+        ))}
+        <button type="button" className="hot" style={{ left: '40%', top: '70%' }} onClick={() => tap(-1, false)}>🪨</button>
+      </div>
+      {easy ? <Button variant="ghost" onClick={() => setHint(found.length)}>{t('hint')}</Button> : null}
+    </div>
+  )
+}

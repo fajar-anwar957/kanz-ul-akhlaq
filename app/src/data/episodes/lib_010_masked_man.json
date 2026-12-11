@@ -1,0 +1,394 @@
+{
+ "episode_id": "lib_010_masked_man",
+ "title": "The Masked Man Near the Shop",
+ "value": "staying_safe",
+ "secondary_values": [
+  "honesty",
+  "helping"
+ ],
+ "pattern": "secret that must be told",
+ "place": "city",
+ "zone": "shop_front",
+ "age_range": "8-12",
+ "duration_min": 5,
+ "safety": "Never scary or violent. The hero never confronts or follows the man. The right choice is always to tell a trusted adult.",
+ "cast": [
+  {
+   "id": "the thief",
+   "role_in_story": "a masked man acting strangely near Uncle Saeed's counter",
+   "feeling": "nervous",
+   "secret_or_reason": "he took a box of fruit because he lost his job, and feels ashamed"
+  },
+  {
+   "id": "Uncle Saeed",
+   "role_in_story": "shopkeeper, inside the shop",
+   "feeling": "busy",
+   "secret_or_reason": "he is kind and forgives easily"
+  },
+  {
+   "id": "Uncle Jameel",
+   "role_in_story": "the shopkeeper next door, a trusted adult",
+   "feeling": "watchful",
+   "secret_or_reason": "he knows how to call for help safely"
+  },
+  {
+   "id": "Abbu",
+   "role_in_story": "nearby on the street",
+   "feeling": "calm",
+   "secret_or_reason": "he taught the hero to always tell an adult"
+  }
+ ],
+ "props": [
+  {
+   "id": "fruit_basket",
+   "prop": "egg_basket",
+   "at": "city_market_shelf"
+  }
+ ],
+ "intro_cutscene": {
+  "shots": [
+   {
+    "shot": "wide",
+    "focus": "shop_front",
+    "duration_s": 3,
+    "actors": [
+     {
+      "id": "Abbu",
+      "spot": "street",
+      "anim": "idle"
+     },
+     {
+      "id": "hero",
+      "spot": "street",
+      "anim": "idle"
+     }
+    ],
+    "lines": [],
+    "sfx": "ambience"
+   },
+   {
+    "shot": "wide",
+    "focus": "shop_front",
+    "duration_s": 4,
+    "actors": [
+     {
+      "id": "Abbu",
+      "spot": "street",
+      "anim": "idle"
+     },
+     {
+      "id": "hero",
+      "spot": "street",
+      "anim": "idle"
+     }
+    ],
+    "lines": [
+     {
+      "speaker": "Abbu",
+      "text": "Wait here by the shop. I'm just going to look at the newspapers next door.",
+      "emotion": "calm"
+     }
+    ],
+    "sfx": "street_ambience"
+   },
+   {
+    "shot": "over_shoulder",
+    "focus": "the thief",
+    "duration_s": 4,
+    "actors": [
+     {
+      "id": "the thief",
+      "spot": "market",
+      "anim": "walk"
+     }
+    ],
+    "lines": [],
+    "sfx": "tense_soft"
+   },
+   {
+    "shot": "closeup",
+    "focus": "hero",
+    "duration_s": 3,
+    "actors": [
+     {
+      "id": "hero",
+      "spot": "safe_shop",
+      "anim": "surprised"
+     }
+    ],
+    "lines": [
+     {
+      "speaker": "hero",
+      "text": "That man is wearing a mask... and he's looking around a lot.",
+      "emotion": "worried"
+     }
+    ]
+   }
+  ]
+ },
+ "problem_card": {
+  "title": "The Masked Man",
+  "goal": "Stay safe and decide what to do"
+ },
+ "scenes": [
+  {
+   "id": "s1",
+   "zone": "shop_front",
+   "goal_text": "Watch carefully from a safe place",
+   "steps": [
+    {
+     "type": "wave",
+     "to": "Abbu",
+     "hint": "Wave to Abbu so he knows where you are."
+    },
+    {
+     "type": "inspect",
+     "object": "city_market_shelf",
+     "reveal_text": "The man quickly takes a basket from Uncle Saeed's shelf and walks away without paying."
+    },
+    {
+     "type": "choice",
+     "prompt": "You saw something wrong. What is the SAFE thing to do?",
+     "options": [
+      {
+       "text": "Follow him to see where he goes",
+       "set": {
+        "staying_safe": -2
+       },
+       "next": "s_stop"
+      },
+      {
+       "text": "Shout at him to stop",
+       "set": {
+        "staying_safe": -1
+       },
+       "next": "s_stop"
+      },
+      {
+       "text": "Quickly go to Uncle Jameel and Abbu and tell them what you saw",
+       "set": {
+        "staying_safe": 2,
+        "honesty": 1
+       },
+       "next": "s2"
+      }
+     ]
+    }
+   ],
+   "activity_zone": "shop_front"
+  },
+  {
+   "id": "s_stop",
+   "zone": "shop_front",
+   "goal_text": "Stop and think",
+   "steps": [
+    {
+     "type": "talk",
+     "with": "Uncle Jameel",
+     "lines": [
+      {
+       "speaker": "Uncle Jameel",
+       "text": "Beta, wait! Never follow or shout at a stranger. Come here and tell me what you saw.",
+       "emotion": "firm"
+      }
+     ]
+    }
+   ],
+   "next": "s2_after_stop",
+   "activity_zone": "shop_front"
+  },
+  {
+   "id": "s2",
+   "zone": "shop_front",
+   "goal_text": "Tell the trusted adults",
+   "steps": [
+    {
+     "type": "go_to",
+     "target": "safe_shop"
+    },
+    {
+     "type": "talk",
+     "with": "Uncle Jameel",
+     "lines": [
+      {
+       "speaker": "hero",
+       "text": "A man in a mask took a basket from Uncle Saeed's shelf and didn't pay!",
+       "emotion": "urgent"
+      },
+      {
+       "speaker": "Uncle Jameel",
+       "text": "Thank you for telling me straight away. You stay right here with your Abbu. We adults will handle it.",
+       "emotion": "calm"
+      }
+     ]
+    },
+    {
+     "type": "wave",
+     "to": "Abbu",
+     "hint": "Wave to Abbu to call him over."
+    }
+   ],
+   "next": "end_safe",
+   "activity_zone": "shop_front"
+  },
+  {
+   "id": "s2_after_stop",
+   "zone": "shop_front",
+   "goal_text": "Tell the trusted adults",
+   "steps": [
+    {
+     "type": "go_to",
+     "target": "safe_shop"
+    },
+    {
+     "type": "talk",
+     "with": "Uncle Jameel",
+     "lines": [
+      {
+       "speaker": "hero",
+       "text": "A man in a mask took a basket from Uncle Saeed's shelf and didn't pay!",
+       "emotion": "urgent"
+      },
+      {
+       "speaker": "Uncle Jameel",
+       "text": "Thank you for telling me straight away. You stay right here with your Abbu. We adults will handle it.",
+       "emotion": "calm"
+      }
+     ]
+    },
+    {
+     "type": "wave",
+     "to": "Abbu",
+     "hint": "Wave to Abbu to call him over."
+    }
+   ],
+   "next": "end_lesson",
+   "activity_zone": "shop_front"
+  }
+ ],
+ "endings": [
+  {
+   "id": "end_safe",
+   "title": "Safe and Honest",
+   "value_change": {
+    "staying_safe": 2,
+    "honesty": 1
+   },
+   "outro_cutscene": {
+    "shots": [
+     {
+      "shot": "wide",
+      "focus": "shop_front",
+      "duration_s": 5,
+      "actors": [
+       {
+        "id": "the thief",
+        "spot": "uncle_saeed_shop_counter",
+        "anim": "sad"
+       },
+       {
+        "id": "Uncle Saeed",
+        "spot": "uncle_saeed_shop_counter",
+        "anim": "talk"
+       },
+       {
+        "id": "Abbu",
+        "spot": "street",
+        "anim": "idle"
+       },
+       {
+        "id": "hero",
+        "spot": "street",
+        "anim": "idle"
+       }
+      ],
+      "lines": [
+       {
+        "speaker": "the thief",
+        "text": "I'm sorry. I lost my job and my children were hungry. I was ashamed to ask.",
+        "emotion": "ashamed"
+       },
+       {
+        "speaker": "Uncle Saeed",
+        "text": "Brother, next time just ask. Take the fruit, and come work in my shop from tomorrow.",
+        "emotion": "kind"
+       }
+      ]
+     },
+     {
+      "shot": "two_shot",
+      "focus": "Abbu",
+      "duration_s": 4,
+      "actors": [
+       {
+        "id": "Abbu",
+        "spot": "street",
+        "anim": "talk"
+       },
+       {
+        "id": "hero",
+        "spot": "street",
+        "anim": "idle"
+       }
+      ],
+      "lines": [
+       {
+        "speaker": "Abbu",
+        "text": "You did exactly the right thing. You stayed safe and told an adult. I'm proud of you.",
+        "emotion": "proud"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "end_lesson",
+   "title": "Safe Next Time",
+   "value_change": {
+    "staying_safe": 1
+   },
+   "outro_cutscene": {
+    "shots": [
+     {
+      "shot": "two_shot",
+      "focus": "Abbu",
+      "duration_s": 4,
+      "actors": [
+       {
+        "id": "Abbu",
+        "spot": "street",
+        "anim": "talk"
+       },
+       {
+        "id": "hero",
+        "spot": "street",
+        "anim": "sad"
+       }
+      ],
+      "lines": [
+       {
+        "speaker": "Abbu",
+        "text": "You told us, and that was right. But never follow or shout at a stranger. Come to an adult first.",
+        "emotion": "serious"
+       },
+       {
+        "speaker": "hero",
+        "text": "Next time I will come to you straight away, Abbu.",
+        "emotion": "thoughtful"
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ],
+ "reflection_question": "If you see something wrong, who are the safe adults you can tell?",
+ "hadith_ids": [
+  "believers_building",
+  "leave_doubt"
+ ],
+ "parent_note": "Your child saw a stranger take something and chose the safe response: tell a trusted adult. Ask: who are the safe adults you can go to outside home?",
+ "real_life_mission": "Tell Ammi or Abbu the names of 3 safe adults you can go to if something feels wrong.",
+ "version": 3
+}

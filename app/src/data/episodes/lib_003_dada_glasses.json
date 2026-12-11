@@ -1,0 +1,363 @@
+{
+ "episode_id": "lib_003_dada_glasses",
+ "title": "Dada Jan's Lost Glasses",
+ "value": "respect_for_elders",
+ "secondary_values": [
+  "helping",
+  "patience"
+ ],
+ "pattern": "lost and found",
+ "place": "home",
+ "zone": "living_room_sofa_area",
+ "age_range": "8-12",
+ "duration_min": 5,
+ "cast": [
+  {
+   "id": "Dada Jan",
+   "role_in_story": "cannot find his glasses to read",
+   "feeling": "frustrated",
+   "secret_or_reason": "he wanted to read a story to the hero"
+  },
+  {
+   "id": "Bilal",
+   "role_in_story": "calls the hero to come and play football",
+   "feeling": "excited",
+   "secret_or_reason": "he has a new football"
+  }
+ ],
+ "props": [
+  {
+   "id": "dada_glasses",
+   "prop": "glasses",
+   "at": "home_sofa_side"
+  },
+  {
+   "id": "dada_tea",
+   "prop": "tea_cup",
+   "at": "home_coffee_table"
+  },
+  {
+   "id": "dada_book",
+   "prop": "book",
+   "at": "home_armchair"
+  },
+  {
+   "id": "bilal_ball",
+   "prop": "football",
+   "at": "entrance"
+  }
+ ],
+ "intro_cutscene": {
+  "shots": [
+   {
+    "shot": "wide",
+    "focus": "living_room_sofa_area",
+    "duration_s": 3,
+    "actors": [
+     {
+      "id": "Dada Jan",
+      "spot": "living_room_armchair",
+      "anim": "idle"
+     }
+    ],
+    "lines": [],
+    "sfx": "ambience"
+   },
+   {
+    "shot": "wide",
+    "focus": "living_room_sofa_area",
+    "duration_s": 4,
+    "actors": [
+     {
+      "id": "Dada Jan",
+      "spot": "living_room_armchair",
+      "anim": "idle"
+     }
+    ],
+    "lines": [
+     {
+      "speaker": "Dada Jan",
+      "text": "Now where did I put my glasses? I can't read a single word without them.",
+      "emotion": "confused"
+     }
+    ]
+   },
+   {
+    "shot": "closeup",
+    "focus": "Dada Jan",
+    "duration_s": 3,
+    "actors": [
+     {
+      "id": "Dada Jan",
+      "spot": "living_room_armchair",
+      "anim": "sad"
+     }
+    ],
+    "lines": [
+     {
+      "speaker": "Dada Jan",
+      "text": "And I wanted to read my grandchild a story today...",
+      "emotion": "sad"
+     }
+    ]
+   },
+   {
+    "shot": "over_shoulder",
+    "focus": "Bilal",
+    "duration_s": 3,
+    "actors": [
+     {
+      "id": "Bilal",
+      "spot": "entrance",
+      "anim": "wave"
+     }
+    ],
+    "lines": [
+     {
+      "speaker": "Bilal",
+      "text": "Hurry up! I got a new football! Come outside!",
+      "emotion": "excited"
+     }
+    ],
+    "sfx": "ball_bounce"
+   }
+  ]
+ },
+ "problem_card": {
+  "title": "Dada Jan's Lost Glasses",
+  "goal": "Find Dada Jan's glasses"
+ },
+ "scenes": [
+  {
+   "id": "s1",
+   "zone": "living_room_sofa_area",
+   "goal_text": "Greet Dada Jan and search for his glasses",
+   "steps": [
+    {
+     "type": "talk",
+     "with": "Dada Jan",
+     "lines": [
+      {
+       "speaker": "hero",
+       "text": "Assalam o Alaikum, Dada Jan. Can I help you look?",
+       "emotion": "kind"
+      },
+      {
+       "speaker": "Dada Jan",
+       "text": "Walaikum assalam, beta. I was sitting on the side sofa after Zuhr. Then I made tea... then I forgot!",
+       "emotion": "warm"
+      }
+     ]
+    },
+    {
+     "type": "find",
+     "item": "dada_glasses",
+     "hiding_spots": [
+      "home_bookshelf",
+      "home_coffee_table",
+      "home_sofa_side",
+      "home_armchair"
+     ],
+     "correct": "home_sofa_side",
+     "clues": [
+      {
+       "at": "home_coffee_table",
+       "text": "Dada Jan's tea is here, still warm. But no glasses."
+      },
+      {
+       "at": "home_bookshelf",
+       "text": "Only books here. Dada Jan said he sat on the side sofa after Zuhr..."
+      },
+      {
+       "at": "home_armchair",
+       "text": "His storybook is here, waiting to be read."
+      }
+     ]
+    },
+    {
+     "type": "give",
+     "item": "dada_glasses",
+     "to": "Dada Jan"
+    },
+    {
+     "type": "pick_up",
+     "item": "dada_tea"
+    },
+    {
+     "type": "give",
+     "item": "dada_tea",
+     "to": "Dada Jan"
+    }
+   ],
+   "activity_zone": "living_room_sofa_area"
+  },
+  {
+   "id": "s2",
+   "zone": "living_room_sofa_area",
+   "goal_text": "Decide how to spend your afternoon",
+   "steps": [
+    {
+     "type": "talk",
+     "with": "Bilal",
+     "lines": [
+      {
+       "speaker": "Bilal",
+       "text": "Come on! The football is waiting! Just five minutes?",
+       "emotion": "excited"
+      }
+     ]
+    },
+    {
+     "type": "choice",
+     "prompt": "Dada Jan wants to read you a story. Bilal wants to play now. What will you do?",
+     "options": [
+      {
+       "text": "Run outside to play, and say nothing to Dada Jan",
+       "set": {
+        "respect_for_elders": -1
+       },
+       "next": "end_run"
+      },
+      {
+       "text": "Sit with Dada Jan for the story, and tell Bilal you'll play after",
+       "set": {
+        "respect_for_elders": 2,
+        "patience": 1
+       },
+       "next": "end_story"
+      },
+      {
+       "text": "Ask Bilal to come inside and listen to the story too",
+       "set": {
+        "respect_for_elders": 2,
+        "kindness": 1
+       },
+       "next": "end_both"
+      }
+     ]
+    }
+   ],
+   "activity_zone": "living_room_sofa_area"
+  }
+ ],
+ "endings": [
+  {
+   "id": "end_both",
+   "title": "Story Time for Everyone",
+   "value_change": {
+    "respect_for_elders": 2
+   },
+   "outro_cutscene": {
+    "shots": [
+     {
+      "shot": "wide",
+      "focus": "living_room_sofa_area",
+      "duration_s": 5,
+      "actors": [
+       {
+        "id": "Dada Jan",
+        "spot": "living_room_armchair",
+        "anim": "talk"
+       },
+       {
+        "id": "Bilal",
+        "spot": "living_room_sofa",
+        "anim": "sit"
+       },
+       {
+        "id": "hero",
+        "spot": "living_room_sofa",
+        "anim": "sit"
+       }
+      ],
+      "lines": [
+       {
+        "speaker": "Dada Jan",
+        "text": "Once upon a time, there was a boy who always helped his elders...",
+        "emotion": "warm"
+       },
+       {
+        "speaker": "Bilal",
+        "text": "This is better than football! Well... almost.",
+        "emotion": "laugh"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "end_story",
+   "title": "Dada Jan's Favourite Story",
+   "value_change": {
+    "respect_for_elders": 2
+   },
+   "outro_cutscene": {
+    "shots": [
+     {
+      "shot": "two_shot",
+      "focus": "Dada Jan",
+      "duration_s": 4,
+      "actors": [
+       {
+        "id": "Dada Jan",
+        "spot": "living_room_armchair",
+        "anim": "talk"
+       },
+       {
+        "id": "hero",
+        "spot": "living_room_sofa",
+        "anim": "sit"
+       }
+      ],
+      "lines": [
+       {
+        "speaker": "Dada Jan",
+        "text": "JazakAllah, beta. You found my glasses and gave me your time. That is the best gift.",
+        "emotion": "happy"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "end_run",
+   "title": "An Empty Armchair",
+   "value_change": {
+    "respect_for_elders": -1
+   },
+   "outro_cutscene": {
+    "shots": [
+     {
+      "shot": "closeup",
+      "focus": "Dada Jan",
+      "duration_s": 4,
+      "actors": [
+       {
+        "id": "Dada Jan",
+        "spot": "living_room_armchair",
+        "anim": "sad"
+       }
+      ],
+      "lines": [
+       {
+        "speaker": "Dada Jan",
+        "text": "Oh. Gone already. Never mind... maybe tomorrow.",
+        "emotion": "sad"
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ],
+ "reflection_question": "What makes Dada Jan and Dadi Jan feel loved?",
+ "hadith_ids": [
+  "respect_elders",
+  "parents_dua"
+ ],
+ "parent_note": "Your child helped a grandparent and chose between play and time with an elder. Ask: what is one thing you can do for Dada or Dadi this week?",
+ "real_life_mission": "Bring a glass of water or tea to an elder in your home today, and sit with them for 10 minutes.",
+ "version": 3
+}

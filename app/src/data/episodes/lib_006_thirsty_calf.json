@@ -1,0 +1,321 @@
+{
+ "episode_id": "lib_006_thirsty_calf",
+ "title": "The Thirsty Calf",
+ "value": "keeping_promises",
+ "secondary_values": [
+  "kindness_to_animals",
+  "responsibility"
+ ],
+ "pattern": "temptation",
+ "place": "outdoor",
+ "zone": "yard_calf_pen",
+ "age_range": "8-12",
+ "duration_min": 5,
+ "cast": [
+  {
+   "id": "Calf",
+   "role_in_story": "very thirsty on a hot day",
+   "feeling": "tired",
+   "secret_or_reason": "its water bowl is empty"
+  },
+  {
+   "id": "Bilal",
+   "role_in_story": "wants to play football right now",
+   "feeling": "excited",
+   "secret_or_reason": "his Abbu is picking him up soon"
+  },
+  {
+   "id": "Abbu",
+   "role_in_story": "asked the hero to look after the calf",
+   "feeling": "trusting",
+   "secret_or_reason": "he is at the mosque"
+  }
+ ],
+ "props": [
+  {
+   "id": "bucket",
+   "prop": "water_bucket",
+   "at": "path"
+  },
+  {
+   "id": "ball",
+   "prop": "football",
+   "at": "yard_centre"
+  }
+ ],
+ "intro_cutscene": {
+  "shots": [
+   {
+    "shot": "wide",
+    "focus": "yard_calf_pen",
+    "duration_s": 3,
+    "actors": [
+     {
+      "id": "Abbu",
+      "spot": "path",
+      "anim": "idle"
+     },
+     {
+      "id": "hero",
+      "spot": "path",
+      "anim": "idle"
+     }
+    ],
+    "lines": [],
+    "sfx": "ambience"
+   },
+   {
+    "shot": "two_shot",
+    "focus": "Abbu",
+    "duration_s": 4,
+    "actors": [
+     {
+      "id": "Abbu",
+      "spot": "path",
+      "anim": "talk"
+     },
+     {
+      "id": "hero",
+      "spot": "path",
+      "anim": "idle"
+     }
+    ],
+    "lines": [
+     {
+      "speaker": "Abbu",
+      "text": "It's very hot today. Promise me you'll give the calf water while I go to the mosque.",
+      "emotion": "serious"
+     },
+     {
+      "speaker": "hero",
+      "text": "I promise, Abbu!",
+      "emotion": "confident"
+     }
+    ]
+   },
+   {
+    "shot": "wide",
+    "focus": "yard_calf_pen",
+    "duration_s": 3,
+    "actors": [
+     {
+      "id": "Bilal",
+      "spot": "yard_centre",
+      "anim": "wave"
+     }
+    ],
+    "lines": [
+     {
+      "speaker": "Bilal",
+      "text": "Assalam o Alaikum! Let's play football! My Abbu picks me up in ten minutes!",
+      "emotion": "excited"
+     }
+    ],
+    "sfx": "ball_bounce"
+   },
+   {
+    "shot": "closeup",
+    "focus": "Calf",
+    "duration_s": 3,
+    "actors": [
+     {
+      "id": "Calf",
+      "spot": "water_bowl",
+      "anim": "sad"
+     }
+    ],
+    "lines": [
+     {
+      "speaker": "Calf",
+      "text": "Mooo...",
+      "emotion": "tired"
+     }
+    ],
+    "sfx": "calf_moo_weak"
+   }
+  ]
+ },
+ "problem_card": {
+  "title": "The Thirsty Calf",
+  "goal": "Keep your promise to Abbu"
+ },
+ "scenes": [
+  {
+   "id": "s1",
+   "zone": "yard_calf_pen",
+   "goal_text": "Decide: play first, or water the calf first?",
+   "steps": [
+    {
+     "type": "inspect",
+     "object": "outdoor_water_bowl",
+     "reveal_text": "The calf's bowl is completely empty, and the sun is very hot."
+    },
+    {
+     "type": "choice",
+     "prompt": "Bilal only has ten minutes. The calf is thirsty. What will you do first?",
+     "options": [
+      {
+       "text": "Play football first, the calf can wait",
+       "set": {
+        "keeping_promises": -1
+       },
+       "next": "s_late"
+      },
+      {
+       "text": "Water the calf first, then play",
+       "set": {
+        "keeping_promises": 2
+       },
+       "next": "s2"
+      },
+      {
+       "text": "Ask Bilal to help you water the calf, then play together",
+       "set": {
+        "keeping_promises": 2,
+        "kindness": 1
+       },
+       "next": "s2"
+      }
+     ]
+    }
+   ],
+   "activity_zone": "yard_calf_pen"
+  },
+  {
+   "id": "s2",
+   "zone": "yard_calf_pen",
+   "goal_text": "Give the calf water",
+   "steps": [
+    {
+     "type": "activity",
+     "feature": "water_calf"
+    },
+    {
+     "type": "talk",
+     "with": "Bilal",
+     "lines": [
+      {
+       "speaker": "Bilal",
+       "text": "Look how happy it is! Now, football!",
+       "emotion": "happy"
+      }
+     ]
+    },
+    {
+     "type": "activity",
+     "feature": "ball_with_bilal"
+    }
+   ],
+   "next": "end_kept",
+   "activity_zone": "yard_calf_pen"
+  },
+  {
+   "id": "s_late",
+   "zone": "yard_calf_pen",
+   "goal_text": "Play, then water the calf",
+   "steps": [
+    {
+     "type": "activity",
+     "feature": "ball_with_bilal"
+    },
+    {
+     "type": "inspect",
+     "object": "outdoor_water_bowl",
+     "reveal_text": "The calf is lying down, very tired from the heat."
+    },
+    {
+     "type": "activity",
+     "feature": "water_calf"
+    }
+   ],
+   "next": "end_late",
+   "activity_zone": "yard_calf_pen"
+  }
+ ],
+ "endings": [
+  {
+   "id": "end_kept",
+   "title": "A Promise Kept",
+   "value_change": {
+    "keeping_promises": 2,
+    "kindness_to_animals": 1
+   },
+   "outro_cutscene": {
+    "shots": [
+     {
+      "shot": "two_shot",
+      "focus": "Abbu",
+      "duration_s": 4,
+      "actors": [
+       {
+        "id": "Abbu",
+        "spot": "path",
+        "anim": "laugh"
+       },
+       {
+        "id": "Calf",
+        "spot": "water_bowl",
+        "anim": "idle"
+       }
+      ],
+      "lines": [
+       {
+        "speaker": "Abbu",
+        "text": "The calf is happy and you still had time to play. A promise kept makes everything better!",
+        "emotion": "proud"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "end_late",
+   "title": "Almost Too Late",
+   "value_change": {
+    "keeping_promises": -1
+   },
+   "outro_cutscene": {
+    "shots": [
+     {
+      "shot": "two_shot",
+      "focus": "Abbu",
+      "duration_s": 4,
+      "actors": [
+       {
+        "id": "Abbu",
+        "spot": "path",
+        "anim": "talk"
+       },
+       {
+        "id": "hero",
+        "spot": "path",
+        "anim": "sad"
+       }
+      ],
+      "lines": [
+       {
+        "speaker": "Abbu",
+        "text": "The calf was very tired in the heat. When we promise, we do it first.",
+        "emotion": "serious"
+       },
+       {
+        "speaker": "hero",
+        "text": "I'm sorry, Abbu. Next time, my promise comes first.",
+        "emotion": "sorry"
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ],
+ "reflection_question": "Why should a promise come before playing?",
+ "hadith_ids": [
+  "keep_promise_quran",
+  "every_living_thing"
+ ],
+ "parent_note": "Your child had to choose between fun with a friend and a promise to a parent. Ask: what promise did you keep today?",
+ "real_life_mission": "Make one small promise today (like tidying your shoes) and keep it before you play.",
+ "version": 3
+}

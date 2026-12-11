@@ -1,0 +1,516 @@
+{
+ "episode_id": "lib_001_missing_pencil",
+ "title": "The Missing Pencil",
+ "value": "honesty",
+ "secondary_values": [
+  "kindness",
+  "friendship"
+ ],
+ "pattern": "mystery with clues",
+ "place": "school",
+ "zone": "school_desk_area",
+ "age_range": "8-12",
+ "duration_min": 6,
+ "cast": [
+  {
+   "id": "Shamma",
+   "role_in_story": "lost her new pencil",
+   "feeling": "upset",
+   "secret_or_reason": "the pencil was a gift from Teacher Amina"
+  },
+  {
+   "id": "Bilal",
+   "role_in_story": "hero's best friend, the pencil is in his bag",
+   "feeling": "worried",
+   "secret_or_reason": "he borrowed it to sharpen it as a surprise for Shamma and forgot to give it back"
+  },
+  {
+   "id": "Teacher Amina",
+   "role_in_story": "class teacher who asks everyone to help",
+   "feeling": "calm",
+   "secret_or_reason": "he trusts the children to be honest"
+  }
+ ],
+ "props": [
+  {
+   "id": "shamma_pencil",
+   "prop": "pencil",
+   "at": "bilal_bag"
+  },
+  {
+   "id": "bilal_bag",
+   "prop": "school_bag",
+   "at": "desk_row_4"
+  },
+  {
+   "id": "wrapper_clue",
+   "prop": "litter_wrapper",
+   "at": "desk_row_2"
+  },
+  {
+   "id": "class_bin",
+   "prop": "dustbin",
+   "at": "board_front"
+  }
+ ],
+ "intro_cutscene": {
+  "shots": [
+   {
+    "shot": "wide",
+    "focus": "school_desk_area",
+    "duration_s": 4,
+    "actors": [
+     {
+      "id": "Shamma",
+      "spot": "desk_row_2",
+      "anim": "idle"
+     },
+     {
+      "id": "Bilal",
+      "spot": "desk_row_4",
+      "anim": "laugh"
+     },
+     {
+      "id": "Teacher Amina",
+      "spot": "teacher_desk",
+      "anim": "idle"
+     }
+    ],
+    "lines": [
+     {
+      "speaker": "Bilal",
+      "text": "Ha ha! Look, I can balance my ruler on my nose!",
+      "emotion": "happy"
+     }
+    ],
+    "sfx": "classroom_chatter"
+   },
+   {
+    "shot": "closeup",
+    "focus": "Shamma",
+    "duration_s": 3,
+    "actors": [
+     {
+      "id": "Shamma",
+      "spot": "desk_row_2",
+      "anim": "surprised"
+     }
+    ],
+    "lines": [
+     {
+      "speaker": "Shamma",
+      "text": "Wait... where is my new pencil? It was right here!",
+      "emotion": "worried"
+     }
+    ]
+   },
+   {
+    "shot": "two_shot",
+    "focus": "Shamma",
+    "duration_s": 4,
+    "actors": [
+     {
+      "id": "Shamma",
+      "spot": "desk_row_2",
+      "anim": "sad"
+     },
+     {
+      "id": "Bilal",
+      "spot": "desk_row_4",
+      "anim": "surprised"
+     }
+    ],
+    "lines": [
+     {
+      "speaker": "Shamma",
+      "text": "Ammi gave it to me this morning. It has a pink rubber on top.",
+      "emotion": "sad"
+     },
+     {
+      "speaker": "Bilal",
+      "text": "Oh... um... maybe it fell on the floor?",
+      "emotion": "nervous"
+     }
+    ]
+   },
+   {
+    "shot": "over_shoulder",
+    "focus": "Teacher Amina",
+    "duration_s": 4,
+    "actors": [
+     {
+      "id": "Teacher Amina",
+      "spot": "teacher_desk",
+      "anim": "talk"
+     }
+    ],
+    "lines": [
+     {
+      "speaker": "Teacher Amina",
+      "text": "Children, a pencil cannot walk away by itself. Who will help Shamma find it?",
+      "emotion": "calm"
+     }
+    ]
+   },
+   {
+    "shot": "closeup",
+    "focus": "hero",
+    "duration_s": 2,
+    "actors": [
+     {
+      "id": "hero",
+      "spot": "classroom_door",
+      "anim": "wave"
+     }
+    ],
+    "lines": [
+     {
+      "speaker": "hero",
+      "text": "I will help, Teacher Amina!",
+      "emotion": "brave"
+     }
+    ]
+   }
+  ]
+ },
+ "problem_card": {
+  "title": "The Missing Pencil",
+  "goal": "Help Shamma find her new pencil"
+ },
+ "scenes": [
+  {
+   "id": "s1",
+   "zone": "school_desk_area",
+   "goal_text": "Talk to Shamma and look for clues",
+   "steps": [
+    {
+     "type": "wave",
+     "to": "Shamma",
+     "hint": "Wave to Shamma so she knows you will help."
+    },
+    {
+     "type": "talk",
+     "with": "Shamma",
+     "lines": [
+      {
+       "speaker": "Shamma",
+       "text": "I only went to the board for one minute. When I came back, it was gone.",
+       "emotion": "sad"
+      },
+      {
+       "speaker": "hero",
+       "text": "Don't worry, Shamma. We will find it.",
+       "emotion": "kind"
+      }
+     ]
+    },
+    {
+     "type": "find",
+     "item": "shamma_pencil",
+     "hiding_spots": [
+      "school_desk_1003",
+      "school_teacher_desk",
+      "school_board_front",
+      "school_desk_1006"
+     ],
+     "correct": "school_desk_1006",
+     "clues": [
+      {
+       "at": "desk_row_2",
+       "text": "Pencil shavings! Someone sharpened a pencil here, then walked towards the back rows."
+      },
+      {
+       "at": "school_board_front",
+       "text": "Only chalk here. The pencil is not near the board."
+      },
+      {
+       "at": "school_desk_1003",
+       "text": "This is Shamma's row. No pencil, but there are shavings on the floor leading back."
+      }
+     ]
+    },
+    {
+     "type": "inspect",
+     "object": "school_desk_1006",
+     "reveal_text": "The pink pencil is inside Bilal's bag! It has been sharpened very nicely.",
+     "prop": "bilal_bag"
+    },
+    {
+     "type": "pick_up",
+     "item": "shamma_pencil"
+    }
+   ],
+   "activity_zone": "school_desk_area"
+  },
+  {
+   "id": "s2",
+   "zone": "school_desk_area",
+   "goal_text": "Decide what to do",
+   "steps": [
+    {
+     "type": "talk",
+     "with": "Bilal",
+     "lines": [
+      {
+       "speaker": "Bilal",
+       "text": "Wait! Please don't tell anyone yet. I can explain...",
+       "emotion": "scared"
+      }
+     ]
+    },
+    {
+     "type": "choice",
+     "prompt": "Shamma's pencil is in your best friend's bag. What will you do?",
+     "options": [
+      {
+       "text": "Tell Teacher Amina right now, in front of everyone",
+       "set": {
+        "honesty": 1,
+        "kindness": -1
+       },
+       "next": "end_public"
+      },
+      {
+       "text": "Ask Bilal quietly what happened, then go together to tell the truth",
+       "set": {
+        "honesty": 2,
+        "kindness": 2
+       },
+       "next": "end_together"
+      },
+      {
+       "text": "Put the pencil back on Shamma's desk secretly",
+       "set": {
+        "honesty": -1
+       },
+       "next": "end_secret"
+      }
+     ]
+    }
+   ],
+   "activity_zone": "school_desk_area"
+  }
+ ],
+ "endings": [
+  {
+   "id": "end_together",
+   "title": "Honest Together",
+   "value_change": {
+    "honesty": 2,
+    "kindness": 2
+   },
+   "outro_cutscene": {
+    "shots": [
+     {
+      "shot": "two_shot",
+      "focus": "Bilal",
+      "duration_s": 4,
+      "actors": [
+       {
+        "id": "Bilal",
+        "spot": "desk_row_4",
+        "anim": "talk"
+       },
+       {
+        "id": "hero",
+        "spot": "desk_row_3",
+        "anim": "idle"
+       }
+      ],
+      "lines": [
+       {
+        "speaker": "Bilal",
+        "text": "I borrowed it to sharpen it nicely for Shamma's birthday card. Then I forgot. I should have asked first.",
+        "emotion": "sorry"
+       }
+      ]
+     },
+     {
+      "shot": "wide",
+      "focus": "school_desk_area",
+      "duration_s": 4,
+      "actors": [
+       {
+        "id": "Bilal",
+        "spot": "desk_row_2",
+        "anim": "talk"
+       },
+       {
+        "id": "Shamma",
+        "spot": "desk_row_2",
+        "anim": "surprised"
+       },
+       {
+        "id": "Teacher Amina",
+        "spot": "teacher_desk",
+        "anim": "idle"
+       }
+      ],
+      "lines": [
+       {
+        "speaker": "Bilal",
+        "text": "Shamma, I am sorry. Here is your pencil, and happy birthday.",
+        "emotion": "sorry"
+       },
+       {
+        "speaker": "Shamma",
+        "text": "You remembered my birthday? Thank you, Bilal!",
+        "emotion": "happy"
+       }
+      ]
+     },
+     {
+      "shot": "closeup",
+      "focus": "Teacher Amina",
+      "duration_s": 3,
+      "actors": [
+       {
+        "id": "Teacher Amina",
+        "spot": "teacher_desk",
+        "anim": "laugh"
+       }
+      ],
+      "lines": [
+       {
+        "speaker": "Teacher Amina",
+        "text": "MashaAllah. Telling the truth with kindness: that is the bravest thing in this class today.",
+        "emotion": "proud"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "end_public",
+   "title": "The Truth, But Too Loud",
+   "value_change": {
+    "honesty": 1
+   },
+   "outro_cutscene": {
+    "shots": [
+     {
+      "shot": "wide",
+      "focus": "school_desk_area",
+      "duration_s": 4,
+      "actors": [
+       {
+        "id": "Bilal",
+        "spot": "desk_row_4",
+        "anim": "sad"
+       },
+       {
+        "id": "Shamma",
+        "spot": "desk_row_2",
+        "anim": "surprised"
+       },
+       {
+        "id": "Teacher Amina",
+        "spot": "teacher_desk",
+        "anim": "talk"
+       }
+      ],
+      "lines": [
+       {
+        "speaker": "Teacher Amina",
+        "text": "Thank you for being honest. Bilal, please explain.",
+        "emotion": "calm"
+       },
+       {
+        "speaker": "Bilal",
+        "text": "I only wanted to sharpen it for her birthday... but now everyone thinks I am a thief.",
+        "emotion": "sad"
+       }
+      ]
+     },
+     {
+      "shot": "closeup",
+      "focus": "hero",
+      "duration_s": 3,
+      "actors": [
+       {
+        "id": "hero",
+        "spot": "desk_row_3",
+        "anim": "sad"
+       }
+      ],
+      "lines": [
+       {
+        "speaker": "hero",
+        "text": "Next time, I will talk to my friend first.",
+        "emotion": "thoughtful"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "end_secret",
+   "title": "The Secret Pencil",
+   "value_change": {
+    "honesty": -1
+   },
+   "outro_cutscene": {
+    "shots": [
+     {
+      "shot": "two_shot",
+      "focus": "Shamma",
+      "duration_s": 4,
+      "actors": [
+       {
+        "id": "Shamma",
+        "spot": "desk_row_2",
+        "anim": "surprised"
+       },
+       {
+        "id": "Teacher Amina",
+        "spot": "teacher_desk",
+        "anim": "talk"
+       }
+      ],
+      "lines": [
+       {
+        "speaker": "Shamma",
+        "text": "My pencil is back! But... who took it?",
+        "emotion": "confused"
+       },
+       {
+        "speaker": "Teacher Amina",
+        "text": "The pencil is back, but the truth is still missing.",
+        "emotion": "serious"
+       }
+      ]
+     },
+     {
+      "shot": "closeup",
+      "focus": "hero",
+      "duration_s": 3,
+      "actors": [
+       {
+        "id": "hero",
+        "spot": "desk_row_3",
+        "anim": "sad"
+       }
+      ],
+      "lines": [
+       {
+        "speaker": "hero",
+        "text": "Hiding the truth does not feel good inside.",
+        "emotion": "thoughtful"
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ],
+ "reflection_question": "Why is it better to tell the truth in a kind way?",
+ "hadith_ids": [
+  "honesty_paradise",
+  "good_word"
+ ],
+ "parent_note": "Your child solved a classroom mystery and had to choose between loyalty to a friend and honesty. Ask: what would you do if your best friend made a mistake?",
+ "real_life_mission": "Today, if you borrow anything from someone, ask first and return it the same day.",
+ "version": 3
+}

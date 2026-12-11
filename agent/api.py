@@ -824,6 +824,11 @@ def parent_delete_photo(photo_id: str, parent_id: str | None = None) -> dict[str
     return result
 
 
+
+# —— Kids day planner API ——
+from kids.router import router as kids_router  # noqa: E402
+app.include_router(kids_router, prefix="/kids")
+
 if __name__ == "__main__":
     import os
 

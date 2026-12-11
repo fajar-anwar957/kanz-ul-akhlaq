@@ -1,0 +1,2264 @@
+{
+  "version": 1,
+  "missions": [
+    {
+      "id": "hon_return_borrowed",
+      "title_en": "Return something you borrowed",
+      "title_ur": "ادھار لی ہوئی چیز واپس کرو",
+      "title_roman": "Udhaar li hui cheez wapas karo",
+      "why_en": "Keeping a promise of return builds trust.",
+      "why_ur": "واپسی کا وعدہ بھروسہ بناتا ہے۔",
+      "why_roman": "Wapasi ka wada bharosa banata hai.",
+      "value": "honesty",
+      "age_groups": [
+        "5-6",
+        "7-8",
+        "9-10",
+        "11-12"
+      ],
+      "needs": [],
+      "icon": "✏️",
+      "coins": 15,
+      "proof": "self"
+    },
+    {
+      "id": "hon_tell_truth_small",
+      "title_en": "Tell the truth about a small mistake",
+      "title_ur": "ایک چھوٹی غلطی کا سچ بولو",
+      "title_roman": "Ek chhoti ghalti ka sach bolo",
+      "why_en": "Truth is lighter than a secret.",
+      "why_ur": "سچ راز سے ہلکا ہے۔",
+      "why_roman": "Sach raaz se halka hai.",
+      "value": "honesty",
+      "age_groups": [
+        "5-6",
+        "7-8",
+        "9-10",
+        "11-12"
+      ],
+      "needs": [],
+      "icon": "💬",
+      "coins": 12,
+      "proof": "self"
+    },
+    {
+      "id": "hon_admit_spill",
+      "title_en": "If you spill water, tell Ammi yourself",
+      "title_ur": "پانی گر جائے تو امی کو خود بتاؤ",
+      "title_roman": "Pani gir jaye to Ammi ko khud batao",
+      "why_en": "Owning a mistake is brave.",
+      "why_ur": "غلطی ماننا بہادری ہے۔",
+      "why_roman": "Ghalti manna bahaduri hai.",
+      "value": "honesty",
+      "age_groups": [
+        "5-6",
+        "7-8",
+        "9-10",
+        "11-12"
+      ],
+      "needs": [
+        "ammi"
+      ],
+      "icon": "🥛",
+      "coins": 12,
+      "proof": "parent"
+    },
+    {
+      "id": "hon_found_coin",
+      "title_en": "Give a found coin to Ammi or Abbu",
+      "title_ur": "ملا ہوا سکہ امی یا ابو کو دے دو",
+      "title_roman": "Mila hua sikka Ammi ya Abbu ko de do",
+      "why_en": "What is not yours is an amanah.",
+      "why_ur": "جو تمہارا نہیں امانت ہے۔",
+      "why_roman": "Jo tumhara nahi amanat hai.",
+      "value": "honesty",
+      "age_groups": [
+        "7-8",
+        "9-10",
+        "11-12"
+      ],
+      "needs": [
+        "abbu",
+        "ammi"
+      ],
+      "icon": "🪙",
+      "coins": 20,
+      "proof": "parent"
+    },
+    {
+      "id": "hon_no_cheat_game",
+      "title_en": "Play a game without cheating",
+      "title_ur": "بغیر دھوکا دیے کھیلو",
+      "title_roman": "Baghair dhoka diye khelo",
+      "why_en": "Fair play makes everyone happy.",
+      "why_ur": "صاف کھیل سب کو خوش رکھتا ہے۔",
+      "why_roman": "Saaf khel sab ko khush rakhta hai.",
+      "value": "honesty",
+      "age_groups": [
+        "5-6",
+        "7-8",
+        "9-10",
+        "11-12"
+      ],
+      "needs": [],
+      "icon": "🎲",
+      "coins": 15,
+      "proof": "self"
+    },
+    {
+      "id": "hon_own_homework",
+      "title_en": "Say honestly if homework is unfinished",
+      "title_ur": "اگر ہوم ورک ادھورا ہے تو سچ بولو",
+      "title_roman": "Agar homework adhoora hai to sach bolo",
+      "why_en": "Honest words help you get real help.",
+      "why_ur": "سچی بات حقیقی مدد دلاتی ہے۔",
+      "why_roman": "Sachi baat haqeeqi madad dilati hai.",
+      "value": "honesty",
+      "age_groups": [
+        "7-8",
+        "9-10",
+        "11-12"
+      ],
+      "needs": [],
+      "icon": "📓",
+      "coins": 15,
+      "proof": "parent"
+    },
+    {
+      "id": "hon_share_credit",
+      "title_en": "Give credit when a sibling helped you",
+      "title_ur": "بھائی بہن کی مدد کا اعتراف کرو",
+      "title_roman": "Bhai behen ki madad ka aitraf karo",
+      "why_en": "Sharing credit is honesty too.",
+      "why_ur": "کریڈٹ بانٹنا بھی سچائی ہے۔",
+      "why_roman": "Credit baantna bhi sachai hai.",
+      "value": "honesty",
+      "age_groups": [
+        "5-6",
+        "7-8",
+        "9-10",
+        "11-12"
+      ],
+      "needs": [
+        "brothers",
+        "sisters"
+      ],
+      "icon": "🤝",
+      "coins": 15,
+      "proof": "self"
+    },
+    {
+      "id": "hon_correct_count",
+      "title_en": "Count change carefully when helping buy something",
+      "title_ur": "کچھ خریدتے وقت پیسے غور سے گنو",
+      "title_roman": "Kuch kharidte waqt paise ghaur se gino",
+      "why_en": "Careful counting protects trust.",
+      "why_ur": "احتیاط بھروسے کی حفاظت کرتی ہے۔",
+      "why_roman": "Ehtiyat bharose ki hifazat karti hai.",
+      "value": "honesty",
+      "age_groups": [
+        "5-6",
+        "7-8",
+        "9-10",
+        "11-12"
+      ],
+      "needs": [],
+      "icon": "🔢",
+      "coins": 12,
+      "proof": "self"
+    },
+    {
+      "id": "kin_salam_first",
+      "title_en": "Say salam first when you enter a room",
+      "title_ur": "کمرے میں داخل ہو کر پہلے سلام کہو",
+      "title_roman": "Kamray mein dakhil ho kar pehle salam kaho",
+      "why_en": "Salam spreads peace at home.",
+      "why_ur": "سلام گھر میں امن پھیلاتا ہے۔",
+      "why_roman": "Salam ghar mein aman phelata hai.",
+      "value": "kindness",
+      "age_groups": [
+        "5-6",
+        "7-8",
+        "9-10",
+        "11-12"
+      ],
+      "needs": [],
+      "icon": "🤲",
+      "coins": 10,
+      "proof": "self"
+    },
+    {
+      "id": "kin_kind_word",
+      "title_en": "Say one kind word to someone at home",
+      "title_ur": "گھر میں کسی سے ایک میٹھی بات کہو",
+      "title_roman": "Ghar mein kisi se ek meethi baat kaho",
+      "why_en": "Kind words are soft gifts.",
+      "why_ur": "میٹھی بات نرم تحفہ ہے۔",
+      "why_roman": "Meethi baat narm tohfa hai.",
+      "value": "kindness",
+      "age_groups": [
+        "5-6",
+        "7-8",
+        "9-10",
+        "11-12"
+      ],
+      "needs": [],
+      "icon": "🌸",
+      "coins": 12,
+      "proof": "self"
+    },
+    {
+      "id": "kin_help_sibling_toy",
+      "title_en": "Help a sibling find a lost toy",
+      "title_ur": "بھائی بہن کا کھویا کھلونا ڈھونڈو",
+      "title_roman": "Bhai behen ka khoya khilona dhoondo",
+      "why_en": "Helping a sibling grows love.",
+      "why_ur": "مدد سے محبت بڑھتی ہے۔",
+      "why_roman": "Madad se muhabbat barhti hai.",
+      "value": "kindness",
+      "age_groups": [
+        "5-6",
+        "7-8",
+        "9-10",
+        "11-12"
+      ],
+      "needs": [
+        "brothers",
+        "sisters"
+      ],
+      "icon": "🧸",
+      "coins": 15,
+      "proof": "self"
+    },
+    {
+      "id": "kin_share_snack",
+      "title_en": "Share a snack with a brother or sister",
+      "title_ur": "بھائی یا بہن کے ساتھ ناشتہ بانٹو",
+      "title_roman": "Bhai ya behen ke sath nashta baanto",
+      "why_en": "Sharing food is sharing joy.",
+      "why_ur": "کھانا بانٹنا خوشی بانٹنا ہے۔",
+      "why_roman": "Khana baantna khushi baantna hai.",
+      "value": "kindness",
+      "age_groups": [
+        "5-6",
+        "7-8",
+        "9-10",
+        "11-12"
+      ],
+      "needs": [
+        "brothers",
+        "sisters"
+      ],
+      "icon": "🍎",
+      "coins": 15,
+      "proof": "self"
+    },
+    {
+      "id": "kin_smile_guest",
+      "title_en": "Smile and greet a guest politely",
+      "title_ur": "مہمان کو مسکرا کر خوش آمدید کہو",
+      "title_roman": "Mehman ko muskura kar khush aamdeed kaho",
+      "why_en": "Guests feel safe with a warm welcome.",
+      "why_ur": "گرم جوشی مہمان کو سکون دیتی ہے۔",
+      "why_roman": "Garam joshi mehman ko sukoon deti hai.",
+      "value": "kindness",
+      "age_groups": [
+        "5-6",
+        "7-8",
+        "9-10",
+        "11-12"
+      ],
+      "needs": [],
+      "icon": "😊",
+      "coins": 12,
+      "proof": "self"
+    },
+    {
+      "id": "kin_listen_turn",
+      "title_en": "Let someone finish speaking before you talk",
+      "title_ur": "بات ختم ہونے دو پھر بولو",
+      "title_roman": "Baat khatm hone do phir bolo",
+      "why_en": "Listening is a kind act.",
+      "why_ur": "سننا بھی نیکی ہے۔",
+      "why_roman": "Sunna bhi neki hai.",
+      "value": "kindness",
+      "age_groups": [
+        "5-6",
+        "7-8",
+        "9-10",
+        "11-12"
+      ],
+      "needs": [],
+      "icon": "👂",
+      "coins": 12,
+      "proof": "self"
+    },
+    {
+      "id": "kin_comfort_sad",
+      "title_en": "Sit with a sibling who looks sad",
+      "title_ur": "اداس بھائی بہن کے پاس بیٹھو",
+      "title_roman": "Udaas bhai behen ke paas baitho",
+      "why_en": "Your presence can soften sadness.",
+      "why_ur": "تمہاری موجودگی غم ہلکا کر سکتی ہے۔",
+      "why_roman": "Tumhari mojoodgi gham halka kar sakti hai.",
+      "value": "kindness",
+      "age_groups": [
+        "7-8",
+        "9-10",
+        "11-12"
+      ],
+      "needs": [
+        "brothers",
+        "sisters"
+      ],
+      "icon": "💙",
+      "coins": 18,
+      "proof": "self"
+    },
+    {
+      "id": "kin_thank_cook",
+      "title_en": "Thank the person who cooked today",
+      "title_ur": "آج کھانا بنانے والے کا شکریہ ادا کرو",
+      "title_roman": "Aaj khana banane wale ka shukriya ada karo",
+      "why_en": "Gratitude makes the cook smile.",
+      "why_ur": "شکریہ باورچی کو خوش کرتا ہے۔",
+      "why_roman": "Shukriya bawarchi ko khush karta hai.",
+      "value": "kindness",
+      "age_groups": [
+        "5-6",
+        "7-8",
+        "9-10",
+        "11-12"
+      ],
+      "needs": [
+        "ammi"
+      ],
+      "icon": "🍲",
+      "coins": 12,
+      "proof": "self"
+    },
+    {
+      "id": "pat_wait_turn",
+      "title_en": "Wait for your turn without complaining",
+      "title_ur": "بغیر شکایت اپنی باری کا انتظار کرو",
+      "title_roman": "Baghair shikayat apni bari ka intezar karo",
+      "why_en": "Patience keeps the home calm.",
+      "why_ur": "صبر گھر کو پرسکون رکھتا ہے۔",
+      "why_roman": "Sabr ghar ko pursukoon rakhta hai.",
+      "value": "patience",
+      "age_groups": [
+        "5-6",
+        "7-8",
+        "9-10",
+        "11-12"
+      ],
+      "needs": [],
+      "icon": "⏳",
+      "coins": 12,
+      "proof": "self"
+    },
+    {
+      "id": "pat_slow_puzzle",
+      "title_en": "Finish a puzzle without rushing or giving up",
+      "title_ur": "پزل بغیر جلدی کیے مکمل کرو",
+      "title_roman": "Puzzle baghair jaldi kiye mukammal karo",
+      "why_en": "Slow and steady wins gently.",
+      "why_ur": "آہستہ اور مستقل کامیابی دیتا ہے۔",
+      "why_roman": "Ahista aur mustaqil kamyabi deta hai.",
+      "value": "patience",
+      "age_groups": [
+        "5-6",
+        "7-8",
+        "9-10",
+        "11-12"
+      ],
+      "needs": [],
+      "icon": "🧩",
+      "coins": 15,
+      "proof": "self"
+    },
+    {
+      "id": "pat_line_shoes_calm",
+      "title_en": "Line up shoes carefully, one by one",
+      "title_ur": "جوتے صبر سے ایک ایک کر کے لگاو",
+      "title_roman": "Joote sabr se ek ek kar ke lagao",
+      "why_en": "Careful work needs a calm heart.",
+      "why_ur": "سنجیدہ کام کو پرسکون دل چاہیے۔",
+      "why_roman": "Sanjeeda kaam ko pursukoon dil chahiye.",
+      "value": "patience",
+      "age_groups": [
+        "5-6",
+        "7-8",
+        "9-10",
+        "11-12"
+      ],
+      "needs": [],
+      "icon": "👟",
+      "coins": 12,
+      "proof": "self"
+    },
+    {
+      "id": "pat_no_interrupt",
+      "title_en": "Do not interrupt Ammi or Abbu on a call",
+      "title_ur": "فون پر بات کرتے وقت مداخلت نہ کرو",
+      "title_roman": "Phone par baat karte waqt mudakhlat na karo",
+      "why_en": "Waiting shows respect.",
+      "why_ur": "انتظار احترام دکھاتا ہے۔",
+      "why_roman": "Intezar ehtiram dikhata hai.",
+      "value": "patience",
+      "age_groups": [
+        "5-6",
+        "7-8",
+        "9-10",
+        "11-12"
+      ],
+      "needs": [
+        "ammi",
+        "abbu"
+      ],
+      "icon": "🤫",
+      "coins": 12,
+      "proof": "self"
+    },
+    {
+      "id": "pat_rainy_indoor",
+      "title_en": "Stay cheerful when you must play indoors",
+      "title_ur": "گھر کے اندر کھیلنا پڑے تو خوش رہو",
+      "title_roman": "Ghar ke andar khelna pade to khush raho",
+      "why_en": "A patient heart finds new fun.",
+      "why_ur": "صابر دل نیا مزہ ڈھونڈ لیتا ہے۔",
+      "why_roman": "Sabir dil naya maza dhoond leta hai.",
+      "value": "patience",
+      "age_groups": [
+        "5-6",
+        "7-8",
+        "9-10",
+        "11-12"
+      ],
+      "needs": [],
+      "icon": "🌧️",
+      "coins": 12,
+      "proof": "self"
+    },
+    {
+      "id": "pat_count_to_ten",
+      "title_en": "When upset, count to ten before speaking",
+      "title_ur": "غصے میں بولنے سے پہلے دس گنو",
+      "title_roman": "Ghusse mein bolne se pehle das gino",
+      "why_en": "A short pause protects kind words.",
+      "why_ur": "چھوٹا توقف میٹھی بات بچاتا ہے۔",
+      "why_roman": "Chhota tawaqquf meethi baat bachata hai.",
+      "value": "patience",
+      "age_groups": [
+        "5-6",
+        "7-8"
+      ],
+      "needs": [],
+      "icon": "🔟",
+      "coins": 10,
+      "proof": "self"
+    },
+    {
+      "id": "pat_teach_younger",
+      "title_en": "Teach a younger sibling something slowly",
+      "title_ur": "چھوٹے کو آہستہ آہستہ کچھ سکھاؤ",
+      "title_roman": "Chhote ko ahista ahista kuch sikhao",
+      "why_en": "Patient teaching builds confidence.",
+      "why_ur": "صبر سے سکھانا اعتماد بڑھاتا ہے۔",
+      "why_roman": "Sabr se sikhana aitmad barhata hai.",
+      "value": "patience",
+      "age_groups": [
+        "7-8",
+        "9-10",
+        "11-12"
+      ],
+      "needs": [
+        "brothers",
+        "sisters"
+      ],
+      "icon": "📖",
+      "coins": 18,
+      "proof": "self"
+    },
+    {
+      "id": "pat_wait_food",
+      "title_en": "Wait until everyone is seated before eating",
+      "title_ur": "سب کے بیٹھنے تک انتظار کرو",
+      "title_roman": "Sab ke baithne tak intezar karo",
+      "why_en": "Waiting together is good manners.",
+      "why_ur": "ساتھ انتظار ادب ہے۔",
+      "why_roman": "Sath intezar adab hai.",
+      "value": "patience",
+      "age_groups": [
+        "5-6",
+        "7-8",
+        "9-10",
+        "11-12"
+      ],
+      "needs": [],
+      "icon": "🍽️",
+      "coins": 12,
+      "proof": "self"
+    },
+    {
+      "id": "res_salam_dada",
+      "title_en": "Give salam to Dada when you see him",
+      "title_ur": "دادا کو دیکھ کر سلام کہو",
+      "title_roman": "Dada ko dekh kar salam kaho",
+      "why_en": "Elders feel loved by a warm salam.",
+      "why_ur": "بزرگ سلام سے محبت محسوس کرتے ہیں۔",
+      "why_roman": "Buzurg salam se muhabbat mehsoos karte hain.",
+      "value": "respect_for_elders",
+      "age_groups": [
+        "5-6",
+        "7-8",
+        "9-10",
+        "11-12"
+      ],
+      "needs": [
+        "dada"
+      ],
+      "icon": "👴",
+      "coins": 15,
+      "proof": "self"
+    },
+    {
+      "id": "res_salam_dadi",
+      "title_en": "Give salam to Dadi when you see her",
+      "title_ur": "دادی کو دیکھ کر سلام کہو",
+      "title_roman": "Dadi ko dekh kar salam kaho",
+      "why_en": "A soft salam honours Dadi.",
+      "why_ur": "نرم سلام دادی کا احترام ہے۔",
+      "why_roman": "Narm salam Dadi ka ehtiram hai.",
+      "value": "respect_for_elders",
+      "age_groups": [
+        "5-6",
+        "7-8",
+        "9-10",
+        "11-12"
+      ],
+      "needs": [
+        "dadi"
+      ],
+      "icon": "👵",
+      "coins": 15,
+      "proof": "self"
+    },
+    {
+      "id": "res_salam_nana",
+      "title_en": "Give salam to Nana when you see him",
+      "title_ur": "نانا کو دیکھ کر سلام کہو",
+      "title_roman": "Nana ko dekh kar salam kaho",
+      "why_en": "Respect starts with a greeting.",
+      "why_ur": "احترام سلام سے شروع ہوتا ہے۔",
+      "why_roman": "Ehtiram salam se shuru hota hai.",
+      "value": "respect_for_elders",
+      "age_groups": [
+        "5-6",
+        "7-8",
+        "9-10",
+        "11-12"
+      ],
+      "needs": [
+        "nana"
+      ],
+      "icon": "👴",
+      "coins": 15,
+      "proof": "self"
+    },
+    {
+      "id": "res_salam_nani",
+      "title_en": "Give salam to Nani when you see her",
+      "title_ur": "نانی کو دیکھ کر سلام کہو",
+      "title_roman": "Nani ko dekh kar salam kaho",
+      "why_en": "Nani smiles at a polite greeting.",
+      "why_ur": "نانی ادب والے سلام پر مسکراتی ہیں۔",
+      "why_roman": "Nani adab wale salam par muskurati hain.",
+      "value": "respect_for_elders",
+      "age_groups": [
+        "5-6",
+        "7-8",
+        "9-10",
+        "11-12"
+      ],
+      "needs": [
+        "nani"
+      ],
+      "icon": "👵",
+      "coins": 15,
+      "proof": "self"
+    },
+    {
+      "id": "res_fetch_glasses",
+      "title_en": "Bring an elder their glasses or shawl",
+      "title_ur": "بزرگوں کے چشمے یا شال لا کر دو",
+      "title_roman": "Buzurgon ke chashme ya shaal la kar do",
+      "why_en": "Small help shows big respect.",
+      "why_ur": "چھوٹی مدد بڑا احترام دکھاتی ہے۔",
+      "why_roman": "Chhoti madad bara ehtiram dikhati hai.",
+      "value": "respect_for_elders",
+      "age_groups": [
+        "5-6",
+        "7-8",
+        "9-10",
+        "11-12"
+      ],
+      "needs": [
+        "dada",
+        "dadi",
+        "nana",
+        "nani"
+      ],
+      "icon": "👓",
+      "coins": 18,
+      "proof": "self"
+    },
+    {
+      "id": "res_listen_story",
+      "title_en": "Listen to an elder tell a short story",
+      "title_ur": "بزرگ کی چھوٹی سی کہانی غور سے سنو",
+      "title_roman": "Buzurg ki chhoti si kahani ghaur se suno",
+      "why_en": "Listening honours their wisdom.",
+      "why_ur": "سننا ان کی حکمت کا احترام ہے۔",
+      "why_roman": "Sunna un ki hikmat ka ehtiram hai.",
+      "value": "respect_for_elders",
+      "age_groups": [
+        "5-6",
+        "7-8",
+        "9-10",
+        "11-12"
+      ],
+      "needs": [
+        "dada",
+        "dadi",
+        "nana",
+        "nani"
+      ],
+      "icon": "🗣️",
+      "coins": 15,
+      "proof": "self"
+    },
+    {
+      "id": "res_speak_soft",
+      "title_en": "Speak softly near resting elders",
+      "title_ur": "آرام کرتے بزرگوں کے پاس دھیمی آواز میں بولو",
+      "title_roman": "Aaram karte buzurgon ke paas dheemi awaz mein bolo",
+      "why_en": "Quiet voices protect their rest.",
+      "why_ur": "پرسکون آواز ان کے آرام کی حفاظت کرتی ہے۔",
+      "why_roman": "Pursukoon awaz un ke aaram ki hifazat karti hai.",
+      "value": "respect_for_elders",
+      "age_groups": [
+        "5-6",
+        "7-8",
+        "9-10",
+        "11-12"
+      ],
+      "needs": [],
+      "icon": "🔇",
+      "coins": 12,
+      "proof": "self"
+    },
+    {
+      "id": "res_offer_seat",
+      "title_en": "Offer your seat to an elder",
+      "title_ur": "بزرگ کو اپنی نشست پیش کرو",
+      "title_roman": "Buzurg ko apni nashist pesh karo",
+      "why_en": "Giving your seat is honour.",
+      "why_ur": "نشست دینا عزت ہے۔",
+      "why_roman": "Nashist dena izzat hai.",
+      "value": "respect_for_elders",
+      "age_groups": [
+        "5-6",
+        "7-8",
+        "9-10",
+        "11-12"
+      ],
+      "needs": [
+        "dada",
+        "dadi",
+        "nana",
+        "nani",
+        "ammi",
+        "abbu"
+      ],
+      "icon": "🪑",
+      "coins": 15,
+      "proof": "self"
+    },
+    {
+      "id": "res_ask_dua",
+      "title_en": "Ask an elder for a short dua",
+      "title_ur": "بزرگ سے مختصر دعا مانگو",
+      "title_roman": "Buzurg se mukhtasir dua mango",
+      "why_en": "Their dua is a treasure.",
+      "why_ur": "ان کی دعا خزانہ ہے۔",
+      "why_roman": "Un ki dua khazana hai.",
+      "value": "respect_for_elders",
+      "age_groups": [
+        "5-6",
+        "7-8",
+        "9-10",
+        "11-12"
+      ],
+      "needs": [
+        "dada",
+        "dadi",
+        "nana",
+        "nani"
+      ],
+      "icon": "🤲",
+      "coins": 12,
+      "proof": "self"
+    },
+    {
+      "id": "help_dastarkhwan",
+      "title_en": "Help lay the dastarkhwan",
+      "title_ur": "دسترخوان بچھانے میں مدد کرو",
+      "title_roman": "Dastarkhwan bichhane mein madad karo",
+      "why_en": "A ready table welcomes the family.",
+      "why_ur": "تیار دسترخوان خاندان کا استقبال ہے۔",
+      "why_roman": "Taiyar dastarkhwan khandaan ka istiqbal hai.",
+      "value": "helping",
+      "age_groups": [
+        "5-6",
+        "7-8",
+        "9-10",
+        "11-12"
+      ],
+      "needs": [],
+      "icon": "🧺",
+      "coins": 15,
+      "proof": "self"
+    },
+    {
+      "id": "help_clear_plates",
+      "title_en": "Carry empty plates to the kitchen (no hot pots)",
+      "title_ur": "خالی پلیٹیں باورچی خانے لے جاؤ",
+      "title_roman": "Khali platein bawarchi khane le jao",
+      "why_en": "Clearing up shares the work.",
+      "why_ur": "صاف کرنا کام بانٹنا ہے۔",
+      "why_roman": "Saaf karna kaam baantna hai.",
+      "value": "helping",
+      "age_groups": [
+        "5-6",
+        "7-8",
+        "9-10",
+        "11-12"
+      ],
+      "needs": [],
+      "icon": "🍽️",
+      "coins": 15,
+      "proof": "self"
+    },
+    {
+      "id": "help_fold_dupatta",
+      "title_en": "Fold a dupatta or scarf neatly",
+      "title_ur": "دوپٹہ یا اسکارف سیدھا فولڈ کرو",
+      "title_roman": "Dupatta ya scarf seedha fold karo",
+      "why_en": "Neat folds save Ammi time.",
+      "why_ur": "سیدھا فولڈ امی کا وقت بچاتا ہے۔",
+      "why_roman": "Seedha fold Ammi ka waqt bachata hai.",
+      "value": "helping",
+      "age_groups": [
+        "5-6",
+        "7-8",
+        "9-10",
+        "11-12"
+      ],
+      "needs": [
+        "ammi"
+      ],
+      "icon": "🧣",
+      "coins": 12,
+      "proof": "self"
+    },
+    {
+      "id": "help_water_plants",
+      "title_en": "Water the plants with a small jug",
+      "title_ur": "چھوٹے جگ سے پودوں کو پانی دو",
+      "title_roman": "Chhote jug se paudon ko pani do",
+      "why_en": "Plants grow with gentle care.",
+      "why_ur": "پودے نرم دیکھ بھال سے بڑھتے ہیں۔",
+      "why_roman": "Paude narm dekh bhaal se barhte hain.",
+      "value": "helping",
+      "age_groups": [
+        "5-6",
+        "7-8",
+        "9-10",
+        "11-12"
+      ],
+      "needs": [
+        "plants",
+        "garden"
+      ],
+      "icon": "🌱",
+      "coins": 15,
+      "proof": "self"
+    },
+    {
+      "id": "help_sweep_corner",
+      "title_en": "Sweep a small corner of the room",
+      "title_ur": "کمرے کا ایک کونا جھاڑو دو",
+      "title_roman": "Kamray ka ek kona jharoo do",
+      "why_en": "A clean corner lifts the whole room.",
+      "why_ur": "صاف کونا پورے کمرے کو سنوارتا ہے۔",
+      "why_roman": "Saaf kona poore kamray ko sanwarta hai.",
+      "value": "helping",
+      "age_groups": [
+        "7-8",
+        "9-10",
+        "11-12"
+      ],
+      "needs": [],
+      "icon": "🧹",
+      "coins": 15,
+      "proof": "self"
+    },
+    {
+      "id": "help_sort_laundry",
+      "title_en": "Sort clean clothes into piles",
+      "title_ur": "صاف کپڑے الگ الگ ڈھیر میں لگاؤ",
+      "title_roman": "Saaf kapre alag alag dher mein lagao",
+      "why_en": "Sorting helps Ammi finish faster.",
+      "why_ur": "ترتیب امی کو تیزی دیتی ہے۔",
+      "why_roman": "Tarteeb Ammi ko tezi deti hai.",
+      "value": "helping",
+      "age_groups": [
+        "7-8",
+        "9-10",
+        "11-12"
+      ],
+      "needs": [
+        "ammi"
+      ],
+      "icon": "👕",
+      "coins": 15,
+      "proof": "self"
+    },
+    {
+      "id": "help_fill_water_glasses",
+      "title_en": "Fill water glasses for the family meal",
+      "title_ur": "کھانے کے لیے پانی کے گلاس بھرو",
+      "title_roman": "Khane ke liye pani ke glass bharo",
+      "why_en": "A full glass is a quiet kindness.",
+      "why_ur": "بھرا گلاس خاموش مہربانی ہے۔",
+      "why_roman": "Bhara glass khamosh meharbani hai.",
+      "value": "helping",
+      "age_groups": [
+        "5-6",
+        "7-8",
+        "9-10",
+        "11-12"
+      ],
+      "needs": [],
+      "icon": "🥤",
+      "coins": 12,
+      "proof": "self"
+    },
+    {
+      "id": "help_put_toys_away",
+      "title_en": "Put toys back in their box",
+      "title_ur": "کھلونے باکس میں واپس رکھو",
+      "title_roman": "Khilone box mein wapas rakho",
+      "why_en": "A tidy room is easier to play in.",
+      "why_ur": "صحت مند کمرے میں کھیل آسان ہے۔",
+      "why_roman": "Sehatmand kamray mein khel aasan hai.",
+      "value": "helping",
+      "age_groups": [
+        "5-6",
+        "7-8"
+      ],
+      "needs": [],
+      "icon": "📦",
+      "coins": 12,
+      "proof": "self"
+    },
+    {
+      "id": "help_wipe_table",
+      "title_en": "Wipe the dining table after a snack",
+      "title_ur": "ناشتے کے بعد میز صاف کرو",
+      "title_roman": "Nashte ke baad mez saaf karo",
+      "why_en": "Wiping shows you care for the home.",
+      "why_ur": "صاف کرنا گھر کی پرواہ ہے۔",
+      "why_roman": "Saaf karna ghar ki parwah hai.",
+      "value": "helping",
+      "age_groups": [
+        "5-6",
+        "7-8",
+        "9-10",
+        "11-12"
+      ],
+      "needs": [],
+      "icon": "✨",
+      "coins": 12,
+      "proof": "self"
+    },
+    {
+      "id": "help_carry_cushion",
+      "title_en": "Carry a cushion to where someone needs it",
+      "title_ur": "گدا وہاں لے جاؤ جہاں ضرورت ہو",
+      "title_roman": "Gadda wahan le jao jahan zaroorat ho",
+      "why_en": "Small carries are big helps.",
+      "why_ur": "چھوٹا اٹھانا بڑی مدد ہے۔",
+      "why_roman": "Chhota uthana bari madad hai.",
+      "value": "helping",
+      "age_groups": [
+        "5-6",
+        "7-8",
+        "9-10",
+        "11-12"
+      ],
+      "needs": [],
+      "icon": "🛋️",
+      "coins": 10,
+      "proof": "self"
+    },
+    {
+      "id": "sha_share_colours",
+      "title_en": "Share colouring pencils without a fight",
+      "title_ur": "رنگ والی پنسل بغیر جھگڑے بانٹو",
+      "title_roman": "Rang wali pencil baghair jhaghre baanto",
+      "why_en": "Shared colours make brighter pictures.",
+      "why_ur": "بانٹی رنگ روشن تصویر بناتے ہیں۔",
+      "why_roman": "Baanti rang roshan tasveer banate hain.",
+      "value": "sharing",
+      "age_groups": [
+        "5-6",
+        "7-8",
+        "9-10",
+        "11-12"
+      ],
+      "needs": [
+        "brothers",
+        "sisters"
+      ],
+      "icon": "🎨",
+      "coins": 12,
+      "proof": "self"
+    },
+    {
+      "id": "sha_take_turns_ball",
+      "title_en": "Take turns with a ball or toy",
+      "title_ur": "گیند یا کھلونے کی باری باری لو",
+      "title_roman": "Gend ya khilone ki bari bari lo",
+      "why_en": "Turns keep play fair.",
+      "why_ur": "باری کھیل کو منصف رکھتی ہے۔",
+      "why_roman": "Bari khel ko munsif rakhti hai.",
+      "value": "sharing",
+      "age_groups": [
+        "5-6",
+        "7-8",
+        "9-10",
+        "11-12"
+      ],
+      "needs": [
+        "brothers",
+        "sisters"
+      ],
+      "icon": "⚽",
+      "coins": 12,
+      "proof": "self"
+    },
+    {
+      "id": "sha_lend_book",
+      "title_en": "Lend a storybook for one day",
+      "title_ur": "ایک دن کے لیے کہانی کی کتاب دے دو",
+      "title_roman": "Ek din ke liye kahani ki kitaab de do",
+      "why_en": "A shared book doubles the joy.",
+      "why_ur": "بانٹی کتاب خوشی دوگنی کرتی ہے۔",
+      "why_roman": "Baanti kitab khushi doguni karti hai.",
+      "value": "sharing",
+      "age_groups": [
+        "7-8",
+        "9-10",
+        "11-12"
+      ],
+      "needs": [
+        "brothers",
+        "sisters"
+      ],
+      "icon": "📚",
+      "coins": 15,
+      "proof": "self"
+    },
+    {
+      "id": "sha_split_fruit",
+      "title_en": "Split a fruit so everyone gets a piece",
+      "title_ur": "پھل کاٹ کر سب کو حصہ دو",
+      "title_roman": "Phal kaat kar sab ko hissa do",
+      "why_en": "Even pieces show a fair heart.",
+      "why_ur": "برابر حصے منصف دل دکھاتے ہیں۔",
+      "why_roman": "Barabar hisse munsif dil dikhate hain.",
+      "value": "sharing",
+      "age_groups": [
+        "5-6",
+        "7-8",
+        "9-10",
+        "11-12"
+      ],
+      "needs": [],
+      "icon": "🍌",
+      "coins": 12,
+      "proof": "self"
+    },
+    {
+      "id": "sha_offer_seat_sibling",
+      "title_en": "Offer the comfy seat to a sibling",
+      "title_ur": "آرام دہ نشست بھائی بہن کو دو",
+      "title_roman": "Aaramdeh nashist bhai behen ko do",
+      "why_en": "Giving comfort is sharing love.",
+      "why_ur": "آرام دینا محبت بانٹنا ہے۔",
+      "why_roman": "Aaram dena muhabbat baantna hai.",
+      "value": "sharing",
+      "age_groups": [
+        "5-6",
+        "7-8",
+        "9-10",
+        "11-12"
+      ],
+      "needs": [
+        "brothers",
+        "sisters"
+      ],
+      "icon": "🪑",
+      "coins": 12,
+      "proof": "self"
+    },
+    {
+      "id": "sha_share_blanket",
+      "title_en": "Share a blanket during story time",
+      "title_ur": "کہانی کے وقت کمبل بانٹو",
+      "title_roman": "Kahani ke waqt kambal baanto",
+      "why_en": "Warmth is better when shared.",
+      "why_ur": "گرمی بانٹنے سے بہتر لگتی ہے۔",
+      "why_roman": "Garmi baantne se behtar lagti hai.",
+      "value": "sharing",
+      "age_groups": [
+        "5-6",
+        "7-8"
+      ],
+      "needs": [
+        "brothers",
+        "sisters"
+      ],
+      "icon": "🛏️",
+      "coins": 12,
+      "proof": "self"
+    },
+    {
+      "id": "sha_let_choose_show",
+      "title_en": "Let a sibling choose the cartoon once",
+      "title_ur": "ایک بار بھائی بہن کو کارٹون چننے دو",
+      "title_roman": "Ek baar bhai behen ko cartoon chunne do",
+      "why_en": "Letting them choose is generous.",
+      "why_ur": "انہیں چننے دینا سخاوت ہے۔",
+      "why_roman": "Unhein chunne dena sakhawat hai.",
+      "value": "sharing",
+      "age_groups": [
+        "5-6",
+        "7-8",
+        "9-10",
+        "11-12"
+      ],
+      "needs": [
+        "brothers",
+        "sisters"
+      ],
+      "icon": "📺",
+      "coins": 12,
+      "proof": "self"
+    },
+    {
+      "id": "sha_share_stickers",
+      "title_en": "Give a sibling one of your stickers",
+      "title_ur": "بھائی بہن کو اپنا ایک اسٹکر دو",
+      "title_roman": "Bhai behen ko apna ek sticker do",
+      "why_en": "A sticker can carry kindness.",
+      "why_ur": "اسٹکر مہربانی اٹھا سکتا ہے۔",
+      "why_roman": "Sticker meharbani utha sakta hai.",
+      "value": "sharing",
+      "age_groups": [
+        "5-6",
+        "7-8"
+      ],
+      "needs": [
+        "brothers",
+        "sisters"
+      ],
+      "icon": "⭐",
+      "coins": 10,
+      "proof": "self"
+    },
+    {
+      "id": "cle_shoes_line",
+      "title_en": "Keep the shoes in a neat line",
+      "title_ur": "جوتے سیدھی قطار میں رکھو",
+      "title_roman": "Joote seedhi qatar mein rakho",
+      "why_en": "A shoe line keeps the door tidy.",
+      "why_ur": "جوتوں کی قطار دروازہ صاف رکھتی ہے۔",
+      "why_roman": "Jooton ki qatar darwaza saaf rakhti hai.",
+      "value": "cleanliness",
+      "age_groups": [
+        "5-6",
+        "7-8",
+        "9-10",
+        "11-12"
+      ],
+      "needs": [],
+      "icon": "👟",
+      "coins": 12,
+      "proof": "self"
+    },
+    {
+      "id": "cle_make_bed",
+      "title_en": "Straighten your bed sheet and pillow",
+      "title_ur": "اپنا بستر اور تکیہ سیدھا کرو",
+      "title_roman": "Apna bistar aur takiya seedha karo",
+      "why_en": "A neat bed starts a calm day.",
+      "why_ur": "صاف بستر پرسکون دن شروع کرتا ہے۔",
+      "why_roman": "Saaf bistar pursukoon din shuru karta hai.",
+      "value": "cleanliness",
+      "age_groups": [
+        "5-6",
+        "7-8",
+        "9-10",
+        "11-12"
+      ],
+      "needs": [],
+      "icon": "🛏️",
+      "coins": 15,
+      "proof": "self"
+    },
+    {
+      "id": "cle_brush_after",
+      "title_en": "Brush your teeth after breakfast",
+      "title_ur": "ناشتے کے بعد دانت صاف کرو",
+      "title_roman": "Nashte ke baad daant saaf karo",
+      "why_en": "Clean teeth are a daily mercy.",
+      "why_ur": "صاف دانت روز کی رحمت ہیں۔",
+      "why_roman": "Saaf daant roz ki rehmat hain.",
+      "value": "cleanliness",
+      "age_groups": [
+        "5-6",
+        "7-8",
+        "9-10",
+        "11-12"
+      ],
+      "needs": [],
+      "icon": "🪥",
+      "coins": 10,
+      "proof": "self"
+    },
+    {
+      "id": "cle_wash_hands",
+      "title_en": "Wash hands before eating",
+      "title_ur": "کھانے سے پہلے ہاتھ دھوؤ",
+      "title_roman": "Khane se pehle haath dhoo",
+      "why_en": "Clean hands protect the family.",
+      "why_ur": "صاف ہاتھ خاندان کی حفاظت کرتے ہیں۔",
+      "why_roman": "Saaf haath khandaan ki hifazat karte hain.",
+      "value": "cleanliness",
+      "age_groups": [
+        "5-6",
+        "7-8",
+        "9-10",
+        "11-12"
+      ],
+      "needs": [],
+      "icon": "🧼",
+      "coins": 10,
+      "proof": "self"
+    },
+    {
+      "id": "cle_tidy_desk",
+      "title_en": "Tidy your study corner for five minutes",
+      "title_ur": "پانچ منٹ پڑھائی کا کونا سجاؤ",
+      "title_roman": "Paanch minute parhai ka kona sajao",
+      "why_en": "Order helps the mind focus.",
+      "why_ur": "ترتیب ذہن کو مرکوز رکھتی ہے۔",
+      "why_roman": "Tarteeb zehn ko markooz rakhti hai.",
+      "value": "cleanliness",
+      "age_groups": [
+        "7-8",
+        "9-10",
+        "11-12"
+      ],
+      "needs": [],
+      "icon": "📐",
+      "coins": 12,
+      "proof": "self"
+    },
+    {
+      "id": "cle_trash_bin",
+      "title_en": "Put scrap paper in the bin",
+      "title_ur": "کاغذ کا فضلہ ڈبے میں ڈالو",
+      "title_roman": "Kaghaz ka fazla dabbe mein dalo",
+      "why_en": "Bins keep floors clear.",
+      "why_ur": "ڈبے فرش صاف رکھتے ہیں۔",
+      "why_roman": "Dabbe farsh saaf rakhte hain.",
+      "value": "cleanliness",
+      "age_groups": [
+        "5-6",
+        "7-8",
+        "9-10",
+        "11-12"
+      ],
+      "needs": [],
+      "icon": "🗑️",
+      "coins": 12,
+      "proof": "self"
+    },
+    {
+      "id": "cle_wipe_dust_shelf",
+      "title_en": "Dust one low shelf with a dry cloth",
+      "title_ur": "نچلی شیلف خشک کپڑے سے صاف کرو",
+      "title_roman": "Nichli shelf khushk kapre se saaf karo",
+      "why_en": "A dusted shelf looks cared for.",
+      "why_ur": "صاف شیلف دیکھ بھال دکھاتی ہے۔",
+      "why_roman": "Saaf shelf dekh bhaal dikhati hai.",
+      "value": "cleanliness",
+      "age_groups": [
+        "7-8",
+        "9-10",
+        "11-12"
+      ],
+      "needs": [],
+      "icon": "🪶",
+      "coins": 15,
+      "proof": "photo"
+    },
+    {
+      "id": "cle_hang_towel",
+      "title_en": "Hang your towel back on the hook",
+      "title_ur": "تولیہ کانٹے پر لٹکا دو",
+      "title_roman": "Towel kante par latka do",
+      "why_en": "Hanging towels keep them fresh.",
+      "why_ur": "لٹکانا تولیے کو تازہ رکھتا ہے۔",
+      "why_roman": "Latkana towel ko taza rakhta hai.",
+      "value": "cleanliness",
+      "age_groups": [
+        "5-6",
+        "7-8",
+        "9-10",
+        "11-12"
+      ],
+      "needs": [],
+      "icon": "🛁",
+      "coins": 10,
+      "proof": "self"
+    },
+    {
+      "id": "gra_thank_ammi",
+      "title_en": "Thank Ammi for one thing she did today",
+      "title_ur": "امی کا ایک کام کا شکریہ ادا کرو",
+      "title_roman": "Ammi ka ek kaam ka shukriya ada karo",
+      "why_en": "Thanks make love visible.",
+      "why_ur": "شکریہ محبت دکھاتا ہے۔",
+      "why_roman": "Shukriya muhabbat dikhata hai.",
+      "value": "gratitude",
+      "age_groups": [
+        "5-6",
+        "7-8",
+        "9-10",
+        "11-12"
+      ],
+      "needs": [
+        "ammi"
+      ],
+      "icon": "💝",
+      "coins": 12,
+      "proof": "self"
+    },
+    {
+      "id": "gra_thank_abbu",
+      "title_en": "Thank Abbu for one thing he did today",
+      "title_ur": "ابو کا ایک کام کا شکریہ ادا کرو",
+      "title_roman": "Abbu ka ek kaam ka shukriya ada karo",
+      "why_en": "Noticing effort is gratitude.",
+      "why_ur": "محنت دیکھنا شکر ہے۔",
+      "why_roman": "Mehnat dekhna shukr hai.",
+      "value": "gratitude",
+      "age_groups": [
+        "5-6",
+        "7-8",
+        "9-10",
+        "11-12"
+      ],
+      "needs": [
+        "abbu"
+      ],
+      "icon": "🌟",
+      "coins": 12,
+      "proof": "self"
+    },
+    {
+      "id": "gra_dua_food",
+      "title_en": "Say a short dua before eating",
+      "title_ur": "کھانے سے پہلے چھوٹی دعا پڑھو",
+      "title_roman": "Khane se pehle chhoti dua parho",
+      "why_en": "Dua turns food into a blessing.",
+      "why_ur": "دعا کھانے کو برکت بناتی ہے۔",
+      "why_roman": "Dua khane ko barkat banati hai.",
+      "value": "gratitude",
+      "age_groups": [
+        "5-6",
+        "7-8",
+        "9-10",
+        "11-12"
+      ],
+      "needs": [],
+      "icon": "🤲",
+      "coins": 10,
+      "proof": "self"
+    },
+    {
+      "id": "gra_three_blessings",
+      "title_en": "Name three blessings from today out loud",
+      "title_ur": "آج کی تین نعمتیں زور سے بولو",
+      "title_roman": "Aaj ki teen nematein zor se bolo",
+      "why_en": "Counting blessings softens the heart.",
+      "why_ur": "نعمت گننا دل نرم کرتا ہے۔",
+      "why_roman": "Nemat ginna dil narm karta hai.",
+      "value": "gratitude",
+      "age_groups": [
+        "7-8",
+        "9-10",
+        "11-12"
+      ],
+      "needs": [],
+      "icon": "📝",
+      "coins": 15,
+      "proof": "self"
+    },
+    {
+      "id": "gra_thank_sibling",
+      "title_en": "Thank a sibling for helping you",
+      "title_ur": "مدد کرنے والے بھائی بہن کا شکریہ کرو",
+      "title_roman": "Madad karne wale bhai behen ka shukriya karo",
+      "why_en": "Thanks strengthen sibling bonds.",
+      "why_ur": "شکریہ رشتے مضبوط کرتا ہے۔",
+      "why_roman": "Shukriya rishte mazboot karta hai.",
+      "value": "gratitude",
+      "age_groups": [
+        "5-6",
+        "7-8",
+        "9-10",
+        "11-12"
+      ],
+      "needs": [
+        "brothers",
+        "sisters"
+      ],
+      "icon": "💞",
+      "coins": 12,
+      "proof": "self"
+    },
+    {
+      "id": "gra_draw_thanks",
+      "title_en": "Draw a thank you card for someone at home",
+      "title_ur": "گھر والے کے لیے شکریہ کارڈ بناؤ",
+      "title_roman": "Ghar wale ke liye shukriya card banao",
+      "why_en": "A handmade thank you lights faces.",
+      "why_ur": "ہاتھ کا شکریہ چہرے روشن کرتا ہے۔",
+      "why_roman": "Haath ka shukriya chehre roshan karta hai.",
+      "value": "gratitude",
+      "age_groups": [
+        "5-6",
+        "7-8"
+      ],
+      "needs": [],
+      "icon": "🖍️",
+      "coins": 15,
+      "proof": "photo"
+    },
+    {
+      "id": "gra_notice_weather",
+      "title_en": "Say alhamdulillah for today's weather",
+      "title_ur": "آج کے موسم پر الحمدللہ کہو",
+      "title_roman": "Aaj ke mausam par alhamdulillah kaho",
+      "why_en": "Sky and sun are daily gifts.",
+      "why_ur": "آسمان اور سورج روز کے تحفے ہیں۔",
+      "why_roman": "Asmaan aur suraj roz ke tohfe hain.",
+      "value": "gratitude",
+      "age_groups": [
+        "5-6",
+        "7-8",
+        "9-10",
+        "11-12"
+      ],
+      "needs": [],
+      "icon": "☀️",
+      "coins": 10,
+      "proof": "self"
+    },
+    {
+      "id": "gra_thank_teacher_memory",
+      "title_en": "Tell someone one thing you learned at school",
+      "title_ur": "اسکول سے سیکھی ایک بات سناؤ",
+      "title_roman": "School se seekhi ek baat sunao",
+      "why_en": "Sharing learning is grateful living.",
+      "why_ur": "علم بانٹنا شکر گزار جینا ہے۔",
+      "why_roman": "Ilm baantna shukrguzar jeena hai.",
+      "value": "gratitude",
+      "age_groups": [
+        "7-8",
+        "9-10",
+        "11-12"
+      ],
+      "needs": [],
+      "icon": "🏫",
+      "coins": 12,
+      "proof": "self"
+    },
+    {
+      "id": "pro_finish_chore",
+      "title_en": "Finish a chore you promised today",
+      "title_ur": "آج کا وعدہ کیا کام پورا کرو",
+      "title_roman": "Aaj ka wada kiya kaam poora karo",
+      "why_en": "A kept promise builds trust.",
+      "why_ur": "پورا وعدہ بھروسہ بناتا ہے۔",
+      "why_roman": "Poora wada bharosa banata hai.",
+      "value": "keeping_promises",
+      "age_groups": [
+        "5-6",
+        "7-8",
+        "9-10",
+        "11-12"
+      ],
+      "needs": [],
+      "icon": "✅",
+      "coins": 15,
+      "proof": "parent"
+    },
+    {
+      "id": "pro_return_toy_time",
+      "title_en": "Return a borrowed toy at the time you said",
+      "title_ur": "ادھار کھلونا بتائے وقت پر واپس کرو",
+      "title_roman": "Udhaar khilona bataye waqt par wapas karo",
+      "why_en": "On-time returns keep friendships.",
+      "why_ur": "وقت پر واپسی دوستی بچاتی ہے۔",
+      "why_roman": "Waqt par wapasi dosti bachati hai.",
+      "value": "keeping_promises",
+      "age_groups": [
+        "5-6",
+        "7-8",
+        "9-10",
+        "11-12"
+      ],
+      "needs": [
+        "brothers",
+        "sisters"
+      ],
+      "icon": "⏰",
+      "coins": 12,
+      "proof": "self"
+    },
+    {
+      "id": "pro_bedtime_keep",
+      "title_en": "Keep your bedtime without a long argument",
+      "title_ur": "سونے کا وقت بغیر لمبی بحث کے مانو",
+      "title_roman": "Sone ka waqt baghair lambi bahas ke mano",
+      "why_en": "Keeping bedtime is keeping a promise.",
+      "why_ur": "سونے کا وقت وعدہ پورا کرنا ہے۔",
+      "why_roman": "Sone ka waqt wada poora karna hai.",
+      "value": "keeping_promises",
+      "age_groups": [
+        "5-6",
+        "7-8",
+        "9-10",
+        "11-12"
+      ],
+      "needs": [],
+      "icon": "🌙",
+      "coins": 12,
+      "proof": "parent"
+    },
+    {
+      "id": "pro_water_plant_again",
+      "title_en": "Water plants again if you promised yesterday",
+      "title_ur": "اگر کل وعدہ کیا تو آج پھر پانی دو",
+      "title_roman": "Agar kal wada kiya to aaj phir pani do",
+      "why_en": "Plants remember steady care.",
+      "why_ur": "پودے مستقل دیکھ بھال یاد رکھتے ہیں۔",
+      "why_roman": "Paude mustaqil dekh bhaal yaad rakhte hain.",
+      "value": "keeping_promises",
+      "age_groups": [
+        "5-6",
+        "7-8",
+        "9-10",
+        "11-12"
+      ],
+      "needs": [
+        "plants"
+      ],
+      "icon": "💧",
+      "coins": 15,
+      "proof": "self"
+    },
+    {
+      "id": "pro_read_pages",
+      "title_en": "Read the pages you promised to finish",
+      "title_ur": "جتنے صفحے وعدہ کیے تھے وہ پڑھو",
+      "title_roman": "Jitne safhe wada kiye the woh parho",
+      "why_en": "Finished pages keep your word.",
+      "why_ur": "مکمل صفحے تمہاری بات سچ کرتے ہیں۔",
+      "why_roman": "Mukammal safhe tumhari baat sach karte hain.",
+      "value": "keeping_promises",
+      "age_groups": [
+        "7-8",
+        "9-10",
+        "11-12"
+      ],
+      "needs": [],
+      "icon": "📘",
+      "coins": 15,
+      "proof": "self"
+    },
+    {
+      "id": "pro_call_relative",
+      "title_en": "Make the short call you promised an elder",
+      "title_ur": "بزرگ سے وعدہ شدہ مختصر کال کرو",
+      "title_roman": "Buzurg se wada shuda mukhtasir call karo",
+      "why_en": "A kept call warms distant hearts.",
+      "why_ur": "پوری کال دور دلوں کو گرم کرتی ہے۔",
+      "why_roman": "Poori call door dilon ko garam karti hai.",
+      "value": "keeping_promises",
+      "age_groups": [
+        "7-8",
+        "9-10",
+        "11-12"
+      ],
+      "needs": [
+        "dada",
+        "dadi",
+        "nana",
+        "nani"
+      ],
+      "icon": "📞",
+      "coins": 15,
+      "proof": "parent"
+    },
+    {
+      "id": "pro_no_extra_screen",
+      "title_en": "Stop screen time when the timer ends",
+      "title_ur": "ٹائمر ختم ہوتے ہی اسکرین بند کرو",
+      "title_roman": "Timer khatm hote hi screen band karo",
+      "why_en": "Stopping on time is a strong promise.",
+      "why_ur": "وقت پر رکنا مضبوط وعدہ ہے۔",
+      "why_roman": "Waqt par rukna mazboot wada hai.",
+      "value": "keeping_promises",
+      "age_groups": [
+        "5-6",
+        "7-8",
+        "9-10",
+        "11-12"
+      ],
+      "needs": [],
+      "icon": "📵",
+      "coins": 15,
+      "proof": "parent"
+    },
+    {
+      "id": "pro_pack_bag",
+      "title_en": "Pack your school bag as you promised",
+      "title_ur": "جیسے وعدہ کیا ویسے بیگ تیار کرو",
+      "title_roman": "Jaise wada kiya waise bag taiyar karo",
+      "why_en": "A packed bag starts tomorrow calmly.",
+      "why_ur": "تیار بیگ کل کو پرسکون شروع کرتا ہے۔",
+      "why_roman": "Taiyar bag kal ko pursukoon shuru karta hai.",
+      "value": "keeping_promises",
+      "age_groups": [
+        "7-8",
+        "9-10",
+        "11-12"
+      ],
+      "needs": [],
+      "icon": "🎒",
+      "coins": 12,
+      "proof": "self"
+    },
+    {
+      "id": "ani_feed_cat",
+      "title_en": "Give the cat fresh water or food",
+      "title_ur": "بلی کو تازہ پانی یا کھانا دو",
+      "title_roman": "Billi ko taza pani ya khana do",
+      "why_en": "A cared-for cat feels safe.",
+      "why_ur": "دیکھ بھال والی بلی محفوظ محسوس کرتی ہے۔",
+      "why_roman": "Dekh bhaal wali billi mehfooz mehsoos karti hai.",
+      "value": "kindness_to_animals",
+      "age_groups": [
+        "5-6",
+        "7-8",
+        "9-10",
+        "11-12"
+      ],
+      "needs": [
+        "cat"
+      ],
+      "icon": "🐱",
+      "coins": 15,
+      "proof": "self"
+    },
+    {
+      "id": "ani_billu_gentle",
+      "title_en": "Pet Billu or the cat gently for one minute",
+      "title_ur": "بلی کو ایک منٹ نرمی سے پیار کرو",
+      "title_roman": "Billi ko ek minute narmi se pyar karo",
+      "why_en": "Gentle hands teach mercy.",
+      "why_ur": "نرم ہاتھ رحم سکھاتے ہیں۔",
+      "why_roman": "Narm haath rehm sikhate hain.",
+      "value": "kindness_to_animals",
+      "age_groups": [
+        "5-6",
+        "7-8",
+        "9-10",
+        "11-12"
+      ],
+      "needs": [
+        "cat"
+      ],
+      "icon": "🤍",
+      "coins": 12,
+      "proof": "self"
+    },
+    {
+      "id": "ani_goat_grass",
+      "title_en": "Give grass or fodder to the goat",
+      "title_ur": "بکری کو گھاس یا چارہ دو",
+      "title_roman": "Bakri ko ghaas ya chara do",
+      "why_en": "Feeding the goat is mercy in action.",
+      "why_ur": "بکری کو کھلانا رحمت کا عمل ہے۔",
+      "why_roman": "Bakri ko khilana rehmat ka amal hai.",
+      "value": "kindness_to_animals",
+      "age_groups": [
+        "5-6",
+        "7-8",
+        "9-10",
+        "11-12"
+      ],
+      "needs": [
+        "goat"
+      ],
+      "icon": "🐐",
+      "coins": 18,
+      "proof": "self"
+    },
+    {
+      "id": "ani_hens_grain",
+      "title_en": "Scatter grain for the hens",
+      "title_ur": "مرغیوں کے لیے اناج بکھیر دو",
+      "title_roman": "Murghiyon ke liye anaj bikher do",
+      "why_en": "Full hens mean a calm courtyard.",
+      "why_ur": "بھری مرغی صحن پرسکون رکھتی ہے۔",
+      "why_roman": "Bhari murghi sehan pursukoon rakhti hai.",
+      "value": "kindness_to_animals",
+      "age_groups": [
+        "5-6",
+        "7-8",
+        "9-10",
+        "11-12"
+      ],
+      "needs": [
+        "hens"
+      ],
+      "icon": "🐔",
+      "coins": 15,
+      "proof": "self"
+    },
+    {
+      "id": "ani_cow_water",
+      "title_en": "Help refill the cow's water tub (with an adult)",
+      "title_ur": "بڑے کے ساتھ گائے کا پانی بھرو",
+      "title_roman": "Bare ke sath gaye ka pani bharo",
+      "why_en": "Cool water is kindness to cattle.",
+      "why_ur": "ٹھنڈا پانی مویشی پر مہربانی ہے۔",
+      "why_roman": "Thanda pani maweshi par meharbani hai.",
+      "value": "kindness_to_animals",
+      "age_groups": [
+        "7-8",
+        "9-10",
+        "11-12"
+      ],
+      "needs": [
+        "cow"
+      ],
+      "icon": "🐄",
+      "coins": 18,
+      "proof": "self"
+    },
+    {
+      "id": "ani_parrot_seed",
+      "title_en": "Give the parrot clean seed or a leaf",
+      "title_ur": "طوطے کو صاف بیج یا پتہ دو",
+      "title_roman": "Tote ko saaf beej ya patta do",
+      "why_en": "A fed parrot sings happier.",
+      "why_ur": "کھلا توٹا خوش گاتا ہے۔",
+      "why_roman": "Khila tota khush gata hai.",
+      "value": "kindness_to_animals",
+      "age_groups": [
+        "5-6",
+        "7-8",
+        "9-10",
+        "11-12"
+      ],
+      "needs": [
+        "parrot"
+      ],
+      "icon": "🦜",
+      "coins": 15,
+      "proof": "self"
+    },
+    {
+      "id": "ani_shade_bowl",
+      "title_en": "Move a pet water bowl into the shade",
+      "title_ur": "پالتو کا پانی چھاؤں میں رکھو",
+      "title_roman": "Paltoo ka pani chhaon mein rakho",
+      "why_en": "Shade keeps water cool and kind.",
+      "why_ur": "چھاؤں پانی کو ٹھنڈا اور مہربان رکھتی ہے۔",
+      "why_roman": "Chhaon pani ko thanda aur meharban rakhti hai.",
+      "value": "kindness_to_animals",
+      "age_groups": [
+        "5-6",
+        "7-8",
+        "9-10",
+        "11-12"
+      ],
+      "needs": [
+        "cat",
+        "goat",
+        "hens",
+        "cow"
+      ],
+      "icon": "🥣",
+      "coins": 12,
+      "proof": "self"
+    },
+    {
+      "id": "ani_quiet_near_sleeping",
+      "title_en": "Stay quiet while the cat is sleeping",
+      "title_ur": "بلی کے سوتے وقت خاموش رہو",
+      "title_roman": "Billi ke sote waqt khamosh raho",
+      "why_en": "Resting animals need peace.",
+      "why_ur": "سوتے جانوروں کو سکون چاہیے۔",
+      "why_roman": "Sote janwaron ko sukoon chahiye.",
+      "value": "kindness_to_animals",
+      "age_groups": [
+        "5-6",
+        "7-8",
+        "9-10",
+        "11-12"
+      ],
+      "needs": [
+        "cat"
+      ],
+      "icon": "😴",
+      "coins": 10,
+      "proof": "self"
+    },
+    {
+      "id": "ani_garden_bug_safe",
+      "title_en": "Move a bug outside gently with a leaf",
+      "title_ur": "کیڑے کو پتے سے باہر نرم طریقے سے لے جاؤ",
+      "title_roman": "Keere ko patte se bahar narm tareeqe se le jao",
+      "why_en": "Even tiny lives deserve care.",
+      "why_ur": "چھوٹی جان بھی دیکھ بھال کی حق دار ہے۔",
+      "why_roman": "Chhoti jaan bhi dekh bhaal ki haq daar hai.",
+      "value": "kindness_to_animals",
+      "age_groups": [
+        "5-6",
+        "7-8",
+        "9-10",
+        "11-12"
+      ],
+      "needs": [
+        "garden",
+        "plants"
+      ],
+      "icon": "🐛",
+      "coins": 12,
+      "proof": "self"
+    },
+    {
+      "id": "tog_salah_one",
+      "title_en": "Pray one salah together",
+      "title_ur": "ایک نماز ساتھ ادا کرو",
+      "title_roman": "Ek namaz sath ada karo",
+      "why_en": "Praying side by side strengthens hearts.",
+      "why_ur": "ساتھ نماز دلوں کو جوڑتی ہے۔",
+      "why_roman": "Sath namaz dilon ko jorti hai.",
+      "value": "helping",
+      "age_groups": [
+        "5-6",
+        "7-8",
+        "9-10",
+        "11-12"
+      ],
+      "needs": [],
+      "icon": "🕌",
+      "coins": 25,
+      "proof": "parent",
+      "together": true
+    },
+    {
+      "id": "tog_read_story",
+      "title_en": "Read a short story together",
+      "title_ur": "ایک چھوٹی کہانی ساتھ پڑھو",
+      "title_roman": "Ek chhoti kahani sath parho",
+      "why_en": "Shared stories grow shared values.",
+      "why_ur": "مشترکہ کہانیاں مشترکہ اقدار بڑھاتی ہیں۔",
+      "why_roman": "Mushtarqa kahaniyan mushtarqa aqdaar barhati hain.",
+      "value": "kindness",
+      "age_groups": [
+        "5-6",
+        "7-8",
+        "9-10",
+        "11-12"
+      ],
+      "needs": [],
+      "icon": "📖",
+      "coins": 20,
+      "proof": "parent",
+      "together": true
+    },
+    {
+      "id": "tog_walk_courtyard",
+      "title_en": "Take a slow walk in the courtyard together",
+      "title_ur": "صحن میں آہستہ ساتھ چلو",
+      "title_roman": "Sehan mein ahista sath chalo",
+      "why_en": "Slow walks make room for talk.",
+      "why_ur": "آہستہ چلنا بات کے لیے جگہ بناتا ہے۔",
+      "why_roman": "Ahista chalna baat ke liye jagah banata hai.",
+      "value": "patience",
+      "age_groups": [
+        "5-6",
+        "7-8",
+        "9-10",
+        "11-12"
+      ],
+      "needs": [],
+      "icon": "🚶",
+      "coins": 18,
+      "proof": "parent",
+      "together": true
+    },
+    {
+      "id": "tog_visit_dada",
+      "title_en": "Visit Dada or Dadi together",
+      "title_ur": "دادا یا دادی کے پاس ساتھ جاؤ",
+      "title_roman": "Dada ya Dadi ke paas sath jao",
+      "why_en": "Visiting elders as a team honours them.",
+      "why_ur": "ٹیم بن کر جانا ان کا احترام ہے۔",
+      "why_roman": "Team ban kar jana un ka ehtiram hai.",
+      "value": "respect_for_elders",
+      "age_groups": [
+        "5-6",
+        "7-8",
+        "9-10",
+        "11-12"
+      ],
+      "needs": [
+        "dada",
+        "dadi"
+      ],
+      "icon": "🏠",
+      "coins": 25,
+      "proof": "parent",
+      "together": true
+    },
+    {
+      "id": "tog_visit_nana",
+      "title_en": "Visit Nana or Nani together",
+      "title_ur": "نانا یا نانی کے پاس ساتھ جاؤ",
+      "title_roman": "Nana ya Nani ke paas sath jao",
+      "why_en": "A family visit is a gift of time.",
+      "why_ur": "خاندانی ملاقات وقت کا تحفہ ہے۔",
+      "why_roman": "Khandaani mulaqat waqt ka tohfa hai.",
+      "value": "respect_for_elders",
+      "age_groups": [
+        "5-6",
+        "7-8",
+        "9-10",
+        "11-12"
+      ],
+      "needs": [
+        "nana",
+        "nani"
+      ],
+      "icon": "🏡",
+      "coins": 25,
+      "proof": "parent",
+      "together": true
+    },
+    {
+      "id": "tog_lay_dastarkhwan",
+      "title_en": "Lay the dastarkhwan together",
+      "title_ur": "دسترخوان ساتھ بچھاو",
+      "title_roman": "Dastarkhwan sath bichhao",
+      "why_en": "Teamwork makes mealtime warm.",
+      "why_ur": "مل کر کام کھانے کو گرم بناتا ہے۔",
+      "why_roman": "Mil kar kaam khane ko garam banata hai.",
+      "value": "helping",
+      "age_groups": [
+        "5-6",
+        "7-8",
+        "9-10",
+        "11-12"
+      ],
+      "needs": [],
+      "icon": "🧺",
+      "coins": 20,
+      "proof": "parent",
+      "together": true
+    },
+    {
+      "id": "tog_water_plants",
+      "title_en": "Water plants together",
+      "title_ur": "پودوں کو ساتھ پانی دو",
+      "title_roman": "Paudon ko sath pani do",
+      "why_en": "Growing plants side by side is bonding.",
+      "why_ur": "ساتھ اگانا رشتہ مضبوط کرتا ہے۔",
+      "why_roman": "Sath ugana rishta mazboot karta hai.",
+      "value": "helping",
+      "age_groups": [
+        "5-6",
+        "7-8",
+        "9-10",
+        "11-12"
+      ],
+      "needs": [
+        "plants",
+        "garden"
+      ],
+      "icon": "🌿",
+      "coins": 20,
+      "proof": "parent",
+      "together": true
+    },
+    {
+      "id": "tog_feed_goat",
+      "title_en": "Feed the goat together",
+      "title_ur": "بکری کو ساتھ چارہ دو",
+      "title_roman": "Bakri ko sath chara do",
+      "why_en": "Mercy taught together sticks longer.",
+      "why_ur": "ساتھ سکھائی رحمت زیادہ دیر رہتی ہے۔",
+      "why_roman": "Sath sikhai rehmat zyada der rehti hai.",
+      "value": "kindness_to_animals",
+      "age_groups": [
+        "5-6",
+        "7-8",
+        "9-10",
+        "11-12"
+      ],
+      "needs": [
+        "goat"
+      ],
+      "icon": "🐐",
+      "coins": 22,
+      "proof": "parent",
+      "together": true
+    },
+    {
+      "id": "tog_feed_hens",
+      "title_en": "Feed the hens together",
+      "title_ur": "مرغیوں کو ساتھ دانہ دو",
+      "title_roman": "Murghiyon ko sath dana do",
+      "why_en": "Farm care is a family lesson.",
+      "why_ur": "فارم کی دیکھ بھال خاندانی سبق ہے۔",
+      "why_roman": "Farm ki dekh bhaal khandaani sabaq hai.",
+      "value": "kindness_to_animals",
+      "age_groups": [
+        "5-6",
+        "7-8",
+        "9-10",
+        "11-12"
+      ],
+      "needs": [
+        "hens"
+      ],
+      "icon": "🐔",
+      "coins": 20,
+      "proof": "parent",
+      "together": true
+    },
+    {
+      "id": "tog_thank_notes",
+      "title_en": "Write or draw thank you notes together",
+      "title_ur": "شکریہ نوٹ ساتھ لکھو یا بناؤ",
+      "title_roman": "Shukriya note sath likho ya banao",
+      "why_en": "Gratitude grows when modelled.",
+      "why_ur": "شکر نمونہ دیکھ کر بڑھتا ہے۔",
+      "why_roman": "Shukr namoona dekh kar barhta hai.",
+      "value": "gratitude",
+      "age_groups": [
+        "5-6",
+        "7-8",
+        "9-10",
+        "11-12"
+      ],
+      "needs": [],
+      "icon": "💌",
+      "coins": 20,
+      "proof": "parent",
+      "together": true
+    },
+    {
+      "id": "tog_clean_shoes",
+      "title_en": "Wipe and line shoes together",
+      "title_ur": "جوتے ساتھ صاف کر کے لگاو",
+      "title_roman": "Joote sath saaf kar ke lagao",
+      "why_en": "Tidy doors start with tidy feet.",
+      "why_ur": "صاف دروازہ صاف قدموں سے شروع ہوتا ہے۔",
+      "why_roman": "Saaf darwaza saaf qadmon se shuru hota hai.",
+      "value": "cleanliness",
+      "age_groups": [
+        "5-6",
+        "7-8",
+        "9-10",
+        "11-12"
+      ],
+      "needs": [],
+      "icon": "✨",
+      "coins": 18,
+      "proof": "parent",
+      "together": true
+    },
+    {
+      "id": "tog_share_fruit",
+      "title_en": "Wash and share fruit together",
+      "title_ur": "پھل دھو کر ساتھ بانٹو",
+      "title_roman": "Phal dho kar sath baanto",
+      "why_en": "Sharing fruit teaches fair hands.",
+      "why_ur": "پھل بانٹنا منصف ہاتھ سکھاتا ہے۔",
+      "why_roman": "Phal baantna munsif haath sikhata hai.",
+      "value": "sharing",
+      "age_groups": [
+        "5-6",
+        "7-8",
+        "9-10",
+        "11-12"
+      ],
+      "needs": [],
+      "icon": "🍇",
+      "coins": 18,
+      "proof": "parent",
+      "together": true
+    },
+    {
+      "id": "tog_honest_chat",
+      "title_en": "Talk honestly about one hard moment today",
+      "title_ur": "آج کی ایک مشکل بات کا سچ شیئر کرو",
+      "title_roman": "Aaj ki ek mushkil baat ka sach share karo",
+      "why_en": "Safe honesty needs a listening parent.",
+      "why_ur": "محفوظ سچائی سننے والے والدین چاہتی ہے۔",
+      "why_roman": "Mehfooz sachai sunne wale walidain chahti hai.",
+      "value": "honesty",
+      "age_groups": [
+        "7-8",
+        "9-10",
+        "11-12"
+      ],
+      "needs": [],
+      "icon": "🗣️",
+      "coins": 22,
+      "proof": "parent",
+      "together": true
+    },
+    {
+      "id": "tog_promise_plan",
+      "title_en": "Write tomorrow's one small promise together",
+      "title_ur": "کل کا ایک چھوٹا وعدہ ساتھ لکھو",
+      "title_roman": "Kal ka ek chhota wada sath likho",
+      "why_en": "Planned promises are easier to keep.",
+      "why_ur": "لکھا وعدہ پورا کرنا آسان ہوتا ہے۔",
+      "why_roman": "Likha wada poora karna aasan hota hai.",
+      "value": "keeping_promises",
+      "age_groups": [
+        "5-6",
+        "7-8",
+        "9-10",
+        "11-12"
+      ],
+      "needs": [],
+      "icon": "🗓️",
+      "coins": 20,
+      "proof": "parent",
+      "together": true
+    },
+    {
+      "id": "tog_kindness_jar",
+      "title_en": "Add one kindness note to a family jar",
+      "title_ur": "خاندانی برتن میں ایک مہربانی نوٹ ڈالو",
+      "title_roman": "Khandaani bartan mein ek meharbani note dalo",
+      "why_en": "Collecting kindness makes it visible.",
+      "why_ur": "مہربانی جمع کرنا اسے دکھاتا ہے۔",
+      "why_roman": "Meharbani jama karna use dikhata hai.",
+      "value": "kindness",
+      "age_groups": [
+        "5-6",
+        "7-8",
+        "9-10",
+        "11-12"
+      ],
+      "needs": [],
+      "icon": "🫙",
+      "coins": 20,
+      "proof": "parent",
+      "together": true
+    },
+    {
+      "id": "tog_dua_night",
+      "title_en": "Say the bedtime dua together",
+      "title_ur": "سونے سے پہلے دعا ساتھ پڑھو",
+      "title_roman": "Sone se pehle dua sath parho",
+      "why_en": "Ending the day with dua brings calm.",
+      "why_ur": "دعا سے دن ختم کرنا سکون دیتا ہے۔",
+      "why_roman": "Dua se din khatm karna sukoon deta hai.",
+      "value": "gratitude",
+      "age_groups": [
+        "5-6",
+        "7-8",
+        "9-10",
+        "11-12"
+      ],
+      "needs": [],
+      "icon": "🌙",
+      "coins": 20,
+      "proof": "parent",
+      "together": true
+    },
+    {
+      "id": "tog_fold_clothes",
+      "title_en": "Fold a small pile of clothes together",
+      "title_ur": "کپڑوں کا چھوٹا ڈھیر ساتھ فولڈ کرو",
+      "title_roman": "Kapron ka chhota dher sath fold karo",
+      "why_en": "Helping Ammi side by side is teamwork.",
+      "why_ur": "امی کے ساتھ مدد ٹیم ورک ہے۔",
+      "why_roman": "Ammi ke sath madad teamwork hai.",
+      "value": "helping",
+      "age_groups": [
+        "5-6",
+        "7-8",
+        "9-10",
+        "11-12"
+      ],
+      "needs": [
+        "ammi"
+      ],
+      "icon": "👔",
+      "coins": 20,
+      "proof": "parent",
+      "together": true
+    },
+    {
+      "id": "tog_garden_pick",
+      "title_en": "Pick up dry leaves in the garden together",
+      "title_ur": "باغ سے خشک پتے ساتھ اکٹھے کرو",
+      "title_roman": "Bagh se khushk patte sath ikatthe karo",
+      "why_en": "A tidy garden is a family win.",
+      "why_ur": "صاف باغ خاندانی کامیابی ہے۔",
+      "why_roman": "Saaf bagh khandaani kamyabi hai.",
+      "value": "helping",
+      "age_groups": [
+        "5-6",
+        "7-8",
+        "9-10",
+        "11-12"
+      ],
+      "needs": [
+        "garden",
+        "plants"
+      ],
+      "icon": "🌼",
+      "coins": 20,
+      "proof": "parent",
+      "together": true
+    },
+    {
+      "id": "tog_bird_water",
+      "title_en": "Put a small water dish for birds together",
+      "title_ur": "پرندوں کے لیے چھوٹا پانی ساتھ رکھو",
+      "title_roman": "Parindon ke liye chhota pani sath rakho",
+      "why_en": "Water for birds teaches mercy outdoors.",
+      "why_ur": "پرندوں کا پانی باہر رحمت سکھاتا ہے۔",
+      "why_roman": "Parindon ka pani bahar rehmat sikhata hai.",
+      "value": "kindness_to_animals",
+      "age_groups": [
+        "5-6",
+        "7-8",
+        "9-10",
+        "11-12"
+      ],
+      "needs": [
+        "garden",
+        "plants"
+      ],
+      "icon": "🕊️",
+      "coins": 18,
+      "proof": "parent",
+      "together": true
+    },
+    {
+      "id": "tog_memory_photo",
+      "title_en": "Look at one old family photo and talk about it",
+      "title_ur": "ایک پرانی تصویر دیکھ کر بات کرو",
+      "title_roman": "Ek purani tasveer dekh kar baat karo",
+      "why_en": "Remembering blessings grows gratitude.",
+      "why_ur": "نعمتیں یاد کرنا شکر بڑھاتا ہے۔",
+      "why_roman": "Nematein yaad karna shukr barhata hai.",
+      "value": "gratitude",
+      "age_groups": [
+        "5-6",
+        "7-8",
+        "9-10",
+        "11-12"
+      ],
+      "needs": [],
+      "icon": "📷",
+      "coins": 22,
+      "proof": "parent",
+      "together": true
+    },
+    {
+      "id": "tog_patience_game",
+      "title_en": "Play a short turn-taking game together",
+      "title_ur": "باری والی چھوٹی کھیل ساتھ کھیلو",
+      "title_roman": "Bari wali chhoti khel sath khelo",
+      "why_en": "Parents model patience in play.",
+      "why_ur": "والدین کھیل میں صبر دکھاتے ہیں۔",
+      "why_roman": "Walidain khel mein sabr dikhate hain.",
+      "value": "patience",
+      "age_groups": [
+        "5-6",
+        "7-8",
+        "9-10",
+        "11-12"
+      ],
+      "needs": [],
+      "icon": "🎲",
+      "coins": 18,
+      "proof": "parent",
+      "together": true
+    },
+    {
+      "id": "tog_clean_table",
+      "title_en": "Wipe the table after dinner together",
+      "title_ur": "رات کے کھانے کے بعد میز ساتھ صاف کرو",
+      "title_roman": "Raat ke khane ke baad mez sath saaf karo",
+      "why_en": "Cleaning together ends the day well.",
+      "why_ur": "ساتھ صفائی دن کو اچھا ختم کرتی ہے۔",
+      "why_roman": "Sath safai din ko achha khatm karti hai.",
+      "value": "cleanliness",
+      "age_groups": [
+        "5-6",
+        "7-8",
+        "9-10",
+        "11-12"
+      ],
+      "needs": [],
+      "icon": "🧽",
+      "coins": 18,
+      "proof": "parent",
+      "together": true
+    }
+  ]
+}
