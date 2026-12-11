@@ -81,7 +81,7 @@ const MODEL_BY_KEY: Record<string, string> = {
   'dada jan': '/models/dada_jan.glb',
   dadi_jan: '/models/dadi_jan.glb',
   'dadi jan': '/models/dadi_jan.glb',
-  ahmad: '/models/ahmad.glb',
+  ahmad: '/models/ahmed.glb',
   // Textured models; skeleton and animations fitted from the family rigs above
   ammi: '/models/ammi.glb',
   abbu: '/models/abbu.glb',
