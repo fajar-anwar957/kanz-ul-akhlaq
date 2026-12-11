@@ -60,7 +60,7 @@ export function PlayScreen() {
 
   if (!gamesOn) {
     return (
-      <ScreenShell>
+      <ScreenShell className="companion-rail">
         <TopBar />
         <BilalTalk text={t('games_off')} auto={false} />
       </ScreenShell>
@@ -68,10 +68,10 @@ export function PlayScreen() {
   }
 
   return (
-    <ScreenShell>
+    <ScreenShell className="companion-rail">
       <TopBar />
       <h2>{t('play_title')}</h2>
-      <BilalTalk text={bilalStall('game', lang, 'play-open')} auto={false} />
+      <BilalTalk text={bilalStall('game', lang, 'play-open')} auto onceKey="play-open" />
       <div className="game-grid">
         {GAME_IDS.map((id) => {
           const locked = !open.includes(id)

@@ -5,6 +5,7 @@ import { useProfile } from '../state/profile'
 import { emptyBag, useRewards } from '../state/rewards'
 import { levelFromXp } from '../lib/level'
 import { play } from '../sound'
+import { ZuzuAvatar } from './ZuzuAvatar'
 import { haptic } from '../haptics'
 
 export function WorldHUD() {
@@ -17,7 +18,6 @@ export function WorldHUD() {
   const progress = need === 0 ? 0 : Math.min(100, (into / need) * 100)
   const trophies = bag.badges.length
   const [flies, setFlies] = useState<number[]>([])
-  const hero = child?.hero === 'mariyam' ? 'mariyam' : 'yusuf'
 
   useEffect(() => {
     const onCoins = (event: Event) => {
@@ -45,7 +45,7 @@ export function WorldHUD() {
         className="world-profile"
         onClick={() => go('/me')}
       >
-        <img className="world-avatar" src={`/portraits/${hero}_happy.svg`} alt="" />
+        <ZuzuAvatar />
         <div className="world-profile-text">
           <strong>{child.name}</strong>
           <span className="world-level">Level {level} <span aria-hidden>⭐</span></span>

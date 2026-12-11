@@ -1,4 +1,21 @@
 import type { Lang } from './types'
+import { useZuzuCompanion } from './state/zuzuCompanion'
+
+function notifySpeechStart(): void {
+  try {
+    useZuzuCompanion.getState().setSpeaking(true)
+  } catch {
+    /* store may be unavailable during early boot */
+  }
+}
+
+function notifySpeechEnd(): void {
+  try {
+    useZuzuCompanion.getState().setSpeaking(false)
+  } catch {
+    /* ignore */
+  }
+}
 
 export type SpeakOpts = {
   lang?: Lang
@@ -21,8 +38,10 @@ function pickCuteVoice(lang: Lang): SpeechSynthesisVoice | null {
   const want = lang === 'ur' ? 'ur' : 'en'
   const matched = voices.filter((v) => v.lang.toLowerCase().startsWith(want))
   const pool = matched.length ? matched : voices
-  const cute = pool.find((v) => CUTE_NAME_RE.test(v.name))
-    ?? pool.find((v) => /female|woman|girl/i.test(`${v.name} ${v.voiceURI}`))
+  const natural = pool.find((v) => /samantha|karen|moira|tessa|fiona|veena|raveena|aria|jenny|zira|google us english|microsoft.*(aria|jenny|zira)/i.test(v.name))
+  const cute = natural
+    ?? pool.find((v) => CUTE_NAME_RE.test(v.name) && !/junior|bad|robot|compact|eloquence/i.test(v.name))
+    ?? pool.find((v) => /female|woman/i.test(`${v.name} ${v.voiceURI}`))
     ?? pool[0]
   return cute ?? null
 }
@@ -38,6 +57,7 @@ export function stopSpeaking(): void {
   if (typeof window === 'undefined' || !window.speechSynthesis) return
   window.speechSynthesis.cancel()
   current = null
+  notifySpeechEnd()
 }
 
 export function hasSpokenKey(key: string): boolean {
@@ -54,18 +74,23 @@ export function speak(text: string, langOrOpts: Lang | SpeakOpts = 'en'): void {
   const lang = opts.lang ?? 'en'
   const utter = new SpeechSynthesisUtterance(text)
   utter.lang = lang === 'ur' ? 'ur-PK' : 'en-US'
-  utter.rate = opts.rate ?? (lang === 'ur' ? 1.0 : 1.08)
-  utter.pitch = opts.pitch ?? 1.32
+  utter.rate = opts.rate ?? (lang === 'ur' ? 0.92 : 0.96)
+  utter.pitch = opts.pitch ?? 1.05
   utter.volume = 1
   const voice = pickCuteVoice(lang)
   if (voice) utter.voice = voice
-  utter.onstart = () => opts.onStart?.()
+  utter.onstart = () => {
+    notifySpeechStart()
+    opts.onStart?.()
+  }
   utter.onend = () => {
     if (current === utter) current = null
+    notifySpeechEnd()
     opts.onEnd?.()
   }
   utter.onerror = () => {
     if (current === utter) current = null
+    notifySpeechEnd()
     opts.onEnd?.()
   }
   if (opts.onBoundary) {
@@ -82,8 +107,8 @@ export function speak(text: string, langOrOpts: Lang | SpeakOpts = 'en'): void {
 export function speakCute(text: string, opts: Omit<SpeakOpts, 'pitch' | 'rate'> & { lang?: Lang } = {}): void {
   speak(text, {
     ...opts,
-    pitch: 1.38,
-    rate: opts.lang === 'ur' ? 1.02 : 1.12,
+    pitch: 1.06,
+    rate: opts.lang === 'ur' ? 0.94 : 0.98,
   })
 }
 

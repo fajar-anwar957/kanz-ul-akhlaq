@@ -1,0 +1,169 @@
+import { useGLTF } from '@react-three/drei'
+import { useFrame } from '@react-three/fiber'
+import { Suspense, useEffect, useMemo, useRef } from 'react'
+import * as THREE from 'three'
+import { SkeletonUtils } from 'three-stdlib'
+import type { Mood } from '../types'
+import { AnimationController } from './AnimationController'
+
+export type ZuzuGesture =
+  | 'none'
+  | 'wave'
+  | 'talk'
+  | 'cheer'
+  | 'think'
+  | 'point'
+  | 'jump'
+  | 'sad'
+  | 'surprised'
+
+type Props = {
+  mood?: Mood
+  gesture?: ZuzuGesture
+  onTap?: () => void
+}
+
+const ZUZU_URL = '/models/zuzu.glb'
+
+function requestsFor(mood: Mood, gesture: ZuzuGesture): string[] {
+  if (gesture === 'wave') return ['Waving', 'Excited']
+  if (gesture === 'talk') return ['Talking', 'Excited']
+  if (gesture === 'cheer') return ['Excited', 'Sitting_Victory', 'Jumping_Up', 'Waving']
+  if (gesture === 'think') return ['Thinking', 'Sad_Idle']
+  if (gesture === 'point') return ['Pointing_Gesture', 'Waving']
+  if (gesture === 'jump') return ['Jumping_Up', 'Excited']
+  if (gesture === 'sad') return ['Sad_Idle']
+  if (gesture === 'surprised') return ['Surprised', 'Excited']
+  // No plain Idle clip in zuzu.glb — Thinking is the calm resting pose.
+  // Never fall through to Excited when gesture is none (post-speech idle).
+  if (mood === 'talk') return ['Talking', 'Excited']
+  if (mood === 'cheer') return ['Excited', 'Sitting_Victory']
+  if (mood === 'think') return ['Thinking']
+  if (mood === 'sad') return ['Sad_Idle']
+  return ['Thinking', 'Sad_Idle']
+}
+
+function brighten(root: THREE.Object3D) {
+  root.traverse((obj) => {
+    const mesh = obj as THREE.Mesh
+    if (!mesh.isMesh) return
+    mesh.castShadow = false
+    mesh.receiveShadow = false
+    mesh.frustumCulled = false
+
+    const source = Array.isArray(mesh.material) ? mesh.material : [mesh.material]
+    const next = source.map((material) => {
+      const mat = (material as THREE.MeshStandardMaterial).clone()
+      if ('metalness' in mat) {
+        mat.metalness = 0.02
+        mat.roughness = 0.5
+        if (mat.map) {
+          mat.map.colorSpace = THREE.SRGBColorSpace
+          mat.map.needsUpdate = true
+        }
+        mat.color.set('#ffffff')
+        mat.emissive.set('#402818')
+        mat.emissiveIntensity = 0.14
+        mat.envMapIntensity = 0.25
+        mat.needsUpdate = true
+      }
+      return mat
+    })
+    mesh.material = Array.isArray(mesh.material) ? next : next[0]!
+
+    const skinned = obj as THREE.SkinnedMesh
+    if (skinned.isSkinnedMesh) {
+      skinned.frustumCulled = false
+      skinned.skeleton?.bones.forEach((bone) => {
+        bone.frustumCulled = false
+      })
+      skinned.skeleton?.update()
+    }
+  })
+}
+
+function fitAndGround(model: THREE.Object3D, targetHeight: number) {
+  model.position.set(0, 0, 0)
+  model.rotation.set(0, 0, 0)
+  model.scale.set(1, 1, 1)
+  model.updateMatrixWorld(true)
+  const box = new THREE.Box3().setFromObject(model)
+  const size = box.getSize(new THREE.Vector3())
+  const height = Math.max(size.y, 0.05)
+  model.scale.setScalar(targetHeight / height)
+  model.updateMatrixWorld(true)
+  const fitted = new THREE.Box3().setFromObject(model)
+  const center = fitted.getCenter(new THREE.Vector3())
+  model.position.x -= center.x
+  model.position.z -= center.z
+  model.position.y -= fitted.min.y
+  model.updateMatrixWorld(true)
+}
+
+function ZuzuModel({ mood = 'idle', gesture = 'none', onTap }: Props) {
+  const gltf = useGLTF(ZUZU_URL)
+  const rootRef = useRef<THREE.Group>(null)
+  const controllerRef = useRef<AnimationController | null>(null)
+
+  const model = useMemo(() => {
+    const cloned = SkeletonUtils.clone(gltf.scene) as THREE.Object3D
+    brighten(cloned)
+    fitAndGround(cloned, 1.2)
+    return cloned
+  }, [gltf.scene])
+
+  useEffect(() => {
+    const controller = new AnimationController(model, gltf.animations, {
+      Idle: ['Thinking', 'Sad_Idle'],
+      Wave: ['Waving'],
+      Talking: ['Talking'],
+      Happy: ['Excited', 'Sitting_Victory'],
+      Sad: ['Sad_Idle'],
+      Surprised: ['Surprised'],
+      Excited: ['Excited', 'Jumping_Up'],
+    })
+    controllerRef.current = controller
+    const list = requestsFor(mood, gesture)
+    controller.playFirst(list, list[0] ?? 'Thinking')
+    return () => {
+      controller.dispose()
+      if (controllerRef.current === controller) controllerRef.current = null
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [model, gltf.animations])
+
+  useEffect(() => {
+    const controller = controllerRef.current
+    if (!controller) return
+    const list = requestsFor(mood, gesture)
+    controller.playFirst(list, list[0] ?? 'Thinking', 0.28)
+  }, [mood, gesture])
+
+  useFrame((_, dt) => {
+    controllerRef.current?.update(dt)
+    const root = rootRef.current
+    if (root) root.position.y = Math.sin(performance.now() / 700) * 0.01
+  })
+
+  return (
+    <group
+      ref={rootRef}
+      onClick={(event) => {
+        event.stopPropagation()
+        onTap?.()
+      }}
+    >
+      <primitive object={model} />
+    </group>
+  )
+}
+
+export function Zuzu3D(props: Props) {
+  return (
+    <Suspense fallback={null}>
+      <ZuzuModel {...props} />
+    </Suspense>
+  )
+}
+
+useGLTF.preload(ZUZU_URL)

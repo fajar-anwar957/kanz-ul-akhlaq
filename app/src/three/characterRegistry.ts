@@ -28,6 +28,17 @@ const familyClips = ['Idle', 'Walk', 'Wave', 'Picking', 'Carrying', 'Kneeling', 
  */
 export const CHARACTER_REGISTRY: CharacterEntry[] = [
   {
+    id: 'zuzu',
+    label: 'Zuzu',
+    url: '/models/zuzu.glb',
+    targetHeight: 1.28,
+    group: 'kid',
+    expectedClips: ['Talking', 'Waving', 'Thinking', 'Pointing_Gesture', 'Jumping_Up', 'Excited', 'Surprised', 'Sad_Idle', 'Sitting_Victory', 'Walking_Left_Turn'],
+    clipsConfirmed: true,
+    rigged: true,
+    notes: 'Official AI mascot. Bright PBR textures; metalness clamped for stage lighting.',
+  },
+  {
     id: 'bilal',
     label: 'Bilal',
     url: '/models/bilal.glb',

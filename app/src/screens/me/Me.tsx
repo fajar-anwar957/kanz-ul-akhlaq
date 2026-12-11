@@ -1,3 +1,4 @@
+import { ZuzuAvatar } from '../../design/ZuzuAvatar'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ScreenShell } from '../../design/ScreenShell'
@@ -57,8 +58,14 @@ export function MeScreen() {
         <TopBar />
         <h2>{t('me_hello', { name: child.name })}</h2>
         <div className="me-profile">
-          <Card>
-            <p>{t('level')} {level.level}</p>
+          <Card className="me-id-card">
+            <div className="me-id-row">
+              <ZuzuAvatar className="me-avatar" />
+              <div className="me-id-text">
+                <strong>{child.name}</strong>
+                <span>{t('level')} {level.level}</span>
+              </div>
+            </div>
             <p>{t('coins')}: {bag?.coins ?? 0}</p>
             <p>{t('family_goal')}: {bag?.missionPoints ?? 0}/20 {bag?.partyDone ? t('party') : ''}</p>
             <p>{checked ? (online ? t('agent_online') : t('agent_offline')) : t('agent_offline')}</p>

@@ -14,12 +14,29 @@ export function FarmGame() {
   const { t } = useT()
   return (
     <GameShell gameId="farm" title={t('game_farm')} rules={t('rules_farm')} seconds={80}>
-      {(api) => <Farm seconds={api.difficulty === 1 ? 28 : api.difficulty === 2 ? 20 : 14} running={api.running} onDone={api.finish} />}
+      {(api) => (
+        <Farm
+          seconds={api.difficulty === 1 ? 28 : api.difficulty === 2 ? 20 : 14}
+          running={api.running}
+          onDone={api.finish}
+          onFeedback={api.feedback}
+        />
+      )}
     </GameShell>
   )
 }
 
-function Farm({ seconds, running, onDone }: { seconds: number; running: boolean; onDone: (stars: Stars) => void }) {
+function Farm({
+  seconds,
+  running,
+  onDone,
+  onFeedback,
+}: {
+  seconds: number
+  running: boolean
+  onDone: (stars: Stars) => void
+  onFeedback: (ok: boolean) => void
+}) {
   const { t } = useT()
   const [left, setLeft] = useState<Record<string, number>>(() => Object.fromEntries(ANIMALS.map((item) => [item.id, seconds])))
   const [happy, setHappy] = useState<string[]>([])
@@ -50,7 +67,12 @@ function Farm({ seconds, running, onDone }: { seconds: number; running: boolean;
   function drop(id: string) {
     const animal = ANIMALS.find((item) => item.id === id)
     if (!animal || !drag || happy.includes(id)) return
-    if (drag === animal.food) setHappy((list) => [...list, id])
+    if (drag === animal.food) {
+      onFeedback(true)
+      setHappy((list) => [...list, id])
+    } else {
+      onFeedback(false)
+    }
     setDrag(null)
   }
 
@@ -58,14 +80,29 @@ function Farm({ seconds, running, onDone }: { seconds: number; running: boolean;
     <div className="stack">
       <div className="grid-2">
         {ANIMALS.map((item) => (
-          <button key={item.id} type="button" className="option" onDragOver={(event) => event.preventDefault()} onDrop={() => drop(item.id)} onClick={() => drop(item.id)}>
-            {item.emoji} {t(`${item.id}_name`)} {happy.includes(item.id) ? '✓' : `${left[item.id] ?? 0}s`}
+          <button
+            key={item.id}
+            type="button"
+            className={`option option-press farm-animal${happy.includes(item.id) ? ' farm-animal--happy' : ''}${drag ? ' farm-animal--ready' : ''}`}
+            onDragOver={(event) => event.preventDefault()}
+            onDrop={() => drop(item.id)}
+            onClick={() => drop(item.id)}
+          >
+            <span className={happy.includes(item.id) ? 'game-bounce' : undefined} aria-hidden>{item.emoji}</span>
+            {' '}{t(`${item.id}_name`)} {happy.includes(item.id) ? '✓' : `${left[item.id] ?? 0}s`}
           </button>
         ))}
       </div>
       <div className="grid-2">
         {['grass', 'grain', 'water', 'fish'].map((food) => (
-          <button key={food} type="button" className="option" draggable onDragStart={() => setDrag(food)} onClick={() => setDrag(food)}>
+          <button
+            key={food}
+            type="button"
+            className={`option option-press${drag === food ? ' selected' : ''}`}
+            draggable
+            onDragStart={() => setDrag(food)}
+            onClick={() => setDrag(food)}
+          >
             {t(`food_${food}`)}
           </button>
         ))}

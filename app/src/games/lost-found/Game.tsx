@@ -15,12 +15,22 @@ export function LostFoundGame() {
   const { t } = useT()
   return (
     <GameShell gameId="lost-found" title={t('game_lost')} rules={t('rules_lost')} seconds={100}>
-      {(api) => <Scene easy={api.age === '5-6'} running={api.running} onDone={api.finish} />}
+      {(api) => <Scene easy={api.age === '5-6'} running={api.running} onDone={api.finish} onFeedback={api.feedback} />}
     </GameShell>
   )
 }
 
-function Scene({ easy, running, onDone }: { easy: boolean; running: boolean; onDone: (stars: Stars) => void }) {
+function Scene({
+  easy,
+  running,
+  onDone,
+  onFeedback,
+}: {
+  easy: boolean
+  running: boolean
+  onDone: (stars: Stars) => void
+  onFeedback: (ok: boolean) => void
+}) {
   const { t } = useT()
   const [scene, setScene] = useState(0)
   const [found, setFound] = useState<number[]>([])
@@ -35,10 +45,12 @@ function Scene({ easy, running, onDone }: { easy: boolean; running: boolean; onD
   function tap(index: number, real: boolean) {
     if (!running) return
     if (!real) {
+      onFeedback(false)
       setWrong((value) => value + 1)
       return
     }
     if (found.includes(index)) return
+    onFeedback(true)
     const next = [...found, index]
     setFound(next)
     if (next.length >= 5) {
@@ -56,15 +68,24 @@ function Scene({ easy, running, onDone }: { easy: boolean; running: boolean; onD
   return (
     <div className="stack">
       <p>{t(current.id)} · {found.length}/5</p>
+      <div className="game-progress" aria-hidden>
+        <span style={{ width: `${(found.length / 5) * 100}%` }} />
+      </div>
       <div className="scene-board" style={{ backgroundImage: `url(/scenes/${current.bg}_day.svg)` }}>
         {current.items.map((item, index) => (
-          <button key={item} type="button" className="hot" style={{ left: `${spots[index].left}%`, top: `${spots[index].top}%`, outline: hint === index ? '3px solid #E0567A' : undefined }} onClick={() => tap(index, true)}>
+          <button
+            key={item}
+            type="button"
+            className={`hot option-press${found.includes(index) ? ' hot--found' : ''}${hint === index ? ' hot--hint' : ''}`}
+            style={{ left: `${spots[index].left}%`, top: `${spots[index].top}%` }}
+            onClick={() => tap(index, true)}
+          >
             {item}
           </button>
         ))}
-        <button type="button" className="hot" style={{ left: '40%', top: '70%' }} onClick={() => tap(-1, false)}>🪨</button>
+        <button type="button" className="hot option-press" style={{ left: '40%', top: '70%' }} onClick={() => tap(-1, false)}>🪨</button>
       </div>
-      {easy ? <Button variant="ghost" onClick={() => setHint(found.length)}>{t('hint')}</Button> : null}
+      {easy ? <Button variant="ghost" className="option-press" onClick={() => setHint(found.length)}>{t('hint')}</Button> : null}
     </div>
   )
 }

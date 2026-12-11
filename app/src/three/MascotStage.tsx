@@ -75,11 +75,11 @@ export function MascotStage({
       >
         <CameraLock size={size} />
         <color attach="background" args={['#f4eefc']} />
-        <ambientLight intensity={light ? 0.9 : 0.62} />
+        <ambientLight intensity={light ? 1.25 : 0.95} />
         {light ? null : <hemisphereLight args={['#fff6e8', '#c9b8ff', 0.6]} />}
         <directionalLight
           position={[2.6, 4.6, 2.8]}
-          intensity={light ? 1.2 : 1.4}
+          intensity={light ? 1.8 : 1.9}
           castShadow={!light}
           shadow-mapSize-width={1024}
           shadow-mapSize-height={1024}

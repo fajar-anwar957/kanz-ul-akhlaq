@@ -291,8 +291,12 @@ textarea { min-height: 96px; }
 .finder button, .step-card { min-height: 72px; border-radius: 18px; border: 3px solid var(--navy); background: white; font-weight: 800; }
 .path { width: 100%; height: 8px; border-top: 4px dotted var(--navy); margin: 8px 0; }
 .arabic { font-size: 28px; text-align: center; direction: rtl; }
-.scene-board { position: relative; height: 220px; border-radius: 24px; overflow: hidden; background: #efe7ff center/cover no-repeat; }
-.hot { position: absolute; width: 54px; height: 54px; border-radius: 16px; border: 2px dashed var(--navy); background: rgba(255,255,255,0.7); }
+.scene-board { position: relative; height: 220px; border-radius: 24px; overflow: hidden; background: #efe7ff center/cover no-repeat; border: 3px solid var(--navy); }
+.hot { position: absolute; width: 54px; height: 54px; border-radius: 16px; border: 2px dashed var(--navy); background: rgba(255,255,255,0.7); transition: transform 0.18s ease, background 0.2s ease, border-color 0.2s ease; }
+.hot--found { background: #dff8e8; border-style: solid; border-color: #2fbf71; animation: gameReward 0.5s ease; }
+.hot--hint { outline: 3px solid #e0567a; animation: gameBounce 0.8s ease infinite; }
+.farm-animal--happy { background: #e7fff3 !important; border-color: #2fbf71 !important; }
+.farm-animal--ready { box-shadow: 0 0 0 3px rgba(246, 195, 67, 0.35); }
 .slot-row { display: flex; gap: 8px; flex-wrap: wrap; }
 .slot { min-width: 72px; min-height: 72px; border-radius: 18px; border: 3px dashed var(--navy); display: grid; place-items: center; background: white; font-size: 28px; }
 .night-sky { background: radial-gradient(circle at 70% 30%, #fff 0 4px, transparent 5px), linear-gradient(#1b1440, #3b2a6b); }
@@ -1092,13 +1096,35 @@ textarea { min-height: 96px; }
 .hub-sun { font-size: 22px; animation: flicker 1.2s infinite; }
 
 .hub-buddy {
-  position: absolute; left: 10px; bottom: 14%; z-index: 7;
-  display: flex; align-items: flex-end; gap: 6px; max-width: 46%;
+  position: absolute; left: 10px; bottom: 18px; z-index: 8;
+  display: flex; align-items: flex-end; gap: 8px; max-width: min(92%, 340px);
   pointer-events: none;
 }
 .hub-buddy img {
   width: 56px; height: 70px; object-fit: contain;
   background: #fff; border-radius: 16px; border: 3px solid #1f3a8a; padding: 2px;
+}
+.hub-buddy-zuzu {
+  width: 110px;
+  height: 140px;
+  flex-shrink: 0;
+  border-radius: 18px;
+  border: 3px solid #1f3a8a;
+  overflow: hidden;
+  background: linear-gradient(180deg, #fff8ec, #ffe0b2);
+  box-shadow: 0 6px 0 #e0567a;
+  pointer-events: auto;
+}
+.hub-buddy-zuzu .stage-sm {
+  height: 140px;
+  border-radius: 14px;
+  background: transparent;
+}
+.hub-buddy p strong {
+  color: #e0567a;
+  display: block;
+  font-size: 11px;
+  letter-spacing: 0.02em;
 }
 .hub-buddy p {
   margin: 0; background: #fff; border: 3px solid #1f3a8a; border-radius: 16px 16px 16px 4px;
@@ -1181,6 +1207,12 @@ textarea { min-height: 96px; }
 .loc { display: flex; flex-direction: column; min-height: calc(100dvh - var(--tabbar-h)); }
 .loc-stage {
   position: relative; height: min(46vh, 360px); overflow: hidden; background: #d7eeff;
+}
+.loc-shell .loc-stage {
+  /* Full-bleed world viewport — never leave a blue shell strip beside/below the scene. */
+  height: 100%;
+  min-height: 100%;
+  background: #9ad4ff;
 }
 .loc-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .loc-tint { position: absolute; inset: 0; pointer-events: none; }
@@ -1280,9 +1312,21 @@ textarea { min-height: 96px; }
   .hub, .loc { min-height: 100dvh; }
   .hub-map { min-height: 100dvh; }
   .hub-hero { width: 260px; bottom: 10%; }
-  .loc { flex-direction: row; }
-  .loc-stage { width: 55%; height: auto; min-height: 100dvh; }
-  .loc-panel { width: 45%; padding: 24px; }
+  /* Location explore is full-bleed 3D; panel floats as an overlay card (not a 45% side column). */
+  .loc-shell .loc { flex-direction: column; }
+  .loc-shell .loc-stage {
+    width: 100%;
+    height: auto;
+    min-height: 100dvh;
+  }
+  .loc-shell .loc-panel {
+    width: auto;
+    padding: 16px 18px;
+  }
+  /* Non-3D / legacy loc layouts can still split on wide screens. */
+  .loc:not(:has(.loc-canvas)) { flex-direction: row; }
+  .loc:not(:has(.loc-canvas)) .loc-stage { width: 55%; height: auto; min-height: 100dvh; }
+  .loc:not(:has(.loc-canvas)) .loc-panel { width: 45%; padding: 24px; }
   .loc-acts { grid-template-columns: 1fr 1fr; }
   .friends-grid { grid-template-columns: repeat(3, 1fr); }
 }
@@ -1486,7 +1530,8 @@ textarea { min-height: 96px; }
   z-index: 6;
 }
 .hub-buddy {
-  bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 10px);
+  bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 14px);
+  z-index: 8;
 }
 .hub-greeting {
   bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 16px);
@@ -1577,23 +1622,42 @@ textarea { min-height: 96px; }
   overflow: auto;
 }
 
-.loc:has(canvas) .loc-stage {
-  position: absolute;
-  inset: 0;
-  height: auto;
-  min-height: 0;
+.loc-shell .loc {
+  position: relative;
+  overflow: hidden;
 }
+.loc-shell .loc-stage,
+.loc:has(.loc-canvas) .loc-stage,
+.loc:has(canvas) .loc-stage {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  max-width: none !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  flex: none;
+}
+.loc-shell .loc-panel,
+.loc:has(.loc-canvas) .loc-panel,
 .loc:has(canvas) .loc-panel {
   position: absolute;
   z-index: 6;
   left: 10px;
   right: 10px;
+  width: auto !important;
+  max-width: min(560px, calc(100% - 20px));
+  margin-inline: auto;
   bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 8px);
   max-height: min(40dvh, 340px);
   border-radius: 22px;
   box-shadow: 0 12px 28px rgba(20, 40, 80, 0.22);
+  background: linear-gradient(180deg, rgba(244,250,255,0.96), rgba(239,231,255,0.96));
+  backdrop-filter: blur(8px);
+  overflow: auto;
 }
+.loc:has(.loc-canvas) .loc-bubble,
 .loc:has(canvas) .loc-bubble,
+.loc:has(.loc-canvas) .loc-mascot,
 .loc:has(canvas) .loc-mascot {
   bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 12px);
 }
@@ -1802,21 +1866,33 @@ textarea { min-height: 96px; }
 .loc-canvas { touch-action: none; }
 
 
-/* R3F wraps the canvas in two divs, so a direct-child :has(> canvas) rule never fills the stage. */
+/* R3F wraps the canvas in nested divs — fill the stage and escape global canvas max-width. */
 .loc-stage > .loc-canvas {
   position: absolute !important;
   inset: 0 !important;
   width: 100% !important;
   height: 100% !important;
+  max-width: none !important;
   z-index: 0;
 }
 .loc-canvas > div,
 .loc-canvas canvas {
   width: 100% !important;
   height: 100% !important;
+  max-width: none !important;
+  max-height: none !important;
 }
 .loc-canvas canvas {
   display: block;
+  touch-action: none;
+}
+
+/* Global `canvas { max-width:100% }` breaks WebGL backing-store sizing on retina. */
+.hub-map canvas,
+.loc-stage canvas,
+.hub-canvas canvas,
+.neighbourhood-scene canvas {
+  max-width: none !important;
 }
 
 @media (max-height: 740px) {
@@ -1954,4 +2030,1050 @@ textarea { min-height: 96px; }
   .game-stage {
     min-height: min(58dvh, 480px);
   }
+}
+
+/* =====================================================================
+   Companion + layout polish (prevent overlaps, lively mini-games)
+   ===================================================================== */
+
+.bilal-talk {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 4px 0 10px;
+  padding: 12px 14px 10px;
+  border-radius: 20px;
+  border: 3px solid #1f3a8a;
+  background: linear-gradient(180deg, #fffdf6, #ffe9c8);
+  box-shadow: 0 6px 0 rgba(224, 86, 122, 0.28);
+  min-width: 0;
+}
+.bilal-talk-text {
+  margin: 0;
+  font-weight: 800;
+  font-size: 0.95rem;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  white-space: normal;
+  max-width: 100%;
+}
+.bilal-talk-hint {
+  align-self: flex-end;
+  font-size: 11px;
+  font-weight: 900;
+  color: #e0567a;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* Dedicated Zuzu companion host (non-hub routes) */
+.zuzu-companion {
+  position: fixed;
+  z-index: 28;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: 108px;
+  pointer-events: none;
+  filter: drop-shadow(0 8px 14px rgba(20, 40, 80, 0.22));
+}
+.zuzu-companion-stage {
+  width: 100%;
+  height: 132px;
+  border-radius: 20px;
+  border: 3px solid #1f3a8a;
+  overflow: hidden;
+  background: linear-gradient(180deg, #fff8ec, #ffe0b2);
+  box-shadow: 0 6px 0 #e0567a;
+  pointer-events: auto;
+}
+.zuzu-companion-stage .stage-sm {
+  height: 132px;
+  border-radius: 16px;
+  background: transparent;
+}
+.zuzu-companion-label {
+  margin: 0;
+  max-width: 120px;
+  padding: 4px 8px;
+  border-radius: 12px;
+  border: 2px solid #1f3a8a;
+  background: #fff;
+  text-align: center;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1.2;
+  pointer-events: none;
+}
+.zuzu-companion-label strong {
+  display: block;
+  color: #e0567a;
+  font-size: 11px;
+}
+.zuzu-companion.is-talking .zuzu-companion-stage {
+  box-shadow: 0 0 0 3px rgba(246, 195, 67, 0.55), 0 6px 0 #e0567a;
+}
+.zuzu-companion.flash-good .zuzu-companion-stage {
+  animation: gameReward 0.55s ease;
+}
+.zuzu-companion.flash-bad .zuzu-companion-stage {
+  animation: gameShake 0.45s ease;
+}
+.zuzu-companion.flash-reward .zuzu-companion-stage {
+  animation: gameBounce 0.7s ease;
+}
+
+.zuzu-companion--rail {
+  left: max(8px, env(safe-area-inset-left));
+  bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 10px);
+}
+.zuzu-companion--game {
+  /* Sit in the left gutter beside the game column — never over questions. */
+  left: max(8px, env(safe-area-inset-left));
+  bottom: max(16px, env(safe-area-inset-bottom) + 8px);
+}
+.zuzu-companion--world {
+  right: max(10px, env(safe-area-inset-right));
+  left: auto;
+  top: calc(env(safe-area-inset-top) + 96px);
+  bottom: auto;
+}
+
+/* Reserve space so companion never covers questions / controls */
+.screen.with-tabs .screen-body {
+  padding-left: max(var(--content-pad), env(safe-area-inset-left));
+  padding-right: max(var(--content-pad), env(safe-area-inset-right));
+}
+.game-shell-screen .screen-body {
+  padding-left: max(124px, calc(env(safe-area-inset-left) + 112px));
+  padding-right: max(var(--content-pad), env(safe-area-inset-right));
+  padding-bottom: max(28px, env(safe-area-inset-bottom) + 12px);
+  overflow-x: hidden;
+  gap: 10px;
+}
+.game-hud {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  min-width: 0;
+}
+.game-hud-title {
+  margin: 0;
+  text-align: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+.game-hud-timer {
+  min-width: 2.5ch;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/*
+ * Companion rail: keep TopBar / titles full width.
+ * Clear a bottom-left dock for Zuzu so cards can scroll above it,
+ * and inset list content so the dock never covers tile hit-targets.
+ */
+.screen.companion-rail.with-tabs .screen-body,
+.screen.companion-rail .missions-layout {
+  padding-left: max(var(--content-pad), env(safe-area-inset-left)) !important;
+  padding-right: max(var(--content-pad), env(safe-area-inset-right)) !important;
+  padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 156px) !important;
+}
+.screen.companion-rail .game-grid,
+.screen.companion-rail .missions-list {
+  max-width: 100%;
+  min-width: 0;
+  padding-left: max(0px, calc(96px - var(--content-pad)));
+  scroll-padding-bottom: 160px;
+}
+.screen.companion-rail .bilal-talk {
+  max-width: 100%;
+  min-width: 0;
+}
+.missions-layout .topbar,
+.screen.companion-rail .topbar {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+}
+.screen.companion-rail h2 {
+  margin-top: 4px;
+}
+
+@media (max-width: 560px) {
+  .zuzu-companion {
+    width: 78px;
+  }
+  .zuzu-companion-stage,
+  .zuzu-companion-stage .stage-sm {
+    height: 96px;
+  }
+  .zuzu-companion-label {
+    font-size: 9px;
+    max-width: 86px;
+    padding: 3px 5px;
+  }
+  .game-shell-screen .screen-body {
+    padding-left: max(92px, calc(env(safe-area-inset-left) + 84px));
+  }
+  .screen.companion-rail.with-tabs .screen-body,
+  .screen.companion-rail .missions-layout {
+    padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 140px) !important;
+  }
+  .screen.companion-rail .game-grid,
+  .screen.companion-rail .missions-list {
+    padding-left: max(0px, calc(86px - var(--content-pad)));
+  }
+  .zuzu-companion--world {
+    top: calc(env(safe-area-inset-top) + 92px);
+    bottom: auto;
+    width: 72px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .zuzu-companion--rail {
+    left: calc(var(--sidebar-w) + 16px);
+    right: auto;
+    bottom: 24px;
+  }
+  .zuzu-companion--world {
+    left: auto;
+    right: max(24px, env(safe-area-inset-right));
+    top: calc(env(safe-area-inset-top) + 88px);
+    bottom: auto;
+  }
+  .zuzu-companion--game {
+    /* Park in the empty margin left of the centered game column. */
+    left: max(16px, calc((100vw - min(920px, 92vw)) / 2 - 120px));
+    bottom: 28px;
+  }
+  .game-shell-screen .screen-body {
+    padding-left: max(16px, env(safe-area-inset-left));
+    padding-right: max(16px, env(safe-area-inset-right));
+  }
+}
+
+/* Hub chrome: clear zones so greeting / poke / buddy never collide */
+.hub-map {
+  isolation: isolate;
+}
+.hub-greeting {
+  top: calc(env(safe-area-inset-top) + 108px);
+  bottom: auto !important;
+  right: 10px;
+  left: auto;
+  z-index: 35;
+  max-width: min(48%, 200px);
+}
+.hub-poke {
+  left: 50%;
+  bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 168px) !important;
+  z-index: 9;
+}
+.hub-buddy {
+  left: 8px !important;
+  right: auto !important;
+  bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 12px) !important;
+  z-index: 10 !important;
+  max-width: min(92%, 360px) !important;
+  align-items: flex-end !important;
+  gap: 8px;
+}
+.hub-buddy--dim {
+  opacity: 0.35;
+  pointer-events: none;
+}
+.hub-buddy-zuzu {
+  width: 112px !important;
+  height: 140px !important;
+}
+.hub-buddy-zuzu .stage-sm {
+  height: 140px !important;
+}
+.hub-buddy p {
+  max-height: 120px;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+.hub-card {
+  bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 14px) !important;
+  max-height: min(58dvh, 460px);
+  overflow: auto;
+}
+@media (max-width: 420px) {
+  .hub-buddy {
+    max-width: min(96%, 320px) !important;
+  }
+  .hub-buddy-zuzu {
+    width: 88px !important;
+    height: 112px !important;
+  }
+  .hub-buddy-zuzu .stage-sm {
+    height: 112px !important;
+  }
+  .hub-poke {
+    bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 140px) !important;
+    font-size: 12px;
+    padding: 5px 10px;
+  }
+  .hub-greeting {
+    font-size: 12px;
+    padding: 6px 10px;
+  }
+}
+@media (max-height: 700px) {
+  .hub-buddy-zuzu {
+    width: 84px !important;
+    height: 108px !important;
+  }
+  .hub-buddy-zuzu .stage-sm { height: 108px !important; }
+  .hub-poke {
+    bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 124px) !important;
+  }
+}
+
+/* Location: keep bubble above panel; spots scroll safely */
+.loc:has(canvas) .loc-bubble {
+  bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + min(40dvh, 340px) + 10px) !important;
+  max-width: min(58%, 280px);
+  z-index: 7;
+}
+.loc:has(canvas) .loc-spots {
+  max-height: calc(100% - min(40dvh, 340px) - 160px);
+  overflow: auto;
+  padding-right: 4px;
+}
+.loc-panel {
+  overflow-x: hidden;
+}
+.loc-acts {
+  min-width: 0;
+}
+.loc-act {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* World nav: one coherent stacking layer; safe click targets */
+.world-nav {
+  z-index: 40;
+}
+.world-nav-item {
+  min-width: 0;
+}
+.world-nav-item small {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+/* Mini-game motion */
+.game-stage--good {
+  box-shadow: 0 0 0 4px rgba(47, 191, 113, 0.35);
+  animation: gameReward 0.45s ease;
+}
+.game-stage--bad {
+  animation: gameShake 0.4s ease;
+}
+@keyframes gameShake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-6px); }
+  40% { transform: translateX(6px); }
+  60% { transform: translateX(-4px); }
+  80% { transform: translateX(4px); }
+}
+.game-card-shake {
+  animation: gameShake 0.45s ease;
+}
+.game-card-face {
+  display: block;
+  transform: rotateY(180deg);
+  overflow-wrap: anywhere;
+  font-size: 0.85rem;
+  padding: 4px;
+}
+.game-card-flip:not(.open) .game-card-face {
+  transform: none;
+}
+.option-press {
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+.option-press:hover { transform: translateY(-2px); }
+.option-press:active { transform: scale(0.96); }
+.good-card--yes {
+  background: #e7fff3 !important;
+  border-color: #2fbf71 !important;
+  box-shadow: 0 0 0 4px rgba(47, 191, 113, 0.25), 0 10px 0 rgba(31, 58, 138, 0.12);
+}
+.good-card--no {
+  background: #fff0f3 !important;
+  border-color: #e0567a !important;
+}
+.step-card {
+  transition: transform 0.18s ease, background 0.2s ease, border-color 0.2s ease;
+}
+.step-card--pop { animation: gameReward 0.4s ease; }
+.step-card--good {
+  background: #e7fff3;
+  border-color: #2fbf71;
+}
+.step-card--maybe {
+  background: #fff8df;
+}
+.finder-tile {
+  transition: transform 0.18s ease, background 0.2s ease;
+}
+.finder-tile--open { background: #fff8df; }
+.finder-tile--found {
+  background: #dff8e8 !important;
+  border-color: #2fbf71 !important;
+  animation: gameReward 0.55s ease;
+}
+.finder button:active,
+.finder-tile:active {
+  transform: scale(0.96);
+}
+
+.game-feedback {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 6;
+  overflow: hidden;
+}
+.game-feedback-star {
+  position: absolute;
+  left: calc(50% + (var(--i) - 2) * 28px);
+  top: 42%;
+  font-size: 22px;
+  color: #f6c343;
+  animation: gameStarFloat 0.9s ease-out forwards;
+  animation-delay: calc(var(--i) * 0.05s);
+  text-shadow: 0 2px 0 rgba(31, 58, 138, 0.2);
+}
+.game-feedback-hint {
+  position: absolute;
+  left: 50%;
+  top: 42%;
+  translate: -50% -50%;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 3px solid #1f3a8a;
+  background: #fff8df;
+  font-size: 15px;
+  font-weight: 900;
+  color: #163a5f;
+  animation: gameBounce 0.7s ease;
+  box-shadow: 0 4px 0 rgba(224, 86, 122, 0.25);
+}
+.game-feedback-glow {
+  position: absolute;
+  left: 50%;
+  top: 48%;
+  width: 120px;
+  height: 120px;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(246, 195, 67, 0.45) 0%, transparent 70%);
+  animation: gameReward 0.85s ease;
+  pointer-events: none;
+}
+.game-feedback-soft-shake {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 3px rgba(224, 86, 122, 0.28);
+  animation: gameShake 0.45s ease;
+  pointer-events: none;
+}
+.letter-trace {
+  border-radius: 22px;
+  border: 3px solid #1f3a8a;
+  background: #fff;
+  transition: box-shadow 0.2s ease, background 0.2s ease;
+}
+.letter-trace--bad {
+  background: #fff0f3;
+  animation: gameShake 0.4s ease;
+}
+.runner-canvas {
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  border-radius: 22px;
+  border: 3px solid #1f3a8a;
+  display: block;
+}
+@keyframes gameStarFloat {
+  0% { opacity: 0; transform: translateY(12px) scale(0.4); }
+  30% { opacity: 1; transform: translateY(0) scale(1.15); }
+  100% { opacity: 0; transform: translateY(-48px) scale(0.7); }
+}
+
+.end-card--celebrate {
+  position: relative;
+  overflow: hidden;
+  animation: gameStageIn 0.45s ease;
+  border: 3px solid #1f3a8a;
+}
+.end-card-burst {
+  position: absolute;
+  inset: 8px 0 auto;
+  display: flex;
+  justify-content: center;
+  gap: 18px;
+  pointer-events: none;
+  font-size: 22px;
+  color: #f6c343;
+  animation: gameBounce 1.1s ease infinite;
+}
+.stars-pop {
+  animation: gameReward 0.6s ease;
+  font-size: 1.6rem;
+}
+.end-card-coins {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 900;
+}
+.coin-fly {
+  display: inline-block;
+  animation: gameBounce 0.8s ease infinite;
+}
+
+/* Prevent accidental horizontal scroll on activity screens */
+.screen-body,
+.hub,
+.loc,
+.game-stage,
+.missions-layout {
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
+@media (min-width: 900px) {
+  .game-shell-screen .screen-body {
+    max-width: min(920px, 92vw);
+    margin-inline: auto;
+  }
+}
+
+/* --- Hub overlap hard-fix (buddy vs HUD vs nav) --- */
+.hub-shell .hub-top {
+  z-index: 40;
+}
+.hub-shell .world-hud {
+  max-width: 100%;
+}
+.hub-shell .hub-map {
+  padding-top: 0;
+}
+.hub-shell .hub-buddy {
+  display: grid !important;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: end !important;
+  gap: 8px !important;
+  left: 8px !important;
+  right: 8px !important;
+  width: auto !important;
+  max-width: min(420px, calc(100% - 16px)) !important;
+  bottom: calc(var(--tabbar-h, 112px) + env(safe-area-inset-bottom) + 10px) !important;
+  z-index: 12 !important;
+  max-height: 148px;
+  pointer-events: none;
+}
+.hub-shell .hub-buddy-zuzu {
+  width: 96px !important;
+  height: 120px !important;
+  pointer-events: auto;
+}
+.hub-shell .hub-buddy-zuzu .stage-sm {
+  height: 120px !important;
+}
+.hub-shell .hub-buddy p {
+  margin: 0 !important;
+  max-height: 88px;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  pointer-events: auto;
+}
+.hub-shell .hub-buddy p span {
+  display: block;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.25;
+}
+.hub-shell .hub-poke {
+  bottom: calc(var(--tabbar-h, 112px) + env(safe-area-inset-bottom) + 148px) !important;
+  z-index: 11 !important;
+}
+.hub-shell .hub-greeting {
+  top: calc(env(safe-area-inset-top) + 108px) !important;
+  bottom: auto !important;
+  z-index: 35 !important;
+  max-width: min(48%, 200px);
+}
+.hub-shell .hub-card {
+  z-index: 46 !important;
+  max-height: min(52dvh, 420px);
+}
+@media (max-width: 560px) {
+  .hub-shell .world-hud {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "profile menu" "resources resources";
+  }
+  .hub-shell .world-profile { grid-area: profile; }
+  .hub-shell .world-menu { grid-area: menu; }
+  .hub-shell .world-resources {
+    grid-area: resources;
+    justify-content: flex-start;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    max-width: 100%;
+    padding-bottom: 2px;
+  }
+  .hub-shell .hub-buddy-zuzu {
+    width: 78px !important;
+    height: 98px !important;
+  }
+  .hub-shell .hub-buddy-zuzu .stage-sm { height: 98px !important; }
+  .hub-shell .hub-buddy { max-height: 120px; }
+  .hub-shell .hub-poke {
+    bottom: calc(var(--tabbar-h, 112px) + env(safe-area-inset-bottom) + 126px) !important;
+  }
+}
+@media (max-height: 680px) {
+  .hub-shell .hub-buddy-zuzu {
+    width: 70px !important;
+    height: 88px !important;
+  }
+  .hub-shell .hub-buddy-zuzu .stage-sm { height: 88px !important; }
+  .hub-shell .hub-buddy p { max-height: 64px; -webkit-line-clamp: 2; }
+  .hub-shell .hub-poke {
+    bottom: calc(var(--tabbar-h, 112px) + env(safe-area-inset-bottom) + 108px) !important;
+  }
+}
+
+
+/* Zuzu profile avatar face crop */
+.world-avatar--zuzu,
+.me-avatar.world-avatar--zuzu {
+  object-fit: cover;
+  object-position: center 28%;
+  background: #fff4e4;
+}
+.me-id-card .me-id-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+.me-id-card .me-avatar {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  border: 3px solid #1f3a8a;
+  flex: 0 0 auto;
+}
+.me-id-card .me-id-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.me-id-card .me-id-text strong {
+  font-size: 18px;
+  color: #1f3a8a;
+}
+.me-id-card .me-id-text span {
+  font-weight: 800;
+  opacity: 0.85;
+}
+
+
+.zuzu-avatar-live {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 2px solid #1f3a8a;
+  background: #fff4e4;
+  flex: 0 0 auto;
+}
+.zuzu-avatar-live .zuzu-avatar-stage,
+.zuzu-avatar-live .stage,
+.zuzu-avatar-live .stage-face {
+  width: 72px !important;
+  height: 72px !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  background: #fff4e4 !important;
+  transform: translateY(6px) scale(1.35);
+}
+
+
+/* Profile Zuzu: official GLB, face-forward crop inside the ID circle */
+.world-profile .zuzu-avatar-live,
+.me-id-card .zuzu-avatar-live {
+  display: inline-grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 50%;
+  border: 2px solid #1f3a8a;
+  background: radial-gradient(circle at 50% 40%, #fff6e4, #ffe0b0);
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,0.65);
+}
+.world-profile .zuzu-avatar-live {
+  width: 44px;
+  height: 44px;
+  flex: 0 0 auto;
+}
+.me-id-card .zuzu-avatar-live {
+  width: 64px;
+  height: 64px;
+  border-width: 3px;
+}
+.world-profile .zuzu-avatar-live .stage,
+.world-profile .zuzu-avatar-live .stage-face,
+.world-profile .zuzu-avatar-live .zuzu-avatar-stage,
+.me-id-card .zuzu-avatar-live .stage,
+.me-id-card .zuzu-avatar-live .stage-face,
+.me-id-card .zuzu-avatar-live .zuzu-avatar-stage {
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  transform: none !important;
+}
+.world-profile .zuzu-avatar-live canvas,
+.me-id-card .zuzu-avatar-live canvas {
+  width: 100% !important;
+  height: 100% !important;
+  max-width: none !important;
+  display: block;
+}
+
+
+/* Zoom the known-good sm Zuzu stage into a friendly face crop for the ID circle */
+.world-profile .zuzu-avatar-live .zuzu-avatar-stage,
+.world-profile .zuzu-avatar-live .stage-sm,
+.me-id-card .zuzu-avatar-live .zuzu-avatar-stage,
+.me-id-card .zuzu-avatar-live .stage-sm {
+  width: 110px !important;
+  height: 140px !important;
+  transform: translate(-28px, -52px) scale(1.05) !important;
+  transform-origin: top center !important;
+  background: #fff1d8 !important;
+}
+
+
+/* ===== Free-floating interactive Zuzu (hub) ===== */
+.zuzu-stage--clear,
+.zuzu-stage--clear.stage,
+.hub-buddy-zuzu .zuzu-stage--clear,
+.zuzu-companion-stage .zuzu-stage--clear {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+  overflow: visible !important;
+}
+.zuzu-stage--clear canvas {
+  background: transparent !important;
+}
+
+.hub-shell .hub-buddy,
+.hub-buddy.hub-buddy--free {
+  position: absolute !important;
+  z-index: 18 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  gap: 0 !important;
+  max-width: none !important;
+  width: auto !important;
+  pointer-events: none !important;
+  transition: left 0.7s cubic-bezier(0.22, 1, 0.36, 1), right 0.7s cubic-bezier(0.22, 1, 0.36, 1), bottom 0.7s cubic-bezier(0.22, 1, 0.36, 1), transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+  filter: drop-shadow(0 14px 18px rgba(20, 40, 80, 0.28));
+}
+
+/* Default dock — large, left of plaza, above nav */
+.hub-buddy--home,
+.hub-buddy--mid {
+  left: max(8px, 3vw) !important;
+  right: auto !important;
+  bottom: calc(var(--tabbar-h, 112px) + env(safe-area-inset-bottom) + 8px) !important;
+  transform: translateX(0) !important;
+}
+.hub-buddy--left {
+  left: max(4px, 1.5vw) !important;
+  right: auto !important;
+  bottom: calc(var(--tabbar-h, 112px) + env(safe-area-inset-bottom) + 18px) !important;
+  transform: translateX(0) scale(1.02) !important;
+}
+.hub-buddy--right {
+  left: auto !important;
+  right: max(6px, 2vw) !important;
+  bottom: calc(var(--tabbar-h, 112px) + env(safe-area-inset-bottom) + 18px) !important;
+  transform: translateX(0) scale(1.02) !important;
+}
+.hub-buddy--right .hub-buddy-zuzu {
+  transform: scaleX(-1);
+}
+.hub-buddy--right .hub-buddy-bubble {
+  transform: none;
+}
+
+.hub-shell .hub-buddy-zuzu,
+.hub-buddy--free .hub-buddy-zuzu {
+  width: min(240px, 42vw) !important;
+  height: min(320px, 52vh) !important;
+  min-width: 180px;
+  min-height: 240px;
+  padding: 0 !important;
+  margin: 0 !important;
+  border: none !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  overflow: visible !important;
+  pointer-events: auto !important;
+  cursor: pointer;
+  animation: zuzuBob 3.6s ease-in-out infinite;
+}
+.hub-buddy--free .hub-buddy-zuzu .stage,
+.hub-buddy--free .hub-buddy-zuzu .stage-lg,
+.hub-shell .hub-buddy-zuzu .stage-lg {
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  background: transparent !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+.hub-buddy-bubble,
+.hub-shell .hub-buddy p,
+.hub-buddy--free .hub-buddy-bubble {
+  position: relative !important;
+  margin: -8px 0 0 !important;
+  max-width: min(220px, 46vw) !important;
+  max-height: none !important;
+  overflow: visible !important;
+  display: block !important;
+  -webkit-line-clamp: unset !important;
+  background: rgba(255, 255, 255, 0.94) !important;
+  border: 3px solid #1f3a8a !important;
+  border-radius: 18px 18px 18px 6px !important;
+  padding: 10px 12px !important;
+  font-size: 13px !important;
+  font-weight: 800 !important;
+  box-shadow: 0 6px 0 rgba(224, 86, 122, 0.55) !important;
+  pointer-events: auto !important;
+  animation: zuzuBubbleIn 0.45s ease;
+}
+.hub-buddy-bubble strong,
+.hub-shell .hub-buddy p strong {
+  color: #e0567a !important;
+  font-size: 12px !important;
+  letter-spacing: 0.03em;
+}
+
+.hub-buddy--free.hub-buddy--dim {
+  opacity: 0.55 !important;
+  pointer-events: none !important;
+}
+.hub-buddy--free.is-talking .hub-buddy-zuzu {
+  animation: zuzuTalk 0.55s ease-in-out infinite;
+}
+
+@keyframes zuzuBob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-10px); }
+}
+.hub-buddy--right .hub-buddy-zuzu {
+  animation-name: zuzuBobFlip;
+}
+@keyframes zuzuBobFlip {
+  0%, 100% { transform: scaleX(-1) translateY(0); }
+  50% { transform: scaleX(-1) translateY(-10px); }
+}
+@keyframes zuzuTalk {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-6px) scale(1.03); }
+}
+@keyframes zuzuBubbleIn {
+  from { opacity: 0; transform: translateY(8px) scale(0.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@media (max-width: 560px) {
+  .hub-shell .hub-buddy-zuzu,
+  .hub-buddy--free .hub-buddy-zuzu {
+    width: min(168px, 48vw) !important;
+    height: min(220px, 40vh) !important;
+    min-width: 140px;
+    min-height: 180px;
+  }
+  .hub-buddy-bubble,
+  .hub-shell .hub-buddy p {
+    max-width: min(170px, 52vw) !important;
+    font-size: 12px !important;
+    padding: 8px 10px !important;
+  }
+}
+@media (min-width: 1024px) {
+  .hub-shell .hub-buddy-zuzu,
+  .hub-buddy--free .hub-buddy-zuzu {
+    width: min(280px, 26vw) !important;
+    height: min(360px, 58vh) !important;
+  }
+}
+
+/* Route companion: also clear background + a bit larger */
+.zuzu-companion {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+.zuzu-companion-stage {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  overflow: visible !important;
+}
+.zuzu-companion-stage .stage,
+.zuzu-companion-stage .stage-md,
+.zuzu-companion-stage .stage-sm {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  height: 180px !important;
+}
+.zuzu-companion-label {
+  background: rgba(255,255,255,0.92);
+}
+
+
+/* Free Zuzu dock fix: wrap content only, stay above nav, no full-width centering */
+.hub-shell .hub-buddy.hub-buddy--free {
+  width: max-content !important;
+  max-width: min(320px, 48vw) !important;
+  align-items: flex-start !important;
+  left: max(4px, 1.2vw) !important;
+  right: auto !important;
+  bottom: calc(var(--tabbar-h, 112px) + env(safe-area-inset-bottom) - 4px) !important;
+}
+.hub-shell .hub-buddy.hub-buddy--free.hub-buddy--left {
+  left: max(2px, 0.8vw) !important;
+  right: auto !important;
+}
+.hub-shell .hub-buddy.hub-buddy--free.hub-buddy--right {
+  left: auto !important;
+  right: max(4px, 1.2vw) !important;
+  align-items: flex-end !important;
+}
+.hub-shell .hub-buddy.hub-buddy--free.hub-buddy--mid {
+  left: 50% !important;
+  right: auto !important;
+  transform: translateX(-50%) !important;
+  align-items: center !important;
+}
+.hub-shell .hub-buddy.hub-buddy--free .hub-buddy-zuzu {
+  width: min(220px, 34vw) !important;
+  height: min(290px, 46vh) !important;
+  min-width: 170px !important;
+  min-height: 220px !important;
+}
+@media (min-width: 1100px) {
+  .hub-shell .hub-buddy.hub-buddy--free .hub-buddy-zuzu {
+    width: min(260px, 22vw) !important;
+    height: min(340px, 52vh) !important;
+  }
+}
+@media (max-width: 560px) {
+  .hub-shell .hub-buddy.hub-buddy--free .hub-buddy-zuzu {
+    width: min(160px, 46vw) !important;
+    height: min(210px, 38vh) !important;
+    min-width: 130px !important;
+    min-height: 170px !important;
+  }
+}
+
+
+/* Keep Zuzu planted above the nav (feet visible, no clip into tab bar) */
+.hub-shell .hub-buddy.hub-buddy--free {
+  bottom: calc(var(--tabbar-h, 112px) + env(safe-area-inset-bottom) + 4px) !important;
+  overflow: visible !important;
+}
+.hub-shell .hub-buddy.hub-buddy--free .hub-buddy-zuzu {
+  width: min(210px, 30vw) !important;
+  height: min(270px, 40vh) !important;
+  min-width: 160px !important;
+  min-height: 200px !important;
+  margin-bottom: -28px !important;
+}
+.hub-shell .hub-buddy.hub-buddy--free .hub-buddy-bubble {
+  margin-top: -18px !important;
+  z-index: 2;
+}
+.hub-shell .hub-buddy.hub-buddy--free.is-pointing .hub-buddy-zuzu {
+  animation: zuzuPointPulse 1.1s ease-in-out infinite;
+}
+@keyframes zuzuPointPulse {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-12px) scale(1.04); }
+}
+.hub-shell .hub-buddy.hub-buddy--free.hub-buddy--right.is-pointing .hub-buddy-zuzu {
+  animation-name: zuzuPointPulseFlip;
+}
+@keyframes zuzuPointPulseFlip {
+  0%, 100% { transform: scaleX(-1) translateY(0) scale(1); }
+  50% { transform: scaleX(-1) translateY(-12px) scale(1.04); }
+}
+
+
+/* Kill default .stage plate when Zuzu is free-floating */
+.hub-buddy-zuzu .stage,
+.hub-buddy-zuzu .stage-lg,
+.hub-buddy-zuzu .stage-md,
+.hub-buddy-zuzu .stage-sm,
+.hub-buddy-zuzu .zuzu-stage,
+.hub-buddy-zuzu .zuzu-stage--clear,
+.zuzu-companion-stage .stage,
+.zuzu-companion-stage .zuzu-stage--clear {
+  width: 100% !important;
+  height: 100% !important;
+  position: relative !important;
+  border-radius: 0 !important;
+  overflow: visible !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  border: 0 !important;
+  padding: 0 !important;
+}
+.hub-buddy-zuzu .stage canvas,
+.zuzu-companion-stage .stage canvas {
+  background: transparent !important;
+  border-radius: 0 !important;
 }

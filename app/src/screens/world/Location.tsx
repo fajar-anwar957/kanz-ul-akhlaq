@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { ScreenShell } from '../../design/ScreenShell'
@@ -9,14 +9,18 @@ import { placeById } from '../../data/mapPlaces'
 import { useProfile } from '../../state/profile'
 import { emptyBag, useRewards } from '../../state/rewards'
 import { useMood } from '../../state/mood'
+import { useZuzuCompanion } from '../../state/zuzuCompanion'
+import { speakCute } from '../../speech'
 import { play } from '../../sound'
 import { haptic } from '../../haptics'
 import { celebrate } from '../../fx'
+import { useT } from '../../i18n'
 
 export function LocationScreen() {
   const { placeId = '' } = useParams()
   const place = placeById(placeId)
   const navigate = useNavigate()
+  const { lang } = useT()
   const child = useProfile((state) => state.children.find((item) => item.id === state.activeId))
   const activeId = useProfile((state) => state.activeId)
   const markVisited = useRewards((state) => state.markVisited)
@@ -24,21 +28,33 @@ export function LocationScreen() {
   const rawBag = useRewards((state) => state.byChild[activeId])
   const bag = useMemo(() => ({ ...emptyBag(), ...rawBag }), [rawBag])
   const setHeroMood = useMood((state) => state.setHero)
+  const reactZuzu = useZuzuCompanion((state) => state.react)
   const [cheering, setCheering] = useState(true)
   const [found, setFound] = useState<string[]>([])
   const [line, setLine] = useState('')
   const [burst, setBurst] = useState(0)
   const [leaving, setLeaving] = useState(false)
+  const lastSpoken = useRef('')
 
   useEffect(() => {
     if (!place || !activeId) return
     markVisited(activeId, place.id)
     setHeroMood('happy')
     setCheering(true)
+    reactZuzu('wave')
     setLine(`Assalamu alaikum! Welcome to the ${place.label}.`)
     const id = window.setTimeout(() => setCheering(false), 1800)
     return () => window.clearTimeout(id)
-  }, [place, activeId, markVisited, setHeroMood])
+  }, [place, activeId, markVisited, setHeroMood, reactZuzu])
+
+  useEffect(() => {
+    if (!line || lastSpoken.current === line) return
+    lastSpoken.current = line
+    const timer = window.setTimeout(() => {
+      speakCute(line, { lang })
+    }, 320)
+    return () => window.clearTimeout(timer)
+  }, [line, lang])
 
   const doneAll = useMemo(
     () => place ? place.spots.every((spot) => found.includes(spot.id)) : false,
@@ -52,9 +68,10 @@ export function LocationScreen() {
       addCoins(activeId, 25)
       setLine('MashaAllah! You explored every corner.')
       setCheering(true)
+      reactZuzu('cheer')
       window.setTimeout(() => setCheering(false), 1600)
     }
-  }, [doneAll, burst, activeId, addCoins])
+  }, [doneAll, burst, activeId, addCoins, reactZuzu])
 
   if (!child || !place) {
     return (
@@ -71,16 +88,18 @@ export function LocationScreen() {
   function tapSpot(id: string, label: string, reward: number) {
     if (found.includes(id)) {
       setLine('You already checked that spot!')
+      reactZuzu('think')
       return
     }
     play('success')
     haptic(10)
     setFound((list) => [...list, id])
     addCoins(activeId, reward)
-      setLine(`${label} · +${reward} coins`)
-      setCheering(true)
-      setHeroMood('cheer')
-      window.setTimeout(() => setCheering(false), 900)
+    setLine(`${label} · +${reward} coins`)
+    setCheering(true)
+    setHeroMood('cheer')
+    reactZuzu('surprised')
+    window.setTimeout(() => setCheering(false), 900)
   }
 
   function backToMap() {

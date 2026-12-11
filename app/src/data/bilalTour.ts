@@ -10,17 +10,17 @@ function pick(list: string[], seed: string): string {
 
 const welcome: Lines = {
   en: [
-    'Hey friend! I am Bilal, your guide. Come on, let me show you around our little marketplace of good deeds!',
-    'Assalamu alaikum! I am Bilal. Tap me anytime, then pick a stall. Missions, stories, games, prayers. Ready?',
-    'Hi! Bilal here. This place is like a fun bazaar. I will walk you through every colourful stall. Let us explore!',
+    'Hey friend! I am Zuzu, your guide. Come on, let me show you around our little marketplace of good deeds!',
+    'Assalamu alaikum! I am Zuzu. Tap me anytime, then pick a stall. Missions, stories, games, prayers. Ready?',
+    'Hi! Zuzu here. This place is like a fun bazaar. I will walk you through every colourful stall. Let us explore!',
   ],
   ur: [
-    'ہیلو دوست! میں بلال ہوں، تمہارا گائیڈ۔ آؤ، نیک کاموں کی چھوٹی مارکیٹ دکھاتا ہوں!',
-    'السلام علیکم! میں بلال ہوں۔ مجھے چھوؤ، پھر کوئی اسٹال چنو۔ مشن، کہانی، کھیل، نماز۔ تیار؟',
+    'ہیلو دوست! میں زوزو ہوں، تمہارا گائیڈ۔ آؤ، نیک کاموں کی چھوٹی مارکیٹ دکھاتا ہوں!',
+    'السلام علیکم! میں زوزو ہوں۔ مجھے چھوؤ، پھر کوئی اسٹال چنو۔ مشن، کہانی، کھیل، نماز۔ تیار؟',
   ],
   roman: [
-    'Hey dost! Main Bilal hoon, tumhara guide. Aao, achi cheezon ki chhoti marketplace dikhata hoon!',
-    'Assalamu alaikum! Main Bilal hoon. Mujhe chhoo, phir koi stall chuno. Mission, kahani, khel, namaz. Tayyar?',
+    'Hey dost! Main Zuzu hoon, tumhara guide. Aao, achi cheezon ki chhoti marketplace dikhata hoon!',
+    'Assalamu alaikum! Main Zuzu hoon. Mujhe chhoo, phir koi stall chuno. Mission, kahani, khel, namaz. Tayyar?',
   ],
 }
 
