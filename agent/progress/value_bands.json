@@ -1,0 +1,38 @@
+{
+  "bands": [
+    {
+      "min_age": 3,
+      "max_age": 6,
+      "values": ["sharing", "listening", "kindness"]
+    },
+    {
+      "min_age": 7,
+      "max_age": 9,
+      "values": ["honesty", "responsibility", "patience"]
+    },
+    {
+      "min_age": 10,
+      "max_age": 12,
+      "values": ["respect", "teamwork", "discipline"]
+    },
+    {
+      "min_age": 13,
+      "max_age": 16,
+      "values": ["self-control", "empathy", "time management"]
+    }
+  ],
+  "game_value": {
+    "sharing": "sharing",
+    "listening": "patience",
+    "kindness": "kindness",
+    "honesty": "honesty",
+    "responsibility": "keeping_promises",
+    "patience": "patience",
+    "respect": "respect_for_elders",
+    "teamwork": "helping",
+    "discipline": "cleanliness",
+    "self-control": "patience",
+    "empathy": "kindness",
+    "time management": "keeping_promises"
+  }
+}

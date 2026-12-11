@@ -177,6 +177,27 @@ def create_child(
     return child
 
 
+def latest_play_child_id() -> str | None:
+    """Most recently confirmed parent profile, so the game can follow that child."""
+    ensure_dirs()
+    best_id: str | None = None
+    best_rank = ""
+    for path in PROFILES_DIR.glob("*.json"):
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except (json.JSONDecodeError, OSError):
+            continue
+        if not isinstance(data, dict):
+            continue
+        if not (data.get("profile_confirmed") or data.get("weak_values") or data.get("goals")):
+            continue
+        rank = ("1" if data.get("profile_confirmed") else "0") + str(data.get("updated_at") or "")
+        if rank >= best_rank:
+            best_rank = rank
+            best_id = str(data.get("child_id") or path.stem)
+    return best_id
+
+
 def list_children_for_parent(parent_id: str) -> list[dict[str, Any]]:
     parent = get_parent(parent_id)
     if not parent:

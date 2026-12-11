@@ -3,7 +3,18 @@ import type { CameraConfig, CameraView } from '../types/data'
 import { gameSettings } from '../game/gameSettings'
 import { movementSettings } from '../game/movementSettings'
 
-export type CameraModeName = 'outdoor' | 'indoor' | 'topdown' | 'cinematic' | 'glide'
+export type CameraModeName = 'outdoor' | 'indoor' | 'topdown' | 'cinematic' | 'glide' | 'shoulder' | 'ahead'
+
+/** Player-chosen camera. Gameplay stays the same in every view. */
+export type PlayerViewName = 'behind' | 'shoulder' | 'ahead'
+
+export const PLAYER_VIEW_LABEL: Record<PlayerViewName, string> = {
+  behind: 'Behind',
+  shoulder: 'Shoulder',
+  ahead: 'Ahead',
+}
+
+const PLAYER_VIEWS: PlayerViewName[] = ['behind', 'shoulder', 'ahead']
 
 export interface CameraRig {
   camera: THREE.PerspectiveCamera
@@ -47,6 +58,15 @@ export interface CameraRig {
    * Floors, ceilings, and small furniture do not count.
    */
   wallBetween(from: THREE.Vector3, to: THREE.Vector3): boolean
+  /** View the player picked: behind, over-shoulder, or eyes looking ahead. */
+  getPlayerView(): PlayerViewName
+  setPlayerView(view: PlayerViewName): void
+  /** Behind → Shoulder → Ahead → Behind. Returns the new view. */
+  cyclePlayerView(): PlayerViewName
+  /** True when the lens looks forward (shoulder or ahead), not at the hero. */
+  isForwardView(): boolean
+  /** World yaw the hero should face so they look where the camera looks. */
+  getLookFacing(): number
 }
 
 /** Keep the lens this far in front of a hit surface. */
@@ -100,6 +120,10 @@ export function createFollowCamera(): CameraRig {
   let lastTargetPos = new THREE.Vector3()
   let hasLastTarget = false
   let modeName: CameraModeName = 'outdoor'
+  /** Behind is the original follow shot. Shoulder and Ahead are optional. */
+  let playerView: PlayerViewName = 'behind'
+  /** Pitch saved while the behind-view orbit is active. */
+  let orbitPitch = movementSettings.cameraPitchOutdoor
 
   const currentPos = new THREE.Vector3(0, 5, 8)
   const currentLook = new THREE.Vector3(0, 1.0, 0)
@@ -115,6 +139,10 @@ export function createFollowCamera(): CameraRig {
   const fadeTo = new THREE.Vector3()
   const spanScale = new THREE.Vector3()
   const spanSize = new THREE.Vector3()
+  const aim = new THREE.Vector3()
+  const fadeFocus = new THREE.Vector3()
+  const fwd = new THREE.Vector3()
+  const right = new THREE.Vector3()
 
   const faded = new Map<THREE.Material, FadedMat>()
   const hitMatsThisFrame = new Set<THREE.Material>()
@@ -161,6 +189,7 @@ export function createFollowCamera(): CameraRig {
   }
 
   function pitchRange(): { min: number; max: number } {
+    if (playerView !== 'behind') return { min: -0.65, max: 1.0 }
     return indoor ? { min: 0.35, max: 0.95 } : { min: 0.22, max: 0.9 }
   }
 
@@ -218,7 +247,11 @@ export function createFollowCamera(): CameraRig {
    * Sphere-aware wall pull: ray from Yusuf's head → ideal lens.
    * Place the camera just in front of the first solid hit.
    */
-  function applyWallCollision(from: THREE.Vector3, to: THREE.Vector3): number {
+  function applyWallCollision(
+    from: THREE.Vector3,
+    to: THREE.Vector3,
+    minDist = MIN_PULL_DIST,
+  ): number {
     if (!collisionTargets.length) return 1
 
     dir.subVectors(to, from)
@@ -240,7 +273,7 @@ export function createFollowCamera(): CameraRig {
       if (tmpN.y > 0.85 && h.point.y < from.y - 0.15) continue
       if (tmpN.y < -0.92) continue
 
-      const allowed = Math.max(MIN_PULL_DIST, h.distance - WALL_SKIN)
+      const allowed = Math.max(minDist, h.distance - WALL_SKIN)
       to.copy(from).addScaledVector(dir, Math.min(allowed, maxDist))
       return Math.min(1, allowed / maxDist)
     }
@@ -316,7 +349,7 @@ export function createFollowCamera(): CameraRig {
   }
 
   function updateAutoYaw(target: THREE.Object3D, dt: number): void {
-    if (cinematic || topDown) return
+    if (cinematic || topDown || playerView !== 'behind') return
     if (manualLookTimer > 0) {
       manualLookTimer = Math.max(0, manualLookTimer - dt)
       return
@@ -380,12 +413,57 @@ export function createFollowCamera(): CameraRig {
     if (!camTestEl) return
     if (cinematic && !gliding) modeName = 'cinematic'
     else if (gliding) modeName = 'glide'
+    else if (playerView === 'shoulder') modeName = 'shoulder'
+    else if (playerView === 'ahead') modeName = 'ahead'
     else if (topDown) modeName = 'topdown'
     else modeName = indoor ? 'indoor' : 'outdoor'
     camTestEl.textContent =
       `cam ${modeName}  dist ${actualDist.toFixed(2)}` +
       `  yaw ${yaw.toFixed(2)}  pitch ${pitch.toFixed(2)}` +
       (indoor ? '  IN' : '  OUT')
+  }
+
+  function wallPullMin(): number {
+    if (playerView === 'ahead') return 0.05
+    if (playerView === 'shoulder') return 0.35
+    return MIN_PULL_DIST
+  }
+
+  /**
+   * Shoulder / ahead: lens looks along the move-forward direction
+   * so the player sees what is in front and turns by changing yaw.
+   */
+  function computeForwardIdeal(
+    target: THREE.Object3D,
+    camOut: THREE.Vector3,
+    lookOut: THREE.Vector3,
+  ): void {
+    const eye = target.position.y + (indoor ? 1.05 : 1.15)
+    const pr = THREE.MathUtils.clamp(pitch, -0.65, 1.0)
+    const cp = Math.cos(pr)
+    const sp = Math.sin(pr)
+    const fx = -Math.sin(yaw)
+    const fz = -Math.cos(yaw)
+    fwd.set(fx * cp, -sp, fz * cp)
+    right.set(Math.cos(yaw), 0, -Math.sin(yaw))
+
+    if (playerView === 'shoulder') {
+      const back = indoor ? 0.72 : 0.95
+      const side = 0.34
+      camOut.set(
+        target.position.x - fx * back + right.x * side,
+        eye + 0.16,
+        target.position.z - fz * back + right.z * side,
+      )
+    } else {
+      const nudge = 0.2
+      camOut.set(
+        target.position.x + fx * nudge,
+        eye,
+        target.position.z + fz * nudge,
+      )
+    }
+    lookOut.copy(camOut).addScaledVector(fwd, 8)
   }
 
   function place(target: THREE.Object3D, dt: number, instant: boolean): void {
@@ -405,35 +483,42 @@ export function createFollowCamera(): CameraRig {
     pivot.copy(target.position)
     pivot.y += lookHeight()
 
-    const followClear = probeFollowClear(target)
-    updateTopDownState(followClear, dt)
+    if (playerView === 'behind') {
+      const followClear = probeFollowClear(target)
+      updateTopDownState(followClear, dt)
+      computeIdeal(target, ideal)
 
-    computeIdeal(target, ideal)
-
-    if (topDown) {
-      // Soft ceiling clamp + wall pull so the rescue lens stays outside roofs
-      const maxY =
-        target.position.y +
-        (indoor ? 2.8 : movementSettings.cameraTopDownHeight)
-      ideal.y = Math.min(ideal.y, maxY)
-      applyWallCollision(head, ideal)
+      if (topDown) {
+        // Soft ceiling clamp + wall pull so the rescue lens stays outside roofs
+        const maxY =
+          target.position.y +
+          (indoor ? 2.8 : movementSettings.cameraTopDownHeight)
+        ideal.y = Math.min(ideal.y, maxY)
+        applyWallCollision(head, ideal)
+      } else {
+        applyWallCollision(head, ideal)
+      }
+      ideal.y = Math.max(ideal.y, target.position.y + 0.55)
+      fadeFocus.copy(pivot)
     } else {
-      applyWallCollision(head, ideal)
+      topDown = false
+      computeForwardIdeal(target, ideal, aim)
+      pivot.copy(aim)
+      applyWallCollision(head, ideal, playerView === 'ahead' ? 0.05 : 0.35)
+      ideal.y = Math.max(ideal.y, target.position.y + (playerView === 'ahead' ? 0.35 : 0.5))
+      fadeFocus.copy(head)
     }
-
-    // Never sink into the floor
-    ideal.y = Math.max(ideal.y, target.position.y + 0.55)
 
     if (gliding) {
       glideT += dt
       const u = easeInOutCubic(Math.min(1, glideT / Math.max(0.05, glideDur)))
       currentPos.copy(glideFromPos).lerp(ideal, u)
       currentLook.copy(glideFromLook).lerp(pivot, u)
-      applyWallCollision(head, currentPos)
+      applyWallCollision(head, currentPos, wallPullMin())
       currentPos.y = Math.max(currentPos.y, target.position.y + 0.55)
       camera.position.copy(currentPos)
       camera.lookAt(currentLook)
-      updateOccluderFade(currentPos, pivot)
+      updateOccluderFade(currentPos, fadeFocus)
       updateDebugHud(currentPos.distanceTo(pivot))
       if (u >= 1) {
         gliding = false
@@ -454,13 +539,13 @@ export function createFollowCamera(): CameraRig {
       currentPos.lerp(ideal, tPos)
       currentLook.lerp(pivot, tLook)
       // Lerp can tunnel — re-clamp from head every frame
-      applyWallCollision(head, currentPos)
+      applyWallCollision(head, currentPos, wallPullMin())
       currentPos.y = Math.max(currentPos.y, target.position.y + 0.55)
     }
 
     camera.position.copy(currentPos)
     camera.lookAt(currentLook)
-    updateOccluderFade(currentPos, pivot)
+    updateOccluderFade(currentPos, fadeFocus)
     updateDebugHud(currentPos.distanceTo(pivot))
 
     lastTargetPos.copy(target.position)
@@ -491,8 +576,10 @@ export function createFollowCamera(): CameraRig {
     indoor = next
     const { min, max } = zoomRange()
     distance = THREE.MathUtils.clamp(baseDistance(), min, max)
-    const pr = pitchRange()
-    pitch = THREE.MathUtils.clamp(basePitch(), pr.min, pr.max)
+    if (playerView === 'behind') {
+      const pr = pitchRange()
+      pitch = THREE.MathUtils.clamp(basePitch(), pr.min, pr.max)
+    }
     // Leaving a room clears top-down so outdoor framing can recover
     if (!next) {
       topDown = false
@@ -531,7 +618,8 @@ export function createFollowCamera(): CameraRig {
     blockedTime = 0
     manualLookTimer = 0
     yaw = target.rotation.y + Math.PI
-    pitch = basePitch()
+    pitch = playerView === 'behind' ? basePitch() : 0.1
+    orbitPitch = basePitch()
     syncDistanceFromSettings()
     const { min, max } = zoomRange()
     distance = THREE.MathUtils.clamp(
@@ -564,7 +652,7 @@ export function createFollowCamera(): CameraRig {
 
   function glideToFollow(target: THREE.Object3D, duration = 1.35): void {
     yaw = target.rotation.y + Math.PI
-    pitch = basePitch()
+    pitch = playerView === 'behind' ? basePitch() : 0.1
     syncDistanceFromSettings()
     const { min, max } = zoomRange()
     distance = THREE.MathUtils.clamp(
@@ -648,6 +736,43 @@ export function createFollowCamera(): CameraRig {
     return false
   }
 
+  function getPlayerView(): PlayerViewName {
+    return playerView
+  }
+
+  function setPlayerView(next: PlayerViewName): void {
+    if (next === playerView) return
+    const wasBehind = playerView === 'behind'
+    const toBehind = next === 'behind'
+    if (wasBehind && !toBehind) {
+      orbitPitch = pitch
+      pitch = 0.1
+    } else if (!wasBehind && toBehind) {
+      const pr = indoor ? { min: 0.35, max: 0.95 } : { min: 0.22, max: 0.9 }
+      pitch = THREE.MathUtils.clamp(orbitPitch, pr.min, pr.max)
+    }
+    playerView = next
+    manualLookTimer = YAW_MANUAL_HOLD
+    if (!toBehind) {
+      topDown = false
+      blockedTime = 0
+    }
+  }
+
+  function cyclePlayerView(): PlayerViewName {
+    const i = PLAYER_VIEWS.indexOf(playerView)
+    setPlayerView(PLAYER_VIEWS[(i + 1) % PLAYER_VIEWS.length])
+    return playerView
+  }
+
+  function isForwardView(): boolean {
+    return playerView !== 'behind'
+  }
+
+  function getLookFacing(): number {
+    return yaw + Math.PI
+  }
+
   window.addEventListener('resize', updateAspect)
   document.addEventListener('fullscreenchange', updateAspect)
   gameSettings.subscribe(() => {
@@ -702,6 +827,11 @@ export function createFollowCamera(): CameraRig {
     isCinematic,
     getModeName,
     wallBetween,
+    getPlayerView,
+    setPlayerView,
+    cyclePlayerView,
+    isForwardView,
+    getLookFacing,
   }
 }
 
