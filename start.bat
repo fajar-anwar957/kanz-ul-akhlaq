@@ -27,7 +27,18 @@ if errorlevel 1 (
   echo Agent already answering on port %AGENT_PORT%.
 )
 
-REM Start Vite game if needed
+REM First run on this computer: install packages
+if not exist "%~dp0node_modules" (
+  echo Installing game packages, first time only ...
+  call npm install
+)
+if not exist "%~dp0app\node_modules" (
+  echo Installing kids app packages, first time only ...
+  pushd "%~dp0app" && call npm install && popd
+)
+
+REM Start the 3D story player (old game) if needed. It runs in the background;
+REM the kids app opens it when a child picks a story.
 curl -s -m 2 "%GAME_URL%" >nul 2>&1
 if errorlevel 1 (
   echo Starting game ^(Vite^) ...
@@ -67,13 +78,14 @@ echo Agent is ready.
 :open_browser
 REM Brief wait for Vite
 timeout /t 2 /nobreak >nul
-start "" "%GAME_URL%"
+REM Open only the kids app. It opens the story player itself when needed,
+REM so only one 3D page runs at a time.
 start "" "%KIDS_URL%"
 
 echo.
-echo Agent:  %HEALTH_URL%
-echo Game:   %GAME_URL%
-echo Kids:   %KIDS_URL%
+echo Kanz AI (open this):  %KIDS_URL%
+echo Agent:                %HEALTH_URL%
+echo Story player:         %GAME_URL%
 echo Review: %GAME_URL%/review.html
 echo.
 echo Tip: tests must use port 8001. Never stop the agent on %AGENT_PORT%.
