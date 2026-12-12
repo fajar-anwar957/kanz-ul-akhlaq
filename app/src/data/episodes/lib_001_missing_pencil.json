@@ -40,7 +40,7 @@
   {
    "id": "bilal_bag",
    "prop": "school_bag",
-   "at": "school_desk_1006"
+   "at": "desk_row_4"
   },
   {
    "id": "wrapper_clue",
@@ -57,23 +57,31 @@
   "shots": [
    {
     "shot": "wide",
-    "focus": "school_desk_area",
-    "duration_s": 4,
+    "focus": "Bilal",
+    "duration_s": 2.5,
     "actors": [
      {
       "id": "Shamma",
       "spot": "desk_row_2",
-      "anim": "idle"
+      "anim": "idle",
+      "face": "Bilal"
      },
      {
       "id": "Bilal",
       "spot": "desk_row_4",
-      "anim": "laugh"
+      "anim": "laugh",
+      "face": "Shamma"
      },
      {
       "id": "Teacher Amina",
       "spot": "teacher_desk",
       "anim": "idle"
+     },
+     {
+      "id": "hero",
+      "spot": "classroom_door",
+      "anim": "idle",
+      "face": "Bilal"
      }
     ],
     "lines": [
@@ -86,14 +94,33 @@
     "sfx": "classroom_chatter"
    },
    {
-    "shot": "closeup",
+    "shot": "two_shot",
     "focus": "Shamma",
-    "duration_s": 3,
+    "duration_s": 2.5,
     "actors": [
      {
       "id": "Shamma",
       "spot": "desk_row_2",
-      "anim": "surprised"
+      "anim": "surprised",
+      "face": "Bilal"
+     },
+     {
+      "id": "Bilal",
+      "spot": "desk_row_4",
+      "anim": "surprised",
+      "face": "Shamma"
+     },
+     {
+      "id": "Teacher Amina",
+      "spot": "teacher_desk",
+      "anim": "idle",
+      "face": "Shamma"
+     },
+     {
+      "id": "hero",
+      "spot": "classroom_door",
+      "anim": "worried",
+      "face": "Shamma"
      }
     ],
     "lines": [
@@ -107,17 +134,31 @@
    {
     "shot": "two_shot",
     "focus": "Shamma",
-    "duration_s": 4,
+    "duration_s": 2.8,
     "actors": [
      {
       "id": "Shamma",
       "spot": "desk_row_2",
-      "anim": "sad"
+      "anim": "sad",
+      "face": "Bilal"
      },
      {
       "id": "Bilal",
       "spot": "desk_row_4",
-      "anim": "surprised"
+      "anim": "worried",
+      "face": "Shamma"
+     },
+     {
+      "id": "Teacher Amina",
+      "spot": "teacher_desk",
+      "anim": "thinking",
+      "face": "Shamma"
+     },
+     {
+      "id": "hero",
+      "spot": "classroom_door",
+      "anim": "worried",
+      "face": "Shamma"
      }
     ],
     "lines": [
@@ -136,12 +177,31 @@
    {
     "shot": "over_shoulder",
     "focus": "Teacher Amina",
-    "duration_s": 4,
+    "duration_s": 2.8,
     "actors": [
      {
       "id": "Teacher Amina",
       "spot": "teacher_desk",
-      "anim": "talk"
+      "anim": "talk",
+      "face": "Shamma"
+     },
+     {
+      "id": "Shamma",
+      "spot": "desk_row_2",
+      "anim": "worried",
+      "face": "Teacher Amina"
+     },
+     {
+      "id": "Bilal",
+      "spot": "desk_row_4",
+      "anim": "worried",
+      "face": "Teacher Amina"
+     },
+     {
+      "id": "hero",
+      "spot": "classroom_door",
+      "anim": "thinking",
+      "face": "Teacher Amina"
      }
     ],
     "lines": [
@@ -153,14 +213,33 @@
     ]
    },
    {
-    "shot": "closeup",
+    "shot": "two_shot",
     "focus": "hero",
-    "duration_s": 2,
+    "duration_s": 2.2,
     "actors": [
      {
       "id": "hero",
       "spot": "classroom_door",
-      "anim": "wave"
+      "anim": "wave",
+      "face": "Teacher Amina"
+     },
+     {
+      "id": "Teacher Amina",
+      "spot": "teacher_desk",
+      "anim": "happy",
+      "face": "hero"
+     },
+     {
+      "id": "Shamma",
+      "spot": "desk_row_2",
+      "anim": "worried",
+      "face": "hero"
+     },
+     {
+      "id": "Bilal",
+      "spot": "desk_row_4",
+      "anim": "idle",
+      "face": "hero"
      }
     ],
     "lines": [

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { hasSpokenKey, speakCute, speakKeyedOnce, stopSpeaking } from '../speech'
+import { hasSpokenKey, speakCute, speakKeyedOnce, stopSpeaking, unlockSpeech } from '../speech'
 import type { Lang } from '../types'
 import { useT } from '../i18n'
 
@@ -19,16 +19,9 @@ type Props = {
 let unlocked = false
 
 function unlockSpeechOnce(): void {
-  if (unlocked || typeof window === 'undefined') return
+  if (unlocked) return
   unlocked = true
-  try {
-    const u = new SpeechSynthesisUtterance(' ')
-    u.volume = 0
-    window.speechSynthesis.speak(u)
-    window.speechSynthesis.cancel()
-  } catch {
-    /* ignore */
-  }
+  unlockSpeech()
 }
 
 /**

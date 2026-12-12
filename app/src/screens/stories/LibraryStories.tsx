@@ -6,6 +6,7 @@ import { Card } from '../../design/Card'
 import { useT } from '../../i18n'
 import { LIBRARY_STORIES } from '../../data/libraryStories'
 import { completeLibraryStory, ensureToday } from '../../logic/engine'
+import { useProfile } from '../../state/profile'
 
 function clearDoneParam() {
   const url = new URL(window.location.href)
@@ -19,6 +20,8 @@ export function LibraryStoriesScreen() {
   const { t } = useT()
   const navigate = useNavigate()
   const [params] = useSearchParams()
+  const child = useProfile((state) => state.children.find((item) => item.id === state.activeId))
+  const parentNote = child?.parentMessage && !child.parentMessage.handled ? child.parentMessage.text : ''
 
   useEffect(() => {
     void ensureToday()
@@ -33,22 +36,36 @@ export function LibraryStoriesScreen() {
   }, [params])
 
   return (
-    <ScreenShell className="companion-rail">
+    <ScreenShell className="companion-rail stories-library">
       <TopBar />
       <h2>{t('stories_title')}</h2>
-      <p className="tiny">{t('stories_pick')}</p>
-      <div className="stack">
+      <p className="tiny stories-library-lead">{t('stories_pick')}</p>
+      <div className="stack stories-library-list">
+        {parentNote ? (
+          <Card className="tile stories-library-card" onClick={() => navigate('/stories/today')}>
+            <div className="row" style={{ gap: 12, alignItems: 'center' }}>
+              <span style={{ fontSize: 32 }} aria-hidden>
+                ✨
+              </span>
+              <div>
+                <strong>Today's story</strong>
+                <p className="tiny">From your parent's note</p>
+                <p className="tiny">{parentNote}</p>
+              </div>
+            </div>
+          </Card>
+        ) : null}
         {LIBRARY_STORIES.map((story) => (
           <Card
             key={story.id}
-            className="tile"
+            className="tile stories-library-card"
             onClick={() => navigate(`/stories/${encodeURIComponent(story.id)}`)}
           >
             <div className="row" style={{ gap: 12, alignItems: 'center' }}>
-              {story.picture.startsWith('/') ? (
+              {String(story.picture || '').startsWith('/') ? (
                 <img src={story.picture} alt="" width={48} height={48} style={{ borderRadius: 8 }} />
               ) : (
-                <span style={{ fontSize: 32 }} aria-hidden>{story.picture}</span>
+                <span style={{ fontSize: 32 }} aria-hidden>{story.picture || '📖'}</span>
               )}
               <div>
                 <strong>{story.title}</strong>
@@ -59,7 +76,6 @@ export function LibraryStoriesScreen() {
           </Card>
         ))}
       </div>
-      <button type="button" className="linkish" onClick={() => navigate('/')}>{t('back')}</button>
     </ScreenShell>
   )
 }

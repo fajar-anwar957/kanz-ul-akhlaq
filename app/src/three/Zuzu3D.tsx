@@ -3,8 +3,10 @@ import { useFrame } from '@react-three/fiber'
 import { Suspense, useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { SkeletonUtils } from 'three-stdlib'
+import { getSpeechMouthOpen } from '../speech'
 import type { Mood } from '../types'
 import { AnimationController } from './AnimationController'
+import { findBone } from './anims'
 
 export type ZuzuGesture =
   | 'none'
@@ -104,6 +106,9 @@ function ZuzuModel({ mood = 'idle', gesture = 'none', onTap }: Props) {
   const gltf = useGLTF(ZUZU_URL)
   const rootRef = useRef<THREE.Group>(null)
   const controllerRef = useRef<AnimationController | null>(null)
+  const mouthRef = useRef<THREE.Mesh>(null)
+  const headBoneRef = useRef<THREE.Bone | null>(null)
+  const talking = gesture === 'talk' || mood === 'talk'
 
   const model = useMemo(() => {
     const cloned = SkeletonUtils.clone(gltf.scene) as THREE.Object3D
@@ -113,6 +118,27 @@ function ZuzuModel({ mood = 'idle', gesture = 'none', onTap }: Props) {
   }, [gltf.scene])
 
   useEffect(() => {
+    const head = findBone(model, 'Head')
+    headBoneRef.current = head
+
+    // Mixamo Zuzu has no jaw morphs — attach a soft mouth plate for readable lip-sync.
+    if (head && !mouthRef.current) {
+      const geo = new THREE.SphereGeometry(0.028, 12, 10)
+      const mat = new THREE.MeshStandardMaterial({
+        color: '#4a1c24',
+        roughness: 0.85,
+        metalness: 0.05,
+        transparent: true,
+        opacity: 0.92,
+      })
+      const mouth = new THREE.Mesh(geo, mat)
+      mouth.position.set(0, -0.045, 0.095)
+      mouth.scale.set(1.15, 0.18, 0.55)
+      mouth.visible = false
+      head.add(mouth)
+      mouthRef.current = mouth
+    }
+
     const controller = new AnimationController(model, gltf.animations, {
       Idle: ['Thinking', 'Sad_Idle'],
       Wave: ['Waving'],
@@ -128,6 +154,9 @@ function ZuzuModel({ mood = 'idle', gesture = 'none', onTap }: Props) {
     return () => {
       controller.dispose()
       if (controllerRef.current === controller) controllerRef.current = null
+      const mouth = mouthRef.current
+      if (mouth?.parent) mouth.parent.remove(mouth)
+      mouthRef.current = null
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [model, gltf.animations])
@@ -143,6 +172,20 @@ function ZuzuModel({ mood = 'idle', gesture = 'none', onTap }: Props) {
     controllerRef.current?.update(dt)
     const root = rootRef.current
     if (root) root.position.y = Math.sin(performance.now() / 700) * 0.01
+
+    const mouth = mouthRef.current
+    const head = headBoneRef.current
+    const open = talking ? Math.max(getSpeechMouthOpen(), 0.18) : getSpeechMouthOpen()
+    if (mouth) {
+      const show = open > 0.04
+      mouth.visible = show
+      if (show) {
+        mouth.scale.set(1.2, 0.16 + open * 0.95, 0.55 + open * 0.2)
+        mouth.position.set(0, -0.042 - open * 0.012, 0.095)
+      }
+    }
+    // Additive chin bob on top of the Talking clip pose (no jaw bone in Mixamo).
+    if (head && open > 0.04) head.rotation.x += open * 0.14
   })
 
   return (

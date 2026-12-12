@@ -13,7 +13,7 @@ const FRIENDS = [
   { id: 'billu', name: 'Billu', portrait: 'billu_happy.svg', line: 'Mrrp! Play with me.', place: '/billu' },
   { id: 'ahmad', name: 'Ahmad', portrait: 'yusuf_idle.svg', line: 'See you at school!', place: '/world/school' },
   { id: 'shamma', name: 'Shamma', portrait: 'mariyam_cheer.svg', line: 'Want to share a story?', place: '/story' },
-  { id: 'hamza', name: 'Hamza', portrait: 'yusuf_talk.svg', line: 'Football in the yard!', place: '/world/yard' },
+  { id: 'hamza', name: 'Hamza', portrait: 'yusuf_talk.svg', line: 'Come change outfits in the shop!', place: '/shop' },
 ]
 
 export function FriendsScreen() {

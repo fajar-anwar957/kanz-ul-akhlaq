@@ -153,7 +153,7 @@ def hadith_get(hadith_id: str) -> dict[str, Any]:
 
 @app.post("/tts")
 def tts_speak(body: TtsBody):
-    """Generate (or reuse cached) natural speech as MP3 via edge-tts."""
+    """Generate (or reuse cached) natural speech as MP3 (edge-tts / ElevenLabs)."""
     try:
         from tts import resolve_voice, synthesize_sync
 
@@ -174,7 +174,25 @@ def tts_voices() -> dict[str, Any]:
     try:
         from tts import DEFAULT_VOICE, VOICE_MAP
 
-        return {"default": DEFAULT_VOICE, "characters": VOICE_MAP}
+        out: dict[str, Any] = {"default": DEFAULT_VOICE, "characters": VOICE_MAP}
+        try:
+            from elevenlabs_tts import (
+                DEFAULT_VOICE_ID,
+                ELEVEN_SPEAKERS,
+                elevenlabs_ready,
+                elevenlabs_voice_id,
+            )
+
+            out["elevenlabs"] = {
+                "ready": elevenlabs_ready(),
+                "voice_id": elevenlabs_voice_id() if elevenlabs_ready() else DEFAULT_VOICE_ID,
+                "speakers": sorted(ELEVEN_SPEAKERS),
+                "name": "Blondie",
+                "url": "https://elevenlabs.io/voices/XXphLKNRxvJ1Qa95KBhX",
+            }
+        except ImportError:
+            pass
+        return out
     except Exception as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
 
@@ -205,6 +223,27 @@ def session_prepare(body: PrepareBody) -> dict[str, Any]:
         return prepare_session(child_id, body.hero)
     except Exception as exc:
         raise HTTPException(status_code=500, detail=str(exc)) from exc
+
+
+@app.get("/director/probe")
+def director_probe() -> dict[str, Any]:
+    """Live test: each labeled parent note is read once. Returns value and place accuracy."""
+    from director.value_probe import run_value_probe
+
+    return run_value_probe()
+
+
+@app.get("/director/prepared/{child_id}")
+def director_prepared(child_id: str, hero: str = "yusuf") -> dict[str, Any]:
+    """The story the writers' room built from the parent's note. Peek, do not consume."""
+    from game_memory.agent import load as load_memory
+    from orchestrator import _normalize_hero
+
+    memory = load_memory(child_id, _normalize_hero(hero))
+    recipe = memory.get("prepared_recipe")
+    if not isinstance(recipe, dict) or not recipe.get("recipe_id"):
+        raise HTTPException(status_code=404, detail="no prepared story yet")
+    return recipe
 
 
 @app.post("/director/episode")
@@ -823,6 +862,19 @@ def tasks_parent_confirm(task_id: str, body: ParentConfirmTaskBody) -> dict[str,
     if not result.get("ok"):
         raise HTTPException(status_code=404, detail=result.get("error") or "not found")
     return result
+
+
+class UniqueTaskVerifyBody(BaseModel):
+    task_title: str = Field(default="", max_length=200)
+    image_base64: str = Field(..., min_length=8)
+
+
+@app.post("/agents/unique_task_verifier")
+def unique_task_verifier(body: UniqueTaskVerifyBody) -> dict[str, Any]:
+    """Kids Daily Tasks photo check — kind vision pass/fail for a real-life deed."""
+    from unique_task_verifier import verify_task
+
+    return verify_task(body.task_title, body.image_base64)
 
 
 @app.post("/parent/children/{child_id}/photo-tasks")

@@ -5,8 +5,10 @@ import { haptic } from '../haptics'
 
 /** Routes where Back would fight the hub / onboarding / fullscreen story. */
 function shouldHide(path: string): boolean {
-  if (path === '/' || path.startsWith('/onboarding')) return true
+  if (path === '/' || path.startsWith('/onboarding') || path.startsWith('/choose-hero')) return true
   if (/^\/stories\/[^/]+/.test(path)) return true
+  // Daily Tasks already has room in the header; floating Back covered Quests.
+  if (path === '/daily-tasks') return true
   return false
 }
 
@@ -15,18 +17,22 @@ function fallbackFor(path: string): string {
   if (path.startsWith('/world/')) return '/'
   if (path.startsWith('/stories')) return '/'
   if (path.startsWith('/parent')) return '/me'
+  if (path === '/me' || path === '/badges' || path === '/thinking' || path === '/daily-tasks') return '/'
   return '/'
 }
 
 /**
- * Bubble-style Back control — available on every kids-app screen except hub,
- * onboarding, and fullscreen story play (those have their own chrome).
+ * Bubble-style Back — sits in the content chrome, clear of the sidebar widgets.
  */
 export function ThemedBack() {
   const { t } = useT()
   const navigate = useNavigate()
   const location = useLocation()
   if (shouldHide(location.pathname)) return null
+
+  const withTabs =
+    !location.pathname.startsWith('/parent-setup') &&
+    !location.pathname.startsWith('/dev')
 
   function goBack() {
     play('tap')
@@ -39,7 +45,12 @@ export function ThemedBack() {
   }
 
   return (
-    <button type="button" className="themed-back" onClick={goBack} aria-label={t('back')}>
+    <button
+      type="button"
+      className={`themed-back${withTabs ? ' themed-back--with-nav' : ''}`}
+      onClick={goBack}
+      aria-label={t('back')}
+    >
       <span className="themed-back-arrow" aria-hidden>
         ←
       </span>

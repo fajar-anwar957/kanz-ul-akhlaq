@@ -8,4 +8,6 @@ export type QualityTierConfig = {
   shadowMap: number
   antialias: boolean
   bgAnimFps: number
+  /** Max HubCast characters mounted (hero/pets prioritized). */
+  hubCastMax: number
 }

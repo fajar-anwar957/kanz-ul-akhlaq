@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ScreenShell } from '../../design/ScreenShell'
-import { TopBar } from '../../design/TopBar'
 import { Button } from '../../design/Button'
 import { OptionButton } from '../../design/OptionButton'
 import { useT } from '../../i18n'
@@ -68,10 +67,10 @@ export function ParentSetupScreen() {
   }
 
   return (
-    <ScreenShell tabs={false}>
-      <TopBar />
-      <h2>{t('parent_setup_title')}</h2>
-      <p className="tiny">{t('parent_setup_intro')}</p>
+    <ScreenShell tabs={false} className="parent-setup-screen">
+      <div className="parent-setup">
+        <h2>{t('parent_setup_title')}</h2>
+        <p className="tiny parent-setup-intro">{t('parent_setup_intro')}</p>
 
       {step === 0 && (
         <>
@@ -80,7 +79,7 @@ export function ParentSetupScreen() {
           <h3>{t('pin_again')}</h3>
           <input className="field" inputMode="numeric" maxLength={4} value={pin2} onChange={(e) => setPin2(e.target.value.replace(/\D/g, '').slice(0, 4))} />
           {error ? <p className="error">{error}</p> : null}
-          <Button disabled={!isFourDigits(pin)} onClick={() => { setError(''); setStep(1) }}>{t('continue')}</Button>
+          <Button disabled={!isFourDigits(pin) || pin !== pin2} onClick={() => { setError(''); setStep(1) }}>{t('continue')}</Button>
         </>
       )}
 
@@ -99,6 +98,7 @@ export function ParentSetupScreen() {
           <Button variant="ghost" onClick={() => setStep(0)}>{t('back')}</Button>
         </>
       )}
+      </div>
     </ScreenShell>
   )
 }

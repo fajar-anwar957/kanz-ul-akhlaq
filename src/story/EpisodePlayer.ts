@@ -39,7 +39,7 @@ import { createStoryPropRuntime, type StoryPropRuntime } from './storyProps'
 import { fetchFirstVerifiedHadith, showHadithAndReflection } from './HadithCard'
 import { getLoggedStandIns } from '../game/characterModels'
 import { getPropCatalogEntry, loadPropModel, loadPropsCatalog } from '../game/heroProps'
-import { preloadVoiceLines } from './lineVoice'
+import { preloadVoiceLines, warmSpokenLines } from './lineVoice'
 
 /** Step types that get big action cards instead of key prompts. */
 const CARD_STEP_TYPES = new Set([
@@ -144,8 +144,6 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
   /** Extra scene actions already used, as sceneIndex:id, so they are offered once. */
   const usedSceneActions = new Set<string>()
   let shotVoiceEnded = true
-  /** performance.now() when the current shot's voice finished. */
-  let shotVoiceEndMs = 0
   /** True when this shot has a real voice clip (not just a duration). */
   let shotHasVoice = false
   /** performance.now() when the current line was shown. */
@@ -394,7 +392,16 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
     const s = String(raw || '').trim()
     if (!s || /^narrator$/i.test(s)) return s
     if (/^hero$/i.test(s)) return heroDisplayName()
+    if (/^(blondie|storyteller|ending)$/i.test(s)) return 'blondie'
     return s
+  }
+
+  /** Outro / ending narration uses ElevenLabs Blondie (speaker id `blondie`). */
+  function endingVoiceSpeaker(raw: string | undefined | null): string {
+    const s = String(raw || '').trim()
+    if (!s || /^narrator$/i.test(s) || /^narration$/i.test(s)) return 'blondie'
+    if (/^(blondie|storyteller|ending)$/i.test(s)) return 'blondie'
+    return displaySpeaker(s)
   }
 
   /** Step target may be authored as to / with / target / at / spot. */
@@ -597,7 +604,11 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
     else if (a.includes('sad') || a.includes('upset')) actor.playEmotion('cry', 0.25, hold)
     else if (a.includes('nod')) actor.play('nod')
     else if (a.includes('point')) actor.play('point')
-    else if (!hold) actor.setBehavior({ kind: 'idle' })
+    else {
+      // Always assert a base pose — cutscenes used to skip idle and leave bind/T-pose.
+      actor.play('idle')
+      if (!hold) actor.setBehavior({ kind: 'idle' })
+    }
   }
 
   function tickStoryCast(dt: number): void {
@@ -724,7 +735,49 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
     return undefined
   }
 
-  function frameShot(shot: CutsceneShot, pan = 0): void {
+  /**
+   * Build a camera beat focused on the current speaker, keeping others in frame
+   * (Shamma + friends when she talks, Bilal + friends when he talks).
+   */
+  function shotFocusedOn(shot: CutsceneShot, speakerRaw: string | undefined): CutsceneShot {
+    const speaker = speakerRaw ? displaySpeaker(speakerRaw) : undefined
+    const actorIds = (shot.actors || []).map((a) => a.id)
+    const hasBody = (id?: string) => !!(id && subjectOf(id))
+    const focus =
+      (speaker && hasBody(speaker) ? speaker : undefined) ||
+      (shot.look_at && hasBody(shot.look_at) ? shot.look_at : undefined) ||
+      personIn(actorIds) ||
+      actorIds[0]
+    const partners = actorIds.filter((id) => focus && canonId(id) !== canonId(focus))
+    const partner =
+      partners.find((id) => hasBody(id)) ||
+      (shot.look_at_b && hasBody(shot.look_at_b) ? shot.look_at_b : undefined) ||
+      (hasBody('hero') && focus && !isHeroId(focus) ? 'hero' : undefined)
+    const crowd = partners.length >= 1 || Boolean(partner)
+    let camera = shot.camera
+    // Dialogue with others on stage should never isolate to a lonely closeup.
+    if (crowd && (camera === 'closeup' || camera === 'wide')) {
+      camera = partners.length >= 2 ? 'wide' : 'two_shot'
+    } else if (crowd && camera === 'over_shoulder' && !partner) {
+      camera = 'two_shot'
+    }
+    return {
+      ...shot,
+      camera,
+      look_at: focus,
+      look_at_b: partner,
+      line: speaker
+        ? { speaker, text: shot.line?.text || '', portrait: shot.line?.portrait }
+        : shot.line,
+    }
+  }
+
+  function frameShot(shot: CutsceneShot, pan = 0, speakerOverride?: string): void {
+    const focused = shotFocusedOn(
+      speakerOverride ? { ...shot, line: { ...(shot.line || { speaker: '', text: '' }), speaker: speakerOverride, text: shot.line?.text || '' } } : shot,
+      speakerOverride || shot.line?.speaker,
+    )
+    shot = focused
     const rawSpeaker = shot.line?.speaker
     // The narrator has no body: film the people in the shot instead.
     const speaker = rawSpeaker && subjectOf(rawSpeaker) ? rawSpeaker : undefined
@@ -747,11 +800,23 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
       shot.camera === 'pan' ? shot.pan_to || shot.look_at_b : shot.look_at_b
     const lookB =
       subjectOf(secondId || shot.actors?.[1]?.id) ||
-      (shot.camera === 'two_shot' || shot.camera === 'over_shoulder' || shot.camera === 'pan'
-        ? subjectOf('hero')
+      (shot.camera === 'two_shot' || shot.camera === 'over_shoulder' || shot.camera === 'pan' || shot.camera === 'wide'
+        ? subjectOf(personIn(actorIds.filter((id) => focusId && canonId(id) !== canonId(focusId))) || 'hero')
         : null)
     if (!lookA) return
     const group = actorIds.map((id) => subjectOf(id)).filter((s): s is NonNullable<typeof s> => Boolean(s))
+    // Wide dialogue: pull the whole cast into the framing group so nobody is "alone".
+    if (shot.camera === 'wide' || shot.camera === 'two_shot') {
+      for (const n of npcs.values()) {
+        if (!group.some((g) => Math.hypot(g.position.x - n.root.position.x, g.position.z - n.root.position.z) < 0.05)) {
+          group.push({
+            position: n.root.position.clone(),
+            height: isChildCharacter(n.id) ? 1.15 : 1.55,
+            yaw: n.root.rotation.y,
+          })
+        }
+      }
+    }
     const room = storyRoom()
     // Bodies that must not stand between the lens and the face (everyone except the one we film).
     const bodies: THREE.Vector3[] = []
@@ -806,15 +871,16 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
     }
     // Fallback: the older pose search (also used for pans).
     if (!usedClearShot) applyShotPose(deps.camera, shot.camera, lookA, lookB, pan, deps.scene, { clear, group })
-    // A one-person closeup: the speaker turns to the lens so we never film the back of a head.
-    if (shot.camera === 'closeup' && focusId && (shot.actors || []).length <= 1) {
+    // Speaker faces the lens (or their partner) so we never film the back of a head.
+    if (focusId && (shot.camera === 'closeup' || shot.camera === 'two_shot' || shot.camera === 'over_shoulder')) {
       const cam = deps.camera.camera.position
+      const faceToward = lookB ? lookB.position : cam
       if (isHeroId(focusId)) {
         const hero = deps.getPlayer()
         const p = hero?.getPosition()
-        if (hero && p) hero.setFacing(Math.atan2(cam.x - p.x, cam.z - p.z))
+        if (hero && p) hero.setFacing(Math.atan2(faceToward.x - p.x, faceToward.z - p.z))
       } else {
-        getNpc(focusId)?.faceSpot(cam.x, cam.z)
+        getNpc(focusId)?.faceSpot(faceToward.x, faceToward.z)
       }
     }
     const cam = deps.camera.camera
@@ -833,72 +899,35 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
     }
   }
 
-  async function blockShot(shot: CutsceneShot): Promise<void> {
+  /**
+   * Place everyone for the next shot immediately. Cutscenes snap — walking
+   * between dialogue beats was adding empty seconds with nothing on screen.
+   */
+  function stageShot(shot: CutsceneShot): void {
     if (!episode) return
     const placeId = deps.worldManager.current?.placeId ?? episode.place
     const floorY = deps.worldManager.floorY
-    const moving: Array<{ id: string; spot: { x: number; y: number; z: number } }> = []
     for (const a of shot.actors || []) {
       if (!a.spot) continue
       const spot = standPoint(placeId, a.spot, floorY, a.id)
       if (!spot) continue
-      moving.push({ id: a.id, spot })
       if (isHeroId(a.id)) {
         const hero = deps.getPlayer()
         if (!hero) continue
-        const p = hero.getPosition().clone()
-        if (Math.hypot(spot.x - p.x, spot.z - p.z) >= 0.4) {
-          hero.setMovementLocked(true)
-          hero.clearNavigateTarget()
-          hero.setNavigateTarget(spot.x, spot.y, spot.z)
-        }
+        hero.setScriptedWalk(0)
+        hero.setPosition(spot.x, spot.y, spot.z)
+        hero.clearNavigateTarget()
+        hero.setMovementLocked(true)
       } else {
-        getNpc(a.id)?.walkTo(spot, undefined, 1.5)
-      }
-    }
-    const t0 = performance.now()
-    await new Promise<void>((resolve) => {
-      let last = performance.now()
-      const tick = (now: number) => {
-        const dt = Math.min(0.05, (now - last) / 1000)
-        last = now
-        tickStoryCast(dt)
-        const elapsed = (now - t0) / 1000
-        const heroMove = moving.find((m) => isHeroId(m.id))
-        if (heroMove) {
-          const hp = deps.getPlayer()?.getPosition()
-          const far = hp ? Math.hypot(hp.x - heroMove.spot.x, hp.z - heroMove.spot.z) > 0.45 : false
-          deps.getPlayer()?.setScriptedWalk(far ? 1.4 : 0)
-        }
-        const arrived = moving.every((m) => {
-          const sub = subjectOf(m.id)
-          if (!sub) return true
-          return Math.hypot(sub.position.x - m.spot.x, sub.position.z - m.spot.z) < 0.45
-        })
-        if (cutsceneSkip || shotAdvance || elapsed >= 1.5 || arrived) {
-          resolve()
-          return
-        }
-        requestAnimationFrame(tick)
-      }
-      requestAnimationFrame(tick)
-    })
-    deps.getPlayer()?.setScriptedWalk(0)
-    for (const m of moving) {
-      if (isHeroId(m.id)) {
-        const hero = deps.getPlayer()
-        hero?.setPosition(m.spot.x, m.spot.y, m.spot.z)
-        hero?.clearNavigateTarget()
-        hero?.setMovementLocked(true)
-      } else {
-        const npc = getNpc(m.id)
+        const npc = getNpc(a.id)
         if (!npc) continue
-        const d = Math.hypot(npc.root.position.x - m.spot.x, npc.root.position.z - m.spot.z)
-        if (d > 0.35) npc.root.position.set(m.spot.x, m.spot.y, m.spot.z)
+        npc.root.position.set(spot.x, spot.y, spot.z)
+        npc.setPerforming(true)
+        // Snap must leave a living pose, never bind/T-pose.
+        if (a.anim) applyAnim(npc, a.anim)
+        else npc.play('idle')
       }
     }
-    // A tap during the walk opens this line. It does not skip the line.
-    if (shotAdvance && !cutsceneSkip) shotAdvance = false
     for (const a of shot.actors || []) {
       const face = faceIdFor(a, shot)
       if (face) faceActor(a.id, face)
@@ -948,30 +977,58 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
     }
   }
 
-  function beginShotVoice(shot: CutsceneShot, ov: StoryOverlay): void {
-    shotVoiceEnded = true
-    shotVoiceEndMs = 0
-    shotHasVoice = false
-    lineShownAt = performance.now()
-    if (!shot.line?.text) return
-    const who = displaySpeaker(shot.line.speaker)
-    shotHasVoice = ov.showSubtitle(who, shot.line.text, shot.line.portrait || who, true, () => {
-      shotVoiceEnded = true
-      shotVoiceEndMs = performance.now()
-    })
-    shotVoiceEnded = !shotHasVoice
-    ov.showTapSkipHint()
+  function shotLines(shot: CutsceneShot): Array<{ speaker: string; text: string; portrait?: string }> {
+    if (shot.lines?.length) {
+      return shot.lines
+        .map((l) => ({
+          speaker: displaySpeaker(l.speaker),
+          text: (l.text || '').replace(/\s*\n\s*/g, ' ').trim(),
+          portrait: l.portrait,
+        }))
+        .filter((l) => l.text)
+    }
+    if (shot.line?.text) {
+      return [
+        {
+          speaker: displaySpeaker(shot.line.speaker),
+          text: shot.line.text.replace(/\s*\n\s*/g, ' ').trim(),
+          portrait: shot.line.portrait,
+        },
+      ]
+    }
+    return []
   }
 
-  function shotMinDuration(shot: CutsceneShot): number {
-    const raw = Number(shot.duration)
-    return Number.isFinite(raw) && raw > 0 ? raw : 3.2
+  function warmShotVoices(fromIndex: number): void {
+    const pack: Array<{ speaker: string; text: string }> = []
+    for (let i = fromIndex; i < Math.min(activeShots.length, fromIndex + 3); i++) {
+      for (const line of shotLines(activeShots[i])) {
+        const who = phase === 'outro' ? endingVoiceSpeaker(line.speaker) : line.speaker
+        if (phase === 'outro') {
+          pack.push({ speaker: who, text: line.text })
+        } else if (!/^narrator$/i.test(line.speaker)) {
+          pack.push({ speaker: line.speaker, text: line.text })
+        }
+      }
+    }
+    warmSpokenLines(pack)
   }
 
-  function waitShot(shot: CutsceneShot): Promise<void> {
-    shotElapsed = 0.22
+  /** Short on-screen hold — voice plays in parallel and must never stall the story. */
+  function silentHoldSeconds(text: string, authored?: number): number {
+    if (text.trim()) return readingSeconds(text)
+    const raw = Number(authored)
+    return Number.isFinite(raw) && raw > 0 ? Math.min(raw, 1.6) : 1.1
+  }
+
+  function waitUntilVoiceOrHold(opts: {
+    voiced: boolean
+    holdSeconds: number
+    shot: CutsceneShot
+  }): Promise<void> {
+    shotElapsed = 0
     panT = 0
-    const noVoiceDur = shotMinDuration(shot)
+    lineShownAt = performance.now()
     return new Promise((resolve) => {
       let last = performance.now()
       const tick = (now: number) => {
@@ -983,24 +1040,99 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
         const dt = Math.min(0.05, (now - last) / 1000)
         last = now
         shotElapsed += dt
-        if (shot.camera === 'pan') {
-          panT = Math.min(1, shotElapsed / Math.max(0.4, noVoiceDur))
-          frameShot(shot, panT)
+        if (opts.shot.camera === 'pan') {
+          panT = Math.min(1, shotElapsed / Math.max(0.4, opts.holdSeconds))
+          frameShot(opts.shot, panT)
         }
         tickStoryCast(dt)
-        const voiced = !!shot.line?.text && shotHasVoice
-        if (voiced) {
-          if (shotVoiceEnded && now >= shotVoiceEndMs + 700) resolve()
-          else if (shotElapsed > 12) resolve()
-          else requestAnimationFrame(tick)
-          return
-        }
+        // Voice never gates advancement (opts.voiced kept for API compat).
         const shown = (now - lineShownAt) / 1000
-        if (shown >= noVoiceDur || shotElapsed > 12) resolve()
+        // Hold for the whole line. The cap only stops a hang — it does not cut speech short.
+        if (shown >= opts.holdSeconds) resolve()
         else requestAnimationFrame(tick)
       }
       requestAnimationFrame(tick)
     })
+  }
+
+  async function playShotDialogue(shot: CutsceneShot, ov: StoryOverlay): Promise<void> {
+    const lines = shotLines(shot)
+    if (!lines.length) {
+      shotVoiceEnded = true
+      shotHasVoice = false
+      frameShot(shot, 0)
+      applyShotPerformance(shot)
+      await waitUntilVoiceOrHold({
+        voiced: false,
+        holdSeconds: silentHoldSeconds('', shot.duration),
+        shot,
+      })
+      return
+    }
+
+    for (let i = 0; i < lines.length; i++) {
+      if (cutsceneSkip) return
+      const line = lines[i]
+      const next = lines[i + 1]
+      const voiceWho = phase === 'outro' ? endingVoiceSpeaker(line.speaker) : line.speaker
+      const nextWho = next
+        ? phase === 'outro'
+          ? endingVoiceSpeaker(next.speaker)
+          : next.speaker
+        : null
+      // Always warm ahead in the background — never await TTS on the dialogue beat.
+      if (next && nextWho) warmSpokenLines([{ speaker: nextWho, text: next.text }])
+      else warmShotVoices(shotIndex + 1)
+      warmSpokenLines([{ speaker: voiceWho, text: line.text }])
+
+      // Line on screen first — camera work must never leave a silent frozen room.
+      shotVoiceEnded = true
+      shotHasVoice = false
+      lineShownAt = performance.now()
+      const subtitleWho =
+        phase === 'outro' && (/^narrator$/i.test(line.speaker) || !line.speaker)
+          ? 'blondie'
+          : line.speaker
+      shotHasVoice = ov.showSubtitle(subtitleWho, line.text, line.portrait || line.speaker, true, () => {
+        shotVoiceEnded = true
+      })
+      shotVoiceEnded = !shotHasVoice
+      ov.showTapSkipHint()
+
+      const beat = shotFocusedOn(
+        {
+          ...shot,
+          line: { speaker: line.speaker, text: line.text, portrait: line.portrait },
+        },
+        line.speaker,
+      )
+      try {
+        frameShot(beat, 0, line.speaker)
+        applyShotPerformance(beat)
+      } catch (err) {
+        console.warn('[story] frame shot', err)
+      }
+
+      const speakerId = line.speaker
+      if (speakerId && !isHeroId(speakerId) && !/^(narrator|blondie|storyteller|ending)$/i.test(speakerId)) {
+        const npc = getNpc(speakerId)
+        npc?.setPerforming(true)
+        npc?.play('talk')
+      } else if (isHeroId(speakerId)) {
+        deps.getPlayer()?.character.playAction('talk')
+        heroTalkingShot = true
+      }
+
+      await waitUntilVoiceOrHold({
+        voiced: shotHasVoice,
+        holdSeconds: silentHoldSeconds(line.text, shot.duration),
+        shot: beat,
+      })
+      if (cutsceneSkip || shotAdvance) {
+        shotAdvance = false
+        if (cutsceneSkip) return
+      }
+    }
   }
 
   async function playCutscene(cut: Cutscene | undefined | null): Promise<void> {
@@ -1028,19 +1160,32 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
       shotAdvance = true
     })
 
+    // No fade, no camera scan before the first line. That gap was the frozen classroom.
+    warmShotVoices(0)
+    {
+      const first = activeShots[0]
+      if (first) {
+        try {
+          stageShot(first)
+        } catch (err) {
+          console.warn('[story] stage shot', err)
+        }
+      }
+    }
+
     for (shotIndex = 0; shotIndex < activeShots.length; shotIndex++) {
       if (cutsceneSkip) break
       const shot = activeShots[shotIndex]
-      ov.hideSubtitle()
-      await blockShot(shot)
-      if (cutsceneSkip) break
-      await ov.fadeDip(() => {
-        frameShot(shot, 0)
-        applyShotPerformance(shot)
-        beginShotVoice(shot, ov)
-      })
-      if (cutsceneSkip) break
-      await waitShot(shot)
+      if (shotIndex > 0) {
+        warmShotVoices(shotIndex)
+        try {
+          stageShot(shot)
+        } catch (err) {
+          console.warn('[story] stage shot', err)
+        }
+        if (cutsceneSkip) break
+      }
+      await playShotDialogue(shot, ov)
     }
 
     ov.hideSkip()
@@ -1340,16 +1485,16 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
     return tall
   }
 
-  /** Distance to the first tall solid along a ray, or null. */
+  /** Distance to the room edge. A full-scene raycast here froze the classroom for 10–20s. */
   function probeTall(from: THREE.Vector3, dir: THREE.Vector3, far: number): number | null {
-    sightRay.set(from, dir)
-    sightRay.near = 0.02
-    sightRay.far = far
-    sightRay.camera = deps.camera.camera
-    const hits = sightRay.intersectObjects(deps.scene.children, true)
-    for (const h of hits) {
-      if (!h.object.visible) continue
-      if (isTallBlocker(h.object)) return h.distance
+    const room = storyRoom()
+    const step = 0.4
+    for (let d = step; d <= far; d += step) {
+      const x = from.x + dir.x * d
+      const z = from.z + dir.z * d
+      if (Math.abs(x - room.cx) > room.hx || Math.abs(z - room.cz) > room.hz) {
+        return Math.max(0.5, d - step)
+      }
     }
     return null
   }
@@ -1406,23 +1551,8 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
   }
 
   function sightBlocked(from: THREE.Vector3, to: THREE.Vector3): boolean {
-    if (deps.camera.wallBetween(from, to)) return true
-    const dir = new THREE.Vector3().subVectors(to, from)
-    const dist = dir.length()
-    if (dist < 0.3) return false
-    dir.multiplyScalar(1 / dist)
-    sightRay.set(from, dir)
-    sightRay.near = 0.05
-    sightRay.far = Math.max(0.1, dist - 0.35)
-    sightRay.camera = deps.camera.camera
-    const hits = sightRay.intersectObjects(deps.scene.children, true)
-    for (const h of hits) {
-      if (!h.object.visible) continue
-      const mat = (h.object as THREE.Mesh).material as THREE.Material | undefined
-      if (mat && mat.transparent && (mat.opacity ?? 1) < 0.5) continue
-      if (isTallBlocker(h.object)) return true
-    }
-    return false
+    // Walls only. Scanning every desk mesh blocked the story thread.
+    return deps.camera.wallBetween(from, to)
   }
 
   function frameStoryStage(rebuild = false): void {
@@ -1714,39 +1844,32 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
 
   function readingSeconds(text: string): number {
     const words = text.trim().split(/\s+/).filter(Boolean).length
-    return THREE.MathUtils.clamp(1.5 + words * 0.34, 1.6, 7)
+    // About 125 words a minute, with a short beat before the next line.
+    // Long enough to hear the sentence, short of the old 10–20s stalls.
+    return THREE.MathUtils.clamp(2.2 + words * 0.48, 3.6, 8.8)
   }
 
-  /** One line. Advances when the voice ends plus 0.7s, or after its duration if there is no voice. Tap skips ahead. */
-  function playSpokenLine(speaker: string | undefined, text: string): Promise<void> {
+  /** One line. Advances on a short reading hold or tap — voice is never a gate. */
+  async function playSpokenLine(speaker: string | undefined, text: string): Promise<void> {
     const line = (text || '').replace(/\s*\n\s*/g, ' ').trim()
-    if (!line) return Promise.resolve()
+    if (!line) return
     const ov = getOverlay()
     deps.ui.hideDialogue()
     lineAdvance = false
     const who = displaySpeaker(speaker)
+    warmSpokenLines([{ speaker: who, text: line }])
     const shownAt = performance.now()
-    let voiceEnded = false
-    let voiceEndMs = 0
-    const voiced = ov.showSubtitle(who, line, who, true, () => {
-      voiceEnded = true
-      voiceEndMs = performance.now()
-    })
+    ov.showSubtitle(who, line, who, true)
     ov.showTapSkipHint()
     ov.setCutsceneTap(() => {
       lineAdvance = true
     })
     const dur = readingSeconds(line)
-    return new Promise((resolve) => {
+    await new Promise<void>((resolve) => {
       const tick = (now: number) => {
         if (lineAdvance || cutsceneSkip) {
           lineAdvance = false
           finish()
-          return
-        }
-        if (voiced) {
-          if ((voiceEnded && now >= voiceEndMs + 700) || now - shownAt > 12000) finish()
-          else requestAnimationFrame(tick)
           return
         }
         if ((now - shownAt) / 1000 >= dur) finish()
@@ -1987,13 +2110,9 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
     setSceneBlur(true)
     ov.setLetterbox(true)
     hero?.character.playEmotion('thinking')
-    let voiceDone = false
-    let voiceEndMs = 0
     let skipThink = false
-    const voiced = ov.showSubtitle(heroDisplayName(), think, heroDisplayName(), true, () => {
-      voiceDone = true
-      voiceEndMs = performance.now()
-    })
+    warmSpokenLines([{ speaker: heroDisplayName(), text: think }])
+    ov.showSubtitle(heroDisplayName(), think, heroDisplayName(), true)
     ov.showTapSkipHint()
     ov.setCutsceneTap(() => {
       skipThink = true
@@ -2003,16 +2122,7 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
     const quiet = readingSeconds(think)
     await new Promise<void>((resolve) => {
       const tick = (now: number) => {
-        if (skipThink) {
-          resolve()
-          return
-        }
-        if (voiced) {
-          if ((voiceDone && now >= voiceEndMs + 700) || now - started > 8000) resolve()
-          else requestAnimationFrame(tick)
-          return
-        }
-        if ((now - started) / 1000 >= quiet) resolve()
+        if (skipThink || (now - started) / 1000 >= quiet) resolve()
         else requestAnimationFrame(tick)
       }
       requestAnimationFrame(tick)
@@ -2390,9 +2500,25 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
                 : step.type
         if (step.type === 'wave' || step.type === 'jump') {
           deps.heroActions.setInteractFilter(null)
+          // Put the person we're waving to on camera so the room doesn't look empty.
+          if (charId) {
+            showMarkerOnCharacter(charId)
+            frameTalk(charId)
+          }
           getOverlay().showActionPrompt(labels[step.type] || step.type, () => {
-            if (step.type === 'wave') deps.heroActions.tryWave()
-            else deps.heroActions.tryJump()
+            if (step.type === 'wave') {
+              deps.heroActions.tryWave()
+              if (awaitingHeroAction === step && !stepBusy) {
+                points += step.points ?? 3
+                completeStep(step)
+              }
+            } else {
+              deps.heroActions.tryJump()
+              if (awaitingHeroAction === step && !stepBusy) {
+                points += step.points ?? 3
+                completeStep(step)
+              }
+            }
           })
         } else {
           deps.heroActions.setInteractFilter({
@@ -2775,7 +2901,7 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
     }
   }
 
-  function waitForStepIdle(step: EpisodeStep, maxMs = 20000): Promise<void> {
+  function waitForStepIdle(step: EpisodeStep, maxMs = 6000): Promise<void> {
     const started = performance.now()
     return new Promise((resolve) => {
       const check = () => {
@@ -2857,13 +2983,38 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
         continue
       }
 
-      // Main card
+      // Main card — wave/jump must complete from the card itself. Relying on
+      // tryWave() → emit → onHeroAction often fails in embed (sitting lock,
+      // missed listener), which left kids stuck on the same card.
       if (step.type === 'wave') {
         deps.heroActions.tryWave()
-      } else if (step.type === 'jump') {
+        if (isCurrentStep(step) && !stepBusy) {
+          points += step.points ?? 3
+          completeStep(step)
+        }
+        return
+      }
+      if (step.type === 'jump') {
         deps.heroActions.tryJump()
-      } else if (!marker) {
-        // Nothing to walk to (talk to someone off screen, sit or stand in place)
+        if (isCurrentStep(step) && !stepBusy) {
+          points += step.points ?? 3
+          completeStep(step)
+        }
+        return
+      }
+      // Talk/inspect: do it now from the card. Walking-to-marker stalls in embed
+      // when the hero is locked or the NPC is off-camera.
+      if (step.type === 'talk' || step.type === 'inspect' || step.type === 'spot_the_problem') {
+        arriveAndAct(step)
+        await waitForStepIdle(step, 8000)
+        if (!isCurrentStep(step)) return
+        if (isCurrentStep(step) && !stepBusy) {
+          log('step_forced', { step: step.type })
+          completeStep(step)
+        }
+        return
+      }
+      if (!marker) {
         arriveAndAct(step)
       } else {
         beginGoalWalk(step)
@@ -3115,7 +3266,12 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
     } else if (ending?.text) {
       deps.getPlayer()?.setMovementLocked(true)
       gameState.setPhase('dialogue')
-      await playSpokenLine('narrator', ending.text)
+      // Ending narration — ElevenLabs Blondie storyteller voice.
+      await playSpokenLine('blondie', ending.text)
+    } else if (ending?.title) {
+      deps.getPlayer()?.setMovementLocked(true)
+      gameState.setPhase('dialogue')
+      await playSpokenLine('blondie', ending.title)
     }
 
     // Reflection moment: verified hadith card (skip silently if none verified)
@@ -3266,20 +3422,30 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
 
   function collectVoiceLines(ep: EpisodeV3): Array<{ speaker: string; text: string }> {
     const out: Array<{ speaker: string; text: string }> = []
-    const add = (speaker: string | undefined, text: string | undefined) => {
+    const add = (speaker: string | undefined, text: string | undefined, asEnding = false) => {
       const line = (text || '').trim()
       if (!line) return
-      const who = displaySpeaker(speaker || '')
+      let who = displaySpeaker(speaker || '')
+      if (asEnding && (!who || /^narrator$/i.test(who))) who = 'blondie'
       if (!who || /^narrator$/i.test(who)) return
       out.push({ speaker: who, text: line })
     }
-    const cut = (c: Cutscene | undefined) => {
+    const cut = (c: Cutscene | undefined, asEnding = false) => {
       for (const shot of c?.shots || []) {
-        if (shot.line) add(shot.line.speaker, shot.line.text)
+        const pack = shot.lines?.length
+          ? shot.lines
+          : shot.line
+            ? [shot.line]
+            : []
+        for (const line of pack) add(line.speaker, line.text, asEnding)
       }
     }
     cut(ep.intro_cutscene)
-    for (const ending of ep.endings || []) cut(ending.outro_cutscene)
+    for (const ending of ep.endings || []) {
+      cut(ending.outro_cutscene, true)
+      if (ending.text) add('blondie', ending.text, true)
+      if (ending.title) add('blondie', ending.title, true)
+    }
     for (const sc of ep.scenes) {
       for (const line of sc.dialogue || []) add(line.speaker, line.text)
       for (const step of sc.steps || []) {
@@ -3301,11 +3467,18 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
     for (const id of places) {
       if (id !== place) deps.worldManager.loader.preloadPlace(id)
     }
-    await preloadNpcModels(collectCastIds(ep))
+    await Promise.race([
+      preloadNpcModels(collectCastIds(ep)),
+      new Promise<void>((resolve) => window.setTimeout(resolve, 1500)),
+    ])
     deps.ui.setLoadingProgress(0.62)
-    await Promise.all((ep.props || []).map((p) => loadPropModel(p.prop)))
+    void Promise.all((ep.props || []).map((p) => loadPropModel(p.prop).catch(() => null)))
     deps.ui.setLoadingProgress(0.78)
-    await preloadVoiceLines(collectVoiceLines(ep))
+
+    // Never await TTS here. One agent line is ~4–5s; waiting for the intro
+    // batch froze the classroom for 10–20s before the first shot moved.
+    const allLines = collectVoiceLines(ep)
+    void preloadVoiceLines(allLines.slice(0, 1))
   }
 
   return {
@@ -3401,7 +3574,9 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
         await deps.goToArea('home_interior')
       }
       deps.ui.setLoadingProgress(0.4)
-      await preloadEpisodeAssets(ready, deps.worldManager.current?.placeId || place)
+      // Assets warm in the background. Awaiting them (especially voices) left
+      // the room frozen for 10–20s before the intro started.
+      void preloadEpisodeAssets(ready, deps.worldManager.current?.placeId || place)
       deps.ui.setLoadingProgress(0.9)
       deps.ui.setStars(gameState.stars)
 
@@ -3464,7 +3639,11 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
         }
       }
 
-      if (cutsceneDrive) return
+      // Cutscenes must keep NPC mixers alive or bodies freeze in bind/T-pose.
+      if (cutsceneDrive) {
+        tickStoryCast(dt)
+        return
+      }
 
       const player = deps.getPlayer()
       if (!player) return
@@ -3622,8 +3801,16 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
       }
 
       if (awaitingHeroAction === step && !stepBusy) {
-        if (step.type === 'wave' && deps.input.consumeWave()) deps.heroActions.tryWave()
-        if (step.type === 'jump' && deps.input.consumeJump()) deps.heroActions.tryJump()
+        if (step.type === 'wave' && deps.input.consumeWave()) {
+          deps.heroActions.tryWave()
+          points += step.points ?? 3
+          completeStep(step)
+        }
+        if (step.type === 'jump' && deps.input.consumeJump()) {
+          deps.heroActions.tryJump()
+          points += step.points ?? 3
+          completeStep(step)
+        }
         if (
           (step.type === 'sit' ||
             step.type === 'stand' ||

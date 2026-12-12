@@ -176,17 +176,30 @@ export async function postPrayer(body: Record<string, unknown>): Promise<void> {
   }
 }
 
-export async function postParentMessage(childId: string, text: string): Promise<void> {
+export async function postParentMessage(childId: string, text: string, hero = 'yusuf'): Promise<string | null> {
+  let jobId: string | null = null
   try {
     const res = await call('/kids/parent/message', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ child_id: childId, text }),
+      body: JSON.stringify({ child_id: childId, text, hero }),
     })
     online(res.ok)
+    if (res.ok) {
+      const data = (await res.json()) as { job_id?: string }
+      jobId = data.job_id || null
+    }
   } catch {
     online(false)
   }
+  if (jobId) {
+    try {
+      localStorage.setItem('kanz.directorJob', JSON.stringify({ jobId, childId, hero }))
+    } catch {
+      /* ignore */
+    }
+  }
+  return jobId
 }
 
 export async function fetchReport(child: Child, plans: DayPlan[], lang: Lang): Promise<{ text: string; bars: { value: string; count: number }[] }> {

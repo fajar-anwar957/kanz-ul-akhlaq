@@ -33,7 +33,7 @@ export function NightScreen() {
       <TopBar />
       <h2>{t('night_title')}</h2>
       <MascotStage hero={child.hero} mood="sleep" billuMood="sleep" size="md" kurta={world?.kurta} capColor={world?.capColor} capOn={world?.capOn} />
-      <SpeechBubble text={coachLine('night')} portrait={child.hero} mood="sleep" />
+      <SpeechBubble text={coachLine('night')} />
       <Card>
         {done.length === 0 ? <p>{t('nothing_yet')}</p> : done.map((item) => item ? <p key={item.id}>{item.icon} {item.title}</p> : null)}
       </Card>

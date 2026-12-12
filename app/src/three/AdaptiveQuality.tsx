@@ -33,10 +33,10 @@ function AutoTierWatcher() {
       return
     }
     const fps = 1 / Math.max(delta, 0.0001)
-    if (fps < 45) {
+    if (fps < 50) {
       lowFor.current += delta
       highFor.current = 0
-      if (lowFor.current >= 2) {
+      if (lowFor.current >= 1.1) {
         const tier = useSettings.getState().qualityTier
         if (tier === 'high') setQualityTier('medium')
         else if (tier === 'medium') setQualityTier('low')
@@ -44,10 +44,11 @@ function AutoTierWatcher() {
       }
       return
     }
+    // Stay on low unless FPS is rock-solid for a while (laptops prefer stable over pretty).
     if (fps > 58) {
       highFor.current += delta
       lowFor.current = 0
-      if (highFor.current >= 5) {
+      if (highFor.current >= 8) {
         const tier = useSettings.getState().qualityTier
         if (tier === 'low') setQualityTier('medium')
         else if (tier === 'medium') setQualityTier('high')
@@ -114,9 +115,11 @@ export function FpsMeter() {
 
 type AdaptiveProps = {
   children?: ReactNode
+  /** World canvases drive DPR themselves during zoom — skip AdaptiveDpr there. */
+  adaptiveDpr?: boolean
 }
 
-export function AdaptiveQuality({ children }: AdaptiveProps) {
+export function AdaptiveQuality({ children, adaptiveDpr = true }: AdaptiveProps) {
   const tier = useActiveTier()
   const cfg = useMemo(() => ({ ...getQualityConfig(tier), tier }), [tier])
   const graphics = useSettings((state) => state.graphics)
@@ -125,7 +128,7 @@ export function AdaptiveQuality({ children }: AdaptiveProps) {
     <QualityContext.Provider value={cfg}>
       <PerformanceMonitor flipflops={0}>
         {graphics === 'auto' ? <AutoTierWatcher /> : <TierSyncOnMode />}
-        <AdaptiveDpr pixelated={false} />
+        {adaptiveDpr ? <AdaptiveDpr pixelated={false} /> : null}
         <FpsMeter />
         {children}
       </PerformanceMonitor>

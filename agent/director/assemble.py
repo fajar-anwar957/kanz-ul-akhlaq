@@ -131,7 +131,7 @@ def assemble(
         "duration_min": 5,
         "parent_message": parent_message,
         "cast": cast,
-        "props": [prop] if prop.get("id") else [],
+        "props": list(plan.get("props") or ([prop] if prop.get("id") else [])),
         "intro_cutscene": {"shots": intro},
         "problem_card": {"title": plan["title"], "goal": listener["what_happened"]},
         "goal": listener["what_happened"],

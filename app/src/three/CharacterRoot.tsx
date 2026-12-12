@@ -16,6 +16,7 @@ import {
   colorForPart,
   getCharacterPalette,
 } from './characterPalettes'
+import { hubCameraBusy } from './world/cameraBusy'
 
 export type GroundMetrics = {
   scale: number
@@ -49,6 +50,17 @@ type Props = {
   /** Hero, pets, or other interactives keep full animation rate. */
   priority?: boolean
   animFps?: number
+  /** Keep authored GLB colors/textures — do not force palette recolors. */
+  keepOriginalColors?: boolean
+  /**
+   * Skip animated foot correction (bind-pose ground only).
+   * Needed on hero picker — Yusuf was getting shoved up and head-clipped.
+   */
+  lockGround?: boolean
+  /** Live room outfit tint — clothes mesh color. */
+  clothesColor?: string
+  /** Cap/hat tint. `null` hides hat meshes; `undefined` leaves model alone. */
+  hatColor?: string | null
   onReady?: (handle: CharacterHandle) => void
   onError?: (error: Error) => void
   onMetrics?: (metrics: GroundMetrics) => void
@@ -64,11 +76,13 @@ const _localBox = new THREE.Box3()
 const _frustum = new THREE.Frustum()
 const _projScreen = new THREE.Matrix4()
 
-function cloneMaterialOnce(material: THREE.Material): THREE.Material {
-  const hit = materialCache.get(material.uuid)
-  if (hit) return hit
+function cloneMaterialOnce(material: THREE.Material, bypassCache = false): THREE.Material {
+  if (!bypassCache) {
+    const hit = materialCache.get(material.uuid)
+    if (hit) return hit
+  }
   const mat = material.clone()
-  materialCache.set(material.uuid, mat)
+  if (!bypassCache) materialCache.set(material.uuid, mat)
   return mat
 }
 
@@ -93,6 +107,50 @@ function applyUntexturedMaterial(standard: THREE.MeshStandardMaterial, meshName:
   standard.side = THREE.DoubleSide
 }
 
+const HAT_NAME = /cap|hat|topi|crown|turban|kufi|taqiyah/i
+const CLOTHES_NAME = /shirt|top|kurta|dress|shalwar|pant|trouser|skirt|jacket|coat|cloth|outfit|torso|robe|thobe/i
+
+function tintMaterial(material: THREE.Material | THREE.Material[], hex: string): void {
+  const list = Array.isArray(material) ? material : [material]
+  for (const mat of list) {
+    if (!mat || !('color' in mat)) continue
+    const standard = mat as THREE.MeshStandardMaterial
+    standard.color.set(hex)
+    standard.emissive.copy(standard.color)
+    standard.emissiveIntensity = Math.max(0.05, standard.emissiveIntensity || 0)
+    standard.needsUpdate = true
+  }
+}
+
+/** Apply live room wear colors onto an already-prepared character graph. */
+export function applyWearColors(
+  root: THREE.Object3D,
+  clothesColor?: string,
+  hatColor?: string | null,
+  characterId?: string,
+): void {
+  if (clothesColor === undefined && hatColor === undefined) return
+  const palette = getCharacterPalette(characterId)
+  root.traverse((obj) => {
+    const mesh = obj as THREE.Mesh
+    if (!mesh.isMesh) return
+    const name = `${mesh.name || ''} ${obj.name || ''}`
+    const part = classifyMeshPart(mesh.name || obj.name || '', palette)
+    if (HAT_NAME.test(name)) {
+      if (hatColor === null) {
+        mesh.visible = false
+        return
+      }
+      mesh.visible = true
+      if (typeof hatColor === 'string') tintMaterial(mesh.material, hatColor)
+      return
+    }
+    if (clothesColor && (part === 'clothes' || CLOTHES_NAME.test(name))) {
+      tintMaterial(mesh.material, clothesColor)
+    }
+  })
+}
+
 function prepareModel(
   root: THREE.Object3D,
   castShadow: boolean,
@@ -100,6 +158,7 @@ function prepareModel(
   disposed: THREE.BufferGeometry[],
   characterId?: string,
   url?: string,
+  keepOriginalColors = false,
 ): void {
   const id = characterId ?? (url ? characterIdFromUrl(url) : undefined)
   root.traverse((obj) => {
@@ -117,7 +176,7 @@ function prepareModel(
       }
       const source = Array.isArray(mesh.material) ? mesh.material : [mesh.material]
       const clonedMats = source.map((material) => {
-        const mat = cloneMaterialOnce(material) as THREE.MeshStandardMaterial
+        const mat = cloneMaterialOnce(material, keepOriginalColors) as THREE.MeshStandardMaterial
         if ('roughness' in mat) {
           const standard = mat as THREE.MeshStandardMaterial
           const hasMap = materialHasTexture(standard)
@@ -127,14 +186,21 @@ function prepareModel(
             Math.abs(standard.color.r - standard.color.g) < 0.06 &&
             standard.color.r > 0.72 &&
             standard.color.g > 0.68
-          if (bare || beige || !hasMap) {
+          // Only recolor true placeholder whites/beiges — never blast every untextured mesh
+          // (that was washing out authored GLB colors on the hero picker).
+          if (!keepOriginalColors && (bare || beige)) {
             applyUntexturedMaterial(standard, mesh.name || obj.name || id || 'mesh', id)
           } else {
-            standard.roughness = Math.min(0.92, Math.max(0.35, standard.roughness ?? 0.7))
+            standard.roughness = Math.min(0.92, Math.max(0.28, standard.roughness ?? 0.55))
             // High metalness without an env map turns textured characters charcoal-dark.
-            standard.metalness = Math.min(0.12, standard.metalness ?? 0.05)
+            standard.metalness = Math.min(0.08, standard.metalness ?? 0.04)
             if (standard.emissive && standard.map) {
-              standard.emissiveIntensity = Math.max(standard.emissiveIntensity ?? 0, 0.05)
+              standard.emissiveIntensity = Math.max(standard.emissiveIntensity ?? 0, 0.08)
+            }
+            if (keepOriginalColors && !hasMap) {
+              // Slight lift so flat vertex colors stay vivid under stage lights
+              standard.emissive.copy(standard.color)
+              standard.emissiveIntensity = Math.max(standard.emissiveIntensity ?? 0, 0.06)
             }
           }
         }
@@ -154,6 +220,74 @@ function prepareModel(
   root.updateMatrixWorld(true)
 }
 
+const _bonePos = new THREE.Vector3()
+
+/**
+ * Blender Mixamo exports (Yusuf / Bilal) wrap the rig in a cm→m armature:
+ * uniform scale ~0.01–0.015 + 90° X (Hips cancel the tilt).
+ * Shamma's FBX merge is already meters with scale 1 — returns 1.
+ */
+function getMixamoCmScale(model: THREE.Object3D): number {
+  let cm = 1
+  model.traverse((obj) => {
+    if (obj === model) return
+    const { x, y, z } = obj.scale
+    if (x < 0.001 || x > 0.05) return
+    if (Math.abs(x - y) > 1e-3 || Math.abs(y - z) > 1e-3) return
+    if (cm === 1 || x < cm) cm = x
+  })
+  return cm
+}
+
+/**
+ * Mark cm-armature roots so later passes know the export style.
+ * Keeps scale/rotation (Hips already cancel the 90° X) — only tags.
+ */
+export function normalizeMixamoExport(root: THREE.Object3D): void {
+  root.traverse((obj) => {
+    if (obj === root) return
+    const { x, y, z } = obj.scale
+    if (x < 0.001 || x > 0.05) return
+    if (Math.abs(x - y) > 1e-3 || Math.abs(y - z) > 1e-3) return
+    obj.userData.mixamoCmArmature = true
+    obj.userData.mixamoCmScale = x
+  })
+}
+
+/**
+ * Mixamo head→toe span in world space.
+ * Accepts small spans when a cm armature is present (world height may be ~0.02 before fit).
+ */
+function mixamoBodySpan(
+  model: THREE.Object3D,
+  cmScale = 1,
+): { height: number; footY: number; headY: number } | null {
+  let headY = -Infinity
+  let footY = Infinity
+  let hasHead = false
+  let hasFoot = false
+  model.updateMatrixWorld(true)
+  model.traverse((obj) => {
+    const bone = obj as THREE.Bone
+    if (!bone.isBone) return
+    const n = bone.name.toLowerCase()
+    bone.getWorldPosition(_bonePos)
+    if (n.includes('headtop_end') || n.endsWith('head')) {
+      headY = Math.max(headY, _bonePos.y)
+      hasHead = true
+    }
+    if (n.includes('toe_end') || n.includes('toebase') || n.includes('foot')) {
+      footY = Math.min(footY, _bonePos.y)
+      hasFoot = true
+    }
+  })
+  if (!hasHead || !hasFoot || !Number.isFinite(headY) || !Number.isFinite(footY)) return null
+  const height = headY - footY
+  const minOk = cmScale < 1 ? 0.01 : 0.3
+  if (height < minOk || height > 20) return null
+  return { height, footY, headY }
+}
+
 export function measureGround(model: THREE.Object3D, targetHeight: number): GroundMetrics & {
   offsetX: number
   offsetY: number
@@ -163,16 +297,35 @@ export function measureGround(model: THREE.Object3D, targetHeight: number): Grou
   model.rotation.set(0, 0, 0)
   model.scale.set(1, 1, 1)
   model.updateMatrixWorld(true)
+
+  const cm = getMixamoCmScale(model)
   const box = new THREE.Box3().setFromObject(model)
   const size = new THREE.Vector3()
   box.getSize(size)
-  const rawHeight = size.y
+  const span = mixamoBodySpan(model, cm)
+
+  // Unify Blender cm-armature (Yusuf/Bilal) with meter FBX merge (Shamma):
+  // 1) Prefer a plausible world bone span (0.5–3 m).
+  // 2) If bones collapsed under cm scale, use mesh AABB when it looks like meters.
+  // 3) If mesh is true centimeters (>50), multiply by armature cm scale.
+  let rawHeight = size.y
+  if (span && span.height >= 0.5 && span.height <= 3) {
+    rawHeight = span.height
+  } else if (cm < 1) {
+    if (size.y > 50) rawHeight = size.y * cm
+    else if (size.y >= 0.5 && size.y <= 3) rawHeight = size.y
+    else if (span && span.height > 0.01) rawHeight = span.height / cm
+  } else if (span && span.height >= 0.3) {
+    rawHeight = span.height
+  }
+
   let scale = targetHeight / Math.max(rawHeight, 0.001)
   if (!Number.isFinite(scale) || rawHeight > 20 || rawHeight < 0.02) {
     scale = targetHeight / 1.6
   }
   const centerX = (box.min.x + box.max.x) / 2
   const centerZ = (box.min.z + box.max.z) / 2
+  const minY = span ? span.footY : box.min.y
   return {
     scale,
     groundedY: 0,
@@ -180,7 +333,7 @@ export function measureGround(model: THREE.Object3D, targetHeight: number): Grou
     targetHeight,
     rawHeight,
     offsetX: -centerX * scale,
-    offsetY: -box.min.y * scale,
+    offsetY: -minY * scale,
     offsetZ: -centerZ * scale,
   }
 }
@@ -198,6 +351,10 @@ function GroundedModel({
   castShadow = true,
   priority = false,
   animFps,
+  keepOriginalColors = false,
+  lockGround = false,
+  clothesColor,
+  hatColor,
   onReady,
   onMetrics,
   onClip,
@@ -219,7 +376,8 @@ function GroundedModel({
   const correctionRef = useRef(0)
   const disposedGeometries = useRef<THREE.BufferGeometry[]>([])
   const animRemainder = useRef(0)
-  const targetAnimFps = priority ? 60 : (animFps ?? (lowTier ? 20 : 60))
+  const targetAnimFps = priority ? Math.max(animFps ?? 60, 30) : (animFps ?? (lowTier ? 0 : 60))
+  const freezeAnim = !priority && targetAnimFps <= 0
   onReadyRef.current = onReady
   onMetricsRef.current = onMetrics
   onClipRef.current = onClip
@@ -231,9 +389,15 @@ function GroundedModel({
     disposedGeometries.current = []
     const next = SkeletonUtils.clone(gltf.scene) as THREE.Group
     next.name = 'GLBModel'
-    prepareModel(next, castShadow, lowTier, disposedGeometries.current, characterId, url)
+    // Tag Blender cm-armature exports (Yusuf/Bilal) so measureGround matches Shamma.
+    normalizeMixamoExport(next)
+    prepareModel(next, castShadow, lowTier, disposedGeometries.current, characterId, url, keepOriginalColors)
     return next
-  }, [gltf.scene, castShadow, lowTier, characterId, url])
+  }, [gltf.scene, castShadow, lowTier, characterId, url, keepOriginalColors])
+
+  useEffect(() => {
+    applyWearColors(cloned, clothesColor, hatColor, characterId)
+  }, [cloned, clothesColor, hatColor, characterId])
 
   useEffect(() => {
     return () => {
@@ -283,13 +447,15 @@ function GroundedModel({
       metrics: metricsRef.current,
     })
     playCurrent()
+    // Pose once, then freeze — avoids continuous skinning on laptop hub extras.
+    if (freezeAnim) controller.update(0)
     return () => {
       controller.dispose()
       if (controllerRef.current === controller) controllerRef.current = null
     }
     // playCurrent reads refs. Metrics are reported by the metrics effect.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [aliasKey, cloned, gltf.animations])
+  }, [aliasKey, cloned, gltf.animations, freezeAnim])
 
   useEffect(() => {
     playCurrent()
@@ -299,8 +465,11 @@ function GroundedModel({
   useFrame((_, delta) => {
     let animate = true
     let step = delta
-    if (targetAnimFps < 60) {
-      const minStep = 1 / targetAnimFps
+    // Hub zoom/orbit is already GPU-heavy — freeze background cast anims while the camera moves.
+    if (!priority && hubCameraBusy.current) animate = false
+    if (freezeAnim) animate = false
+    else if (targetAnimFps < 60) {
+      const minStep = 1 / Math.max(1, targetAnimFps)
       animRemainder.current += delta
       if (animRemainder.current < minStep) animate = false
       else {
@@ -322,14 +491,16 @@ function GroundedModel({
     const measured = metricsRef.current
     if (!offset) return
     frameRef.current += 1
-    if (frameRef.current === 2 && root) {
+    if (!lockGround && frameRef.current === 2 && root) {
       root.updateWorldMatrix(true, true)
       _worldBox.setFromObject(cloned)
       if (!_worldBox.isEmpty()) {
         _inverse.copy(root.matrixWorld).invert()
         _localBox.copy(_worldBox).applyMatrix4(_inverse)
         const deltaY = _localBox.min.y
-        correctionRef.current = Number.isFinite(deltaY) ? deltaY : 0
+        // Clamp so a deep foot plant cannot shove the whole body upward out of a portrait frame
+        const raw = Number.isFinite(deltaY) ? deltaY : 0
+        correctionRef.current = Math.max(-0.08, Math.min(0.12, raw))
         onMetricsRef.current?.({
           ...measured,
           groundedY: 0,
@@ -337,6 +508,7 @@ function GroundedModel({
         })
       }
     }
+    if (lockGround) correctionRef.current = 0
     offset.scale.setScalar(measured.scale)
     offset.position.set(measured.offsetX, measured.offsetY - correctionRef.current, measured.offsetZ)
   }, -1)

@@ -21,11 +21,11 @@ from typing import Any
 CACHE_DIR = Path(__file__).resolve().parent / "data" / "tts_cache"
 _MOOD_FILE = CACHE_DIR / "line_moods.json"
 
-# Only girl child neural voices exist in English (Maisie, Ana); Thomas is an adult man.
-# Boys use a child voice pitched a little lower so they sound like young boys.
-# Brothers and sisters who share one of those voices are separated by rate
-# and pitch, kept inside a natural range so they do not sound robotic.
-_CHILD_BOY = "en-GB-ThomasNeural"
+# English edge-tts has no dedicated boy-child neural voice (Thomas is an adult man).
+# Boys share Maisie/Ana with a mild pitch drop only — never a fast rate, and never
+# the slow/low “weeping” delivery. Sisters stay a touch higher and softer.
+_CHILD_BOY_GB = "en-GB-MaisieNeural"
+_CHILD_BOY_US = "en-US-AnaNeural"
 _CHILD_GIRL_GB = "en-GB-MaisieNeural"
 _CHILD_GIRL_US = "en-US-AnaNeural"
 
@@ -43,7 +43,7 @@ class VoiceStyle:
         delta = _MOOD_SHIFT.get(mood or "", (0, 0, 0))
         return VoiceStyle(
             self.voice,
-            _clamp(self.rate + delta[0], -18, 16),
+            _clamp(self.rate + delta[0], -18, 35),
             _clamp(self.pitch + delta[1], -8, 12),
             _clamp(self.volume + delta[2], -18, 8),
         )
@@ -54,10 +54,11 @@ def _clamp(value: int, low: int, high: int) -> int:
 
 
 # rate %, pitch Hz, volume % added on top of the character's base delivery.
+# Keep mood shifts light — heavy slow/low made kids sound like they were weeping.
 _MOOD_SHIFT: dict[str, tuple[int, int, int]] = {
-    "cry": (-12, -3, -14),
-    "sad": (-8, -2, -10),
-    "happy": (6, 4, 2),
+    "cry": (-2, -1, -4),
+    "sad": (0, 0, -2),
+    "happy": (3, 2, 2),
 }
 
 _HAPPY_LABELS = {"happy", "laugh", "laughing", "joyful", "giggle", "excited"}
@@ -79,16 +80,20 @@ _HAPPY_WORDS = re.compile(
 
 # speaker id (lowercase) → base delivery, before mood.
 STYLES: dict[str, VoiceStyle] = {
-    # Children — young, and not the same performance twice.
-    "yusuf": VoiceStyle(_CHILD_GIRL_GB, rate=-2, pitch=-8, volume=0),
-    "mariyam": VoiceStyle(_CHILD_GIRL_GB, rate=0, pitch=2, volume=0),
-    "shamma": VoiceStyle(_CHILD_GIRL_US, rate=6, pitch=3, volume=3),
-    "bilal": VoiceStyle(_CHILD_GIRL_US, rate=10, pitch=-8, volume=4),
-    "hamza": VoiceStyle(_CHILD_GIRL_US, rate=6, pitch=-3, volume=0),
-    "zara": VoiceStyle(_CHILD_GIRL_US, rate=-8, pitch=0, volume=-10),
-    "ali": VoiceStyle(_CHILD_GIRL_GB, rate=-6, pitch=-6, volume=-6),
-    "hiba": VoiceStyle(_CHILD_GIRL_GB, rate=8, pitch=6, volume=2),
-    "zuzu": VoiceStyle(_CHILD_GIRL_US, rate=6, pitch=4, volume=2),
+    # Children — clear and unhurried, easy to tell apart. Pitch keeps them young.
+    "yusuf": VoiceStyle(_CHILD_BOY_GB, rate=14, pitch=-2, volume=3),
+    "mariyam": VoiceStyle(_CHILD_GIRL_GB, rate=0, pitch=4, volume=1),
+    "shamma": VoiceStyle(_CHILD_GIRL_US, rate=0, pitch=4, volume=3),
+    "bilal": VoiceStyle(_CHILD_BOY_US, rate=14, pitch=-1, volume=5),
+    "hamza": VoiceStyle(_CHILD_BOY_US, rate=12, pitch=-3, volume=3),
+    "zara": VoiceStyle(_CHILD_GIRL_US, rate=0, pitch=2, volume=0),
+    "ali": VoiceStyle(_CHILD_BOY_GB, rate=14, pitch=-3, volume=2),
+    "hiba": VoiceStyle(_CHILD_GIRL_GB, rate=0, pitch=6, volume=2),
+    "zuzu": VoiceStyle(_CHILD_GIRL_US, rate=2, pitch=4, volume=3),
+    # Story ending storyteller — ElevenLabs Blondie when keyed; else soft narrative neural.
+    "blondie": VoiceStyle("en-GB-SoniaNeural", rate=-2, pitch=2, volume=2),
+    "storyteller": VoiceStyle("en-GB-SoniaNeural", rate=-2, pitch=2, volume=2),
+    "ending": VoiceStyle("en-GB-SoniaNeural", rate=-2, pitch=2, volume=2),
     # Parents — warm adults, unhurried.
     "ammi": VoiceStyle("en-IN-NeerjaNeural", rate=-4, pitch=3, volume=0),
     "abbu": VoiceStyle("en-IN-PrabhatNeural", rate=-4, pitch=-2, volume=0),
@@ -111,7 +116,7 @@ DEFAULT_VOICE = DEFAULT_STYLE.voice
 VOICE_MAP: dict[str, str] = {name: style.voice for name, style in STYLES.items()}
 VOICE_MAP["hero"] = STYLES["yusuf"].voice
 
-_ZUZU_URDU = VoiceStyle("ur-PK-UzmaNeural", rate=4, pitch=10, volume=0)
+_ZUZU_URDU = VoiceStyle("ur-PK-UzmaNeural", rate=10, pitch=8, volume=0)
 _URDU_RE = re.compile(r"[\u0600-\u06FF]")
 
 _NEEDLES = tuple(sorted(STYLES, key=len, reverse=True))
@@ -247,6 +252,22 @@ def resolve_voice(speaker: str | None, voice: str | None = None) -> str:
     their own delivery even when two children share a neural voice.
     """
     key = _norm_speaker(speaker)
+    try:
+        from elevenlabs_tts import (
+            elevenlabs_ready,
+            elevenlabs_voice_id,
+            is_elevenlabs_speaker,
+        )
+
+        if is_elevenlabs_speaker(speaker) and elevenlabs_ready():
+            # Marker voice id for cache / response headers; audio comes from ElevenLabs.
+            el = f"elevenlabs:{elevenlabs_voice_id()}"
+            style = STYLES.get(key) or STYLES["blondie"]
+            _CURRENT_STYLE.set(style)
+            return el
+    except ImportError:
+        pass
+
     if key in {"hero", "player"}:
         wanted = (voice or "").strip()
         style = STYLES["mariyam"] if wanted == STYLES["mariyam"].voice else STYLES["yusuf"]
@@ -352,6 +373,24 @@ async def synthesize(
     cleaned = clean_text(text)
     if not cleaned:
         raise ValueError("empty text")
+
+    # Story endings: Blondie via ElevenLabs when API key is present.
+    try:
+        from elevenlabs_tts import (
+            elevenlabs_ready,
+            elevenlabs_voice_id,
+            is_elevenlabs_speaker,
+            synthesize_elevenlabs_sync,
+        )
+
+        if is_elevenlabs_speaker(speaker) and elevenlabs_ready():
+            return await asyncio.to_thread(
+                synthesize_elevenlabs_sync,
+                cleaned,
+                voice_id=elevenlabs_voice_id(),
+            )
+    except ImportError:
+        pass
 
     zuzu = _zuzu_delivery(cleaned, language) if _norm_speaker(speaker) == "zuzu" else None
     style = (zuzu or _base_style(voice, speaker)).shifted(resolve_mood(cleaned, emotion))

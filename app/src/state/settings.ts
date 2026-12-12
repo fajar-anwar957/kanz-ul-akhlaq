@@ -34,7 +34,7 @@ const initial = {
   sound: true,
   music: false,
   graphics: 'auto' as GraphicsMode,
-  qualityTier: 'medium' as QualityTier,
+  qualityTier: 'low' as QualityTier,
   city: 'gujranwala',
   notifications: false,
   gamesOn: true,
@@ -56,7 +56,7 @@ export const useSettings = create<SettingsState>()(
           graphics,
           qualityTier:
             graphics === 'auto'
-              ? state.qualityTier || 'medium'
+              ? state.qualityTier || 'low'
               : graphics === 'high'
                 ? 'high'
                 : graphics === 'medium'

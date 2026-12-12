@@ -1,0 +1,37 @@
+export type TaskStatus = 'todo' | 'waiting' | 'done'
+
+export interface DailyTaskDef {
+  id: string
+  title: string
+  emoji: string
+}
+
+export interface TaskDayState {
+  status: TaskStatus
+  /** local object URL or data URL for preview only */
+  photoPreview?: string
+}
+
+export interface DayRecord {
+  tasks: Record<string, TaskDayState>
+}
+
+export interface DailyTasksStore {
+  /** keyed by YYYY-MM-DD */
+  byDate: Record<string, DayRecord>
+}
+
+export const STATUS_LABEL: Record<TaskStatus, string> = {
+  todo: 'To do',
+  waiting: 'Waiting for check',
+  done: 'Done',
+}
+
+export const DEFAULT_TASKS: DailyTaskDef[] = [
+  { id: 'help_mama', title: 'Help Mama today', emoji: '💛' },
+  { id: 'water_plants', title: 'Water the plants', emoji: '🌱' },
+  { id: 'tidy_bedroom', title: 'Tidy your bedroom', emoji: '🛏️' },
+  { id: 'say_bismillah', title: 'Say Bismillah before eating', emoji: '🍽️' },
+  { id: 'feed_hens', title: 'Feed the hens', emoji: '🐔' },
+  { id: 'kind_words', title: 'Use kind words today', emoji: '🗣️' },
+]

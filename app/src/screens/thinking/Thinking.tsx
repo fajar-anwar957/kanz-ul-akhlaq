@@ -7,13 +7,14 @@ import { useT } from '../../i18n'
 import { useProfile } from '../../state/profile'
 import { useLog } from '../../state/log'
 import type { LogItem } from '../../types'
+import { EMPTY_ARRAY } from '../../lib/empty'
 
 export function ThinkingScreen() {
   const { t } = useT()
   const [params] = useSearchParams()
   const mission = params.get('mission')
   const activeId = useProfile((state) => state.activeId)
-  const logs = useLog((state) => state.byChild[activeId] ?? [])
+  const logs = useLog((state) => state.byChild[activeId]) ?? (EMPTY_ARRAY as LogItem[])
   const groups = useMemo(() => {
     const filtered = mission ? logs.filter((item) => !item.missionId || item.missionId === mission || item.text.toLowerCase().includes(mission)) : logs
     const map = new Map<string, LogItem[]>()

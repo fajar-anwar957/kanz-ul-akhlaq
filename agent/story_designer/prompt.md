@@ -40,6 +40,9 @@ Only these places exist for play:
 - Natural Urdu words: Ammi, Abbu, Dada Jan, Beta, Shukriya, MashaAllah, InshaAllah.
 - Characters walk, sit, point, and react during dialogue (note `doing` per cast member).
 - Clear child goal each scene (e.g. "Go to the kitchen and talk to Ammi").
+- **Cutscene pace:** keep each spoken line short (about one breath). Prefer one speaker per shot; if two people talk in one camera setup, put both in `lines[]` in order. Do not pad with long `duration_s` — the player advances when the voice ends.
+- **Speaker frame:** `focus` is always the speaker. Keep the rest of the cast in `actors[]` on dialogue shots so the lens shows Shamma with friends when she talks, Bilal with friends when he talks — never a lone T-pose closeup.
+- **School mystery props:** models already exist. `pencil` is worlds/pencil, `school_bag` is worlds/bag. For a pencil story, stage BOTH. The bag sits on the borrower's desk. The pencil is hidden inside the bag until a cutscene shot reveals it. The intro must include a shot on the bag and a shot on the pencil. Say "the bag" and "the pencil", never the ids.
 
 ## Child profile (when provided)
 Use `child_profile` / `test_profile`: age, hero, weak_values, parent goals, recent_choices, interests. Prefer values that help weak areas without repeating recent titles.

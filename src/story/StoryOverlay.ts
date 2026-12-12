@@ -1,5 +1,12 @@
 import { colorForCharacter, portraitHtml } from '../game/softCharacter'
-import { isVoiceEnabled, speakLine, skipVoiceLine, stopVoice } from '../audio/voice'
+import {
+  isSilentNarrator,
+  isStorytellerSpeaker,
+  isVoiceEnabled,
+  speakLine,
+  skipVoiceLine,
+  stopVoice,
+} from '../audio/voice'
 import { playCachedLine, stopCachedVoice } from './lineVoice'
 
 /**
@@ -32,9 +39,23 @@ function ensureStyles(): void {
 #${ROOT_ID} .so-letterbox.bottom{bottom:0}
 #${ROOT_ID} .so-letterbox.on{opacity:.92}
 body.kanz-embed #${ROOT_ID} .so-letterbox{height:0;opacity:0!important}
-body.kanz-embed #${ROOT_ID} .so-skip{top:calc(12px + env(safe-area-inset-top,0px))}
-body.kanz-embed #${ROOT_ID} .so-skip-hint{top:calc(14px + env(safe-area-inset-top,0px))}
-body.kanz-embed #${ROOT_ID} .so-subs{bottom:calc(28px + env(safe-area-inset-bottom,0px))}
+/* Kids-app chrome (Back / title / Library) covers the top ~56px of the iframe. */
+body.kanz-embed #${ROOT_ID} .so-skip{top:calc(58px + env(safe-area-inset-top,0px));right:10px;padding:10px 16px;font-size:16px}
+body.kanz-embed #${ROOT_ID} .so-skip-hint{top:calc(60px + env(safe-area-inset-top,0px));font-size:12px}
+body.kanz-embed #${ROOT_ID} .so-subs{bottom:calc(16px + env(safe-area-inset-bottom,0px));width:min(920px,96vw);gap:10px;align-items:flex-end}
+body.kanz-embed #${ROOT_ID} .so-portrait{width:52px;height:52px}
+body.kanz-embed #${ROOT_ID} .so-portrait .portrait-disc{width:52px;height:52px;font-size:22px}
+body.kanz-embed #${ROOT_ID} .so-bubble{padding:12px 14px;border-radius:16px;min-width:0}
+body.kanz-embed #${ROOT_ID} .so-name{font-size:15px;margin-bottom:2px}
+body.kanz-embed #${ROOT_ID} .so-text{font-size:17px;line-height:1.35;font-weight:700}
+@media (max-width:420px){
+  #${ROOT_ID} .so-subs{width:min(920px,96vw);gap:8px;align-items:flex-end}
+  #${ROOT_ID} .so-portrait{width:48px;height:48px}
+  #${ROOT_ID} .so-portrait .portrait-disc{width:48px;height:48px;font-size:20px}
+  #${ROOT_ID} .so-bubble{padding:10px 12px;border-radius:14px;min-width:0}
+  #${ROOT_ID} .so-name{font-size:14px}
+  #${ROOT_ID} .so-text{font-size:16px;line-height:1.35}
+}
 #${ROOT_ID} .so-tap{position:absolute;inset:0;z-index:1;border:0;background:transparent;pointer-events:none;cursor:pointer}
 #${ROOT_ID} .so-tap.on{pointer-events:auto}
 #${ROOT_ID} .so-skip{position:absolute;z-index:5;top:calc(11vh + 12px);right:18px;pointer-events:auto;padding:12px 22px;border:0;border-radius:12px;background:rgba(20,20,28,.72);color:#fff;font-size:20px;font-weight:800;cursor:pointer;opacity:0;transition:opacity .25s}
@@ -91,8 +112,8 @@ body.kanz-embed #${ROOT_ID} .so-subs{bottom:calc(28px + env(safe-area-inset-bott
 body.story-playing .action-prompt,
 body.story-playing #btn-action-prompt,
 body.story-playing #story-overlay-root .so-hand,
-body.story-playing #story-overlay-root .so-search,
-body.story-playing #story-overlay-root .so-action{display:none!important}
+body.story-playing #story-overlay-root .so-search{display:none!important}
+/* Keep .so-action available — wave/jump prompts must stay tappable in stories. */
 body:has(#dialogue:not(.hidden)) #btn-action-prompt,
 body.story-talking #btn-action-prompt{display:none!important;visibility:hidden!important;pointer-events:none!important}
 `
@@ -108,6 +129,8 @@ export interface StoryOverlay {
   setCutsceneTap(onTap: (() => void) | null): void
   /** Short fade down, run `atMid` while the picture is soft, then fade up. */
   fadeDip(atMid: () => void): Promise<void>
+  /** Instant cut for dialogue beats — no blackout between shots. */
+  hardCut(atMid: () => void): Promise<void>
   /**
    * Show one spoken line. Returns true when a voice clip is actually playing
    * and `onVoiceEnd` will fire later. False means there is no voice.
@@ -259,12 +282,18 @@ export function createStoryOverlay(): StoryOverlay {
       fadeEl.style.transition = 'opacity .28s ease'
       fadeEl.style.opacity = '0.55'
       return new Promise<void>((resolve) => {
+        let settled = false
+        const resolveOnce = () => {
+          if (settled) return
+          settled = true
+          fadeEl.style.opacity = '0'
+          resolve()
+        }
+        // Hard safety — never leave the cutscene frozen on a black dip.
+        window.setTimeout(resolveOnce, 1200)
         const finish = () => {
           fadeEl.style.opacity = '0'
-          window.setTimeout(() => {
-            fadeEl.style.opacity = '0'
-            resolve()
-          }, 300)
+          window.setTimeout(resolveOnce, 280)
         }
         window.setTimeout(() => {
           try {
@@ -273,19 +302,34 @@ export function createStoryOverlay(): StoryOverlay {
             console.warn('[story] shot fade', err)
           }
           finish()
-        }, 300)
+        }, 280)
+      })
+    },
+    hardCut(atMid) {
+      fadeEl.style.transition = 'none'
+      fadeEl.style.opacity = '0'
+      return new Promise<void>((resolve) => {
+        requestAnimationFrame(() => {
+          try {
+            atMid()
+          } catch (err) {
+            console.warn('[story] shot cut', err)
+          }
+          resolve()
+        })
       })
     },
     showSubtitle(speaker, text, portraitId, speak = true, onVoiceEnd) {
       const who = (speaker || '').trim()
-      const isNarrator = !who || /^narrator$/i.test(who)
+      const storyteller = isStorytellerSpeaker(who)
+      const isNarrator = isSilentNarrator(who) && !storyteller
       const line = (text || '').replace(/\s*\n\s*/g, ' ').trim()
-      nameEl.textContent = isNarrator ? '' : who
+      nameEl.textContent = isNarrator ? '' : storyteller ? 'Storyteller' : who
       textEl.textContent = line
-      if (isNarrator) {
+      if (isNarrator || storyteller) {
         portrait.innerHTML = ''
         portrait.style.display = 'none'
-        nameEl.style.color = ''
+        nameEl.style.color = storyteller ? '#7c3aed' : ''
       } else {
         const color = colorForCharacter(portraitId || who)
         portrait.style.display = ''
@@ -296,12 +340,16 @@ export function createStoryOverlay(): StoryOverlay {
       subs.classList.add('on')
       const canSpeak = speak && !isNarrator && isVoiceEnabled() && !!line
       if (canSpeak) {
-        const played = playCachedLine(line, who, onVoiceEnd)
-        if (!played) speakLine(line, who, onVoiceEnd)
-        return true
+        // Never block story timing on voice. TTS is slow and iframe autoplay is flaky —
+        // play audio as a bonus; callers advance on a short reading hold / tap.
+        const played = playCachedLine(line, who)
+        if (!played) speakLine(line, who)
+        onVoiceEnd?.()
+        return false
       }
       stopVoice()
       stopCachedVoice()
+      onVoiceEnd?.()
       return false
     },
     showTapSkipHint() {
@@ -338,8 +386,8 @@ export function createStoryOverlay(): StoryOverlay {
           resolve()
         }
         cardBtn.addEventListener('click', done)
-        // Auto-continue so headless playEpisode can finish start()
-        const auto = window.setTimeout(done, 4500)
+        // Short auto-continue — kids should not sit on this card for seconds.
+        const auto = window.setTimeout(done, 1800)
       })
     },
     hideProblemCard() {
@@ -371,7 +419,7 @@ export function createStoryOverlay(): StoryOverlay {
         clue.classList.add('on')
         // Closes by itself after reading time. A tap closes it sooner.
         const words = text.trim().split(/\s+/).filter(Boolean).length
-        const ms = Math.min(7000, 2200 + words * 320)
+        const ms = Math.min(2800, 1200 + words * 180)
         let timer = 0
         const done = () => {
           window.clearTimeout(timer)

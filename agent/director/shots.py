@@ -66,11 +66,12 @@ def _emotion(raw: Any) -> str:
 
 
 def _duration(raw: Any) -> float:
+    """Silent-hold fallback only — voiced shots advance when the clip ends."""
     try:
         value = float(raw)
     except (TypeError, ValueError):
-        value = 4.5
-    return max(2.0, min(6.0, value))
+        value = 2.8
+    return max(2.0, min(4.0, value))
 
 
 VAGUE_FOCUS = frozenset(

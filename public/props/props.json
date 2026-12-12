@@ -237,6 +237,7 @@
    "id": "pencil",
    "name": "Pencil",
    "file": "props/pencil.glb",
+   "source": "worlds/pencil/Dwarf+Pencil.fbx",
    "size_m": [
     0.013,
     0.15,
@@ -291,6 +292,7 @@
    "id": "school_bag",
    "name": "School bag",
    "file": "props/school_bag.glb",
+   "source": "worlds/bag/Eastpak.fbx",
    "size_m": [
     0.3,
     0.17,

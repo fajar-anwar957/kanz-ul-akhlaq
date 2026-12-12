@@ -9,6 +9,7 @@ import { speakCute } from '../speech'
 import { play } from '../sound'
 import { haptic } from '../haptics'
 import { zuzuChatGreeting, zuzuChatReply } from '../data/zuzuChat'
+import { Icon } from './Icon'
 
 type ChatMsg = { from: 'user' | 'zuzu'; text: string }
 
@@ -221,7 +222,7 @@ export function ZuzuChatTab() {
             title={micSupported ? undefined : 'Voice typing not supported in this browser'}
             onClick={toggleMic}
           >
-            <span className="zuzu-chat-mic-dot" aria-hidden="true" />
+            <Icon name="mic" size={20} className="zuzu-chat-mic-icon" aria-hidden />
           </button>
           <input
             ref={inputRef}

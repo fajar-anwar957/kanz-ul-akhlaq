@@ -29,10 +29,13 @@ export interface CutsceneLine {
 
 export interface CutsceneShot {
   camera: CutsceneCamera
-  /** Seconds this shot holds (default ~3). */
+  /** Seconds this shot holds when there is no voice (default ~ reading time). */
   duration?: number
   actors?: CutsceneActor[]
+  /** First spoken line (compat). Prefer `lines` when several people speak. */
   line?: CutsceneLine
+  /** All spoken lines for this camera setup, in order. */
+  lines?: CutsceneLine[]
   /** Primary framing subject (cast id or "hero"). */
   look_at?: string
   /** Secondary subject for two_shot / over_shoulder. */

@@ -118,9 +118,9 @@ export function LocationScreen() {
     <ScreenShell className="loc-shell">
       <motion.div
         className={`loc${leaving ? ' loc-leaving' : ''}`}
-        initial={{ opacity: 0 }}
+        initial={false}
         animate={{ opacity: leaving ? 0 : 1 }}
-        transition={{ duration: leaving ? 0.26 : 0.45 }}
+        transition={{ duration: leaving ? 0.26 : 0.2 }}
       >
         <div className="loc-top">
           <WorldHUD />
@@ -156,8 +156,9 @@ export function LocationScreen() {
           <div className={`loc-bubble${zuzuSpeaking ? ' is-talking' : ''}`} aria-label="Zuzu">
             <div className="loc-bubble-zuzu">
               <ZuzuStage
-                size="sm"
+                size="md"
                 transparent
+                crisp
                 mood={zuzuSpeaking ? 'talk' : cheering ? 'cheer' : zuzuMood}
                 gesture={zuzuSpeaking ? 'talk' : cheering ? 'wave' : zuzuGesture}
                 onTap={() => openZuzuChat('wave')}

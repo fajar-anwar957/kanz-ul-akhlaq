@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ScreenShell } from '../../design/ScreenShell'
 import { Button } from '../../design/Button'
 import { OptionButton } from '../../design/OptionButton'
-import { SpeechBubble } from '../../design/SpeechBubble'
+import { ZuzuSubtitles } from '../../design/ZuzuSubtitles'
 import { ZuzuStage } from '../../three/ZuzuStage'
 import type { ZuzuGesture } from '../../three/Zuzu3D'
 import { useT } from '../../i18n'
@@ -12,7 +12,7 @@ import { uid } from '../../lib/date'
 import { useProfile } from '../../state/profile'
 import { publishProfile } from '../../logic/engine'
 import { play } from '../../sound'
-import { primeVoices, speakCute, stopSpeaking } from '../../speech'
+import { primeVoices, speakCute, stopSpeaking, unlockSpeech } from '../../speech'
 
 const DEFAULT_FOCUS = ['kindness', 'honesty', 'helping'] as const
 
@@ -25,6 +25,18 @@ const ANIMAL_EMOJI: Record<string, string> = {
 
 const PLAN_WEEKS = ['plan_week_1', 'plan_week_2', 'plan_week_3'] as const
 
+/** Soft spoken lines — cute Zuzu coaching (display + TTS). */
+const LINES = {
+  splash: 'Assalamu alaikum! I am Zuzu. I am so happy you are here. Tap Continue when you are ready, little friend.',
+  name: 'What is your name? Type it in the box, then tap Continue.',
+  welcome: (name: string) => `Nice to meet you, ${name}! You have a lovely name. Ready for a few easy questions?`,
+  age: 'How old are you? Tap one age group — I am pointing right at them!',
+  family: 'Who lives with you at home? Tap the ones that feel right, then Continue.',
+  animals: 'Any pets or plants at home? Tap what you like — or Skip if you want.',
+  goal: 'How many minutes shall we play each day? Pick one, then Continue.',
+  ready: (name: string) => `Yay ${name}! Your plan is ready. Tap Get Started — then pick who you play as!`,
+} as const
+
 function Cinematic({ stage, children }: { stage?: ReactNode; children: ReactNode }) {
   if (!stage) return <>{children}</>
   return (
@@ -35,23 +47,34 @@ function Cinematic({ stage, children }: { stage?: ReactNode; children: ReactNode
   )
 }
 
-/** Calm, large, crisp Zuzu — no dancing. Speaks clear childish English. */
+/** Large Zuzu coach — talks with talk gesture + lip-sync, then points / waves at the UI. */
 function OnboardZuzu({
   line,
   speakKey,
   size = 'lg',
   mood = 'happy',
   pose = 'wave',
+  placement = 'stage',
+  /** Hide under-stage caption (when copy column shows the same line). */
+  hideSubs = false,
+  /** Show a “tap to hear” badge until browser speech unlocks. */
+  tipUntilHeard = false,
 }: {
   line: string
   speakKey: string
-  size?: 'md' | 'lg'
+  size?: 'md' | 'lg' | 'xl'
   mood?: Mood
-  /** Resting pose after speech (point for form coaching). */
   pose?: Extract<ZuzuGesture, 'none' | 'wave' | 'point'>
+  placement?: 'stage' | 'peek' | 'point'
+  hideSubs?: boolean
+  tipUntilHeard?: boolean
 }) {
-  const [gesture, setGesture] = useState<ZuzuGesture>(pose)
-  const [liveMood, setLiveMood] = useState<Mood>(mood)
+  const [gesture, setGesture] = useState<ZuzuGesture>('talk')
+  const [liveMood, setLiveMood] = useState<Mood>('talk')
+  const [heard, setHeard] = useState(false)
+  const spokenOk = useRef(false)
+  const lineRef = useRef(line)
+  lineRef.current = line
 
   useEffect(() => {
     primeVoices()
@@ -59,11 +82,78 @@ function OnboardZuzu({
 
   useEffect(() => {
     if (!line) return
+    spokenOk.current = false
+    setHeard(false)
+    let cancelled = false
+    let pending = false
+    const timers: number[] = []
+
+    const finishPose = () => {
+      if (cancelled) return
+      setLiveMood(mood === 'cheer' ? 'happy' : mood)
+      setGesture(pose)
+    }
+
+    const talk = () => {
+      if (cancelled || spokenOk.current || pending) return
+      pending = true
+      setLiveMood('talk')
+      setGesture('talk')
+      unlockSpeech()
+      speakCute(lineRef.current, {
+        lang: 'en',
+        onStart: () => {
+          if (cancelled) return
+          pending = false
+          spokenOk.current = true
+          setHeard(true)
+          setLiveMood('talk')
+          setGesture('talk')
+        },
+        onEnd: () => {
+          pending = false
+          finishPose()
+        },
+      })
+      // If Chrome blocked autoplay, clear pending so the next gesture can retry.
+      timers.push(
+        window.setTimeout(() => {
+          if (!spokenOk.current) pending = false
+        }, 900),
+      )
+    }
+
+    const onGesture = () => {
+      unlockSpeech()
+      talk()
+    }
+
+    // Try soon (works after a prior unlock); keep listening until speech actually starts.
+    timers.push(window.setTimeout(talk, 120))
+    timers.push(window.setTimeout(talk, 600))
+    window.addEventListener('pointerdown', onGesture)
+    window.addEventListener('keydown', onGesture)
+
+    return () => {
+      cancelled = true
+      for (const id of timers) window.clearTimeout(id)
+      window.removeEventListener('pointerdown', onGesture)
+      window.removeEventListener('keydown', onGesture)
+      // Do not stopSpeaking here — StrictMode cleanup would mute Zuzu.
+    }
+  }, [line, mood, pose, speakKey])
+
+  function replay() {
+    unlockSpeech()
+    spokenOk.current = false
+    setHeard(false)
     setLiveMood('talk')
     setGesture('talk')
-    speakCute(line, {
+    speakCute(line || 'Assalamu alaikum! I am Zuzu!', {
       lang: 'en',
       onStart: () => {
+        spokenOk.current = true
+        setHeard(true)
         setLiveMood('talk')
         setGesture('talk')
       },
@@ -72,25 +162,27 @@ function OnboardZuzu({
         setGesture(pose)
       },
     })
-    return () => stopSpeaking()
-  }, [line, mood, pose, speakKey])
+  }
 
   return (
-    <ZuzuStage
-      transparent
-      crisp
-      size={size}
-      mood={liveMood}
-      gesture={gesture}
-      className="onboard-zuzu"
-      onTap={() => {
-        setGesture('talk')
-        speakCute(line || 'Assalamu alaikum! I am Zuzu!', {
-          lang: 'en',
-          onEnd: () => setGesture(pose),
-        })
-      }}
-    />
+    <div className={`onboard-zuzu-wrap onboard-zuzu-wrap--${placement}${size === 'xl' ? ' onboard-zuzu-wrap--xl' : ''}`}>
+      <ZuzuStage
+        transparent
+        crisp
+        size={size}
+        mood={liveMood}
+        gesture={gesture}
+        className="onboard-zuzu"
+        onTap={replay}
+      />
+      {tipUntilHeard && !heard ? (
+        <button type="button" className="onboard-hear-tip" onClick={replay}>
+          <span aria-hidden>🔊</span>
+          Tap Zuzu to hear him
+        </button>
+      ) : null}
+      {hideSubs ? null : <ZuzuSubtitles key={speakKey} text={line} className="zuzu-subs--bare" />}
+    </div>
   )
 }
 
@@ -106,9 +198,20 @@ function CoachStep({
   return (
     <div className="onboard-coach">
       <div className="onboard-coach-zuzu">
-        <OnboardZuzu line={line} speakKey={speakKey} size="md" pose="point" mood="happy" />
+        <OnboardZuzu
+          line={line}
+          speakKey={speakKey}
+          size="xl"
+          pose="point"
+          mood="happy"
+          placement="point"
+          hideSubs
+        />
       </div>
-      <div className="onboard-coach-fields">{children}</div>
+      <div className="onboard-coach-fields">
+        <ZuzuSubtitles key={speakKey} text={line} className="zuzu-subs--bare onboard-coach-line" />
+        {children}
+      </div>
     </div>
   )
 }
@@ -120,15 +223,15 @@ export function Onboarding() {
   const pinHash = useProfile((state) => state.pinHash)
   const [step, setStep] = useState(0)
   const [phase, setPhase] = useState<'name' | 'welcome'>('name')
-  const [hero, setHero] = useState<Hero>('yusuf')
   const [name, setName] = useState('')
   const [age, setAge] = useState<AgeGroup>('7-8')
   const [family, setFamily] = useState<string[]>(['ammi', 'abbu'])
-  const [animals, setAnimals] = useState<string[]>(['cat'])
+  const [animals, setAnimals] = useState<string[]>([])
   const [goal, setGoal] = useState(10)
   const [busy, setBusy] = useState(false)
   const [showProfiles, setShowProfiles] = useState(false)
   const [buildLine, setBuildLine] = useState(0)
+  const hero: Hero = 'yusuf'
 
   const lines = useMemo(() => [t('building_1'), t('building_2'), t('building_3'), t('building_4')], [t])
 
@@ -142,7 +245,7 @@ export function Onboarding() {
   }
 
   async function build() {
-    setStep(8)
+    setStep(7)
     setBusy(true)
     const timers = [0, 1, 2, 3].map((index) => window.setTimeout(() => setBuildLine(index), index * 700))
     const focusValues = [...DEFAULT_FOCUS]
@@ -164,118 +267,150 @@ export function Onboarding() {
     await publishProfile(child, lang)
     timers.forEach((id) => window.clearTimeout(id))
     setBusy(false)
-    setStep(9)
+    setStep(8)
     play('success')
   }
 
-  const optional = step === 5 || step === 6 || step === 7
+  const optional = step === 4 || step === 5 || step === 6
   const ageKey: Record<AgeGroup, 'age_5' | 'age_7' | 'age_9' | 'age_11'> = {
     '5-6': 'age_5',
     '7-8': 'age_7',
     '9-10': 'age_9',
     '11-12': 'age_11',
   }
-  const progress = Math.min(10, step + 1)
+  const progress = Math.min(9, step + 1)
 
   return (
-    <ScreenShell tabs={false} className={step === 3 && phase === 'welcome' ? 'welcome-screen' : ''}>
-      {step !== 3 || phase !== 'welcome' ? (
+    <ScreenShell
+      tabs={false}
+      className={`zuzu-world-bg onboard-fit${step === 2 && phase === 'welcome' ? ' welcome-screen' : ''}`}
+    >
+      {step !== 2 || phase !== 'welcome' ? (
         <div className="top-row">
-          {step > 0 && step < 8 ? (
+          {step > 0 && step < 7 ? (
             <button type="button" className="icon-btn" onClick={() => setStep((value) => Math.max(0, value - 1))} aria-label={t('back')}>
               {'<'}
             </button>
           ) : <span className="icon-btn" />}
-          <div className="progress grow"><span style={{ width: `${progress * 10}%` }} /></div>
+          <div className="progress grow"><span style={{ width: `${(progress / 9) * 100}%` }} /></div>
           {optional ? (
             <button type="button" className="linkish" onClick={() => setStep((value) => value + 1)}>{t('skip')}</button>
           ) : null}
         </div>
       ) : null}
 
+      {/* 0 — Zuzu speaks; his line is the only intro (plain subtitles, no Yusuf/Billu) */}
       {step === 0 && (
-        <Cinematic stage={<OnboardZuzu speakKey="splash" line="Assalamu alaikum! I am Zuzu. I will help you. Press Continue when you are ready." size="lg" pose="wave" />}>
-          <h1>{t('splash_title')}</h1>
-          <SpeechBubble text={t('splash_line')} portrait="yusuf" />
-          <Button onClick={() => setStep(1)}>{t('continue')}</Button>
-          <Button variant="ghost" onClick={() => setShowProfiles(true)}>{t('have_profile')}</Button>
-          <Link to="/parent-setup" className="linkish for-parents-link">🔒 {t('for_parents')}</Link>
-          {showProfiles && profiles.length === 0 ? <p>{t('no_profile_yet')}</p> : null}
-          {showProfiles && profiles.length > 0 ? profiles.map((child) => (
-            <OptionButton key={child.id} label={child.name} emoji={child.hero === 'mariyam' ? '👧' : '👦'} onClick={() => {
-              useProfile.getState().setActive(child.id)
-              useProfile.setState({ onboarded: true })
-              navigate('/')
-            }} />
-          )) : null}
-        </Cinematic>
-      )}
-
-      {step === 1 && (
-        <Cinematic stage={<OnboardZuzu speakKey="who" line="Who is playing today? Point to Yusuf or Mariyam." size="lg" pose="point" />}>
-          <SpeechBubble text={t('who_line')} portrait={hero} />
-          <div className="grid-2">
-            <OptionButton label={t('boy')} emoji="👦" selected={hero === 'yusuf'} onClick={() => setHero('yusuf')} />
-            <OptionButton label={t('girl')} emoji="👧" selected={hero === 'mariyam'} onClick={() => setHero('mariyam')} />
+        <Cinematic
+          stage={
+            <OnboardZuzu
+              speakKey="splash"
+              line={LINES.splash}
+              size="xl"
+              pose="wave"
+              placement="peek"
+              hideSubs
+              tipUntilHeard
+            />
+          }
+        >
+          <div className="onboard-splash-copy">
+            <ZuzuSubtitles key="splash-copy" text={LINES.splash} className="zuzu-subs--bare zuzu-subs--hero" />
+            <div className="onboard-splash-actions">
+              <Button
+                onClick={() => {
+                  unlockSpeech()
+                  setStep(1)
+                }}
+              >
+                {t('continue')}
+              </Button>
+              <Button
+                variant="ghost"
+                onClick={() => {
+                  unlockSpeech()
+                  setShowProfiles(true)
+                }}
+              >
+                {t('have_profile')}
+              </Button>
+              <Link to="/parent-setup" className="for-parents-chip">
+                <span className="for-parents-lock" aria-hidden>🔒</span>
+                <span>{t('for_parents') === 'for_parents' ? 'For parents' : t('for_parents')}</span>
+              </Link>
+            </div>
+            {showProfiles && profiles.length === 0 ? <p>{t('no_profile_yet')}</p> : null}
+            {showProfiles && profiles.length > 0 ? profiles.map((child) => (
+              <OptionButton key={child.id} label={child.name} emoji={child.hero === 'mariyam' ? '👧' : '👦'} onClick={() => {
+                useProfile.getState().setActive(child.id)
+                useProfile.setState({ onboarded: true })
+                navigate('/')
+              }} />
+            )) : null}
           </div>
-          <Button onClick={() => setStep(2)}>{t('continue')}</Button>
         </Cinematic>
       )}
 
-      {step === 2 && (
-        <CoachStep speakKey="name" line="Type your name in this box. Then press Continue.">
-          <SpeechBubble text={t('name_line')} portrait={hero} />
+      {/* 1 — Name first (child shares who they are before any who-is-playing) */}
+      {step === 1 && (
+        <CoachStep speakKey="name" line={LINES.name}>
+          <h2>{t('name_line')}</h2>
           <input className="field" value={name} placeholder={t('name_placeholder')} maxLength={20} onChange={(event) => setName(event.target.value)} />
-          <Button disabled={!name.trim()} onClick={() => { setPhase('welcome'); setStep(3) }}>{t('continue')}</Button>
+          <Button disabled={!name.trim()} onClick={() => { setPhase('welcome'); setStep(2) }}>{t('continue')}</Button>
         </CoachStep>
       )}
 
-      {step === 3 && phase === 'welcome' && (
-        <CoachStep speakKey={`hi-${name.trim()}`} line={`Nice to meet you, ${name.trim()}! Press Continue.`}>
+      {/* 2 — Welcome by name */}
+      {step === 2 && phase === 'welcome' && (
+        <CoachStep speakKey={`hi-${name.trim()}`} line={LINES.welcome(name.trim())}>
           <h1 className="layered">{t('welcome', { name: name.trim() })}</h1>
+          <Button onClick={() => setStep(3)}>{t('continue')}</Button>
+        </CoachStep>
+      )}
+
+      {/* 3 — Age */}
+      {step === 3 && (
+        <CoachStep speakKey="age" line={LINES.age}>
+          <h2>{t('age_line')}</h2>
+          <div className="stack">
+            {AGES.map((item) => (
+              <OptionButton key={item} label={t(ageKey[item])} selected={age === item} onClick={() => setAge(item)} />
+            ))}
+          </div>
           <Button onClick={() => setStep(4)}>{t('continue')}</Button>
         </CoachStep>
       )}
 
+      {/* 4 — Family */}
       {step === 4 && (
-        <CoachStep speakKey="age" line="How old are you? Tap one age group here.">
-          <SpeechBubble text={t('age_line')} portrait={hero} />
-          <div className="stack">
-            {AGES.map((item) => (
-              <OptionButton key={item} label={t(ageKey[item])} selected={age === item} onClick={() => setAge(item)} />
+        <CoachStep speakKey="family" line={LINES.family}>
+          <h2>{t('family_line')}</h2>
+          <div className="grid-2">
+            {FAMILY.map((item) => (
+              <OptionButton key={item} emoji={FAMILY_EMOJI[item]} label={t(item)} selected={family.includes(item)} onClick={() => toggle(family, item, setFamily)} />
             ))}
           </div>
           <Button onClick={() => setStep(5)}>{t('continue')}</Button>
         </CoachStep>
       )}
 
+      {/* 5 — Animals */}
       {step === 5 && (
-        <CoachStep speakKey="family" line="Who lives with you? Tap the family buttons, then Continue.">
-          <SpeechBubble text={t('family_line')} portrait={hero} />
+        <CoachStep speakKey="animals" line={LINES.animals}>
+          <h2>{t('animals_line')}</h2>
           <div className="grid-2">
-            {FAMILY.map((item) => (
-              <OptionButton key={item} emoji={FAMILY_EMOJI[item]} label={t(item)} selected={family.includes(item)} onClick={() => toggle(family, item, setFamily)} />
+            {ANIMALS.map((item) => (
+              <OptionButton key={item} emoji={ANIMAL_EMOJI[item]} label={t(item)} selected={animals.includes(item)} onClick={() => toggle(animals, item, setAnimals, 'none')} />
             ))}
           </div>
           <Button onClick={() => setStep(6)}>{t('continue')}</Button>
         </CoachStep>
       )}
 
+      {/* 6 — Daily minutes → then build (hero pick happens on /choose-hero) */}
       {step === 6 && (
-        <CoachStep speakKey="animals" line="Do you have pets or plants? Tap what you like, then Continue.">
-          <SpeechBubble text={t('animals_line')} portrait={hero} />
-          <div className="grid-2">
-            {ANIMALS.map((item) => (
-              <OptionButton key={item} emoji={ANIMAL_EMOJI[item]} label={t(item)} selected={animals.includes(item)} onClick={() => toggle(animals, item, setAnimals, 'none')} />
-            ))}
-          </div>
-          <Button onClick={() => setStep(7)}>{t('continue')}</Button>
-        </CoachStep>
-      )}
-
-      {step === 7 && (
-        <CoachStep speakKey="goal" line="How many minutes do you want to play each day? Tap one, then Continue.">
-          <SpeechBubble text={t('goal_line')} portrait={hero} />
+        <CoachStep speakKey="goal" line={LINES.goal}>
+          <h2>{t('goal_line')}</h2>
           <div className="stack">
             {[5, 10, 15, 20].map((mins) => (
               <OptionButton key={mins} label={t('minutes', { n: mins })} selected={goal === mins} onClick={() => setGoal(mins)} />
@@ -285,7 +420,7 @@ export function Onboarding() {
         </CoachStep>
       )}
 
-      {step === 8 && busy && (
+      {step === 7 && busy && (
         <>
           <div className="card" style={{ textAlign: 'center' }}>
             <svg viewBox="0 0 200 120" width="100%" height="140">
@@ -299,17 +434,17 @@ export function Onboarding() {
         </>
       )}
 
-      {step === 9 && (
-        <Cinematic stage={<OnboardZuzu speakKey={`ready-${name.trim()}`} line={`Yay ${name.trim()}! Your plan is ready. Press Get Started.`} size="lg" mood="happy" pose="wave" />}>
+      {step === 8 && (
+        <Cinematic stage={<OnboardZuzu speakKey={`ready-${name.trim()}`} line={LINES.ready(name.trim())} size="xl" mood="happy" pose="wave" placement="peek" />}>
           <h1>{t('plan_ready', { name: name.trim() })}</h1>
-          <SpeechBubble text={t('plan_line_child')} portrait={hero} mood="cheer" />
+          <p className="onboard-lead">{t('plan_line_child')}</p>
           {PLAN_WEEKS.map((key, index) => (
             <div key={key}>
               <div className="card"><strong>{t('week', { n: index + 1 })}</strong><p>{t(key)}</p></div>
               {index < PLAN_WEEKS.length - 1 ? <div className="path" /> : null}
             </div>
           ))}
-          <Button onClick={() => navigate('/')}>{t('get_started')}</Button>
+          <Button onClick={() => navigate('/choose-hero', { replace: true })}>{t('get_started')}</Button>
         </Cinematic>
       )}
     </ScreenShell>

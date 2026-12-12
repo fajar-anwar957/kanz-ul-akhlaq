@@ -27,9 +27,9 @@ type Props = {
 }
 
 const CAMERA: Record<Size, { position: [number, number, number]; lookAt: [number, number, number]; fov: number }> = {
-  sm: { position: [0, 0.95, 3.6], lookAt: [0, 0.75, 0], fov: 30 },
-  md: { position: [0, 1.0, 3.85], lookAt: [0, 0.8, 0], fov: 30 },
-  lg: { position: [0, 1.05, 4.05], lookAt: [0, 0.82, 0], fov: 28 },
+  sm: { position: [0, 0.85, 3.5], lookAt: [0, 0.7, 0], fov: 30 },
+  md: { position: [0, 0.9, 3.7], lookAt: [0, 0.72, 0], fov: 30 },
+  lg: { position: [0, 0.95, 3.9], lookAt: [0, 0.75, 0], fov: 28 },
 }
 
 function CameraLock({ size }: { size: Size }) {

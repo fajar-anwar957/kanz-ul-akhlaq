@@ -51,7 +51,7 @@ function Kitchen({
   return (
     <div className="stack kitchen-stage">
       <AmbientFx theme="kitchen" />
-      <SpeechBubble text={line} portrait="mariyam" mood="happy" />
+      <SpeechBubble text={line} />
 
       <div className="kitchen-scene" aria-hidden>
         {Array.from({ length: 8 }, (_, i) => (

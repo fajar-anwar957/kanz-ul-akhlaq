@@ -60,6 +60,7 @@ export type IconName =
   | 'brother'
   | 'sister'
   | 'hand'
+  | 'mic'
 
 type Props = SVGProps<SVGSVGElement> & {
   name: IconName
@@ -94,6 +95,14 @@ function paths(name: IconName) {
       return <><circle {...stroke} cx="12" cy="12" r="8" /><path {...stroke} d="M12 7v10M9.5 9.5c.7-1 2-1.5 2.5-1.5s2 .6 2 1.8-1 1.7-2.5 2.1-2.5.9-2.5 2.2 1.2 1.9 2.8 1.9 2.1-.6 2.7-1.6" /></>
     case 'speaker':
       return <><path {...stroke} d="M4 10v4h3l5 4V6L7 10H4z" /><path {...stroke} d="M16 9a4 4 0 0 1 0 6M18.5 7a7 7 0 0 1 0 10" /></>
+    case 'mic':
+      return (
+        <>
+          <rect {...stroke} x="9" y="3" width="6" height="11" rx="3" />
+          <path {...stroke} d="M6 11a6 6 0 0 0 12 0" />
+          <path {...stroke} d="M12 17v4M9 21h6" />
+        </>
+      )
     case 'lock':
       return <><rect {...stroke} x="5" y="11" width="14" height="10" rx="2" /><path {...stroke} d="M8 11V8a4 4 0 0 1 8 0v3" /></>
     case 'back':

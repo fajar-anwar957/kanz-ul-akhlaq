@@ -100,12 +100,9 @@
   align-items: center;
   justify-content: center;
 }
-.zuzu-chat-mic-dot {
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  background: #e0567a;
-  box-shadow: 0 0 0 3px rgba(224, 86, 122, 0.22);
+.zuzu-chat-mic-icon {
+  color: #1f3a8a;
+  display: block;
 }
 .zuzu-chat-mic:disabled {
   opacity: 0.45;
@@ -114,9 +111,10 @@
 .zuzu-chat-mic.is-listening {
   animation: zuzuChatMicPulse 1s ease-in-out infinite;
   background: #ffe0ec;
+  color: #c9184a;
 }
-.zuzu-chat-mic.is-listening .zuzu-chat-mic-dot {
-  background: #c9184a;
+.zuzu-chat-mic.is-listening .zuzu-chat-mic-icon {
+  color: #c9184a;
 }
 @keyframes zuzuChatMicPulse {
   0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(224, 86, 122, 0.35); }

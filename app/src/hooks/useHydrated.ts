@@ -16,21 +16,36 @@ type PersistStore = {
 
 const stores = [useProfile, useDay, useRewards, useBillu, useWorld, useSettings, useLog] as unknown as PersistStore[]
 
+/** Never hang on a blank/skeleton forever if a store misses hydration. */
+const HYDRATE_TIMEOUT_MS = 1200
+
 export function useHydrated(): boolean {
   const [ok, setOk] = useState(() => stores.every((store) => store.persist.hasHydrated()))
+
   useEffect(() => {
     if (stores.every((store) => store.persist.hasHydrated())) {
       setOk(true)
       return
     }
+
     let left = stores.filter((store) => !store.persist.hasHydrated()).length
+    const finish = () => setOk(true)
+
     const stops = stores.map((store) =>
       store.persist.onFinishHydration(() => {
         left -= 1
-        if (left <= 0) setOk(true)
+        if (left <= 0) finish()
       }),
     )
-    return () => stops.forEach((stop) => stop())
+
+    // Safety: localStorage races / missing callbacks must not leave a white screen.
+    const timeout = window.setTimeout(finish, HYDRATE_TIMEOUT_MS)
+
+    return () => {
+      window.clearTimeout(timeout)
+      stops.forEach((stop) => stop())
+    }
   }, [])
+
   return ok
 }

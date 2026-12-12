@@ -385,6 +385,7 @@ export async function createNpcActor(
     next.setEffectiveWeight(1)
     next.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, once ? 1 : Infinity)
     next.clampWhenFinished = once
+    next.timeScale = anim === 'talk' ? 0.85 : 1
     if (prev && prev !== next) {
       next.reset().play()
       prev.crossFadeTo(next, fade, false)

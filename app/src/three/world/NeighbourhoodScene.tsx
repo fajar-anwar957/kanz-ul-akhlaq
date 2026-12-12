@@ -8,7 +8,9 @@ import { modelUrl, preloadGlbs } from '../AssetCache'
 import { AdaptiveQuality } from '../AdaptiveQuality'
 import { ApplyRendererQuality } from '../CanvasQuality'
 import { getQualityConfig, useActiveTier } from '../quality'
-import { HubCast } from './HubCast'
+import { hubCameraBusy } from './cameraBusy'
+import { useSmoothOrbitZoom } from './smoothOrbitZoom'
+import { HubAnimals, HubCast } from './HubCast'
 import { HubDressing } from './HubDressing'
 import { LocationMarker } from './LocationMarker'
 import { ANCHORS, HUB_CAST_FRAME, HUB_FRAME, PLACE_ORDER, ROAD } from './layout'
@@ -34,7 +36,7 @@ export type NeighbourhoodPin = {
 type Props = {
   places: NeighbourhoodPin[]
   selectedId: MapPlaceId | null
-  heroId: 'yusuf' | 'mariyam'
+  heroId: 'yusuf' | 'mariyam' | 'bilal' | 'shamma'
   cheering: boolean
   onSelect: (id: MapPlaceId) => void
   onPoke: () => void
@@ -135,7 +137,40 @@ function frameOverview(width: number, height: number, position: THREE.Vector3, t
   return fov
 }
 
-function CameraRig({ focus }: { focus: { x: number; z: number } | null }) {
+/** Freeze shadow maps while orbiting/zooming. Ref-only — no React re-render mid-zoom. */
+function InteractionBoost() {
+  const gl = useThree((state) => state.gl)
+  const wasBusy = useRef(false)
+
+  useFrame(() => {
+    const busy = hubCameraBusy.current
+    if (busy === wasBusy.current) return
+    wasBusy.current = busy
+    if (busy) {
+      gl.shadowMap.autoUpdate = false
+      return
+    }
+    gl.shadowMap.autoUpdate = true
+    gl.shadowMap.needsUpdate = true
+  })
+
+  useEffect(() => {
+    return () => {
+      gl.shadowMap.autoUpdate = true
+      gl.shadowMap.needsUpdate = true
+    }
+  }, [gl])
+
+  return null
+}
+
+function CameraRig({
+  focus,
+  allowIdleDrift,
+}: {
+  focus: { x: number; z: number } | null
+  allowIdleDrift: boolean
+}) {
   const camera = useThree((state) => state.camera)
   const controls = useRef<OrbitControlsImpl>(null)
   const dragging = useRef(false)
@@ -143,11 +178,28 @@ function CameraRig({ focus }: { focus: { x: number; z: number } | null }) {
   const posed = useRef(false)
   const desired = useRef(new THREE.Vector3())
   const look = useRef(new THREE.Vector3())
+  const settleTimer = useRef(0)
   const focusKey = focus ? `${focus.x.toFixed(2)}:${focus.z.toFixed(2)}` : 'home'
+
+  const setBusy = (busy: boolean) => {
+    hubCameraBusy.current = busy
+  }
+
+  const { clearZoom, isZooming } = useSmoothOrbitZoom({
+    controls,
+    follow: 13,
+    sensitivity: 0.00095,
+    onActivity: () => {
+      userMoved.current = true
+      settleTimer.current = 0
+      setBusy(true)
+    },
+  })
 
   useEffect(() => {
     userMoved.current = false
-  }, [focusKey])
+    clearZoom()
+  }, [focusKey, clearZoom])
 
   useEffect(() => {
     const perspective = camera as THREE.PerspectiveCamera
@@ -155,27 +207,48 @@ function CameraRig({ focus }: { focus: { x: number; z: number } | null }) {
     perspective.updateProjectionMatrix()
   }, [camera])
 
+  useEffect(() => {
+    hubCameraBusy.current = false
+    return () => {
+      hubCameraBusy.current = false
+    }
+  }, [])
+
   useFrame((state, delta) => {
     const orbit = controls.current
     if (!orbit) return
+
+    // Keep boost through eased zoom + OrbitControls rotate damping.
+    if (dragging.current || isZooming()) {
+      settleTimer.current = 0
+    } else if (hubCameraBusy.current) {
+      settleTimer.current += delta
+      if (settleTimer.current > 0.5) setBusy(false)
+    }
+
     if (dragging.current) return
     if (userMoved.current) return
+    if (isZooming()) return
 
     const { width, height } = state.size
     if (width < 2 || height < 2) return
     const narrow = width < 860
-    let fov = narrow ? 40 : 34
+    let fov = narrow ? 42 : 36
     if (focus) {
       desired.current.set(focus.x + (narrow ? 3.2 : 5.2), narrow ? 7.2 : 6.6, focus.z + (narrow ? 6.4 : 7.2))
       look.current.set(focus.x, 1.35, focus.z)
     } else {
-      // Family photo overview: frame the cast above bottom UI chrome.
-      fov = narrow ? 36 : 32
-      look.current.set(-0.1, 0.25, 0.35)
+      // Neighbourhood overview — pull back so lots + cast are on screen (not sky-only).
+      fov = narrow ? 40 : 34
+      const midX = (HUB_FRAME.minX + HUB_FRAME.maxX) * 0.5
+      const midZ = (HUB_FRAME.minZ + HUB_FRAME.maxZ) * 0.5
+      // Aim at face height so tall adults and the kids in front both stay in view.
+      look.current.set(midX, 1.25, 0.05)
+      const drift = allowIdleDrift ? Math.sin(state.clock.elapsedTime / 3.4) * (narrow ? 0.15 : 0.35) : 0
       desired.current.set(
-        Math.sin(state.clock.elapsedTime / 3.4) * (narrow ? 0.04 : 0.1),
-        narrow ? 3.6 : 3.95,
-        narrow ? 7.4 : 8.2,
+        midX + drift + (narrow ? 0.8 : 2.4),
+        narrow ? 16.5 : 18.5,
+        (narrow ? 22 : 26) + midZ * 0.05,
       )
     }
     const alpha = posed.current ? 1 - Math.exp(-delta * 2.8) : 1
@@ -192,19 +265,26 @@ function CameraRig({ focus }: { focus: { x: number; z: number } | null }) {
   return (
     <OrbitControls
       ref={controls}
+      makeDefault
       enablePan={false}
       enableDamping
-      dampingFactor={0.09}
-      minPolarAngle={0.38}
-      maxPolarAngle={1.22}
-      minDistance={6.5}
-      maxDistance={90}
+      dampingFactor={0.05}
+      enableZoom={false}
+      rotateSpeed={0.48}
+      minPolarAngle={0.42}
+      maxPolarAngle={1.18}
+      minDistance={8}
+      maxDistance={56}
       onStart={() => {
         dragging.current = true
         userMoved.current = true
+        settleTimer.current = 0
+        clearZoom()
+        setBusy(true)
       }}
       onEnd={() => {
         dragging.current = false
+        settleTimer.current = 0
       }}
     />
   )
@@ -213,6 +293,7 @@ function CameraRig({ focus }: { focus: { x: number; z: number } | null }) {
 function SelectRing({ id }: { id: MapPlaceId | null }) {
   const group = useRef<THREE.Group>(null)
   useFrame((_, delta) => {
+    if (hubCameraBusy.current) return
     if (group.current) group.current.rotation.y += delta * 0.35
   })
   if (!id) return null
@@ -248,11 +329,12 @@ function SceneBody({ places, selectedId, heroId, cheering, onSelect, onPoke, onC
   const byId = new Map(places.map((place) => [place.id, place]))
   const tier = useActiveTier()
   const quality = getQualityConfig(tier)
+  const shadowMap = tier === 'high' ? quality.shadowMap : Math.min(quality.shadowMap, 512)
 
   return (
     <>
       <color attach="background" args={['#8ec8ff']} />
-      <fog attach="fog" args={['#c9e8b4', 150, 420]} />
+      <fog attach="fog" args={['#c9e8b4', 58, 120]} />
       <hemisphereLight args={['#d7f0ff', '#6fbf55', 0.7]} />
       <ambientLight intensity={0.42} color="#fff4e2" />
       <directionalLight
@@ -260,8 +342,8 @@ function SceneBody({ places, selectedId, heroId, cheering, onSelect, onPoke, onC
         intensity={1.75}
         color="#fff3d4"
         castShadow={quality.shadows}
-        shadow-mapSize-width={quality.shadowMap}
-        shadow-mapSize-height={quality.shadowMap}
+        shadow-mapSize-width={shadowMap}
+        shadow-mapSize-height={shadowMap}
         shadow-camera-near={2}
         shadow-camera-far={70}
         shadow-camera-left={-26}
@@ -288,6 +370,7 @@ function SceneBody({ places, selectedId, heroId, cheering, onSelect, onPoke, onC
       <InstancedLampPosts lamps={HUB_LAMPS} />
       <SelectRing id={selectedId} />
       <HubCast heroId={heroId} cheering={cheering} onPoke={onPoke} onError={() => onCastError?.()} />
+      <HubAnimals onPoke={onPoke} />
       {PLACE_ORDER.map((id) => {
         const place = byId.get(id)
         if (!place) return null
@@ -304,7 +387,8 @@ function SceneBody({ places, selectedId, heroId, cheering, onSelect, onPoke, onC
           />
         )
       })}
-      <CameraRig focus={focus} />
+      <InteractionBoost />
+      <CameraRig focus={focus} allowIdleDrift={tier === 'high'} />
     </>
   )
 }
@@ -345,8 +429,15 @@ export function NeighbourhoodScene(props: Props) {
   }, [])
 
   useEffect(() => {
-    const heroUrl = heroId === 'mariyam' ? modelUrl('mariyam_shape.glb') : modelUrl('yusuf.glb')
-    void preloadGlbs([heroUrl, modelUrl('billu.glb'), modelUrl('doggi.glb'), modelUrl('bilal.glb')])
+    const heroUrl =
+      heroId === 'mariyam'
+        ? modelUrl('mariyam_shape.glb')
+        : heroId === 'bilal'
+          ? modelUrl('bilal.glb')
+          : heroId === 'shamma'
+            ? modelUrl('shamma.glb')
+            : modelUrl('yusuf.glb')
+    void preloadGlbs([heroUrl, modelUrl('billu.glb'), modelUrl('doggi.glb')])
   }, [heroId])
 
   return (
@@ -354,11 +445,11 @@ export function NeighbourhoodScene(props: Props) {
       <style>{HUB_CANVAS_CSS}</style>
       <Canvas
         shadows={quality.shadows}
-        dpr={[quality.dprMin, quality.dprMax]}
+        dpr={[quality.dprMin, Math.min(quality.dprMax, 1.15)]}
         frameloop={hidden || paused ? 'never' : 'always'}
         style={{ width: '100%', height: '100%', display: 'block' }}
-        gl={{ antialias: quality.antialias, alpha: false, powerPreference: 'high-performance' }}
-        camera={{ position: [4.6, 34, 32], fov: 32, near: 0.2, far: 900 }}
+        gl={{ antialias: quality.antialias, alpha: false, powerPreference: 'high-performance', stencil: false }}
+        camera={{ position: [2.4, 18.5, 26], fov: 34, near: 0.2, far: 220 }}
         onCreated={({ gl }) => {
           gl.toneMapping = THREE.ACESFilmicToneMapping
           gl.toneMappingExposure = 1.08
@@ -366,7 +457,7 @@ export function NeighbourhoodScene(props: Props) {
           onReady?.()
         }}
       >
-        <AdaptiveQuality />
+        <AdaptiveQuality adaptiveDpr={false} />
         <ApplyRendererQuality />
         <SceneBody {...scene} heroId={heroId} />
       </Canvas>

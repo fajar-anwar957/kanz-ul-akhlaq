@@ -2160,11 +2160,12 @@ async function main(): Promise<void> {
       }
     }
 
-    async function waitUntilStoryBootReady(): Promise<void> {
+    async function waitUntilStoryBootReady(maxMs = 10000): Promise<void> {
       const w = window as unknown as { __test?: { ready?: () => boolean } }
+      const started = performance.now()
       await new Promise<void>((resolve) => {
         const tick = () => {
-          if (w.__test?.ready?.()) resolve()
+          if (w.__test?.ready?.() || performance.now() - started > maxMs) resolve()
           else requestAnimationFrame(tick)
         }
         tick()
@@ -2174,6 +2175,19 @@ async function main(): Promise<void> {
     readKanzEmbed()
     const episodePath = new URLSearchParams(window.location.search).get('episode')
     const kanzReturn = new URLSearchParams(window.location.search).get('return')
+    // Parent kids-app can nudge us after a tap (iframe autoplay / stuck intro).
+    window.addEventListener('message', (event) => {
+      const data = event.data
+      if (!data || typeof data !== 'object') return
+      if ((data as { type?: string }).type === 'kanz-story-go') {
+        sound.resume()
+        intro?.ensureAudio()
+        if (gameState.phase === 'intro' && episodePath) {
+          intro?.skip()
+          finishIntroToHero()
+        }
+      }
+    })
     if (episodePath && kanzReturn && isAllowedReturnUrl(kanzReturn)) {
       void (async () => {
         await waitUntilStoryBootReady()
@@ -2244,6 +2258,11 @@ async function main(): Promise<void> {
 
     tutorial?.update(dt)
 
+    // Stories must keep ticking even if `playing` glitched false (embed / cutscene).
+    if (recipePlayer?.isActive()) {
+      recipePlayer.update(dt)
+    }
+
     // Only choice popup and pause menu lock walking
     const movementLocked =
       gameState.phase === 'choice' || gameState.phase === 'paused'
@@ -2270,9 +2289,8 @@ async function main(): Promise<void> {
         if (input.consumeWave()) heroActions.tryWave()
         const placeId = gameState.currentAreaId ?? worldManager?.current?.placeId ?? null
         heroActions.update(dt, placeId)
-        if (recipePlayer?.isActive()) {
-          recipePlayer.update(dt)
-        } else if (
+        if (
+          !recipePlayer?.isActive() &&
           gameState.phase === 'playing' &&
           (input.consumeInteract() || heroActions.consumeActionButton())
         ) {

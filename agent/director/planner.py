@@ -198,6 +198,24 @@ def _ground_plan(
     elif lost:
         raise ValueError("Planner prop must be a prop id from the catalog.")
 
+    # Pencil stories use both models the art team placed in worlds/pencil and worlds/bag.
+    props: list[dict[str, str]] = [dict(prop)] if prop.get("id") else []
+    story_text = f"{parent_text} {listener.get('what_happened', '')}".lower()
+    wants_pencil = prop.get("prop") == "pencil" or "pencil" in story_text
+    wants_bag = prop.get("prop") == "school_bag" or "bag" in story_text or wants_pencil
+    desk_at = prop.get("at") or (look[0] if look else (stand[0] if stand else ""))
+    if wants_bag and "school_bag" in prop_ids and not any(p.get("prop") == "school_bag" for p in props):
+        props.append({"id": "story_school_bag", "prop": "school_bag", "at": desk_at})
+    if wants_pencil and "pencil" in prop_ids:
+        pencil_row = next((p for p in props if p.get("prop") == "pencil"), None)
+        if pencil_row is None:
+            pencil_row = {"id": "story_pencil", "prop": "pencil", "at": "story_school_bag"}
+            props.append(pencil_row)
+        elif any(p.get("prop") == "school_bag" for p in props):
+            pencil_row["at"] = "story_school_bag"
+        if not prop.get("id"):
+            prop = dict(pencil_row)
+
     act1_raw = data.get("act1")
     if isinstance(act1_raw, list):
         beat_list = act1_raw
@@ -332,6 +350,7 @@ def _ground_plan(
         "look": look,
         "cast": cast,
         "prop": prop,
+        "props": props,
         "beats": [str(b).strip() for b in beat_list if str(b).strip()][:5],
         "actions": actions,
         "menu": menu,

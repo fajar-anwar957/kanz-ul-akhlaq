@@ -4,6 +4,7 @@
  */
 import type {
   Cutscene,
+  CutsceneLine,
   CutsceneShot,
   EpisodeChoiceOption,
   EpisodeDialogueLine,
@@ -27,15 +28,19 @@ function normalizeShot(raw: Record<string, unknown>): CutsceneShot {
         face: a.face ? String(a.face) : undefined,
       }))
     : undefined
-  const lines = Array.isArray(raw.lines) ? (raw.lines as Array<Record<string, unknown>>) : []
-  const firstLine = lines[0] || asRecord(raw.line)
-  const line = firstLine
-    ? {
-        speaker: String(firstLine.speaker || actors?.[0]?.id || 'Narrator'),
-        text: String(firstLine.text || ''),
-        portrait: firstLine.portrait ? String(firstLine.portrait) : undefined,
-      }
-    : undefined
+  const rawLines = Array.isArray(raw.lines) ? (raw.lines as Array<Record<string, unknown>>) : []
+  const single = asRecord(raw.line)
+  const mapped: CutsceneLine[] = []
+  for (const entry of rawLines.length ? rawLines : single ? [single] : []) {
+    const text = String(entry.text || '').trim()
+    if (!text) continue
+    mapped.push({
+      speaker: String(entry.speaker || actors?.[0]?.id || 'Narrator'),
+      text,
+      portrait: entry.portrait ? String(entry.portrait) : undefined,
+    })
+  }
+  const line = mapped[0]
   const camera = String(raw.camera || raw.shot || 'wide') as CutsceneShot['camera']
   const focus = raw.focus ? String(raw.focus) : undefined
   return {
@@ -45,6 +50,7 @@ function normalizeShot(raw: Record<string, unknown>): CutsceneShot {
     duration: Number(raw.duration ?? raw.duration_s ?? 3.2) || 3.2,
     actors,
     line,
+    lines: mapped.length ? mapped : undefined,
     look_at: raw.look_at ? String(raw.look_at) : focus,
     look_at_b: raw.look_at_b ? String(raw.look_at_b) : undefined,
     pan_from: raw.pan_from ? String(raw.pan_from) : undefined,

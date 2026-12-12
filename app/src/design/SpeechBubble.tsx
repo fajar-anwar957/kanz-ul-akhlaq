@@ -7,7 +7,8 @@ import { useT } from '../i18n'
 type Props = {
   text: string
   lang?: Lang
-  portrait?: string
+  /** Optional 2D portrait. Omit to hide (Zuzu 3D / subtitles carry the voice). */
+  portrait?: string | false
   mood?: string
 }
 
@@ -56,10 +57,12 @@ const TypedLine = memo(function TypedLine({ text, onDone, onSkip }: TypedLinePro
 export function SpeechBubble({ text, lang, portrait, mood = 'happy' }: Props) {
   const { lang: current, t } = useT()
   const voice = lang ?? current
-  const hero = portrait ?? 'yusuf'
+  const showPortrait = Boolean(portrait)
   return (
-    <div className="bubble-row">
-      <img className="portrait" src={`/portraits/${hero}_${mood}.svg`} alt="" />
+    <div className={`bubble-row${showPortrait ? '' : ' bubble-row--plain'}`}>
+      {showPortrait ? (
+        <img className="portrait" src={`/portraits/${portrait}_${mood}.svg`} alt="" />
+      ) : null}
       <TypedLine key={text} text={text} />
       <button
         type="button"

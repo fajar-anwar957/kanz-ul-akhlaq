@@ -68,7 +68,7 @@ export function BilluScreen() {
             <MascotStage hero={child.hero} mood={sad ? 'sad' : 'talk'} billuMood={mode === 'sleep' ? 'sleep' : useMood.getState().billu} showBillu size="lg" billuStage={stage} />
             {mode === 'sleep' ? <div className="pet-bubble">Zzz</div> : null}
           </div>
-          <SpeechBubble text={sad ? coachLine('streak_lost') : t('billu_line')} portrait="billu" mood={sad ? 'sad' : 'happy'} />
+          <SpeechBubble text={sad ? coachLine('streak_lost') : t('billu_line')} />
           {mode === 'play' ? (
             <div className="play-area" onClick={() => setTaps((value) => value + 1)}>
               <div className="hud"><span>{left}s</span><span>{taps}</span></div>

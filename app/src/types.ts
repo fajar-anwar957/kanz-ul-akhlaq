@@ -1,5 +1,12 @@
 export type Lang = 'en' | 'ur' | 'roman'
-export type Hero = 'yusuf' | 'mariyam'
+/** Playable kids — Yusuf, Bilal, Shamma. `mariyam` kept for older saved profiles. */
+export type Hero = 'yusuf' | 'bilal' | 'shamma' | 'mariyam'
+export type PlayHero = 'yusuf' | 'bilal' | 'shamma'
+export const PLAY_HEROES: PlayHero[] = ['yusuf', 'bilal', 'shamma']
+
+export function isGirlHero(hero: Hero): boolean {
+  return hero === 'mariyam' || hero === 'shamma'
+}
 export type AgeGroup = '5-6' | '7-8' | '9-10' | '11-12'
 export type Proof = 'self' | 'photo' | 'parent'
 export type Mood = 'idle' | 'happy' | 'cheer' | 'talk' | 'think' | 'sad' | 'sleep'

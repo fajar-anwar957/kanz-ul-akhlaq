@@ -96,6 +96,7 @@ class PrayerBody(BaseModel):
 class ParentMessageBody(BaseModel):
     child_id: str
     text: str = Field(..., min_length=1, max_length=2000)
+    hero: str = "yusuf"
 
 
 class DemoSeedBody(BaseModel):
@@ -353,9 +354,12 @@ def kids_parent_message(body: ParentMessageBody) -> dict[str, Any]:
             }
         )
         child["parent_messages"] = messages[-50:]
-        append_log(child, "Planner", "Parent message received; will shape tomorrow's plan.")
+        append_log(child, "Planner", "Parent message received. The writers' room is making today's story.")
         store.save_child(child)
-        return {"ok": True, "messages": child["parent_messages"]}
+        from director.jobs import start_job
+
+        job_id = start_job(body.child_id, body.hero or "yusuf", body.text.strip())
+        return {"ok": True, "job_id": job_id, "messages": child["parent_messages"]}
 
     return _safe(run, {"ok": False, "fallback": True})
 

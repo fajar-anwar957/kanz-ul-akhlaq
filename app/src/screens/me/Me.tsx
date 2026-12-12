@@ -18,6 +18,14 @@ import { PinPad } from '../../ui/PinPad'
 import { levelFromXp } from '../../lib/level'
 import type { Lang } from '../../types'
 import type { GraphicsMode } from '../../three/qualityTypes'
+import { EMPTY_STRINGS } from '../../lib/empty'
+
+const GFX_LABEL: Record<GraphicsMode, string> = {
+  auto: 'gfx_auto',
+  low: 'gfx_low',
+  medium: 'gfx_medium',
+  high: 'gfx_high',
+}
 
 export function MeScreen() {
   const { t, lang } = useT()
@@ -55,11 +63,16 @@ export function MeScreen() {
 
   if (!child) return null
   return (
-    <ScreenShell>
+    <ScreenShell className="companion-rail me-screen">
       <div className="me-layout">
         <TopBar />
-        <h2>{t('me_hello', { name: child.name })}</h2>
-        <Link to="/parent-setup" className="linkish for-parents-link">🔒 {t('for_parents')}</Link>
+        <div className="me-header">
+          <h2>{t('me_hello', { name: child.name })}</h2>
+          <Link to="/parent-setup" className="for-parents-chip me-parents-chip">
+            <span className="for-parents-lock" aria-hidden>🔒</span>
+            <span>{t('for_parents')}</span>
+          </Link>
+        </div>
         <div className="me-profile">
           <Card className="me-id-card">
             <div className="me-id-row">
@@ -84,46 +97,67 @@ export function MeScreen() {
           <Button variant="ghost" onClick={() => navigate('/badges')}>{t('badges')} ({owned.length}/{BADGES.length})</Button>
         </div>
         <div className="me-panel">
-          <div className="me-actions">
-            <Button variant="ghost" onClick={() => navigate('/parent')}>{t('parent_area')}</Button>
-            <Button variant="ghost" onClick={() => navigate('/thinking')}>{t('thinking_title')}</Button>
-            <Button variant="ghost" onClick={() => navigate('/room')}>{t('open_room')}</Button>
-            <Button variant="ghost" onClick={() => navigate('/night')}>{t('open_night')}</Button>
-          </div>
-          <div className="me-toggles">
-            <div className="row wrap">
+          <section className="me-section">
+            <h3 className="me-section-title">{t('me_places')}</h3>
+            <div className="me-actions">
+              <Button variant="ghost" onClick={() => navigate('/daily-tasks')}>Daily Tasks</Button>
+              <Button variant="ghost" onClick={() => navigate('/stories')}>Library</Button>
+              <Button variant="ghost" onClick={() => navigate('/parent')}>{t('parent_area')}</Button>
+              <Button variant="ghost" onClick={() => navigate('/thinking')}>{t('thinking_title')}</Button>
+              <Button variant="ghost" onClick={() => navigate('/room')}>{t('open_room')}</Button>
+              <Button variant="ghost" onClick={() => navigate('/night')}>{t('open_night')}</Button>
+            </div>
+          </section>
+
+          <section className="me-section">
+            <h3 className="me-section-title">{t('me_sound')}</h3>
+            <div className="me-chip-row">
               <Button variant={sound ? 'gold' : 'ghost'} onClick={() => useSettings.getState().setSound(!sound)}>{t('sound')}</Button>
               <Button variant={music ? 'gold' : 'ghost'} onClick={() => useSettings.getState().setMusic(!music)}>{t('music')}</Button>
             </div>
-            <p className="tiny">{t('graphics')}</p>
-            <div className="row wrap">
+          </section>
+
+          <section className="me-section">
+            <h3 className="me-section-title">{t('graphics')}</h3>
+            <div className="me-chip-row me-gfx-row">
               {(['auto', 'low', 'medium', 'high'] as GraphicsMode[]).map((mode) => (
                 <Button
                   key={mode}
                   variant={graphics === mode ? 'gold' : 'ghost'}
                   onClick={() => useSettings.getState().setGraphics(mode)}
                 >
-                  {t(`gfx_${mode}`)}
+                  {t(GFX_LABEL[mode])}
                 </Button>
               ))}
             </div>
-            <div className="row wrap">
+          </section>
+
+          <section className="me-section">
+            <h3 className="me-section-title">{t('me_language')}</h3>
+            <div className="me-chip-row">
               {(['en', 'ur', 'roman'] as Lang[]).map((code) => (
                 <Button key={code} variant={lang === code ? 'gold' : 'ghost'} onClick={() => { useProfile.getState().setLanguage(code); applyLang(code) }}>{t(`lang_${code}`)}</Button>
               ))}
             </div>
-            {children.length > 1 ? (
-              <div className="row wrap">
+          </section>
+
+          {children.length > 1 ? (
+            <section className="me-section">
+              <h3 className="me-section-title">{t('me_profiles')}</h3>
+              <div className="me-chip-row">
                 {children.map((item) => (
                   <Button key={item.id} variant={item.id === activeId ? 'gold' : 'ghost'} onClick={() => useProfile.getState().setActive(item.id)}>{item.name}</Button>
                 ))}
               </div>
-            ) : null}
+            </section>
+          ) : null}
+
+          <section className="me-section me-section--danger">
             <Button variant="ghost" onClick={() => void install()}>{t('install')}</Button>
             {pinMode ? <PinPad title={t('enter_pin')} error={error} onCancel={() => setPinMode(false)} onDone={(pin) => void confirmReset(pin)} /> : (
               <Button variant="pink" onClick={() => setPinMode(true)}>{t('reset_profile')}</Button>
             )}
-          </div>
+          </section>
         </div>
       </div>
     </ScreenShell>
@@ -133,9 +167,9 @@ export function MeScreen() {
 export function BadgesScreen() {
   const { t } = useT()
   const activeId = useProfile((state) => state.activeId)
-  const have = useRewards((state) => state.byChild[activeId]?.badges ?? [])
+  const have = useRewards((state) => state.byChild[activeId]?.badges) ?? EMPTY_STRINGS
   return (
-    <ScreenShell>
+    <ScreenShell className="companion-rail">
       <TopBar />
       <h2>{t('badges')}</h2>
       <div className="badge-grid">

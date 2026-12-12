@@ -2,14 +2,16 @@ import { Suspense } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { useRef } from 'react'
 import * as THREE from 'three'
-import type { Mood } from '../types'
+import type { Hero, Mood } from '../types'
+import { isGirlHero } from '../types'
 import { CharacterRoot } from './CharacterRoot'
+import { characterById } from './characterRegistry'
 import { Zuzu3D, type ZuzuGesture } from './Zuzu3D'
 
 export type MascotGesture = 'none' | 'wave' | 'slap' | 'talk' | 'cheer'
 
 type Props = {
-  hero: 'yusuf' | 'mariyam'
+  hero: Hero
   mood: Mood
   gesture?: MascotGesture
   kurta?: string
@@ -18,9 +20,7 @@ type Props = {
   onTap?: () => void
 }
 
-const GIRL_URL = '/models/mariyam_shape.glb'
-
-/** Map legacy mascot gestures onto Zuzu's clip set (main AI mascot). */
+/** Map legacy mascot gestures onto Zuzu's clip set (guide mascot). */
 function toZuzuGesture(gesture: MascotGesture, mood: Mood): ZuzuGesture {
   if (gesture === 'wave') return 'wave'
   if (gesture === 'talk') return 'talk'
@@ -33,18 +33,44 @@ function toZuzuGesture(gesture: MascotGesture, mood: Mood): ZuzuGesture {
   return 'none'
 }
 
-function MariyamModel({ mood, onTap }: { mood: Mood; onTap?: () => void }) {
+function HeroModel({
+  hero,
+  mood,
+  kurta,
+  capColor,
+  capOn,
+  onTap,
+}: {
+  hero: Hero
+  mood: Mood
+  kurta?: string
+  capColor?: string
+  capOn?: boolean
+  onTap?: () => void
+}) {
   const sway = useRef<THREE.Group>(null)
+  const entry = characterById(hero === 'mariyam' ? 'mariyam' : hero)
+  const requests =
+    mood === 'sleep' ? ['Sit', 'Idle']
+      : mood === 'talk' ? ['Talking', 'Wave', 'Idle']
+        : mood === 'cheer' || mood === 'happy' ? ['Wave', 'Excited', 'Idle']
+          : ['Idle', 'Wave']
+
   useFrame(({ clock }) => {
     const root = sway.current
     if (!root) return
     const t = clock.elapsedTime
     const bob = mood === 'sleep' ? 0.01 : mood === 'cheer' ? 0.07 : 0.04
     root.position.y = Math.sin(t * 1.6) * bob
-    root.rotation.z = Math.sin(t * 1.1) * (mood === 'sad' ? 0.02 : 0.05)
-    root.rotation.y = Math.sin(t * 0.7) * 0.12 + (mood === 'think' ? 0.25 : 0)
-    root.rotation.x = mood === 'sad' ? 0.15 : 0
+    root.rotation.y = Math.sin(t * 0.7) * 0.08
   })
+
+  if (!entry) {
+    return (
+      <Zuzu3D mood={mood} gesture={toZuzuGesture('none', mood)} onTap={onTap} />
+    )
+  }
+
   return (
     <group
       ref={sway}
@@ -53,21 +79,40 @@ function MariyamModel({ mood, onTap }: { mood: Mood; onTap?: () => void }) {
         onTap?.()
       }}
     >
-      <CharacterRoot characterId="mariyam" url={GIRL_URL} targetHeight={1.42} logical="Idle" priority />
+      <CharacterRoot
+        characterId={entry.id}
+        url={entry.url}
+        targetHeight={entry.targetHeight}
+        requests={requests}
+        requestsKey={`${entry.id}-${mood}`}
+        aliases={entry.aliases as Partial<Record<string, string[]>> | undefined}
+        priority
+        clothesColor={kurta}
+        hatColor={capOn ? (capColor ?? '#3B2A6B') : null}
+      />
     </group>
   )
 }
 
 /**
- * Portrait-stage mascot. Boy / default host slot is Zuzu (official AI mascot).
- * Bilal remains a playable HubCast / story NPC via characterRegistry — not here.
+ * Portrait-stage mascot for the child's chosen hero (Yusuf / Bilal / Shamma).
+ * Zuzu remains the AI guide elsewhere.
  */
 export function Mascot3D(props: Props) {
   const gesture = props.gesture ?? 'none'
+  // Room / night stages show the playable hero; fall back to Zuzu only if needed.
+  const showHero = props.hero === 'yusuf' || props.hero === 'bilal' || props.hero === 'shamma' || isGirlHero(props.hero)
   return (
     <Suspense fallback={null}>
-      {props.hero === 'mariyam' ? (
-        <MariyamModel mood={props.mood} onTap={props.onTap} />
+      {showHero ? (
+        <HeroModel
+          hero={props.hero}
+          mood={props.mood}
+          kurta={props.kurta}
+          capColor={props.capColor}
+          capOn={props.capOn}
+          onTap={props.onTap}
+        />
       ) : (
         <Zuzu3D
           mood={props.mood}

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Navigate, useNavigate } from 'react-router-dom'
 import { ScreenShell } from '../../design/ScreenShell'
 import { WorldHUD } from '../../design/WorldHUD'
 import { HubQuickGates } from '../../design/HubQuickGates'
@@ -54,7 +54,7 @@ export function Home() {
   const missionsDone = plan?.done.length ?? 0
   const hour = new Date().getHours()
   const hello = hour < 12 ? 'Good Morning!' : hour < 17 ? 'Good Afternoon!' : 'Good Evening!'
-  const heroIsGirl = child?.hero === 'mariyam'
+  const heroIsGirl = child?.hero === 'mariyam' || child?.hero === 'shamma'
 
   useEffect(() => {
     void ensureToday()
@@ -119,7 +119,9 @@ export function Home() {
     [places],
   )
 
-  if (!child) return null
+  if (!child) {
+    return <Navigate to="/onboarding" replace />
+  }
 
   function tapPlace(place: (typeof places)[number]) {
     play('tap')
@@ -138,7 +140,11 @@ export function Home() {
     haptic(12)
     reactZuzu('wave')
     setEntering(true)
-    window.setTimeout(() => navigate(route), 320)
+    // Navigate quickly; do not leave a stuck white shade if the timer is cleared.
+    window.setTimeout(() => {
+      setEntering(false)
+      navigate(route)
+    }, 180)
   }
 
   function pokeHero() {
@@ -197,7 +203,7 @@ export function Home() {
             <NeighbourhoodScene
               places={pins}
               selectedId={selected?.id ?? null}
-              heroId={heroIsGirl ? 'mariyam' : 'yusuf'}
+              heroId={child?.hero === 'bilal' ? 'bilal' : child?.hero === 'shamma' ? 'shamma' : heroIsGirl ? 'mariyam' : 'yusuf'}
               paused={dailyOpen}
               cheering={gesture !== 'none'}
               onSelect={(id) => {
@@ -245,6 +251,7 @@ export function Home() {
               <ZuzuStage
                 size="lg"
                 transparent
+                crisp
                 mood={buddyMood}
                 gesture={buddyGesture}
                 onTap={() => openZuzuChat(selected ? 'point' : 'wave')}

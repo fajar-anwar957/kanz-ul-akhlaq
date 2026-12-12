@@ -32,13 +32,13 @@ export const HUB_FRAME = {
   roof: 6.6,
 }
 
-/** Family photo cast on the central green (matches HubCast group at z=0.15). */
+/** Family photo: kids in front, taller adults behind so both rows of faces stay in frame. */
 export const HUB_CAST_FRAME = {
-  minX: -3.05,
-  maxX: 2.25,
-  minZ: -0.92,
-  maxZ: 1.82,
-  headY: 1.88,
+  minX: -1.75,
+  maxX: 1.75,
+  minZ: -1.2,
+  maxZ: 0.95,
+  headY: 1.78,
 }
 
 export const PLACE_ORDER: MapPlaceId[] = ['mosque', 'home', 'school', 'park', 'kitchen', 'city', 'yard', 'stories']

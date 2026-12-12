@@ -59,6 +59,11 @@ export const CHARACTER_REGISTRY: CharacterEntry[] = [
     expectedClips: ['Idle', 'Walk', 'Run', 'Sit'],
     clipsConfirmed: true,
     rigged: true,
+    aliases: {
+      Wave: ['Wave', 'Waving', 'Idle'],
+      Talking: ['Talking', 'Talk', 'Idle'],
+      Happy: ['Run', 'Jump', 'Walk', 'Idle'],
+    },
     notes: 'Older boy GLB. Wave and talking on the portrait stage are procedural when those clips are absent.',
   },
   {
@@ -81,6 +86,12 @@ export const CHARACTER_REGISTRY: CharacterEntry[] = [
     expectedClips: ['Idle', 'Catwalk Walking', 'Standing Arguing', 'Waving Gesture'],
     clipsConfirmed: true,
     rigged: true,
+    aliases: {
+      Walk: ['Catwalk Walking', 'Walk', 'Walking'],
+      Wave: ['Waving Gesture', 'Wave', 'Waving'],
+      Talking: ['Standing Arguing', 'Talking', 'Talk'],
+      Happy: ['Waving Gesture', 'Catwalk Walking'],
+    },
     notes: 'Walk maps to Catwalk Walking. Wave maps to Waving Gesture. There is no Talking clip.',
   },
   {

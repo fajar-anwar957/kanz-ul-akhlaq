@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { motion } from 'framer-motion'
-import type { Story } from '../types'
+import type { Hero, Story } from '../types'
+import { isGirlHero } from '../types'
 import { SHOTS, safeMood, safePlace, safeShot, type ShotName } from './shots'
 import { speak } from '../speech'
 import { play, startMusic, stopMusic, type SoundName } from '../sound'
@@ -11,9 +12,13 @@ import { OptionButton } from '../design/OptionButton'
 
 type Props = {
   story: Story
-  hero: 'yusuf' | 'mariyam'
+  hero: Hero
   onDone?: (score: number) => void
   demo?: boolean
+}
+
+function portraitHero(hero: Hero): 'yusuf' | 'mariyam' {
+  return isGirlHero(hero) || hero === 'shamma' ? 'mariyam' : 'yusuf'
 }
 
 const SFX: SoundName[] = ['tap', 'coin', 'success', 'page', 'meow']
@@ -116,7 +121,7 @@ export function MotionStoryPlayer({ story, hero, onDone, demo = false }: Props) 
         ) : null}
         <motion.img
           className="story-actor hero"
-          src={`/portraits/${hero}_${safeMood(page.hero_mood)}.svg`}
+          src={`/portraits/${portraitHero(hero)}_${safeMood(page.hero_mood)}.svg`}
           alt=""
           initial={{ left: shotMotion.hero.x[0], top: shotMotion.hero.y[0], scale: shotMotion.hero.scale[0] }}
           animate={paused ? undefined : { left: shotMotion.hero.x[1], top: shotMotion.hero.y[1], scale: shotMotion.hero.scale[1] }}

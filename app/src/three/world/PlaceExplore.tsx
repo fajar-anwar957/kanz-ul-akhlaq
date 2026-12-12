@@ -1,7 +1,8 @@
 import { Html, OrbitControls } from '@react-three/drei'
-import { Canvas, useThree } from '@react-three/fiber'
-import { Component, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { Canvas, useFrame, useThree } from '@react-three/fiber'
+import { Component, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import * as THREE from 'three'
+import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib'
 import type { MapPlaceId } from '../../data/mapPlaces'
 import { EXPLORE_CAM } from './layout'
 import { paint } from './materials'
@@ -23,6 +24,8 @@ import { WorldAtmosphere } from './WorldAtmosphere'
 import { AdaptiveQuality } from '../AdaptiveQuality'
 import { ApplyRendererQuality } from '../CanvasQuality'
 import { getQualityConfig, useActiveTier } from '../quality'
+import { hubCameraBusy } from './cameraBusy'
+import { useSmoothOrbitZoom } from './smoothOrbitZoom'
 
 const SPOTS: Record<MapPlaceId, Record<string, [number, number, number]>> = {
   mosque: MOSQUE_SPOTS,
@@ -81,10 +84,11 @@ function frameCamera(placeId: MapPlaceId, width: number, height: number) {
   return { pos, target, fov, phone, wide }
 }
 
-function ViewportSync() {
+function ViewportSync({ dprCap }: { dprCap: number }) {
   const gl = useThree((state) => state.gl)
   const camera = useThree((state) => state.camera)
   const setSize = useThree((state) => state.setSize)
+  const setDpr = useThree((state) => state.setDpr)
 
   useEffect(() => {
     const el = gl.domElement.parentElement?.parentElement ?? gl.domElement.parentElement
@@ -99,7 +103,7 @@ function ViewportSync() {
         perspective.aspect = width / Math.max(1, height)
         perspective.updateProjectionMatrix()
       }
-      gl.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5))
+      if (!hubCameraBusy.current) setDpr(Math.min(window.devicePixelRatio || 1, dprCap))
     }
 
     apply()
@@ -110,17 +114,122 @@ function ViewportSync() {
       ro.disconnect()
       window.removeEventListener('resize', apply)
     }
-  }, [gl, camera, setSize])
+  }, [gl, camera, setSize, setDpr, dprCap])
 
   return null
 }
 
-function ExploreCamera({ placeId }: { placeId: MapPlaceId }) {
+function ExploreInteractionBoost() {
+  const gl = useThree((state) => state.gl)
+  const wasBusy = useRef(false)
+
+  useFrame(() => {
+    const busy = hubCameraBusy.current
+    if (busy === wasBusy.current) return
+    wasBusy.current = busy
+    if (busy) {
+      gl.shadowMap.autoUpdate = false
+      return
+    }
+    gl.shadowMap.autoUpdate = true
+    gl.shadowMap.needsUpdate = true
+  })
+
+  useEffect(() => {
+    return () => {
+      gl.shadowMap.autoUpdate = true
+      gl.shadowMap.needsUpdate = true
+    }
+  }, [gl])
+
+  return null
+}
+
+function ExploreSpotButton({
+  spot,
+  position,
+  done,
+  distanceFactor,
+  onSpot,
+}: {
+  spot: Spot
+  position: [number, number, number]
+  done: boolean
+  distanceFactor: number
+  onSpot: (id: string, label: string, reward: number) => void
+}) {
+  const root = useRef<HTMLDivElement>(null)
+  const btn = useRef<HTMLButtonElement>(null)
+  const wasBusy = useRef(false)
+
+  useFrame(() => {
+    const hide = hubCameraBusy.current
+    if (hide === wasBusy.current) return
+    wasBusy.current = hide
+    const el = root.current
+    if (el) {
+      el.style.opacity = hide ? '0' : '1'
+      el.style.visibility = hide ? 'hidden' : 'visible'
+      el.style.transition = hide ? 'none' : 'opacity 140ms ease-out'
+    }
+    if (btn.current) {
+      btn.current.style.pointerEvents = hide ? 'none' : 'auto'
+      btn.current.tabIndex = hide ? -1 : 0
+      btn.current.setAttribute('aria-hidden', hide ? 'true' : 'false')
+    }
+  })
+
+  return (
+    <Html position={position} center distanceFactor={distanceFactor} zIndexRange={[8, 0]} style={{ pointerEvents: 'none' }}>
+      <div ref={root} style={{ pointerEvents: 'none' }}>
+        <button
+          ref={btn}
+          type="button"
+          className={`loc-hot${done ? ' done' : ''}`}
+          style={{ pointerEvents: 'auto' }}
+          onPointerDown={(event) => event.stopPropagation()}
+          onClick={(event) => {
+            event.stopPropagation()
+            onSpot(spot.id, spot.label, spot.reward)
+          }}
+          aria-label={spot.label}
+        >
+          {done ? '✓' : '✨'}
+        </button>
+      </div>
+    </Html>
+  )
+}
+
+function ExploreCamera({
+  placeId,
+  autoRotate,
+}: {
+  placeId: MapPlaceId
+  autoRotate: boolean
+}) {
   const camera = useThree((state) => state.camera)
   const width = useThree((state) => state.size.width)
   const height = useThree((state) => state.size.height)
+  const controls = useRef<OrbitControlsImpl>(null)
+  const dragging = useRef(false)
+  const settleTimer = useRef(0)
   const frame = useMemo(() => frameCamera(placeId, width, height), [placeId, width, height])
   const target = useMemo(() => new THREE.Vector3(...frame.target), [frame])
+
+  const setBusy = (busy: boolean) => {
+    hubCameraBusy.current = busy
+  }
+
+  const { clearZoom, isZooming } = useSmoothOrbitZoom({
+    controls,
+    follow: 13,
+    sensitivity: 0.00095,
+    onActivity: () => {
+      settleTimer.current = 0
+      setBusy(true)
+    },
+  })
 
   useEffect(() => {
     camera.position.set(...frame.pos)
@@ -129,20 +238,56 @@ function ExploreCamera({ placeId }: { placeId: MapPlaceId }) {
     perspective.fov = frame.fov
     perspective.aspect = width / Math.max(1, height)
     perspective.updateProjectionMatrix()
-  }, [camera, frame, target, width, height])
+    clearZoom()
+  }, [camera, frame, target, width, height, clearZoom])
+
+  useEffect(() => {
+    return () => {
+      hubCameraBusy.current = false
+    }
+  }, [])
+
+  useFrame((_, delta) => {
+    const orbit = controls.current
+    if (orbit) {
+      // Drive auto-rotate from the ref so zoom busy never re-renders OrbitControls.
+      orbit.autoRotate = autoRotate && !hubCameraBusy.current && !dragging.current
+    }
+
+    if (dragging.current || isZooming()) {
+      settleTimer.current = 0
+    } else if (hubCameraBusy.current) {
+      settleTimer.current += delta
+      if (settleTimer.current > 0.5) setBusy(false)
+    }
+  })
 
   return (
     <OrbitControls
+      ref={controls}
       makeDefault
       target={target}
       enablePan={false}
       enableDamping
-      autoRotate
-      autoRotateSpeed={frame.wide ? 0.12 : 0.28}
+      dampingFactor={0.05}
+      enableZoom={false}
+      rotateSpeed={0.48}
+      autoRotate={false}
+      autoRotateSpeed={frame.wide ? 0.1 : 0.22}
       minPolarAngle={0.45}
       maxPolarAngle={1.28}
       minDistance={frame.phone ? 2.15 : 3.4}
       maxDistance={frame.phone ? 11 : 16}
+      onStart={() => {
+        dragging.current = true
+        settleTimer.current = 0
+        clearZoom()
+        setBusy(true)
+      }}
+      onEnd={() => {
+        dragging.current = false
+        settleTimer.current = 0
+      }}
     />
   )
 }
@@ -160,6 +305,7 @@ function ExploreWorld({
   const anchors = SPOTS[placeId]
   const [fitPlace, setFitPlace] = useState(placeId)
   const [fitScale, setFitScale] = useState(1)
+  const shadowMap = tier === 'high' ? quality.shadowMap : Math.min(quality.shadowMap, 512)
   if (fitPlace !== placeId) {
     setFitPlace(placeId)
     setFitScale(1)
@@ -175,8 +321,8 @@ function ExploreWorld({
         intensity={1.45}
         color="#fff3d4"
         castShadow={quality.shadows}
-        shadow-mapSize-width={quality.shadowMap}
-        shadow-mapSize-height={quality.shadowMap}
+        shadow-mapSize-width={shadowMap}
+        shadow-mapSize-height={shadowMap}
         shadow-camera-near={0.5}
         shadow-camera-far={24}
         shadow-camera-left={-8}
@@ -247,26 +393,20 @@ function ExploreWorld({
       {spots.map((spot) => {
         const at = anchors[spot.id]
         if (!at) return null
-        const done = found.includes(spot.id)
         return (
-          <Html key={spot.id} position={at} center distanceFactor={width < 800 ? 8 : 10} zIndexRange={[8, 0]}>
-            <button
-              type="button"
-              className={`loc-hot${done ? ' done' : ''}`}
-              onPointerDown={(event) => event.stopPropagation()}
-              onClick={(event) => {
-                event.stopPropagation()
-                onSpot(spot.id, spot.label, spot.reward)
-              }}
-              aria-label={spot.label}
-            >
-              {done ? '✓' : '✨'}
-            </button>
-          </Html>
+          <ExploreSpotButton
+            key={spot.id}
+            spot={spot}
+            position={at}
+            done={found.includes(spot.id)}
+            distanceFactor={width < 800 ? 8 : 10}
+            onSpot={onSpot}
+          />
         )
       })}
-      <ViewportSync />
-      <ExploreCamera placeId={placeId} />
+      <ViewportSync dprCap={Math.min(quality.dprMax, 1.15)} />
+      <ExploreInteractionBoost />
+      <ExploreCamera placeId={placeId} autoRotate={tier === 'high'} />
     </>
   )
 }
@@ -311,7 +451,7 @@ export function PlaceStage({ placeId, label, scene, spots, found, cheering, onSp
         ) : null}
         <Canvas
           shadows={quality.shadows}
-          dpr={[quality.dprMin, quality.dprMax]}
+          dpr={[quality.dprMin, Math.min(quality.dprMax, 1.15)]}
           frameloop={hidden ? 'never' : 'always'}
           style={{ width: '100%', height: '100%', display: 'block' }}
           gl={{ antialias: quality.antialias, alpha: false, powerPreference: 'high-performance' }}
@@ -323,7 +463,7 @@ export function PlaceStage({ placeId, label, scene, spots, found, cheering, onSp
             setReady(true)
           }}
         >
-          <AdaptiveQuality />
+          <AdaptiveQuality adaptiveDpr={false} />
           <ApplyRendererQuality />
           <ExploreWorld placeId={placeId} spots={spots} found={found} cheering={cheering} onSpot={onSpot} />
         </Canvas>

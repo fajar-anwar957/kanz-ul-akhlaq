@@ -9,7 +9,7 @@ import { DemandInvalidate } from './DemandInvalidate'
 import { getQualityConfig, useActiveTier } from './quality'
 import { Zuzu3D, type ZuzuGesture } from './Zuzu3D'
 
-type Size = 'sm' | 'md' | 'lg' | 'face'
+type Size = 'sm' | 'md' | 'lg' | 'xl' | 'face'
 
 type Props = {
   mood?: Mood
@@ -25,8 +25,12 @@ type Props = {
 
 const CAMERA: Record<Size, { position: [number, number, number]; lookAt: [number, number, number]; fov: number }> = {
   sm: { position: [0, 0.85, 2.9], lookAt: [0, 0.7, 0], fov: 30 },
-  md: { position: [0, 0.9, 3.1], lookAt: [0, 0.72, 0], fov: 28 },
-  lg: { position: [0, 0.95, 3.3], lookAt: [0, 0.75, 0], fov: 27 },
+  // Extra bottom margin — gesture clips extend past bind-pose feet.
+  md: { position: [0, 0.7, 3.35], lookAt: [0, 0.62, 0], fov: 30 },
+  // Far enough that turban + curled shoes stay inside the canvas (not at the edge).
+  lg: { position: [0, 0.68, 3.55], lookAt: [0, 0.6, 0], fov: 30 },
+  // Onboarding — bigger than lg, but full body (turban → shoes) stays in frame.
+  xl: { position: [0, 0.72, 2.95], lookAt: [0, 0.66, 0], fov: 28 },
   face: { position: [0, 1.05, 1.65], lookAt: [0, 1.02, 0], fov: 30 },
 }
 
@@ -116,7 +120,10 @@ export function ZuzuStage({
             <meshStandardMaterial color="#ffe9c8" roughness={0.95} metalness={0} />
           </mesh>
         ) : null}
-        <Zuzu3D mood={mood} gesture={gesture} onTap={onTap} />
+        {/* Slight down-scale leaves shoe room when Idle/Point/Wave clips expand the bbox */}
+        <group scale={transparent && (size === 'lg' || size === 'md') ? 0.9 : 1}>
+          <Zuzu3D mood={mood} gesture={gesture} onTap={onTap} />
+        </group>
         {showPlate ? (
           <ContactShadows position={[0, 0.01, 0]} opacity={0.28} scale={5} blur={2.4} far={2.2} />
         ) : null}

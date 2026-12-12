@@ -1,5 +1,4 @@
 import type { ReactNode, MouseEventHandler, FocusEventHandler } from 'react'
-import { motion } from 'framer-motion'
 
 type Props = {
   children: ReactNode
@@ -9,20 +8,28 @@ type Props = {
   onFocus?: FocusEventHandler<HTMLDivElement>
 }
 
+/** Plain card — no opacity-0 entrance that can stick blank on first paint. */
 export function Card({ children, className = '', onClick, onMouseEnter, onFocus }: Props) {
   return (
-    <motion.div
-      className={`card ${className}`.trim()}
-      initial={{ scale: 0.96, opacity: 0 }}
-      animate={{ scale: 1, opacity: 1 }}
-      transition={{ type: 'spring', stiffness: 320, damping: 24 }}
+    <div
+      className={`card card-enter ${className}`.trim()}
       onClick={onClick}
       onMouseEnter={onMouseEnter}
       onFocus={onFocus}
       role={onClick ? 'button' : undefined}
       tabIndex={onClick ? 0 : undefined}
+      onKeyDown={
+        onClick
+          ? (event) => {
+              if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault()
+                onClick()
+              }
+            }
+          : undefined
+      }
     >
       {children}
-    </motion.div>
+    </div>
   )
 }

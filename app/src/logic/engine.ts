@@ -309,6 +309,25 @@ export function setWear(patch: Partial<Pick<WorldBag, 'kurta' | 'capColor' | 'ca
   if (!child) return
   const world = useWorld.getState().read(child.id)
   useWorld.getState().write(child.id, { ...world, ...patch })
+  play('tap')
+}
+
+/** Place an owned furniture item into a room slot (or clear the slot). */
+export function placeRoomItem(slot: string, itemId: string | null): boolean {
+  const child = activeChild()
+  if (!child) return false
+  const world = useWorld.getState().read(child.id)
+  if (itemId) {
+    const item = shopItem(itemId)
+    if (!item || item.place !== 'room' || item.slot !== slot) return false
+    if (!world.owned.includes(itemId)) return false
+  }
+  const room = { ...world.room }
+  if (itemId) room[slot] = itemId
+  else delete room[slot]
+  useWorld.getState().write(child.id, { ...world, room })
+  play('tap')
+  return true
 }
 
 export function care(kind: 'feed' | 'play' | 'bath' | 'sleep', food?: string): boolean {
@@ -338,7 +357,7 @@ export async function tellAgent(text: string): Promise<void> {
   const note = { text: text.trim(), at: new Date().toISOString(), handled: false }
   useProfile.getState().patchActive({ parentMessage: note })
   useLog.getState().add(child.id, { at: note.at, role: 'Planner', text: `Parent note saved. Tomorrow's plan will change. ${note.text}`, day: todayKey() })
-  void postParentMessage(child.id, note.text)
+  void postParentMessage(child.id, note.text, child.hero || 'yusuf')
 }
 
 export function addCustomMission(title: string, value: string): void {

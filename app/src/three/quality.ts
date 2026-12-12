@@ -11,26 +11,30 @@ export const QUALITY_CONFIG: Record<QualityTier, QualityTierConfig> = {
     shadowMap: 1024,
     antialias: true,
     bgAnimFps: 60,
+    hubCastMax: 16,
   },
   medium: {
-    dprMax: 1.25,
+    dprMax: 1,
     dprMin: 1,
-    shadows: true,
-    shadowMap: 1024,
-    antialias: true,
-    bgAnimFps: 60,
+    shadows: false,
+    shadowMap: 512,
+    antialias: false,
+    bgAnimFps: 20,
+    hubCastMax: 16,
   },
   low: {
     dprMax: 1,
     dprMin: 1,
     shadows: false,
-    shadowMap: 1024,
+    shadowMap: 512,
     antialias: false,
-    bgAnimFps: 20,
+    bgAnimFps: 12,
+    hubCastMax: 16,
   },
 }
 
-const AUTO_START: QualityTier = 'medium'
+/** Start light on laptops; AutoTierWatcher steps up when FPS stays high. */
+const AUTO_START: QualityTier = 'low'
 
 export function graphicsToTier(mode: GraphicsMode): QualityTier {
   if (mode === 'high') return 'high'

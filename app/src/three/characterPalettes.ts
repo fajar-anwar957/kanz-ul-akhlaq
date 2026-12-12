@@ -115,11 +115,17 @@ const PALETTES: Record<string, CharacterPalette> = {
     rules: FAMILY_RULES,
   },
   zuzu: {
-    skin: '#f7dcc0',
+    skin: '#ffd9b8',
     hair: '#2a1c10',
-    clothes: '#ffd24a',
-    accent: '#6ec0ff',
-    rules: KID_RULES,
+    clothes: '#ff2f55',
+    accent: '#ffd54a',
+    rules: [
+      { test: /hair|brow|lash/i, part: 'hair' },
+      { test: /vest|sash|shoe|coat|red/i, part: 'clothes' },
+      { test: /gold|trim|jewel|button|turban/i, part: 'accent' },
+      { test: /shirt|thobe|pant|cloth|outfit|white/i, part: 'accent' },
+      { test: /./i, part: 'skin' },
+    ],
   },
   billu: {
     skin: '#f0a060',

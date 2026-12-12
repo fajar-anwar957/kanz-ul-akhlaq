@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
+import { useActiveTier } from '../quality'
+import { hubCameraBusy } from './cameraBusy'
 import { glassMat, goldMat, leafDark, leafLite, leafMid, paint, plaster, waterMat, wood, woodDark } from './materials'
 
 type Vec3 = [number, number, number]
@@ -221,6 +223,8 @@ export function FlowerBed({
   const ref = useRef<THREE.Group>(null)
   useFrame(({ clock }) => {
     if (!sway) return
+    // Skip while hub camera is zooming/orbiting — cheap but adds up across beds.
+    if (hubCameraBusy.current) return
     const t = clock.elapsedTime
     const root = ref.current
     if (!root) return
@@ -532,56 +536,73 @@ const MEADOW_RIM: { kind: 'round' | 'pine' | 'palm'; at: [number, number]; scale
 ]
 
 export function GrassCarpet() {
+  const tier = useActiveTier()
+  const lite = tier !== 'high'
+  const segs = lite ? 16 : 28
+  const patches = lite ? LAWN_PATCHES.slice(0, 4) : LAWN_PATCHES
+  const rim = lite ? MEADOW_RIM.slice(0, 6) : MEADOW_RIM
+
   return (
     <group>
       {/* Fills the camera footprint so the neighbourhood is not a disc floating in sky. */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.09, 2]} receiveShadow material={paint('#2f7a32', { roughness: 1 })}>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.09, 2]} receiveShadow={!lite} material={paint('#2f7a32', { roughness: 1 })}>
         <planeGeometry args={[80, 80]} />
       </mesh>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.06, 4]} receiveShadow material={paint('#3c8c36', { roughness: 1 })}>
-        <circleGeometry args={[150, 64]} />
+      {!lite ? (
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.06, 4]} receiveShadow material={paint('#3c8c36', { roughness: 1 })}>
+          <circleGeometry args={[150, 32]} />
+        </mesh>
+      ) : null}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.045, 6]} receiveShadow={!lite} material={paint('#46943c', { roughness: 1 })}>
+        <circleGeometry args={[lite ? 64 : 78, segs]} />
       </mesh>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.045, 6]} receiveShadow material={paint('#46943c', { roughness: 1 })}>
-        <circleGeometry args={[78, 56]} />
+      {!lite ? (
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.03, 8]} receiveShadow material={paint('#3f8f38', { roughness: 1 })}>
+          <circleGeometry args={[46, 28]} />
+        </mesh>
+      ) : null}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, -0.2]} receiveShadow={!lite} material={paint('#5aaa48', { roughness: 0.98 })}>
+        <circleGeometry args={[22, lite ? 20 : 40]} />
       </mesh>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.03, 8]} receiveShadow material={paint('#3f8f38', { roughness: 1 })}>
-        <circleGeometry args={[46, 48]} />
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.014, 0.2]} receiveShadow={!lite} material={paint('#c6ef96', { roughness: 0.92 })}>
+        <circleGeometry args={[3.15, lite ? 16 : 28]} />
       </mesh>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, -0.2]} receiveShadow material={paint('#5aaa48', { roughness: 0.98 })}>
-        <circleGeometry args={[22, 40]} />
-      </mesh>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.014, 0.2]} receiveShadow material={paint('#c6ef96', { roughness: 0.92 })}>
-        <circleGeometry args={[3.15, 28]} />
-      </mesh>
-      {LAWN_PATCHES.map((patch) => (
+      {patches.map((patch) => (
         <mesh
           key={`${patch.at[0]}-${patch.at[1]}`}
           rotation={[-Math.PI / 2, 0, 0]}
           position={[patch.at[0], 0.008, patch.at[1]]}
-          receiveShadow
+          receiveShadow={!lite}
           material={paint(patch.color, { roughness: 1 })}
         >
-          <circleGeometry args={[patch.radius, 18]} />
+          <circleGeometry args={[patch.radius, lite ? 10 : 18]} />
         </mesh>
       ))}
-      {[
-        [-9.5, -13.2, 2.4],
-        [9.2, -12.8, 2.2],
-        [-6.2, 18.5, 2.3],
-        [6.4, 20.2, 2.2],
-        [0.2, 26.5, 2.6],
-      ].map((hill, index) => (
+      {(lite
+        ? [
+            [-9.5, -13.2, 2.4],
+            [9.2, -12.8, 2.2],
+            [0.2, 26.5, 2.6],
+          ]
+        : [
+            [-9.5, -13.2, 2.4],
+            [9.2, -12.8, 2.2],
+            [-6.2, 18.5, 2.3],
+            [6.4, 20.2, 2.2],
+            [0.2, 26.5, 2.6],
+          ]
+      ).map((hill, index) => (
         <mesh
           key={index}
           position={[hill[0]!, -0.4, hill[1]!]}
           scale={[hill[2]!, 0.42, hill[2]! * 0.72]}
-          receiveShadow
+          receiveShadow={!lite}
           material={paint(index % 2 === 0 ? '#6fbf55' : '#4c9a3c', { roughness: 1 })}
         >
-          <sphereGeometry args={[1, 12, 8]} />
+          <sphereGeometry args={[1, lite ? 8 : 12, lite ? 6 : 8]} />
         </mesh>
       ))}
-      {MEADOW_RIM.map((tree) => {
+      {rim.map((tree) => {
         const position: Vec3 = [tree.at[0], 0, tree.at[1]]
         if (tree.kind === 'palm') return <PalmTree key={`${tree.at[0]}-${tree.at[1]}`} position={position} scale={tree.scale} />
         if (tree.kind === 'pine') return <PineTree key={`${tree.at[0]}-${tree.at[1]}`} position={position} scale={tree.scale} />

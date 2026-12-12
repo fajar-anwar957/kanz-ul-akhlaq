@@ -1,72 +1,127 @@
-import { useEffect, useMemo, useRef } from 'react'
-import { useLocation } from 'react-router-dom'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { ZuzuStage } from '../three/ZuzuStage'
 import { useZuzuCompanion } from '../state/zuzuCompanion'
 import { play } from '../sound'
 import { haptic } from '../haptics'
 import { openZuzuChat } from '../lib/openZuzuChat'
+import { speakCute, stopSpeaking } from '../speech'
+import { useT } from '../i18n'
+import { ZuzuSubtitles } from './ZuzuSubtitles'
+
+type Placement = 'hidden' | 'peek-left' | 'hang-top' | 'sneak-corner' | 'peek-back'
+
+const TIPS: Record<Exclude<Placement, 'hidden'>, string> = {
+  'peek-left': 'Psst! Tap me anytime if you want a tiny tip.',
+  'hang-top': 'Hi! I am hanging up here. Need a hint? Tap me!',
+  'sneak-corner': 'I sneak in to cheer you on. You are doing great!',
+  'peek-back': 'Want to go back? Tap the glowing Back button — or tap me and I will help!',
+}
 
 /**
- * Single app-level Zuzu host for activity screens (missions, play, games, world, etc.).
- * Hub (`/`) keeps its own buddy stage so the neighbourhood layout stays intact —
- * both share the same companion store so speech/reactions stay in sync.
- * One Canvas/mixer stays mounted while `mode` is stable (no remount on every path tick).
+ * App-level Zuzu — peeks / hangs / sneaks instead of sitting in a static box.
+ * Can coach navigation (including Back) with a soft spoken tip.
  */
 export function ZuzuCompanion() {
+  const { t } = useT()
   const location = useLocation()
+  const navigate = useNavigate()
   const gesture = useZuzuCompanion((s) => s.gesture)
   const mood = useZuzuCompanion((s) => s.mood)
   const speaking = useZuzuCompanion((s) => s.speaking)
   const flash = useZuzuCompanion((s) => s.flash)
   const react = useZuzuCompanion((s) => s.react)
   const lastEnterMode = useRef<string | null>(null)
+  const [tip, setTip] = useState('')
+  const [showTip, setShowTip] = useState(false)
 
-  const mode = useMemo(() => {
+  const placement = useMemo((): Placement => {
     const path = location.pathname
-    if (path === '/' || path.startsWith('/onboarding') || path.startsWith('/dev')) return 'hidden' as const
-    // Full-screen 3D story embed — keep Zuzu off the canvas.
-    if (/^\/stories\/[^/]+/.test(path)) return 'hidden' as const
-    if (path.startsWith('/play/')) return 'game' as const
-    if (path.startsWith('/world/')) return 'world' as const
-    if (path.startsWith('/missions') || path === '/play') return 'rail' as const
-    return 'rail' as const
+    if (path === '/' || path.startsWith('/onboarding') || path.startsWith('/choose-hero') || path.startsWith('/dev')) return 'hidden'
+    if (/^\/stories\/[^/]+/.test(path)) return 'hidden'
+    if (path.startsWith('/play/')) return 'sneak-corner'
+    if (path.startsWith('/world/')) return 'hang-top'
+    if (path === '/me' || path.startsWith('/parent') || path === '/thinking' || path === '/badges') return 'peek-back'
+    if (path.startsWith('/missions') || path === '/daily-tasks' || path === '/play') return 'peek-left'
+    return 'peek-left'
   }, [location.pathname])
 
   useEffect(() => {
-    if (mode === 'hidden') {
-      lastEnterMode.current = mode
+    if (placement === 'hidden') {
+      lastEnterMode.current = placement
+      setShowTip(false)
+      setTip('')
       return
     }
-    // Wave once per placement mode — not on every React re-render or speech tick.
-    if (lastEnterMode.current === mode) return
-    lastEnterMode.current = mode
+    if (lastEnterMode.current === placement) return
+    lastEnterMode.current = placement
     react('enter')
-  }, [mode, react])
+    // Soft entrance tip once per placement change (no heavy box label).
+    const line = TIPS[placement]
+    setTip(line)
+    setShowTip(true)
+    const hide = window.setTimeout(() => setShowTip(false), 5200)
+    return () => window.clearTimeout(hide)
+  }, [placement, react])
 
-  if (mode === 'hidden') return null
+  if (placement === 'hidden') return null
 
   const activeGesture = speaking ? 'talk' : gesture
   const activeMood = speaking ? 'talk' : mood
 
+  function helpNavigate() {
+    play('tap')
+    haptic(10)
+    if (placement === 'peek-back') {
+      const line = 'Sure! Tap the Back button up there — or I can take you home. Going back now!'
+      setTip(line)
+      setShowTip(true)
+      speakCute(line, {
+        lang: 'en',
+        onEnd: () => {
+          const idx = (window.history.state as { idx?: number } | null)?.idx
+          const canGoBack = typeof idx === 'number' ? idx > 0 : window.history.length > 1
+          if (canGoBack) navigate(-1)
+          else navigate('/')
+        },
+      })
+      return
+    }
+    openZuzuChat('wave')
+  }
+
+  function onZuzuTap() {
+    if (placement === 'peek-back') {
+      helpNavigate()
+      return
+    }
+    openZuzuChat('wave')
+  }
+
+  useEffect(() => () => stopSpeaking(), [])
+
   return (
     <aside
-      className={`zuzu-companion zuzu-companion--${mode}${flash !== 'none' ? ` flash-${flash}` : ''}${speaking ? ' is-talking' : ''}`}
+      className={`zuzu-companion zuzu-companion--${placement}${flash !== 'none' ? ` flash-${flash}` : ''}${speaking ? ' is-talking' : ''}`}
       aria-label="Zuzu companion"
     >
       <div className="zuzu-companion-stage">
         <ZuzuStage
-          key={mode}
-          size="md"
+          key={placement}
+          size="lg"
           transparent
+          crisp
           mood={activeMood}
           gesture={activeGesture}
-          onTap={() => openZuzuChat('wave')}
+          onTap={onZuzuTap}
         />
       </div>
-      <p className="zuzu-companion-label">
-        <strong>Zuzu</strong>
-        <span>{speaking ? 'is talking…' : flash === 'good' ? 'Great job!' : flash === 'bad' ? 'Try again!' : flash === 'reward' ? 'Yay!' : 'is with you'}</span>
-      </p>
+      {showTip && tip ? <ZuzuSubtitles key={tip} text={tip} className="zuzu-companion-subs" /> : null}
+      {placement === 'peek-back' ? (
+        <button type="button" className="zuzu-nav-help" onClick={helpNavigate}>
+          {t('back')}
+        </button>
+      ) : null}
     </aside>
   )
 }

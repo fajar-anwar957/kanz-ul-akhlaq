@@ -40,7 +40,7 @@
   {
    "id": "bilal_bag",
    "prop": "school_bag",
-   "at": "school_desk_1006"
+   "at": "desk_row_4"
   },
   {
    "id": "wrapper_clue",
@@ -57,23 +57,69 @@
   "shots": [
    {
     "shot": "wide",
-    "focus": "school_desk_area",
-    "duration_s": 4,
+    "focus": "Teacher Amina",
+    "duration_s": 2.4,
     "actors": [
+     {
+      "id": "Teacher Amina",
+      "spot": "teacher_desk",
+      "anim": "idle",
+      "face": "hero"
+     },
      {
       "id": "Shamma",
       "spot": "desk_row_2",
-      "anim": "idle"
+      "anim": "idle",
+      "face": "Teacher Amina"
      },
      {
       "id": "Bilal",
       "spot": "desk_row_4",
-      "anim": "laugh"
+      "anim": "idle",
+      "face": "Teacher Amina"
+     },
+     {
+      "id": "hero",
+      "spot": "desk_row_1",
+      "anim": "idle",
+      "face": "Teacher Amina"
+     }
+    ],
+    "lines": [
+     {
+      "speaker": "narrator",
+      "text": "A bright morning in the school classroom.",
+      "emotion": "calm"
+     }
+    ]
+   },
+   {
+    "shot": "wide",
+    "focus": "Bilal",
+    "duration_s": 2.5,
+    "actors": [
+     {
+      "id": "Shamma",
+      "spot": "desk_row_2",
+      "anim": "idle",
+      "face": "Bilal"
+     },
+     {
+      "id": "Bilal",
+      "spot": "desk_row_4",
+      "anim": "laugh",
+      "face": "Shamma"
      },
      {
       "id": "Teacher Amina",
       "spot": "teacher_desk",
       "anim": "idle"
+     },
+     {
+      "id": "hero",
+      "spot": "classroom_door",
+      "anim": "idle",
+      "face": "Bilal"
      }
     ],
     "lines": [
@@ -86,14 +132,33 @@
     "sfx": "classroom_chatter"
    },
    {
-    "shot": "closeup",
+    "shot": "two_shot",
     "focus": "Shamma",
-    "duration_s": 3,
+    "duration_s": 2.5,
     "actors": [
      {
       "id": "Shamma",
       "spot": "desk_row_2",
-      "anim": "surprised"
+      "anim": "surprised",
+      "face": "Bilal"
+     },
+     {
+      "id": "Bilal",
+      "spot": "desk_row_4",
+      "anim": "surprised",
+      "face": "Shamma"
+     },
+     {
+      "id": "Teacher Amina",
+      "spot": "teacher_desk",
+      "anim": "idle",
+      "face": "Shamma"
+     },
+     {
+      "id": "hero",
+      "spot": "classroom_door",
+      "anim": "worried",
+      "face": "Shamma"
      }
     ],
     "lines": [
@@ -107,17 +172,31 @@
    {
     "shot": "two_shot",
     "focus": "Shamma",
-    "duration_s": 4,
+    "duration_s": 2.8,
     "actors": [
      {
       "id": "Shamma",
       "spot": "desk_row_2",
-      "anim": "sad"
+      "anim": "sad",
+      "face": "Bilal"
      },
      {
       "id": "Bilal",
       "spot": "desk_row_4",
-      "anim": "surprised"
+      "anim": "worried",
+      "face": "Shamma"
+     },
+     {
+      "id": "Teacher Amina",
+      "spot": "teacher_desk",
+      "anim": "thinking",
+      "face": "Shamma"
+     },
+     {
+      "id": "hero",
+      "spot": "classroom_door",
+      "anim": "worried",
+      "face": "Shamma"
      }
     ],
     "lines": [
@@ -136,12 +215,31 @@
    {
     "shot": "over_shoulder",
     "focus": "Teacher Amina",
-    "duration_s": 4,
+    "duration_s": 2.8,
     "actors": [
      {
       "id": "Teacher Amina",
       "spot": "teacher_desk",
-      "anim": "talk"
+      "anim": "talk",
+      "face": "Shamma"
+     },
+     {
+      "id": "Shamma",
+      "spot": "desk_row_2",
+      "anim": "worried",
+      "face": "Teacher Amina"
+     },
+     {
+      "id": "Bilal",
+      "spot": "desk_row_4",
+      "anim": "worried",
+      "face": "Teacher Amina"
+     },
+     {
+      "id": "hero",
+      "spot": "classroom_door",
+      "anim": "thinking",
+      "face": "Teacher Amina"
      }
     ],
     "lines": [
@@ -155,12 +253,31 @@
    {
     "shot": "closeup",
     "focus": "hero",
-    "duration_s": 2,
+    "duration_s": 2.6,
     "actors": [
      {
       "id": "hero",
-      "spot": "classroom_door",
-      "anim": "wave"
+      "spot": "desk_row_1",
+      "anim": "talk",
+      "face": "Teacher Amina"
+     },
+     {
+      "id": "Teacher Amina",
+      "spot": "teacher_desk",
+      "anim": "happy",
+      "face": "hero"
+     },
+     {
+      "id": "Shamma",
+      "spot": "desk_row_2",
+      "anim": "worried",
+      "face": "hero"
+     },
+     {
+      "id": "Bilal",
+      "spot": "desk_row_4",
+      "anim": "idle",
+      "face": "hero"
      }
     ],
     "lines": [
@@ -318,6 +435,38 @@
         "speaker": "Bilal",
         "text": "I borrowed it to sharpen it nicely for Shamma's birthday card. Then I forgot. I should have asked first.",
         "emotion": "sorry"
+       }
+      ]
+     },
+     {
+      "shot": "closeup",
+      "focus": "Bilal",
+      "duration_s": 3.2,
+      "actors": [
+       {
+        "id": "hero",
+        "spot": "desk_row_3",
+        "anim": "idle",
+        "face": "Bilal"
+       },
+       {
+        "id": "Bilal",
+        "spot": "desk_row_4",
+        "anim": "worried",
+        "face": "hero"
+       },
+       {
+        "id": "Shamma",
+        "spot": "desk_row_2",
+        "anim": "surprised",
+        "face": "Bilal"
+       }
+      ],
+      "lines": [
+       {
+        "speaker": "hero",
+        "text": "The pink pencil is here, inside Bilal's bag.",
+        "emotion": "surprised"
        }
       ]
      },

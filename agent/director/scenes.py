@@ -19,8 +19,14 @@ focus must be one cast id, the word hero, one stand spot, or one look spot from 
 Never use focus center, centre, all, family, everyone, room, group, or both.
 Anim and line emotion are only: cry, worried, happy, angry, thinking, surprised, sad, laugh
 (plus idle, talk, sit, wave, point, walk for anim if nobody is feeling something yet).
-duration_s is a number from 4 to 5.
+duration_s is only a silent fallback (about 2 to 3.5). The player advances when speech ends — never pad empty time between shots.
 Every spoken line is 6 to 18 words, in a child-friendly voice. A single word is only Oh, No, or Wait.
+Prefer one speaker per shot. If two people speak in one camera setup, put both lines in lines[] in order.
+focus must be the person who is speaking. Keep the other cast members in actors[] on every dialogue shot so the camera can frame the speaker WITH friends (never leave a speaking child alone in an empty closeup).
+When the story uses a pencil or a school bag, the cutscene must SHOW both catalog props (they already exist as models):
+- `school_bag` comes from worlds/bag. It sits on the desk spot of the child who has it.
+- `pencil` comes from worlds/pencil. It starts hidden inside that bag, then a later shot shows it in the child's hand or on the desk when it is found.
+Write one shot that looks at the bag on the desk, and one shot that looks at the pencil as it is revealed. Say "the bag" and "the pencil" in those lines. Do not invent a different bag or pencil.
 Every character keeps one personality. A little brother can be playful but scared. A grandfather can be gentle and funny. Use the VOICES you are given.
 Never put an id in dialogue. Do not say home_shelf_1, story_glasses, or any word with an underscore. Say "the shelf" and "the glasses".
 Islamic phrases, only when they truly fit: MashaAllah for praise, InshaAllah for the future, JazakAllah for thanks, SubhanAllah for wonder.
@@ -232,8 +238,23 @@ def rewrite_act(
 def _context(listener: dict[str, Any], plan: dict[str, Any], hero_name: str, pair: int) -> str:
     catalog = load_catalog()
     voices = " | ".join(voice_hint(c["id"], catalog) for c in plan["cast"])
-    return "\n".join(
-        [
+    staged = [
+        p
+        for p in (plan.get("props") or ([plan.get("prop")] if plan.get("prop") else []))
+        if isinstance(p, dict) and p.get("prop")
+    ]
+    prop_line = ""
+    if staged:
+        prop_line = "PROPS TO SHOW ON SCREEN: " + ", ".join(
+            f"{p.get('prop')} (id {p.get('id')}) at {p.get('at')}" for p in staged
+        )
+        if any(p.get("prop") in {"pencil", "school_bag"} for p in staged):
+            prop_line += (
+                ". school_bag is the bag model from worlds/bag, on the desk. "
+                "pencil is the pencil model from worlds/pencil, hidden in that bag until a shot reveals it. "
+                "Write a shot on the bag and a shot on the pencil."
+            )
+    lines = [
             style_examples(pair),
             f"HERO NAME (speaker): {hero_name}. ACTOR ID: hero.",
             "WHAT HAPPENED: " + listener["what_happened"],
@@ -244,8 +265,10 @@ def _context(listener: dict[str, Any], plan: dict[str, Any], hero_name: str, pai
             "LOOK SPOTS (hands-on steps use these spots and objects): " + ", ".join(plan["look"][:30]),
             "BEATS:\n" + "\n".join(f"- {b}" for b in plan["beats"]),
             "VOICES: " + voices,
-        ]
-    )
+    ]
+    if prop_line:
+        lines.append(prop_line)
+    return "\n".join(lines)
 
 
 def _speaker_id(raw: Any, hero_name: str, cast_ids: set[str]) -> str:
