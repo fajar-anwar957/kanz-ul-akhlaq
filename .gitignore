@@ -1,5 +1,36 @@
+node_modules
+dist
+.DS_Store
+*.local
+.vscode/*
+!.vscode/extensions.json
+public/worlds/_backup
+public/models/_backup
+worlds/originals/
+*.tmp.glb
+tmp/
+/worlds/
+
+# Secrets
 .env
+.env.local
+agent/.env
+agent/memory_report_agent/.env
+
+# Python
 __pycache__/
-*.pyc
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+agent/**/__pycache__/
+
+# Agent runtime output
+agent/logs/
+agent/output/
+agent/eval/output/
+agent/data/
+
+# Python virtual env (Mac/Linux)
 .venv/
-test_runs/
+agent/.venv/

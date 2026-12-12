@@ -1,0 +1,487 @@
+{
+  "version": 1,
+  "heroes": [
+    {
+      "id": "Yusuf",
+      "best_friend": "Bilal"
+    },
+    {
+      "id": "Mariyam",
+      "best_friend": "Hiba"
+    }
+  ],
+  "characters": [
+    {
+      "id": "Ammi",
+      "age": 35,
+      "role": "mother",
+      "personality": "warm and patient"
+    },
+    {
+      "id": "Abbu",
+      "age": 38,
+      "role": "father",
+      "personality": "kind and steady"
+    },
+    {
+      "id": "Hamza",
+      "age": 6,
+      "role": "little_brother",
+      "personality": "playful"
+    },
+    {
+      "id": "Dada Jan",
+      "age": 70,
+      "role": "grandfather",
+      "personality": "gentle and wise"
+    },
+    {
+      "id": "Dadi Jan",
+      "age": 68,
+      "role": "grandmother",
+      "personality": "caring"
+    },
+    {
+      "id": "Uncle Saeed",
+      "age": 45,
+      "role": "neighbour",
+      "personality": "friendly"
+    },
+    {
+      "id": "Teacher Amina",
+      "age": 42,
+      "role": "teacher",
+      "personality": "firm but kind"
+    },
+    {
+      "id": "Shamma",
+      "age": 10,
+      "role": "classmate",
+      "personality": "cheerful"
+    },
+    {
+      "id": "Bilal",
+      "age": 10,
+      "role": "best_friend",
+      "personality": "cheerful and playful",
+      "notes": "Yusuf's best friend. Use bilal.glb animations: Idle, Walk, Talking, Wave."
+    },
+    {
+      "id": "Hiba",
+      "age": 10,
+      "role": "best_friend",
+      "personality": "kind"
+    },
+    {
+      "id": "Zara",
+      "age": 9,
+      "role": "friend",
+      "personality": "sensitive"
+    },
+    {
+      "id": "Uncle Jameel",
+      "age": 50,
+      "role": "shopkeeper",
+      "personality": "honest"
+    },
+    {
+      "id": "Ahmed Bhai",
+      "age": 20,
+      "role": "helper",
+      "personality": "respectful"
+    },
+    {
+      "id": "Doggi",
+      "also": [
+        "Dogi"
+      ],
+      "age": 3,
+      "role": "dog",
+      "personality": "playful and loyal"
+    },
+    {
+      "id": "Billu",
+      "age": 1,
+      "role": "kitten",
+      "personality": "curious"
+    },
+    {
+      "id": "Hen",
+      "age": 1,
+      "role": "hen",
+      "personality": "gentle",
+      "notes": "Yard hen (chicken.glb). Kindness to animals: feeding grain, collecting eggs gently, closing the coop gate."
+    },
+    {
+      "id": "Calf",
+      "age": 1,
+      "role": "calf",
+      "personality": "gentle and thirsty",
+      "notes": "Outdoor yard calf. Kindness: water_bowl, shade, gentle hands."
+    },
+    {
+      "id": "the thief",
+      "age": 30,
+      "role": "stranger_threat",
+      "personality": "sneaky",
+      "notes": "City only. Staying-safe stories — child tells a trusted adult."
+    },
+    {
+      "id": "Ali",
+      "role": "classmate",
+      "places": [
+        "school"
+      ]
+    }
+  ],
+  "animals": [
+    {
+      "id": "Hen",
+      "kind": "hen",
+      "model": "chicken.glb",
+      "place": "home",
+      "spot": "courtyard",
+      "stories": [
+        "feeding grain",
+        "collecting eggs gently",
+        "closing the coop gate"
+      ]
+    },
+    {
+      "id": "Doggi",
+      "kind": "dog",
+      "place": "home"
+    },
+    {
+      "id": "Billu",
+      "kind": "kitten",
+      "place": "home"
+    }
+  ],
+  "places": [
+    {
+      "id": "outdoor",
+      "name": "Yard",
+      "ready": true
+    },
+    {
+      "id": "home",
+      "name": "Home",
+      "ready": true
+    },
+    {
+      "id": "home_rooms",
+      "name": "Family Rooms",
+      "ready": true
+    },
+    {
+      "id": "kitchen",
+      "name": "Kitchen",
+      "ready": true
+    },
+    {
+      "id": "mosque",
+      "name": "Mosque",
+      "ready": true
+    },
+    {
+      "id": "city",
+      "name": "City street",
+      "ready": true
+    },
+    {
+      "id": "school",
+      "name": "School",
+      "ready": true
+    },
+    {
+      "id": "bedroom",
+      "name": "Mariyam's bedroom",
+      "ready": true
+    },
+    {
+      "id": "modern_room",
+      "name": "Family rooms",
+      "ready": true
+    }
+  ],
+  "spots": {
+    "outdoor": [
+      "door",
+      "path",
+      "tree"
+    ],
+    "home": [
+      "table",
+      "coffee_table",
+      "door",
+      "entrance",
+      "sofa",
+      "armchair",
+      "tv",
+      "bookcase",
+      "window_corner",
+      "courtyard",
+      "door_bedroom",
+      "door_kitchen",
+      "door_rooms"
+    ],
+    "home_rooms": [
+      "table",
+      "door",
+      "sofa"
+    ],
+    "kitchen": [
+      "table",
+      "counter",
+      "door"
+    ],
+    "mosque": [
+      "entrance",
+      "courtyard",
+      "prayer_mat",
+      "prayer_hall",
+      "mihrab",
+      "shoe_rack",
+      "wudu",
+      "wudu_tap",
+      "prayer_shelf",
+      "prayer_caps",
+      "quran_shelf"
+    ],
+    "city": [
+      "street",
+      "market",
+      "park",
+      "plaza",
+      "pavement",
+      "zebra_crossing",
+      "uncle_saeed_shop_counter",
+      "shamma_park_swing"
+    ],
+    "school": [
+      "classroom_door",
+      "teacher_desk",
+      "board_front",
+      "desk_row_1",
+      "desk_row_2",
+      "desk_row_3",
+      "desk_row_4",
+      "desk_row_5",
+      "window_side",
+      "school_gate",
+      "yard_bench_1",
+      "yard_bench_2",
+      "yard_bench_3",
+      "yard_bench_4",
+      "professor_aslam_teacher_desk",
+      "aunty_amina_board",
+      "entrance",
+      "courtyard"
+    ],
+    "bedroom": [
+      "bed",
+      "desk",
+      "door"
+    ],
+    "modern_room": [
+      "table",
+      "door",
+      "sofa"
+    ]
+  },
+  "place_aliases": {
+    "home_outside": "home",
+    "home_exterior": "home",
+    "home_inside": "home",
+    "home_interior": "home",
+    "classroom": "school",
+    "school_yard": "school",
+    "school_interior": "school",
+    "park": "city",
+    "street": "city",
+    "baqala": "city",
+    "market": "city",
+    "masjid": "mosque",
+    "masjid_outside": "mosque",
+    "masjid_inside": "mosque"
+  },
+  "spot_aliases": {
+    "school_bench": "bench",
+    "school_door": "door",
+    "kitchen_table": "table",
+    "park_bench": "park",
+    "neighbour_door": "street",
+    "garden_corner": "courtyard",
+    "swing": "park",
+    "home_door": "door",
+    "water_tap": "path",
+    "sink": "counter",
+    "fridge": "counter",
+    "shoe_rack": "door",
+    "window": "sofa",
+    "window_corner": "window_corner",
+    "coffee_table": "coffee_table",
+    "armchair": "armchair",
+    "bookcase": "bookcase",
+    "tv": "tv",
+    "entrance": "entrance",
+    "bin": "park",
+    "playground": "bench",
+    "masjid_gate": "entrance",
+    "shoe_area": "courtyard",
+    "steps": "entrance",
+    "fruit_shelf": "market",
+    "sidewalk": "street",
+    "corner": "street",
+    "coop": "courtyard",
+    "hen": "courtyard",
+    "chicken": "courtyard",
+    "school_gate": "gate",
+    "classroom_door": "door",
+    "teacher_desk": "armchair",
+    "board_front": "entrance",
+    "desk_row_1": "sofa",
+    "desk_row_2": "armchair",
+    "yard_centre": "path",
+    "living_room_sofa": "sofa",
+    "classroom_front": "door",
+    "playground_centre": "bench",
+    "kitchen_counter": "counter",
+    "kitchen_sink": "counter",
+    "kitchen_shelf": "counter",
+    "bedroom_desk": "desk",
+    "bedroom_bed": "bed",
+    "toy_shelf": "desk",
+    "city_street": "street",
+    "city_market": "market",
+    "city_park": "park",
+    "safe_shop": "market",
+    "water_bowl": "path"
+  },
+  "actions": [
+    {
+      "id": "walk_to",
+      "animation": "Walk"
+    },
+    {
+      "id": "talk",
+      "animation": "Talking"
+    },
+    {
+      "id": "give_item",
+      "animation": "Idle"
+    },
+    {
+      "id": "pick_up",
+      "animation": "Idle"
+    },
+    {
+      "id": "put_down",
+      "animation": "Idle"
+    },
+    {
+      "id": "wave",
+      "animation": "Wave"
+    },
+    {
+      "id": "sit",
+      "animation": "Idle"
+    },
+    {
+      "id": "help_up",
+      "animation": "Idle"
+    },
+    {
+      "id": "clean",
+      "animation": "Idle"
+    },
+    {
+      "id": "pray",
+      "animation": "Idle"
+    },
+    {
+      "id": "choose",
+      "animation": "Idle"
+    }
+  ],
+  "items": [
+    "roti",
+    "water_bowl",
+    "water_bottle",
+    "book",
+    "trash",
+    "toy",
+    "dates",
+    "money_coin",
+    "lost_wallet",
+    "flower",
+    "pencil",
+    "egg",
+    "eggs",
+    "prayer_cap",
+    "cap",
+    "cake",
+    "cake_slice",
+    "bag",
+    "gift",
+    "shaving"
+  ],
+  "values": {
+    "honesty": {
+      "meaning": "Tell the truth kindly, even when it is hard.",
+      "good": "Admit you broke the cup.",
+      "bad": "Blame someone else."
+    },
+    "kindness": {
+      "meaning": "Be gentle and helpful to people.",
+      "good": "Comfort a sad friend.",
+      "bad": "Ignore someone who needs help."
+    },
+    "kindness_to_animals": {
+      "meaning": "Care for animals with gentle hands.",
+      "good": "Give Billu water.",
+      "bad": "Splash water at Billu."
+    },
+    "respect_for_elders": {
+      "meaning": "Speak softly and help older people.",
+      "good": "Open the door for Dada Jan.",
+      "bad": "Walk past without greeting."
+    },
+    "cleanliness": {
+      "meaning": "Keep places tidy and clean.",
+      "good": "Pick up trash and put it in the bin.",
+      "bad": "Leave wrappers on the ground."
+    },
+    "sharing": {
+      "meaning": "Let others enjoy what you have.",
+      "good": "Share a snack with Hamza.",
+      "bad": "Keep everything for yourself."
+    },
+    "patience": {
+      "meaning": "Wait calmly for your turn.",
+      "good": "Wait for the swing.",
+      "bad": "Push ahead of others."
+    },
+    "gratitude": {
+      "meaning": "Say thank you and notice good things.",
+      "good": "Thank Ammi for lunch.",
+      "bad": "Take food without a word."
+    },
+    "helping": {
+      "meaning": "Lend a hand when someone needs it.",
+      "good": "Carry bags for Teacher Amina.",
+      "bad": "Walk away when asked for help."
+    },
+    "keeping_promises": {
+      "meaning": "Do what you said you would do.",
+      "good": "Return the borrowed book.",
+      "bad": "Forget and keep it."
+    },
+    "forgiveness": {
+      "meaning": "Let go of anger when someone is truly sorry.",
+      "good": "Fix a toy together after a friend apologises.",
+      "bad": "Stay angry when someone tries to make things right."
+    }
+  }
+}

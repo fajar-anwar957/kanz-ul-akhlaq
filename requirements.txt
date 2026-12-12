@@ -1,1 +1,0 @@
-An AI travel agent for Muslim families from South Asia that plans the whole trip: visas, routes, halal food, prayer, and public transport, in simple language.

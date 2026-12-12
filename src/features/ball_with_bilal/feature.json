@@ -1,0 +1,10 @@
+{
+  "id": "ball_with_bilal",
+  "title": "Ball with Bilal",
+  "goal": "Pass the ball with Bilal 5 times in the park",
+  "hint": "Stand near the ball, kick it toward Bilal, then kick again when it comes back.",
+  "place": "city",
+  "zone": "park_fountain_area",
+  "object_ids": ["city_park_bench"],
+  "duration_sec": 100
+}

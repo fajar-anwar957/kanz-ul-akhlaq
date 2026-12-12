@@ -1,0 +1,9 @@
+{
+  "text": "{\"difficulty\":\"easy\",\"world\":\"home\",\"summary\":\"At home there is litter on the floor and hamza feels sad. Yusuf can pick up the litter and put it in the bin.\",\"situation_text\":\"You are at home. Litter is on the floor near the bin. Hamza looks sad. Ammi stands nearby.\",\"characters\":[{\"id\":\"hero_yusuf\",\"mood\":\"idle\",\"place\":\"centre\"},{\"id\":\"hamza\",\"mood\":\"sad\",\"place\":\"left\"},{\"id\":\"ammi\",\"mood\":\"idle\",\"place\":\"right\"}],\"objects\":[{\"id\":\"litter\",\"place\":\"front\"},{\"id\":\"bin\",\"place\":\"back\"}],\"good_actions\":[{\"action\":\"pick_up\",\"target\":\"litter\",\"points\":5},{\"action\":\"put_in_bin\",\"target\":\"litter\",\"points\":5}],\"tempting_wrong_actions\":[{\"action\":\"ignore\",\"target\":\"litter\",\"consequence\":\"hamza looks sad.\"}],\"max_points\":10}",
+  "provider": "groq_small",
+  "model": "openai/gpt-oss-20b",
+  "prompt_tokens": 3259,
+  "completion_tokens": 726,
+  "total_tokens": 3985,
+  "agent": "areeba_action"
+}

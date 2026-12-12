@@ -1,0 +1,162 @@
+{
+  "morning": {
+    "en": [
+      "Assalamu alaikum. A small good thing is enough today.",
+      "Billu yawned. He is ready when you are.",
+      "The day is a clear page. We can write kindly.",
+      "I saved a smile for you.",
+      "One mission can light the whole morning.",
+      "Let us start soft and steady.",
+      "Your name makes this house brighter.",
+      "Today we practice, we do not rush."
+    ],
+    "ur": [
+      "السلام علیکم۔ آج ایک چھوٹی اچھی بات کافی ہے۔",
+      "بلو نے جمائی لی۔ وہ تیار ہے جب تم تیار ہو۔",
+      "دن ایک صاف صفحہ ہے۔ ہم مہربانی سے لکھ سکتے ہیں۔",
+      "میں نے تمہارے لیے مسکراہٹ بچا کر رکھی۔",
+      "ایک مشن پوری صبح روشن کر سکتا ہے۔",
+      "نرمی اور ثبات سے شروع کریں۔",
+      "تمہارا نام اس گھر کو روشن کرتا ہے۔",
+      "آج ہم مشق کریں گے، جلدی نہیں۔"
+    ],
+    "roman": [
+      "Assalamu alaikum. Aaj ek chhoti achi baat kafi hai.",
+      "Billu ne jamai li. Woh tayyar hai jab tum tayyar ho.",
+      "Din ek saaf safha hai. Hum meherbani se likh sakte hain.",
+      "Maine tumhare liye muskuraahat bacha kar rakhi.",
+      "Ek mission poori subah roshan kar sakta hai.",
+      "Narmi aur sabat se shuru karen.",
+      "Tumhara naam is ghar ko roshan karta hai.",
+      "Aaj hum mashq karen ge, jaldi nahi."
+    ]
+  },
+  "mission_done": {
+    "en": [
+      "MashaAllah. That was a real good deed.",
+      "Billu saw you. His tail is happy.",
+      "You did the kind thing. I am proud in a quiet way.",
+      "One more bright mark on today.",
+      "That choice made the house softer.",
+      "Thank you for trying with your whole heart.",
+      "I will remember this moment.",
+      "Good work. Rest your hands a second."
+    ],
+    "ur": [
+      "ماشاء اللہ۔ یہ سچی نیکی تھی۔",
+      "بلو نے دیکھا۔ اس کی دم خوش ہے۔",
+      "تم نے مہربان کام کیا۔ میں خاموش فخر محسوس کرتا ہوں۔",
+      "آج پر ایک اور روشن نشان۔",
+      "اس فیصلے نے گھر کو نرم کیا۔",
+      "پورے دل سے کوشش کا شکریہ۔",
+      "میں یہ لمحہ یاد رکھوں گا۔",
+      "شاباش۔ ہاتھ ایک سیکنڈ آرام کریں۔"
+    ],
+    "roman": [
+      "MashaAllah. Yeh sachi neki thi.",
+      "Billu ne dekha. Us ki dum khush hai.",
+      "Tum ne meherban kaam kiya. Main khamosh fakhar mehsoos karta hoon.",
+      "Aaj par ek aur roshan nishan.",
+      "Is faisle ne ghar ko narm kiya.",
+      "Poore dil se koshish ka shukriya.",
+      "Main yeh lamha yaad rakhoon ga.",
+      "Shabash. Haath ek second aaram karen."
+    ]
+  },
+  "all_done": {
+    "en": [
+      "All three missions are done. MashaAllah.",
+      "The day looks golden from here.",
+      "Billu wants a tiny party in his bowl.",
+      "You finished the plan. That is brave and gentle.",
+      "I am cheering with both hands.",
+      "The garden felt that. Something new can grow.",
+      "Rest now. You earned a quiet smile.",
+      "Tomorrow can be smaller. Today was enough."
+    ],
+    "ur": [
+      "تینوں مشن ہو گئے۔ ماشاء اللہ۔",
+      "یہاں سے دن سنہرا لگتا ہے۔",
+      "بلو اپنے پیالے میں چھوٹی پارٹی چاہتا ہے۔",
+      "تم نے منصوبہ پورا کیا۔ یہ بہادر اور نرم ہے۔",
+      "میں دونوں ہاتھوں سے خوش ہو رہا ہوں۔",
+      "باغ نے محسوس کیا۔ کچھ نیا اگ سکتا ہے۔",
+      "اب آرام کرو۔ تم نے خاموش مسکراہٹ کمائی۔",
+      "کل چھوٹا ہو سکتا ہے۔ آج کافی تھا۔"
+    ],
+    "roman": [
+      "Teenon mission ho gaye. MashaAllah.",
+      "Yahan se din sunhra lagta hai.",
+      "Billu apne pyale mein chhoti party chahta hai.",
+      "Tum ne plan poora kiya. Yeh bahadur aur narm hai.",
+      "Main dono haathon se khush ho raha hoon.",
+      "Bagh ne mehsoos kiya. Kuch naya ug sakta hai.",
+      "Ab aaram karo. Tum ne khamosh muskuraahat kamai.",
+      "Kal chhota ho sakta hai. Aaj kafi tha."
+    ]
+  },
+  "streak_lost": {
+    "en": [
+      "We missed a day. That is alright. I am still here.",
+      "Billu looked a little quiet. A small hello will help.",
+      "No scolding. Just a fresh start.",
+      "The flame can light again from one kind act.",
+      "Come sit with us. We begin softly.",
+      "Yesterday can rest. Today is open.",
+      "I saved your place.",
+      "One tiny mission is a whole new streak."
+    ],
+    "ur": [
+      "ایک دن رہ گیا۔ کوئی بات نہیں۔ میں اب بھی یہاں ہوں۔",
+      "بلو تھوڑا خاموش لگا۔ ایک چھوٹا سلام مدد کرے گا۔",
+      "کوئی ڈانٹ نہیں۔ بس نئی شروعات۔",
+      "ایک مہربان کام سے شعلہ پھر جل سکتا ہے۔",
+      "آؤ ہمارے پاس بیٹھو۔ ہم نرمی سے شروع کریں۔",
+      "کل آرام کر سکتا ہے۔ آج کھلا ہے۔",
+      "میں نے تمہاری جگہ بچا کر رکھی۔",
+      "ایک چھوٹا مشن نیا سلسلہ ہے۔"
+    ],
+    "roman": [
+      "Ek din reh gaya. Koi baat nahi. Main ab bhi yahan hoon.",
+      "Billu thora khamosh laga. Ek chhota salam madad kare ga.",
+      "Koi daant nahi. Bas nai shuruat.",
+      "Ek meherban kaam se shola phir jal sakta hai.",
+      "Aao hamare paas baitho. Hum narmi se shuru karen.",
+      "Kal aaram kar sakta hai. Aaj khula hai.",
+      "Maine tumhari jagah bacha kar rakhi.",
+      "Ek chhota mission naya silsila hai."
+    ]
+  },
+  "night": {
+    "en": [
+      "The day is folding its blanket.",
+      "You did what you could. That is enough.",
+      "Billu is curling up. You can too.",
+      "Tomorrow I will keep a small idea ready.",
+      "Sleep with a light heart.",
+      "I liked walking beside you today.",
+      "The lamps can rest. So can you.",
+      "Assalamu alaikum, until morning."
+    ],
+    "ur": [
+      "دن اپنی چادر موڑ رہا ہے۔",
+      "تم نے جتنا ہو سکا کیا۔ یہ کافی ہے۔",
+      "بلو گول ہو رہا ہے۔ تم بھی ہو سکتے ہو۔",
+      "کل میں ایک چھوٹا خیال تیار رکھوں گا۔",
+      "ہلکے دل کے ساتھ سو جاؤ۔",
+      "آج تمہارے ساتھ چلنا اچھا لگا۔",
+      "چراغ آرام کر سکتے ہیں۔ تم بھی۔",
+      "السلام علیکم، صبح تک۔"
+    ],
+    "roman": [
+      "Din apni chadar mor raha hai.",
+      "Tum ne jitna ho saka kiya. Yeh kafi hai.",
+      "Billu gol ho raha hai. Tum bhi ho sakte ho.",
+      "Kal main ek chhota khayal tayyar rakhoon ga.",
+      "Halke dil ke sath so jao.",
+      "Aaj tumhare sath chalna acha laga.",
+      "Chiragh aaram kar sakte hain. Tum bhi.",
+      "Assalamu alaikum, subah tak."
+    ]
+  }
+}

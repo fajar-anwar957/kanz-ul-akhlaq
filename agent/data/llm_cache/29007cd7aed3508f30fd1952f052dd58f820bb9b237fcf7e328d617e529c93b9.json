@@ -1,0 +1,9 @@
+{
+  "text": "{\"ok\":true,\"agent\":\"smoke\"}",
+  "provider": "groq",
+  "model": "openai/gpt-oss-120b",
+  "prompt_tokens": 93,
+  "completion_tokens": 67,
+  "total_tokens": 160,
+  "agent": "fajar_coach"
+}

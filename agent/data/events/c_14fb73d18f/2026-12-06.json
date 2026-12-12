@@ -1,0 +1,78 @@
+{
+  "child_id": "c_14fb73d18f",
+  "date": "2026-12-06",
+  "events": [
+    {
+      "type": "choice_made",
+      "choice_id": "return_wallet",
+      "points": 5,
+      "t": 12.0,
+      "received_at": "2026-12-06T09:04:05.736650+00:00",
+      "recipe_id": "story-lost-wallet"
+    },
+    {
+      "type": "hint",
+      "t": 8.0,
+      "received_at": "2026-12-06T09:04:05.736901+00:00",
+      "recipe_id": "story-lost-wallet"
+    },
+    {
+      "type": "action",
+      "detail": "gave wallet to Ammi",
+      "t": 20.0,
+      "received_at": "2026-12-06T09:04:05.736916+00:00",
+      "recipe_id": "story-lost-wallet"
+    },
+    {
+      "type": "choice_made",
+      "choice_id": "keep_swing",
+      "points": -1,
+      "t": 5.0,
+      "received_at": "2026-12-06T09:04:05.955411+00:00",
+      "recipe_id": "story-share-swing"
+    },
+    {
+      "type": "choice_made",
+      "choice_id": "share_with_hamza",
+      "points": 4,
+      "t": 15.0,
+      "received_at": "2026-12-06T09:04:05.955460+00:00",
+      "recipe_id": "story-share-swing"
+    }
+  ],
+  "sessions": [
+    {
+      "recipe_id": "story-lost-wallet",
+      "title": "story-lost-wallet",
+      "value": null,
+      "finished": true,
+      "abandoned": false,
+      "points": null
+    },
+    {
+      "recipe_id": "story-share-swing",
+      "title": "story-share-swing",
+      "value": null,
+      "finished": true,
+      "abandoned": false,
+      "points": null
+    }
+  ],
+  "real_life_tasks": [
+    {
+      "task": "Shared crayons with Hamza",
+      "done": true,
+      "at": "2026-12-06"
+    },
+    {
+      "task": "Share a toy",
+      "instruction": "Share a toy with your sibling for a little while.",
+      "done": true,
+      "task_id": "t_93d92b295fca",
+      "photo_id": "ph_dc5ca0a340b5",
+      "description": "The image shows abstract brown and beige shapes that do not clearly depict children or a toy.",
+      "value": "sharing",
+      "at": "2026-12-06"
+    }
+  ]
+}

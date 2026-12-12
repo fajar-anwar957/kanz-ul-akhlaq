@@ -1,0 +1,9 @@
+{
+  "text": "{\n  \"child_id\": \"c005\",\n  \"value_focus\": \"gratitude\",\n  \"activity_type\": \"spot\",\n  \"difficulty\": \"medium\",\n  \"agents_to_call\": [\n    \"story\",\n    \"spot\"\n  ],\n  \"used_parent_advice\": false,\n  \"tell_parent\": false,\n  \"reason\": \"A spot activity focusing on gratitude will help reinforce positive habits.\"\n}",
+  "provider": "groq",
+  "model": "openai/gpt-oss-120b",
+  "prompt_tokens": 843,
+  "completion_tokens": 373,
+  "total_tokens": 1216,
+  "agent": "fajar_coach"
+}

@@ -1,0 +1,9 @@
+{
+  "text": "{\"difficulty\":\"easy\",\"world\":\"park\",\"summary\":\"You see a wrapper by the bench. The neighbour is worried about the dirty park. You must decide to clean it or play with the ball.\",\"quest_title\":\"Pick Up the Litter\",\"characters\":[{\"id\":\"hero\",\"mood\":\"idle\",\"place\":\"centre\"},{\"id\":\"friend_boy\",\"mood\":\"happy\",\"place\":\"right\"}]}",
+  "provider": "groq_small",
+  "model": "openai/gpt-oss-20b",
+  "prompt_tokens": 5133,
+  "completion_tokens": 900,
+  "total_tokens": 6033,
+  "agent": "fatima_quest"
+}

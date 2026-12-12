@@ -1,0 +1,351 @@
+{
+ "version": 1,
+ "status": "DRAFT: every entry must be checked by a qualified teacher before children see it. Set verified to true only after checking the Arabic text, the English meaning and the reference.",
+ "rules": [
+  "The agents may ONLY use entries from this file. They must never write, invent or paraphrase a hadith or ayah themselves.",
+  "Only entries with verified true are shown to children.",
+  "Show the Arabic text first (large, with harakat), then the simple English meaning, then the reference.",
+  "Reference numbers follow the common sunnah.com numbering."
+ ],
+ "entries": [
+  {
+   "id": "honesty_paradise",
+   "type": "hadith",
+   "arabic": "عَلَيْكُمْ بِالصِّدْقِ، فَإِنَّ الصِّدْقَ يَهْدِي إِلَى الْبِرِّ، وَإِنَّ الْبِرَّ يَهْدِي إِلَى الْجَنَّةِ",
+   "english": "Always tell the truth, because truthfulness leads to goodness, and goodness leads to Paradise.",
+   "reference": "Sahih Muslim 2607",
+   "values": [
+    "honesty"
+   ],
+   "verified": false,
+   "checked_by": null
+  },
+  {
+   "id": "leave_doubt",
+   "type": "hadith",
+   "arabic": "دَعْ مَا يَرِيبُكَ إِلَى مَا لَا يَرِيبُكَ",
+   "english": "Leave what makes you doubt, for what does not make you doubt.",
+   "reference": "Jami at-Tirmidhi 2518; Sunan an-Nasai 5711",
+   "values": [
+    "honesty",
+    "staying_safe"
+   ],
+   "verified": false,
+   "checked_by": null
+  },
+  {
+   "id": "amanah_quran",
+   "type": "quran",
+   "arabic": "إِنَّ اللَّهَ يَأْمُرُكُمْ أَن تُؤَدُّوا الْأَمَانَاتِ إِلَىٰ أَهْلِهَا",
+   "english": "Indeed, Allah commands you to return trusts to their owners.",
+   "reference": "Quran, Surah An-Nisa 4:58",
+   "values": [
+    "honesty",
+    "keeping_promises"
+   ],
+   "verified": false,
+   "checked_by": null
+  },
+  {
+   "id": "mercy_earth",
+   "type": "hadith",
+   "arabic": "الرَّاحِمُونَ يَرْحَمُهُمُ الرَّحْمَنُ، ارْحَمُوا مَنْ فِي الْأَرْضِ يَرْحَمْكُمْ مَنْ فِي السَّمَاءِ",
+   "english": "The merciful are shown mercy by the Most Merciful. Be merciful to those on the earth, and the One above the heavens will have mercy on you.",
+   "reference": "Jami at-Tirmidhi 1924; Sunan Abi Dawud 4941",
+   "values": [
+    "kindness",
+    "kindness_to_animals"
+   ],
+   "verified": false,
+   "checked_by": null
+  },
+  {
+   "id": "no_mercy_no_mercy",
+   "type": "hadith",
+   "arabic": "مَنْ لَا يَرْحَمُ لَا يُرْحَمُ",
+   "english": "Whoever is not merciful will not be shown mercy.",
+   "reference": "Sahih al-Bukhari 5997; Sahih Muslim 2318",
+   "values": [
+    "kindness",
+    "kindness_to_animals"
+   ],
+   "verified": false,
+   "checked_by": null
+  },
+  {
+   "id": "every_living_thing",
+   "type": "hadith",
+   "arabic": "فِي كُلِّ كَبِدٍ رَطْبَةٍ أَجْرٌ",
+   "english": "There is a reward for kindness to every living creature.",
+   "reference": "Sahih al-Bukhari 2363; Sahih Muslim 2244",
+   "values": [
+    "kindness_to_animals"
+   ],
+   "verified": false,
+   "checked_by": null
+  },
+  {
+   "id": "respect_elders",
+   "type": "hadith",
+   "arabic": "لَيْسَ مِنَّا مَنْ لَمْ يَرْحَمْ صَغِيرَنَا وَيُوَقِّرْ كَبِيرَنَا",
+   "english": "He is not one of us who does not show mercy to our young and respect to our elders.",
+   "reference": "Jami at-Tirmidhi 1919",
+   "values": [
+    "respect_for_elders"
+   ],
+   "verified": false,
+   "checked_by": null
+  },
+  {
+   "id": "parents_dua",
+   "type": "quran",
+   "arabic": "وَقُل رَّبِّ ارْحَمْهُمَا كَمَا رَبَّيَانِي صَغِيرًا",
+   "english": "And say: My Lord, have mercy on them as they raised me when I was small.",
+   "reference": "Quran, Surah Al-Isra 17:24",
+   "values": [
+    "respect_for_elders"
+   ],
+   "verified": false,
+   "checked_by": null
+  },
+  {
+   "id": "love_for_brother",
+   "type": "hadith",
+   "arabic": "لَا يُؤْمِنُ أَحَدُكُمْ حَتَّى يُحِبَّ لِأَخِيهِ مَا يُحِبُّ لِنَفْسِهِ",
+   "english": "None of you truly believes until he loves for his brother what he loves for himself.",
+   "reference": "Sahih al-Bukhari 13; Sahih Muslim 45",
+   "values": [
+    "sharing",
+    "kindness"
+   ],
+   "verified": false,
+   "checked_by": null
+  },
+  {
+   "id": "gifts_love",
+   "type": "hadith",
+   "arabic": "تَهَادَوْا تَحَابُّوا",
+   "english": "Give gifts to one another, and you will love one another.",
+   "reference": "Al-Adab al-Mufrad 594",
+   "values": [
+    "sharing",
+    "gratitude"
+   ],
+   "verified": false,
+   "checked_by": null
+  },
+  {
+   "id": "smile_charity",
+   "type": "hadith",
+   "arabic": "تَبَسُّمُكَ فِي وَجْهِ أَخِيكَ لَكَ صَدَقَةٌ",
+   "english": "Your smile in the face of your brother is a charity.",
+   "reference": "Jami at-Tirmidhi 1956",
+   "values": [
+    "kindness"
+   ],
+   "verified": false,
+   "checked_by": null
+  },
+  {
+   "id": "good_word",
+   "type": "hadith",
+   "arabic": "الْكَلِمَةُ الطَّيِّبَةُ صَدَقَةٌ",
+   "english": "A kind word is a charity.",
+   "reference": "Sahih al-Bukhari 2989; Sahih Muslim 1009",
+   "values": [
+    "kindness",
+    "honesty"
+   ],
+   "verified": false,
+   "checked_by": null
+  },
+  {
+   "id": "remove_harm",
+   "type": "hadith",
+   "arabic": "وَتُمِيطُ الْأَذَى عَنِ الطَّرِيقِ صَدَقَةٌ",
+   "english": "Removing something harmful from the path is a charity.",
+   "reference": "Sahih Muslim 1009",
+   "values": [
+    "cleanliness",
+    "helping"
+   ],
+   "verified": false,
+   "checked_by": null
+  },
+  {
+   "id": "cleanliness_faith",
+   "type": "hadith",
+   "arabic": "الطُّهُورُ شَطْرُ الْإِيمَانِ",
+   "english": "Cleanliness is half of faith.",
+   "reference": "Sahih Muslim 223",
+   "values": [
+    "cleanliness"
+   ],
+   "verified": false,
+   "checked_by": null
+  },
+  {
+   "id": "every_good_charity",
+   "type": "hadith",
+   "arabic": "كُلُّ مَعْرُوفٍ صَدَقَةٌ",
+   "english": "Every good deed is a charity.",
+   "reference": "Sahih al-Bukhari 6021; Sahih Muslim 1005",
+   "values": [
+    "helping"
+   ],
+   "verified": false,
+   "checked_by": null
+  },
+  {
+   "id": "allah_helps",
+   "type": "hadith",
+   "arabic": "وَاللَّهُ فِي عَوْنِ الْعَبْدِ مَا كَانَ الْعَبْدُ فِي عَوْنِ أَخِيهِ",
+   "english": "Allah helps a person as long as that person helps his brother.",
+   "reference": "Sahih Muslim 2699",
+   "values": [
+    "helping"
+   ],
+   "verified": false,
+   "checked_by": null
+  },
+  {
+   "id": "thank_people",
+   "type": "hadith",
+   "arabic": "لَا يَشْكُرُ اللَّهَ مَنْ لَا يَشْكُرُ النَّاسَ",
+   "english": "Whoever does not thank people does not thank Allah.",
+   "reference": "Sunan Abi Dawud 4811",
+   "values": [
+    "gratitude"
+   ],
+   "verified": false,
+   "checked_by": null
+  },
+  {
+   "id": "dont_be_angry",
+   "type": "hadith",
+   "arabic": "لَا تَغْضَبْ",
+   "english": "Do not become angry.",
+   "reference": "Sahih al-Bukhari 6116",
+   "values": [
+    "patience"
+   ],
+   "verified": false,
+   "checked_by": null
+  },
+  {
+   "id": "strong_one",
+   "type": "hadith",
+   "arabic": "لَيْسَ الشَّدِيدُ بِالصُّرَعَةِ، إِنَّمَا الشَّدِيدُ الَّذِي يَمْلِكُ نَفْسَهُ عِنْدَ الْغَضَبِ",
+   "english": "The strong person is not the one who wins a wrestle. The strong person is the one who controls himself when angry.",
+   "reference": "Sahih al-Bukhari 6114; Sahih Muslim 2609",
+   "values": [
+    "patience"
+   ],
+   "verified": false,
+   "checked_by": null
+  },
+  {
+   "id": "gentleness",
+   "type": "hadith",
+   "arabic": "إِنَّ اللَّهَ رَفِيقٌ يُحِبُّ الرِّفْقَ فِي الْأَمْرِ كُلِّهِ",
+   "english": "Allah is gentle and loves gentleness in all matters.",
+   "reference": "Sahih al-Bukhari 6927; Sahih Muslim 2165",
+   "values": [
+    "kindness",
+    "patience"
+   ],
+   "verified": false,
+   "checked_by": null
+  },
+  {
+   "id": "say_good_or_silent",
+   "type": "hadith",
+   "arabic": "مَنْ كَانَ يُؤْمِنُ بِاللَّهِ وَالْيَوْمِ الْآخِرِ فَلْيَقُلْ خَيْرًا أَوْ لِيَصْمُتْ",
+   "english": "Whoever believes in Allah and the Last Day, let him say something good or stay quiet.",
+   "reference": "Sahih al-Bukhari 6018; Sahih Muslim 47",
+   "values": [
+    "kindness",
+    "respect_for_elders"
+   ],
+   "verified": false,
+   "checked_by": null
+  },
+  {
+   "id": "safe_from_tongue",
+   "type": "hadith",
+   "arabic": "الْمُسْلِمُ مَنْ سَلِمَ الْمُسْلِمُونَ مِنْ لِسَانِهِ وَيَدِهِ",
+   "english": "A Muslim is the one from whose tongue and hands other people are safe.",
+   "reference": "Sahih al-Bukhari 10; Sahih Muslim 40",
+   "values": [
+    "kindness",
+    "respect_for_elders"
+   ],
+   "verified": false,
+   "checked_by": null
+  },
+  {
+   "id": "believers_building",
+   "type": "hadith",
+   "arabic": "الْمُؤْمِنُ لِلْمُؤْمِنِ كَالْبُنْيَانِ يَشُدُّ بَعْضُهُ بَعْضًا",
+   "english": "Believers are like a building, each part holding up the other.",
+   "reference": "Sahih al-Bukhari 481; Sahih Muslim 2585",
+   "values": [
+    "helping",
+    "staying_safe"
+   ],
+   "verified": false,
+   "checked_by": null
+  },
+  {
+   "id": "keep_promise_quran",
+   "type": "quran",
+   "arabic": "وَأَوْفُوا بِالْعَهْدِ ۖ إِنَّ الْعَهْدَ كَانَ مَسْئُولًا",
+   "english": "And keep your promises, for you will be asked about every promise.",
+   "reference": "Quran, Surah Al-Isra 17:34",
+   "values": [
+    "keeping_promises"
+   ],
+   "verified": false,
+   "checked_by": null
+  },
+  {
+   "id": "forgive_quran",
+   "type": "quran",
+   "arabic": "وَلْيَعْفُوا وَلْيَصْفَحُوا ۗ أَلَا تُحِبُّونَ أَن يَغْفِرَ اللَّهُ لَكُمْ",
+   "english": "Let them forgive and overlook. Would you not love for Allah to forgive you?",
+   "reference": "Quran, Surah An-Nur 24:22",
+   "values": [
+    "forgiveness",
+    "kindness"
+   ],
+   "verified": false,
+   "checked_by": null
+  },
+  {
+   "id": "spread_salam",
+   "type": "hadith",
+   "arabic": "أَفْشُوا السَّلَامَ بَيْنَكُمْ",
+   "english": "Spread the greeting of peace (salam) among yourselves.",
+   "reference": "Sahih Muslim 54",
+   "values": [
+    "kindness",
+    "respect_for_elders"
+   ],
+   "verified": false,
+   "checked_by": null
+  },
+  {
+   "id": "best_to_family",
+   "type": "hadith",
+   "arabic": "خَيْرُكُمْ خَيْرُكُمْ لِأَهْلِهِ",
+   "english": "The best of you are those who are best to their families.",
+   "reference": "Jami at-Tirmidhi 3895",
+   "values": [
+    "helping",
+    "respect_for_elders"
+   ],
+   "verified": false,
+   "checked_by": null
+  }
+ ]
+}

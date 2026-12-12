@@ -1,0 +1,104 @@
+{
+  "worlds": [
+    {
+      "id": "outdoor_yard",
+      "name": "Sunny Yard",
+      "built": true,
+      "module": "outdoor",
+      "scale": 1,
+      "position": { "x": 0, "y": 0, "z": 0 },
+      "rotationY": 0,
+      "spawn": { "x": 0, "y": 0, "z": 6 },
+      "camera": { "mode": "follow", "distance": 8, "height": 5, "lookAtHeight": 1.2 },
+      "lighting": "day",
+      "tags": ["park", "yard", "outdoor"]
+    },
+    {
+      "id": "cosy_room",
+      "name": "Cosy Room",
+      "file": "cosy_room.glb",
+      "scale": 1,
+      "position": { "x": 0, "y": 0, "z": 0 },
+      "rotationY": 0,
+      "spawn": { "x": 0, "y": 0, "z": 2.5 },
+      "camera": { "mode": "follow", "distance": 5, "height": 3.2, "lookAtHeight": 1.1 },
+      "lighting": "warm_indoor",
+      "tags": ["home", "living", "room", "indoor"]
+    },
+    {
+      "id": "mosque",
+      "name": "Mosque Exterior",
+      "file": "mosque/exterior.glb",
+      "scale": 1,
+      "position": { "x": 0, "y": 0, "z": 0 },
+      "rotationY": 0,
+      "spawn": { "x": 0, "y": 0, "z": 15.5 },
+      "camera": { "mode": "follow", "distance": 18, "height": 9.5, "lookAtHeight": 2.2 },
+      "lighting": "warm_day",
+      "tags": ["mosque", "outdoor"]
+    },
+    {
+      "id": "mosque_interior",
+      "name": "Mosque Interior",
+      "file": "mosque/interior.glb",
+      "scale": 1,
+      "position": { "x": 0, "y": 0, "z": 0 },
+      "rotationY": 0,
+      "spawn": { "x": 5.3, "y": 0, "z": 9.5 },
+      "camera": { "mode": "follow", "distance": 2.4, "height": 1.6, "lookAtHeight": 1.1 },
+      "lighting": "indoor_soft",
+      "tags": ["mosque", "indoor"]
+    },
+    {
+      "id": "kitchen",
+      "name": "Warm Kitchen",
+      "file": "kitchen/interior.glb",
+      "scale": 1,
+      "position": { "x": 0, "y": 0, "z": 0 },
+      "rotationY": 0,
+      "spawn": { "x": -1.8, "y": 0, "z": 10.5 },
+      "camera": { "mode": "follow", "distance": 6.5, "height": 3.8, "lookAtHeight": 1.2 },
+      "lighting": "warm_indoor",
+      "tags": ["kitchen", "home", "indoor"]
+    },
+    {
+      "id": "kitchen_built",
+      "name": "Warm Kitchen (built)",
+      "built": true,
+      "module": "kitchen",
+      "scale": 1,
+      "position": { "x": 0, "y": 0, "z": 0 },
+      "rotationY": 0,
+      "spawn": { "x": 0, "y": 0, "z": 3 },
+      "camera": { "mode": "follow", "distance": 5.5, "height": 3.4, "lookAtHeight": 1.1 },
+      "lighting": "warm_indoor",
+      "tags": ["kitchen", "built"]
+    },
+    {
+      "id": "bedroom_built",
+      "name": "Kids Bedroom",
+      "built": true,
+      "module": "bedroom",
+      "scale": 1,
+      "position": { "x": 0, "y": 0, "z": 0 },
+      "rotationY": 0,
+      "spawn": { "x": 0, "y": 0, "z": 2.5 },
+      "camera": { "mode": "follow", "distance": 5, "height": 3.2, "lookAtHeight": 1.1 },
+      "lighting": "warm_indoor",
+      "tags": ["bedroom", "home", "indoor"]
+    },
+    {
+      "id": "mosque_built",
+      "name": "Little Mosque (built)",
+      "built": true,
+      "module": "mosque",
+      "scale": 1,
+      "position": { "x": 0, "y": 0, "z": 0 },
+      "rotationY": 0,
+      "spawn": { "x": 0, "y": 0, "z": 4 },
+      "camera": { "mode": "follow", "distance": 7, "height": 4.5, "lookAtHeight": 1.2 },
+      "lighting": "day",
+      "tags": ["mosque", "built"]
+    }
+  ]
+}

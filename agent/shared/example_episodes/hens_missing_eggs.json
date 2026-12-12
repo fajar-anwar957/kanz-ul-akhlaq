@@ -1,0 +1,882 @@
+{
+  "version": 3,
+  "episode_id": "gold-hens-missing-eggs",
+  "recipe_id": "gold-hens-missing-eggs",
+  "hero": "Mariyam",
+  "title": "The Hens' Missing Eggs",
+  "value": "helping",
+  "place": "outdoor",
+  "zone": "yard_calf_pen",
+  "main_mechanic": "quest",
+  "intro_text": "Find the hens' eggs safely",
+  "goal": "Find the hens' eggs safely",
+  "cast": [
+    {
+      "id": "Hen",
+      "role_in_story": "hen clucking about empty nest",
+      "feeling": "upset",
+      "secret_or_reason": "She hid one egg under the coop straw"
+    },
+    {
+      "id": "Calf",
+      "role_in_story": "curious calf who nosed the nest",
+      "feeling": "playful",
+      "secret_or_reason": "He bumped the nest while chasing flies"
+    },
+    {
+      "id": "Dadi Jan",
+      "role_in_story": "asks for careful helpers in the yard",
+      "feeling": "gentle",
+      "secret_or_reason": "She needs eggs for breakfast guests"
+    }
+  ],
+  "intro_cutscene": {
+    "shots": [
+      {
+        "shot": "wide",
+        "focus": "Hen",
+        "duration_s": 3,
+        "actors": [
+          {
+            "id": "Dadi Jan",
+            "spot": "coop",
+            "anim": "idle"
+          },
+          {
+            "id": "Hen",
+            "spot": "egg_nest",
+            "anim": "idle"
+          },
+          {
+            "id": "Calf",
+            "spot": "coop",
+            "anim": "idle"
+          }
+        ],
+        "lines": []
+      },
+      {
+        "shot": "two_shot",
+        "focus": "Dadi Jan",
+        "duration_s": 3,
+        "actors": [
+          {
+            "id": "Dadi Jan",
+            "spot": "coop",
+            "anim": "talk"
+          },
+          {
+            "id": "Hen",
+            "spot": "egg_nest",
+            "anim": "idle"
+          }
+        ],
+        "lines": [
+          {
+            "speaker": "Dadi Jan",
+            "text": "The nest looks empty — where are the eggs?",
+            "emotion": "worried"
+          }
+        ]
+      },
+      {
+        "shot": "closeup",
+        "focus": "Hen",
+        "duration_s": 3,
+        "actors": [
+          {
+            "id": "Hen",
+            "spot": "coop",
+            "anim": "talk"
+          },
+          {
+            "id": "Calf",
+            "spot": "egg_nest",
+            "anim": "idle"
+          }
+        ],
+        "lines": [
+          {
+            "speaker": "Hen",
+            "text": "*anxious cluck*",
+            "emotion": "upset"
+          }
+        ]
+      },
+      {
+        "shot": "over_shoulder",
+        "focus": "Calf",
+        "duration_s": 3,
+        "actors": [
+          {
+            "id": "Calf",
+            "spot": "coop",
+            "anim": "talk"
+          },
+          {
+            "id": "Dadi Jan",
+            "spot": "egg_nest",
+            "anim": "idle"
+          }
+        ],
+        "lines": [
+          {
+            "speaker": "Calf",
+            "text": "*innocent blink*",
+            "emotion": "playful"
+          }
+        ]
+      },
+      {
+        "shot": "pan",
+        "focus": "Dadi Jan",
+        "duration_s": 3,
+        "actors": [
+          {
+            "id": "Dadi Jan",
+            "spot": "coop",
+            "anim": "talk"
+          },
+          {
+            "id": "Hen",
+            "spot": "egg_nest",
+            "anim": "idle"
+          }
+        ],
+        "lines": [
+          {
+            "speaker": "Dadi Jan",
+            "text": "Search kindly. No running near the coop.",
+            "emotion": "calm"
+          }
+        ]
+      }
+    ]
+  },
+  "problem_card": {
+    "title": "Missing eggs",
+    "goal": "Find the hens' eggs safely"
+  },
+  "variables": {
+    "trust": 0,
+    "friendship": 0,
+    "courage": 0
+  },
+  "twist": {
+    "scene_id": "s_choice",
+    "description": "The hen had tucked eggs deeper after Calf bumped the nest — nobody stole them."
+  },
+  "scenes": [
+    {
+      "id": "s1",
+      "zone": "yard_calf_pen",
+      "activity_zone": "yard_calf_pen",
+      "place": "outdoor",
+      "goal": "Meet the problem",
+      "goal_text": "Meet the problem and listen",
+      "narration": "Find the hens' eggs safely",
+      "characters": [
+        {
+          "name": "Hen",
+          "spot": "coop",
+          "state": "idle"
+        },
+        {
+          "name": "Calf",
+          "spot": "egg_nest",
+          "state": "idle"
+        },
+        {
+          "name": "Dadi Jan",
+          "spot": "yard_centre",
+          "state": "idle"
+        }
+      ],
+      "dialogue": [
+        {
+          "speaker": "Dadi Jan",
+          "text": "The nest looks empty — where are the eggs?"
+        }
+      ],
+      "steps": [
+        {
+          "type": "go_to",
+          "target": "coop",
+          "spot": "coop"
+        },
+        {
+          "type": "talk",
+          "with": "Dadi Jan",
+          "character": "Dadi Jan",
+          "lines": [
+            {
+              "speaker": "Dadi Jan",
+              "text": "The nest looks empty — where are the eggs?",
+              "emotion": "worried"
+            },
+            {
+              "speaker": "hero",
+              "text": "I can help.",
+              "emotion": "kind"
+            }
+          ]
+        },
+        {
+          "type": "pick_up",
+          "item": "eggs",
+          "spot": "egg_nest",
+          "target": "outdoor_egg_nest"
+        }
+      ],
+      "next": "s2"
+    },
+    {
+      "id": "s2",
+      "zone": "yard_calf_pen",
+      "activity_zone": "yard_calf_pen",
+      "place": "outdoor",
+      "goal": "Investigate",
+      "goal_text": "Investigate with clues",
+      "narration": "Clues appear if you look slowly. Watch for the eggs and any gift of kindness.",
+      "characters": [
+        {
+          "name": "Hen",
+          "spot": "coop",
+          "state": "watching"
+        },
+        {
+          "name": "Calf",
+          "spot": "egg_nest",
+          "state": "watching"
+        }
+      ],
+      "dialogue": [
+        {
+          "speaker": "Calf",
+          "text": "Look carefully."
+        }
+      ],
+      "steps": [
+        {
+          "type": "inspect",
+          "object": "outdoor_egg_nest",
+          "reveal_text": "Straw is scattered outside the coop door."
+        },
+        {
+          "type": "find",
+          "item": "eggs",
+          "hiding_spots": [
+            "outdoor_egg_nest",
+            "outdoor_coop",
+            "outdoor_water_bowl",
+            "outdoor_garden_patch",
+            "outdoor_kennel"
+          ],
+          "correct": "outdoor_egg_nest",
+          "clues": [
+            {
+              "at": "outdoor_coop",
+              "text": "Straw is scattered outside the coop door."
+            },
+            {
+              "at": "outdoor_water_bowl",
+              "text": "A bit of shell dust near the bowl."
+            },
+            {
+              "at": "outdoor_garden_patch",
+              "text": "Calf hoof prints in soft mud."
+            },
+            {
+              "at": "outdoor_egg_nest",
+              "text": "Two warm eggs tucked under straw."
+            }
+          ]
+        },
+        {
+          "type": "place",
+          "item": "eggs",
+          "spot": "coop",
+          "target": "outdoor_coop"
+        },
+        {
+          "type": "follow",
+          "who": "Hen",
+          "to": "coop",
+          "character": "Hen",
+          "spot": "coop"
+        }
+      ],
+      "next": "s_choice"
+    },
+    {
+      "id": "s_choice",
+      "zone": "yard_calf_pen",
+      "activity_zone": "yard_calf_pen",
+      "place": "outdoor",
+      "goal": "Moral choice",
+      "goal_text": "Face the dilemma",
+      "is_twist": true,
+      "narration": "The hen had tucked eggs deeper after Calf bumped the nest — nobody stole them.",
+      "characters": [
+        {
+          "name": "Hen",
+          "spot": "coop",
+          "state": "waiting"
+        },
+        {
+          "name": "Calf",
+          "spot": "egg_nest",
+          "state": "waiting"
+        },
+        {
+          "name": "Dadi Jan",
+          "spot": "yard_centre",
+          "state": "waiting"
+        }
+      ],
+      "dialogue": [
+        {
+          "speaker": "Dadi Jan",
+          "text": "What will you choose?"
+        }
+      ],
+      "steps": [
+        {
+          "type": "talk",
+          "with": "Dadi Jan",
+          "character": "Dadi Jan"
+        },
+        {
+          "type": "choice",
+          "prompt": "Calf looks guilty. What do you say?",
+          "options": [
+            {
+              "id": "gentle",
+              "text": "Guide Calf away gently and return eggs to Dadi Jan",
+              "next": "end_gentle",
+              "set": {
+                "trust": 1
+              },
+              "points": {
+                "helping": 3
+              }
+            },
+            {
+              "id": "fence",
+              "text": "Ask Dadi Jan to latch the coop before blaming anyone",
+              "next": "end_latch",
+              "set": {
+                "trust": 1
+              },
+              "points": {
+                "helping": 2
+              }
+            },
+            {
+              "id": "shout",
+              "text": "Shout at Calf so he never comes near again",
+              "next": "end_shout",
+              "set": {},
+              "points": {}
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "end_gentle",
+      "zone": "yard_calf_pen",
+      "activity_zone": "yard_calf_pen",
+      "place": "outdoor",
+      "goal": "Guide Calf away gently and return eggs to Dadi Jan",
+      "goal_text": "Guide Calf away gently and return eggs to Dadi Jan",
+      "is_ending": true,
+      "narration": "Guide Calf away gently and return eggs to Dadi Jan",
+      "characters": [
+        {
+          "name": "Hen",
+          "spot": "coop",
+          "state": "idle"
+        }
+      ],
+      "dialogue": [
+        {
+          "speaker": "Hen",
+          "text": "Thank you for thinking carefully."
+        }
+      ],
+      "steps": [
+        {
+          "type": "wave",
+          "character": "Hen",
+          "spot": "coop"
+        }
+      ]
+    },
+    {
+      "id": "end_latch",
+      "zone": "yard_calf_pen",
+      "activity_zone": "yard_calf_pen",
+      "place": "outdoor",
+      "goal": "Ask Dadi Jan to latch the coop before blaming anyone",
+      "goal_text": "Ask Dadi Jan to latch the coop before blaming anyone",
+      "is_ending": true,
+      "narration": "Ask Dadi Jan to latch the coop before blaming anyone",
+      "characters": [
+        {
+          "name": "Hen",
+          "spot": "coop",
+          "state": "idle"
+        }
+      ],
+      "dialogue": [
+        {
+          "speaker": "Hen",
+          "text": "Thank you for thinking carefully."
+        }
+      ],
+      "steps": [
+        {
+          "type": "wave",
+          "character": "Hen",
+          "spot": "coop"
+        }
+      ]
+    },
+    {
+      "id": "end_shout",
+      "zone": "yard_calf_pen",
+      "activity_zone": "yard_calf_pen",
+      "place": "outdoor",
+      "goal": "Shout at Calf so he never comes near again",
+      "goal_text": "Shout at Calf so he never comes near again",
+      "is_ending": true,
+      "narration": "Shout at Calf so he never comes near again",
+      "characters": [
+        {
+          "name": "Hen",
+          "spot": "coop",
+          "state": "idle"
+        }
+      ],
+      "dialogue": [
+        {
+          "speaker": "Hen",
+          "text": "Thank you for thinking carefully."
+        }
+      ],
+      "steps": [
+        {
+          "type": "wave",
+          "character": "Hen",
+          "spot": "coop"
+        }
+      ]
+    }
+  ],
+  "endings": [
+    {
+      "id": "end_gentle",
+      "title": "Guide Calf away gently and return eggs to Dadi J",
+      "text": "Guide Calf away gently and return eggs to Dadi J",
+      "value_change": {
+        "helping": 1
+      },
+      "outro_cutscene": {
+        "shots": [
+          {
+            "shot": "wide",
+            "focus": "Hen",
+            "duration_s": 3,
+            "actors": [
+              {
+                "id": "Hen",
+                "spot": "coop",
+                "anim": "idle"
+              },
+              {
+                "id": "Mariyam",
+                "spot": "egg_nest",
+                "anim": "idle"
+              },
+              {
+                "id": "Calf",
+                "spot": "coop",
+                "anim": "idle"
+              }
+            ],
+            "lines": []
+          },
+          {
+            "shot": "two_shot",
+            "focus": "Hen",
+            "duration_s": 3,
+            "actors": [
+              {
+                "id": "Hen",
+                "spot": "coop",
+                "anim": "talk"
+              },
+              {
+                "id": "Mariyam",
+                "spot": "egg_nest",
+                "anim": "idle"
+              }
+            ],
+            "lines": [
+              {
+                "speaker": "Hen",
+                "text": "Guide Calf away gently and return eggs to Dadi Jan",
+                "emotion": "warm"
+              }
+            ]
+          },
+          {
+            "shot": "closeup",
+            "focus": "Hen",
+            "duration_s": 3,
+            "actors": [
+              {
+                "id": "Hen",
+                "spot": "coop",
+                "anim": "talk"
+              },
+              {
+                "id": "Mariyam",
+                "spot": "egg_nest",
+                "anim": "idle"
+              }
+            ],
+            "lines": [
+              {
+                "speaker": "Hen",
+                "text": "We learned something.",
+                "emotion": "thoughtful"
+              }
+            ]
+          },
+          {
+            "shot": "over_shoulder",
+            "focus": "Mariyam",
+            "duration_s": 3,
+            "actors": [
+              {
+                "id": "Mariyam",
+                "spot": "coop",
+                "anim": "talk"
+              },
+              {
+                "id": "Calf",
+                "spot": "egg_nest",
+                "anim": "idle"
+              }
+            ],
+            "lines": [
+              {
+                "speaker": "Mariyam",
+                "text": "I will remember this.",
+                "emotion": "hopeful"
+              }
+            ]
+          },
+          {
+            "shot": "pan",
+            "focus": "Calf",
+            "duration_s": 3,
+            "actors": [
+              {
+                "id": "Calf",
+                "spot": "coop",
+                "anim": "talk"
+              },
+              {
+                "id": "Hen",
+                "spot": "egg_nest",
+                "anim": "idle"
+              }
+            ],
+            "lines": [
+              {
+                "speaker": "Calf",
+                "text": "Assalamu alaikum.",
+                "emotion": "kind"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "end_latch",
+      "title": "Ask Dadi Jan to latch the coop before blaming an",
+      "text": "Ask Dadi Jan to latch the coop before blaming an",
+      "value_change": {
+        "helping": 1
+      },
+      "outro_cutscene": {
+        "shots": [
+          {
+            "shot": "wide",
+            "focus": "Hen",
+            "duration_s": 3,
+            "actors": [
+              {
+                "id": "Hen",
+                "spot": "coop",
+                "anim": "idle"
+              },
+              {
+                "id": "Mariyam",
+                "spot": "egg_nest",
+                "anim": "idle"
+              },
+              {
+                "id": "Calf",
+                "spot": "coop",
+                "anim": "idle"
+              }
+            ],
+            "lines": []
+          },
+          {
+            "shot": "two_shot",
+            "focus": "Hen",
+            "duration_s": 3,
+            "actors": [
+              {
+                "id": "Hen",
+                "spot": "coop",
+                "anim": "talk"
+              },
+              {
+                "id": "Mariyam",
+                "spot": "egg_nest",
+                "anim": "idle"
+              }
+            ],
+            "lines": [
+              {
+                "speaker": "Hen",
+                "text": "Ask Dadi Jan to latch the coop before blaming anyone",
+                "emotion": "warm"
+              }
+            ]
+          },
+          {
+            "shot": "closeup",
+            "focus": "Hen",
+            "duration_s": 3,
+            "actors": [
+              {
+                "id": "Hen",
+                "spot": "coop",
+                "anim": "talk"
+              },
+              {
+                "id": "Mariyam",
+                "spot": "egg_nest",
+                "anim": "idle"
+              }
+            ],
+            "lines": [
+              {
+                "speaker": "Hen",
+                "text": "We learned something.",
+                "emotion": "thoughtful"
+              }
+            ]
+          },
+          {
+            "shot": "over_shoulder",
+            "focus": "Mariyam",
+            "duration_s": 3,
+            "actors": [
+              {
+                "id": "Mariyam",
+                "spot": "coop",
+                "anim": "talk"
+              },
+              {
+                "id": "Calf",
+                "spot": "egg_nest",
+                "anim": "idle"
+              }
+            ],
+            "lines": [
+              {
+                "speaker": "Mariyam",
+                "text": "I will remember this.",
+                "emotion": "hopeful"
+              }
+            ]
+          },
+          {
+            "shot": "pan",
+            "focus": "Calf",
+            "duration_s": 3,
+            "actors": [
+              {
+                "id": "Calf",
+                "spot": "coop",
+                "anim": "talk"
+              },
+              {
+                "id": "Hen",
+                "spot": "egg_nest",
+                "anim": "idle"
+              }
+            ],
+            "lines": [
+              {
+                "speaker": "Calf",
+                "text": "Assalamu alaikum.",
+                "emotion": "kind"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "end_shout",
+      "title": "Shout at Calf so he never comes near again",
+      "text": "Shout at Calf so he never comes near again",
+      "value_change": {
+        "helping": 1
+      },
+      "outro_cutscene": {
+        "shots": [
+          {
+            "shot": "wide",
+            "focus": "Hen",
+            "duration_s": 3,
+            "actors": [
+              {
+                "id": "Hen",
+                "spot": "coop",
+                "anim": "idle"
+              },
+              {
+                "id": "Mariyam",
+                "spot": "egg_nest",
+                "anim": "idle"
+              },
+              {
+                "id": "Calf",
+                "spot": "coop",
+                "anim": "idle"
+              }
+            ],
+            "lines": []
+          },
+          {
+            "shot": "two_shot",
+            "focus": "Hen",
+            "duration_s": 3,
+            "actors": [
+              {
+                "id": "Hen",
+                "spot": "coop",
+                "anim": "talk"
+              },
+              {
+                "id": "Mariyam",
+                "spot": "egg_nest",
+                "anim": "idle"
+              }
+            ],
+            "lines": [
+              {
+                "speaker": "Hen",
+                "text": "Shout at Calf so he never comes near again",
+                "emotion": "warm"
+              }
+            ]
+          },
+          {
+            "shot": "closeup",
+            "focus": "Hen",
+            "duration_s": 3,
+            "actors": [
+              {
+                "id": "Hen",
+                "spot": "coop",
+                "anim": "talk"
+              },
+              {
+                "id": "Mariyam",
+                "spot": "egg_nest",
+                "anim": "idle"
+              }
+            ],
+            "lines": [
+              {
+                "speaker": "Hen",
+                "text": "We learned something.",
+                "emotion": "thoughtful"
+              }
+            ]
+          },
+          {
+            "shot": "over_shoulder",
+            "focus": "Mariyam",
+            "duration_s": 3,
+            "actors": [
+              {
+                "id": "Mariyam",
+                "spot": "coop",
+                "anim": "talk"
+              },
+              {
+                "id": "Calf",
+                "spot": "egg_nest",
+                "anim": "idle"
+              }
+            ],
+            "lines": [
+              {
+                "speaker": "Mariyam",
+                "text": "I will remember this.",
+                "emotion": "hopeful"
+              }
+            ]
+          },
+          {
+            "shot": "pan",
+            "focus": "Calf",
+            "duration_s": 3,
+            "actors": [
+              {
+                "id": "Calf",
+                "spot": "coop",
+                "anim": "talk"
+              },
+              {
+                "id": "Hen",
+                "spot": "egg_nest",
+                "anim": "idle"
+              }
+            ],
+            "lines": [
+              {
+                "speaker": "Calf",
+                "text": "Assalamu alaikum.",
+                "emotion": "kind"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "reflection_question": "How do we protect animals and still be gentle?",
+  "parent_note": "Talk about calm helping in the yard with animals.",
+  "reasoning_card": {
+    "acts": [
+      "intro_cutscene",
+      "investigate",
+      "moral_choice"
+    ],
+    "gold": true
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "id": "park_litter",
+  "title": "Park clean-up",
+  "goal": "Pick up 5 pieces of litter near the park bench",
+  "hint": "Look around the park bench — rubbish hides in the grass.",
+  "place": "city",
+  "zone": "park_fountain_area",
+  "object_ids": ["city_park_bench"],
+  "duration_sec": 90
+}

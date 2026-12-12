@@ -1,0 +1,958 @@
+{
+  "version": 3,
+  "episode_id": "gold-missing-pencil-classroom",
+  "recipe_id": "gold-missing-pencil-classroom",
+  "hero": "Yusuf",
+  "title": "The Missing Pencil",
+  "value": "honesty",
+  "place": "school",
+  "zone": "school_desk_area",
+  "main_mechanic": "quest",
+  "intro_text": "Help find Ali's pencil",
+  "goal": "Help find Ali's pencil",
+  "cast": [
+    {
+      "id": "Ali",
+      "role_in_story": "classmate whose new pencil is missing",
+      "feeling": "tearful",
+      "secret_or_reason": "He saved pocket money for that pencil"
+    },
+    {
+      "id": "Bilal",
+      "role_in_story": "best friend who borrowed the pencil to sharpen it",
+      "feeling": "nervous",
+      "secret_or_reason": "He wanted to surprise Ali with a sharp tip, then forgot"
+    },
+    {
+      "id": "Professor Aslam",
+      "role_in_story": "teacher who asks everyone to help look",
+      "feeling": "calm",
+      "secret_or_reason": "He watches for honesty with kindness"
+    }
+  ],
+  "intro_cutscene": {
+    "shots": [
+      {
+        "shot": "wide",
+        "focus": "Ali",
+        "duration_s": 3,
+        "actors": [
+          {
+            "id": "Ali",
+            "spot": "desk_row_1",
+            "anim": "idle"
+          },
+          {
+            "id": "Professor Aslam",
+            "spot": "desk_row_2",
+            "anim": "idle"
+          },
+          {
+            "id": "Bilal",
+            "spot": "desk_row_1",
+            "anim": "idle"
+          }
+        ],
+        "lines": []
+      },
+      {
+        "shot": "two_shot",
+        "focus": "Ali",
+        "duration_s": 3,
+        "actors": [
+          {
+            "id": "Ali",
+            "spot": "desk_row_1",
+            "anim": "talk"
+          },
+          {
+            "id": "Professor Aslam",
+            "spot": "desk_row_2",
+            "anim": "idle"
+          }
+        ],
+        "lines": [
+          {
+            "speaker": "Ali",
+            "text": "My new pencil is gone! I just got it yesterday.",
+            "emotion": "crying"
+          }
+        ]
+      },
+      {
+        "shot": "closeup",
+        "focus": "Professor Aslam",
+        "duration_s": 3,
+        "actors": [
+          {
+            "id": "Professor Aslam",
+            "spot": "desk_row_1",
+            "anim": "talk"
+          },
+          {
+            "id": "Bilal",
+            "spot": "desk_row_2",
+            "anim": "idle"
+          }
+        ],
+        "lines": [
+          {
+            "speaker": "Professor Aslam",
+            "text": "Everyone, please help Ali look carefully.",
+            "emotion": "calm"
+          }
+        ]
+      },
+      {
+        "shot": "over_shoulder",
+        "focus": "Bilal",
+        "duration_s": 3,
+        "actors": [
+          {
+            "id": "Bilal",
+            "spot": "desk_row_1",
+            "anim": "talk"
+          },
+          {
+            "id": "Ali",
+            "spot": "desk_row_2",
+            "anim": "idle"
+          }
+        ],
+        "lines": [
+          {
+            "speaker": "Bilal",
+            "text": "I… I will check over here.",
+            "emotion": "nervous"
+          }
+        ]
+      },
+      {
+        "shot": "pan",
+        "focus": "Ali",
+        "duration_s": 3,
+        "actors": [
+          {
+            "id": "Ali",
+            "spot": "desk_row_1",
+            "anim": "talk"
+          },
+          {
+            "id": "Professor Aslam",
+            "spot": "desk_row_2",
+            "anim": "idle"
+          }
+        ],
+        "lines": [
+          {
+            "speaker": "Ali",
+            "text": "It was green with a silver tip.",
+            "emotion": "sad"
+          }
+        ]
+      },
+      {
+        "shot": "closeup",
+        "focus": "Professor Aslam",
+        "duration_s": 3,
+        "actors": [
+          {
+            "id": "Professor Aslam",
+            "spot": "desk_row_1",
+            "anim": "talk"
+          },
+          {
+            "id": "Bilal",
+            "spot": "desk_row_2",
+            "anim": "idle"
+          }
+        ],
+        "lines": [
+          {
+            "speaker": "Professor Aslam",
+            "text": "Honesty helps more than guessing.",
+            "emotion": "warm"
+          }
+        ]
+      }
+    ]
+  },
+  "problem_card": {
+    "title": "The Missing Pencil",
+    "goal": "Help find Ali's pencil"
+  },
+  "variables": {
+    "trust": 0,
+    "friendship": 0,
+    "courage": 0
+  },
+  "twist": {
+    "scene_id": "s_choice",
+    "description": "Bilal borrowed the pencil to sharpen it as a surprise, then forgot."
+  },
+  "scenes": [
+    {
+      "id": "s1",
+      "zone": "school_desk_area",
+      "activity_zone": "school_desk_area",
+      "place": "school",
+      "goal": "Hear Ali's problem",
+      "goal_text": "Hear Ali's problem and agree to help",
+      "narration": "Break-time chatter fills the classroom. Ali's eyes are wet.",
+      "characters": [
+        {
+          "name": "Ali",
+          "spot": "desk_row_1",
+          "state": "sad"
+        },
+        {
+          "name": "Professor Aslam",
+          "spot": "teacher_desk",
+          "state": "concerned"
+        },
+        {
+          "name": "Bilal",
+          "spot": "desk_row_2",
+          "state": "worried"
+        }
+      ],
+      "dialogue": [
+        {
+          "speaker": "Ali",
+          "text": "My new pencil is gone!"
+        },
+        {
+          "speaker": "Professor Aslam",
+          "text": "Beta, everyone will help look."
+        }
+      ],
+      "steps": [
+        {
+          "type": "go_to",
+          "target": "desk_row_1",
+          "spot": "desk_row_1"
+        },
+        {
+          "type": "talk",
+          "with": "Ali",
+          "character": "Ali",
+          "lines": [
+            {
+              "speaker": "Ali",
+              "text": "It was on my desk after art.",
+              "emotion": "sad"
+            },
+            {
+              "speaker": "hero",
+              "text": "We will find it together.",
+              "emotion": "kind"
+            }
+          ]
+        },
+        {
+          "type": "sit",
+          "spot": "desk_row_1",
+          "target": "school_desk_1003"
+        },
+        {
+          "type": "stand",
+          "spot": "desk_row_1"
+        }
+      ],
+      "next": "s2"
+    },
+    {
+      "id": "s2",
+      "zone": "school_desk_area",
+      "activity_zone": "school_desk_area",
+      "place": "school",
+      "goal": "Search with clues",
+      "goal_text": "Follow the pencil shaving trail and find the pencil",
+      "narration": "Tiny pencil shavings glitter toward Bilal's bag.",
+      "characters": [
+        {
+          "name": "Ali",
+          "spot": "desk_row_1",
+          "state": "hopeful"
+        },
+        {
+          "name": "Bilal",
+          "spot": "desk_row_2",
+          "state": "nervous"
+        }
+      ],
+      "dialogue": [
+        {
+          "speaker": "Ali",
+          "text": "Look — shavings on the floor!"
+        }
+      ],
+      "steps": [
+        {
+          "type": "go_to",
+          "target": "classroom_bin",
+          "spot": "classroom_bin"
+        },
+        {
+          "type": "inspect",
+          "object": "school_bin",
+          "reveal_text": "Only paper scraps — but a shaving trail leads away."
+        },
+        {
+          "type": "find",
+          "item": "pencil",
+          "hiding_spots": [
+            "school_desk_1003",
+            "school_bin",
+            "school_shelf",
+            "school_bag_bilal",
+            "school_teacher_desk"
+          ],
+          "correct": "school_bag_bilal",
+          "clues": [
+            {
+              "at": "school_desk_1003",
+              "text": "Ali's desk is empty except for eraser dust."
+            },
+            {
+              "at": "school_bin",
+              "text": "A curl of green pencil shaving sticks to the rim."
+            },
+            {
+              "at": "school_shelf",
+              "text": "Books, no pencil — but more shavings on the floor."
+            },
+            {
+              "at": "school_bag_bilal",
+              "text": "The zipper is half open. Something green peeks out."
+            }
+          ]
+        },
+        {
+          "type": "pick_up",
+          "item": "pencil",
+          "spot": "bilal_bag",
+          "target": "school_bag_bilal"
+        },
+        {
+          "type": "wave",
+          "character": "Ali",
+          "spot": "desk_row_1"
+        }
+      ],
+      "next": "s_choice"
+    },
+    {
+      "id": "s_choice",
+      "zone": "school_desk_area",
+      "activity_zone": "school_desk_area",
+      "place": "school",
+      "goal": "Choose how to handle the find",
+      "goal_text": "Decide what to do about Bilal and the pencil",
+      "is_twist": true,
+      "narration": "The pencil is in Bilal's bag. He is your best friend.",
+      "characters": [
+        {
+          "name": "Bilal",
+          "spot": "desk_row_2",
+          "state": "scared"
+        },
+        {
+          "name": "Professor Aslam",
+          "spot": "teacher_desk",
+          "state": "watching"
+        },
+        {
+          "name": "Ali",
+          "spot": "desk_row_1",
+          "state": "waiting"
+        }
+      ],
+      "dialogue": [
+        {
+          "speaker": "Bilal",
+          "text": "Please… I can explain."
+        }
+      ],
+      "steps": [
+        {
+          "type": "talk",
+          "with": "Bilal",
+          "character": "Bilal",
+          "lines": [
+            {
+              "speaker": "Bilal",
+              "text": "I only wanted to sharpen it for Ali.",
+              "emotion": "ashamed"
+            }
+          ]
+        },
+        {
+          "type": "choice",
+          "prompt": "The pencil is in Bilal's bag. What do you do?",
+          "options": [
+            {
+              "id": "tell_teacher",
+              "text": "Tell Professor Aslam right away",
+              "next": "end_teacher",
+              "set": {
+                "trust": 1
+              },
+              "points": {
+                "honesty": 1
+              }
+            },
+            {
+              "id": "private",
+              "text": "Talk to Bilal privately first, then tell the truth kindly",
+              "next": "end_kind",
+              "set": {
+                "friendship": 2,
+                "trust": 2
+              },
+              "points": {
+                "honesty": 3,
+                "helping": 1
+              }
+            },
+            {
+              "id": "hide",
+              "text": "Slip the pencil back and say nothing",
+              "next": "end_hide",
+              "set": {},
+              "points": {}
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "end_kind",
+      "zone": "school_desk_area",
+      "activity_zone": "school_desk_area",
+      "place": "school",
+      "goal": "Kind honesty ending",
+      "goal_text": "Bilal explains; Ali forgives",
+      "is_ending": true,
+      "narration": "Bilal tells the truth. Ali hugs him. Professor Aslam smiles.",
+      "characters": [
+        {
+          "name": "Ali",
+          "spot": "desk_row_1",
+          "state": "happy"
+        },
+        {
+          "name": "Bilal",
+          "spot": "desk_row_2",
+          "state": "relieved"
+        },
+        {
+          "name": "Professor Aslam",
+          "spot": "teacher_desk",
+          "state": "proud"
+        }
+      ],
+      "dialogue": [
+        {
+          "speaker": "Professor Aslam",
+          "text": "MashaAllah. Honesty with kindness."
+        }
+      ],
+      "steps": [
+        {
+          "type": "give",
+          "character": "Ali",
+          "item": "pencil",
+          "spot": "desk_row_1"
+        },
+        {
+          "type": "give_item",
+          "character": "Ali",
+          "item": "pencil",
+          "spot": "desk_row_1"
+        }
+      ]
+    },
+    {
+      "id": "end_teacher",
+      "zone": "school_desk_area",
+      "activity_zone": "school_desk_area",
+      "place": "school",
+      "goal": "Teacher path",
+      "goal_text": "Professor Aslam hears both sides",
+      "is_ending": true,
+      "narration": "Professor Aslam listens. Bilal is embarrassed but safe.",
+      "characters": [
+        {
+          "name": "Professor Aslam",
+          "spot": "teacher_desk",
+          "state": "firm"
+        },
+        {
+          "name": "Bilal",
+          "spot": "desk_row_2",
+          "state": "ashamed"
+        },
+        {
+          "name": "Ali",
+          "spot": "desk_row_1",
+          "state": "quiet"
+        }
+      ],
+      "dialogue": [
+        {
+          "speaker": "Professor Aslam",
+          "text": "Thank you for telling me. Bilal, explain."
+        }
+      ],
+      "steps": [
+        {
+          "type": "talk",
+          "with": "Professor Aslam",
+          "character": "Professor Aslam"
+        }
+      ]
+    },
+    {
+      "id": "end_hide",
+      "zone": "school_desk_area",
+      "activity_zone": "school_desk_area",
+      "place": "school",
+      "goal": "Hidden path",
+      "goal_text": "The secret sits heavy",
+      "is_ending": true,
+      "narration": "You hide the pencil. Ali still looks sad. Your stomach feels tight.",
+      "characters": [
+        {
+          "name": "Ali",
+          "spot": "desk_row_1",
+          "state": "sad"
+        },
+        {
+          "name": "Bilal",
+          "spot": "desk_row_2",
+          "state": "guilty"
+        }
+      ],
+      "dialogue": [
+        {
+          "speaker": "Ali",
+          "text": "Maybe it is lost forever…"
+        }
+      ],
+      "steps": [
+        {
+          "type": "place",
+          "item": "pencil",
+          "spot": "bilal_bag",
+          "target": "school_bag_bilal"
+        }
+      ]
+    }
+  ],
+  "endings": [
+    {
+      "id": "end_kind",
+      "title": "Honesty with kindness",
+      "text": "Honesty with kindness",
+      "value_change": {
+        "honesty": 3
+      },
+      "outro_cutscene": {
+        "shots": [
+          {
+            "shot": "wide",
+            "focus": "Ali",
+            "duration_s": 3,
+            "actors": [
+              {
+                "id": "Bilal",
+                "spot": "desk_row_1",
+                "anim": "idle"
+              },
+              {
+                "id": "Ali",
+                "spot": "desk_row_2",
+                "anim": "idle"
+              },
+              {
+                "id": "Professor Aslam",
+                "spot": "desk_row_1",
+                "anim": "idle"
+              }
+            ],
+            "lines": []
+          },
+          {
+            "shot": "two_shot",
+            "focus": "Bilal",
+            "duration_s": 3,
+            "actors": [
+              {
+                "id": "Bilal",
+                "spot": "desk_row_1",
+                "anim": "talk"
+              },
+              {
+                "id": "Ali",
+                "spot": "desk_row_2",
+                "anim": "idle"
+              }
+            ],
+            "lines": [
+              {
+                "speaker": "Bilal",
+                "text": "I borrowed it to sharpen it as a surprise. I forgot.",
+                "emotion": "ashamed"
+              }
+            ]
+          },
+          {
+            "shot": "closeup",
+            "focus": "Ali",
+            "duration_s": 3,
+            "actors": [
+              {
+                "id": "Ali",
+                "spot": "desk_row_1",
+                "anim": "talk"
+              },
+              {
+                "id": "Professor Aslam",
+                "spot": "desk_row_2",
+                "anim": "idle"
+              }
+            ],
+            "lines": [
+              {
+                "speaker": "Ali",
+                "text": "You scared me — but shukriya for telling me.",
+                "emotion": "soft"
+              }
+            ]
+          },
+          {
+            "shot": "over_shoulder",
+            "focus": "Professor Aslam",
+            "duration_s": 3,
+            "actors": [
+              {
+                "id": "Professor Aslam",
+                "spot": "desk_row_1",
+                "anim": "talk"
+              },
+              {
+                "id": "Bilal",
+                "spot": "desk_row_2",
+                "anim": "idle"
+              }
+            ],
+            "lines": [
+              {
+                "speaker": "Professor Aslam",
+                "text": "Friends who tell the truth stay friends.",
+                "emotion": "proud"
+              }
+            ]
+          },
+          {
+            "shot": "pan",
+            "focus": "Bilal",
+            "duration_s": 3,
+            "actors": [
+              {
+                "id": "Bilal",
+                "spot": "desk_row_1",
+                "anim": "talk"
+              },
+              {
+                "id": "Ali",
+                "spot": "desk_row_2",
+                "anim": "idle"
+              }
+            ],
+            "lines": [
+              {
+                "speaker": "Bilal",
+                "text": "Next time I will ask first.",
+                "emotion": "hopeful"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "end_teacher",
+      "title": "Told the teacher",
+      "text": "Told the teacher",
+      "value_change": {
+        "honesty": 2
+      },
+      "outro_cutscene": {
+        "shots": [
+          {
+            "shot": "wide",
+            "focus": "Professor Aslam",
+            "duration_s": 3,
+            "actors": [
+              {
+                "id": "Professor Aslam",
+                "spot": "desk_row_1",
+                "anim": "idle"
+              },
+              {
+                "id": "Bilal",
+                "spot": "desk_row_2",
+                "anim": "idle"
+              },
+              {
+                "id": "Ali",
+                "spot": "desk_row_1",
+                "anim": "idle"
+              }
+            ],
+            "lines": []
+          },
+          {
+            "shot": "two_shot",
+            "focus": "Professor Aslam",
+            "duration_s": 3,
+            "actors": [
+              {
+                "id": "Professor Aslam",
+                "spot": "desk_row_1",
+                "anim": "talk"
+              },
+              {
+                "id": "Bilal",
+                "spot": "desk_row_2",
+                "anim": "idle"
+              }
+            ],
+            "lines": [
+              {
+                "speaker": "Professor Aslam",
+                "text": "I am glad you brought this to me.",
+                "emotion": "calm"
+              }
+            ]
+          },
+          {
+            "shot": "closeup",
+            "focus": "Bilal",
+            "duration_s": 3,
+            "actors": [
+              {
+                "id": "Bilal",
+                "spot": "desk_row_1",
+                "anim": "talk"
+              },
+              {
+                "id": "Ali",
+                "spot": "desk_row_2",
+                "anim": "idle"
+              }
+            ],
+            "lines": [
+              {
+                "speaker": "Bilal",
+                "text": "I am sorry, Ali. It was meant to be kind.",
+                "emotion": "sad"
+              }
+            ]
+          },
+          {
+            "shot": "over_shoulder",
+            "focus": "Ali",
+            "duration_s": 3,
+            "actors": [
+              {
+                "id": "Ali",
+                "spot": "desk_row_1",
+                "anim": "talk"
+              },
+              {
+                "id": "Professor Aslam",
+                "spot": "desk_row_2",
+                "anim": "idle"
+              }
+            ],
+            "lines": [
+              {
+                "speaker": "Ali",
+                "text": "Okay… but ask next time.",
+                "emotion": "tired"
+              }
+            ]
+          },
+          {
+            "shot": "pan",
+            "focus": "Professor Aslam",
+            "duration_s": 3,
+            "actors": [
+              {
+                "id": "Professor Aslam",
+                "spot": "desk_row_1",
+                "anim": "talk"
+              },
+              {
+                "id": "Bilal",
+                "spot": "desk_row_2",
+                "anim": "idle"
+              }
+            ],
+            "lines": [
+              {
+                "speaker": "Professor Aslam",
+                "text": "Truth first. Kind words next.",
+                "emotion": "warm"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "end_hide",
+      "title": "Kept the secret",
+      "text": "Kept the secret",
+      "value_change": {
+        "honesty": 0
+      },
+      "outro_cutscene": {
+        "shots": [
+          {
+            "shot": "wide",
+            "focus": "Ali",
+            "duration_s": 3,
+            "actors": [
+              {
+                "id": "Ali",
+                "spot": "desk_row_1",
+                "anim": "idle"
+              },
+              {
+                "id": "Bilal",
+                "spot": "desk_row_2",
+                "anim": "idle"
+              },
+              {
+                "id": "hero",
+                "spot": "desk_row_1",
+                "anim": "idle"
+              }
+            ],
+            "lines": []
+          },
+          {
+            "shot": "two_shot",
+            "focus": "Ali",
+            "duration_s": 3,
+            "actors": [
+              {
+                "id": "Ali",
+                "spot": "desk_row_1",
+                "anim": "talk"
+              },
+              {
+                "id": "Bilal",
+                "spot": "desk_row_2",
+                "anim": "idle"
+              }
+            ],
+            "lines": [
+              {
+                "speaker": "Ali",
+                "text": "I still cannot find my pencil.",
+                "emotion": "sad"
+              }
+            ]
+          },
+          {
+            "shot": "closeup",
+            "focus": "Bilal",
+            "duration_s": 3,
+            "actors": [
+              {
+                "id": "Bilal",
+                "spot": "desk_row_1",
+                "anim": "talk"
+              },
+              {
+                "id": "hero",
+                "spot": "desk_row_2",
+                "anim": "idle"
+              }
+            ],
+            "lines": [
+              {
+                "speaker": "Bilal",
+                "text": "…",
+                "emotion": "guilty"
+              }
+            ]
+          },
+          {
+            "shot": "over_shoulder",
+            "focus": "hero",
+            "duration_s": 3,
+            "actors": [
+              {
+                "id": "hero",
+                "spot": "desk_row_1",
+                "anim": "talk"
+              },
+              {
+                "id": "Professor Aslam",
+                "spot": "desk_row_2",
+                "anim": "idle"
+              }
+            ],
+            "lines": [
+              {
+                "speaker": "hero",
+                "text": "My stomach feels heavy.",
+                "emotion": "worried"
+              }
+            ]
+          },
+          {
+            "shot": "pan",
+            "focus": "Professor Aslam",
+            "duration_s": 3,
+            "actors": [
+              {
+                "id": "Professor Aslam",
+                "spot": "desk_row_1",
+                "anim": "talk"
+              },
+              {
+                "id": "Ali",
+                "spot": "desk_row_2",
+                "anim": "idle"
+              }
+            ],
+            "lines": [
+              {
+                "speaker": "Professor Aslam",
+                "text": "If anyone knows, please speak.",
+                "emotion": "serious"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "reflection_question": "What is a kind way to tell a hard truth to a friend?",
+  "parent_note": "Ask how it felt when the pencil was in a friend's bag — truth with kindness.",
+  "reasoning_card": {
+    "acts": [
+      "intro_cutscene",
+      "investigate",
+      "moral_choice"
+    ],
+    "gold": true
+  }
+}

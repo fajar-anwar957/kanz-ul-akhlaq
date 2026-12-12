@@ -1,0 +1,10 @@
+{
+  "id": "find_billu",
+  "title": "Find Billu",
+  "goal": "Search the living room and bedroom to find Billu",
+  "hint": "Check baskets and quiet corners — Billu loves hiding.",
+  "place": "home",
+  "places": ["home", "bedroom"],
+  "object_ids": [],
+  "duration_sec": 100
+}

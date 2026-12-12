@@ -1,0 +1,830 @@
+{
+  "places": [
+    {
+      "place": "outdoor",
+      "name": "Yard",
+      "world": "outdoor_yard",
+      "built": true,
+      "spawn": {
+        "x": 0,
+        "y": 0,
+        "z": 6
+      },
+      "camera": {
+        "mode": "follow",
+        "distance": 3,
+        "height": 1.8,
+        "lookAtHeight": 1.1
+      },
+      "spots": {
+        "door": {
+          "x": 0,
+          "y": 0,
+          "z": -3.2
+        },
+        "path": {
+          "x": 0,
+          "y": 0,
+          "z": 2
+        },
+        "tree": {
+          "x": -6,
+          "y": 0,
+          "z": 4
+        }
+      },
+      "map": {
+        "label": "Yard",
+        "color": "#81C784",
+        "unlocked": true
+      },
+      "spawnFacing": {
+        "x": 0,
+        "z": -1
+      }
+    },
+    {
+      "place": "home",
+      "name": "Home",
+      "exterior": "home/exterior.glb",
+      "interior": "home/living_room.glb",
+      "scale": 0.45,
+      "interiorScale": 1,
+      "lighting": "warm_day",
+      "interiorLighting": "warm_indoor",
+      "spawn": {
+        "x": 0,
+        "y": 0,
+        "z": 14
+      },
+      "spawnFacing": {
+        "x": 0,
+        "z": -1
+      },
+      "camera": {
+        "mode": "follow",
+        "distance": 3,
+        "height": 1.8,
+        "lookAtHeight": 1.1
+      },
+      "interiorSpawn": {
+        "x": 1.9,
+        "y": 0,
+        "z": 1.55
+      },
+      "interiorSpawnFacing": {
+        "x": 0,
+        "z": -1
+      },
+      "interiorCamera": {
+        "mode": "follow",
+        "distance": 1.9,
+        "height": 1.35,
+        "lookAtHeight": 1.0
+      },
+      "door": {
+        "center": {
+          "x": 0,
+          "y": 1.2,
+          "z": 3
+        },
+        "size": {
+          "x": 2.4,
+          "y": 2.6,
+          "z": 1.6
+        }
+      },
+      "exit": {
+        "center": {
+          "x": 1.9,
+          "y": 1.2,
+          "z": 2.55
+        },
+        "size": {
+          "x": 1.6,
+          "y": 2.4,
+          "z": 1.1
+        }
+      },
+      "links": [
+        {
+          "id": "lr_to_bedroom",
+          "to": "bedroom",
+          "entrySpot": "door",
+          "label": "Mariyam's Bedroom",
+          "center": {
+            "x": -2.95,
+            "y": 1.1,
+            "z": 1.35
+          },
+          "size": {
+            "x": 0.9,
+            "y": 2.2,
+            "z": 1.4
+          },
+          "facing": "left"
+        },
+        {
+          "id": "lr_to_kitchen",
+          "to": "kitchen",
+          "entrySpot": "door",
+          "label": "Kitchen",
+          "center": {
+            "x": 2.95,
+            "y": 1.1,
+            "z": 0.9
+          },
+          "size": {
+            "x": 0.9,
+            "y": 2.2,
+            "z": 1.4
+          },
+          "facing": "right"
+        },
+        {
+          "id": "lr_to_rooms",
+          "to": "home_rooms",
+          "entrySpot": "door",
+          "label": "Family Rooms",
+          "center": {
+            "x": 2.95,
+            "y": 1.1,
+            "z": 2.05
+          },
+          "size": {
+            "x": 0.9,
+            "y": 2.2,
+            "z": 1.2
+          },
+          "facing": "right"
+        }
+      ],
+      "spots": {
+        "table": {
+          "x": 0,
+          "y": 0,
+          "z": -1.05
+        },
+        "coffee_table": {
+          "x": 0,
+          "y": 0,
+          "z": -1.05
+        },
+        "door": {
+          "x": 1.9,
+          "y": 0,
+          "z": 2.5
+        },
+        "entrance": {
+          "x": 1.9,
+          "y": 0,
+          "z": 2.05
+        },
+        "sofa": {
+          "x": 0,
+          "y": 0,
+          "z": 0.35
+        },
+        "armchair": {
+          "x": -2.55,
+          "y": 0,
+          "z": 0.25
+        },
+        "tv": {
+          "x": 0,
+          "y": 0,
+          "z": -2.0
+        },
+        "bookcase": {
+          "x": -1.6,
+          "y": 0,
+          "z": -2.1
+        },
+        "window_corner": {
+          "x": 2.4,
+          "y": 0,
+          "z": 1.8
+        },
+        "courtyard": {
+          "x": 0,
+          "y": 0,
+          "z": 6
+        },
+        "door_bedroom": {
+          "x": -2.4,
+          "y": 0,
+          "z": 1.35
+        },
+        "door_kitchen": {
+          "x": 2.4,
+          "y": 0,
+          "z": 0.9
+        },
+        "door_rooms": {
+          "x": 2.4,
+          "y": 0,
+          "z": 2.05
+        }
+      },
+      "map": {
+        "label": "Home",
+        "color": "#4FC3F7",
+        "unlocked": true
+      }
+    },
+    {
+      "place": "home_rooms",
+      "name": "Family Rooms",
+      "interior": "home/interior.glb",
+      "scale": 1.15,
+      "lighting": "warm_indoor",
+      "spawn": {
+        "x": 1.2,
+        "y": 0,
+        "z": 1.6
+      },
+      "spawnFacing": {
+        "x": 0,
+        "z": -1
+      },
+      "camera": {
+        "mode": "follow",
+        "distance": 2.2,
+        "height": 1.5,
+        "lookAtHeight": 1.05
+      },
+      "links": [
+        {
+          "id": "rooms_to_living",
+          "to": "home_interior",
+          "entrySpot": "door_rooms",
+          "label": "Living Room",
+          "center": {
+            "x": 0,
+            "y": 1.2,
+            "z": 3.4
+          },
+          "size": {
+            "x": 2.0,
+            "y": 2.4,
+            "z": 1.3
+          },
+          "facing": "front"
+        }
+      ],
+      "spots": {
+        "table": {
+          "x": 1.8,
+          "y": 0,
+          "z": 0.2
+        },
+        "door": {
+          "x": 0,
+          "y": 0,
+          "z": 2.8
+        },
+        "sofa": {
+          "x": 0,
+          "y": 0,
+          "z": -2.4
+        }
+      },
+      "map": {
+        "label": "Family Rooms",
+        "color": "#81D4FA",
+        "unlocked": true
+      }
+    },
+    {
+      "place": "kitchen",
+      "name": "Kitchen",
+      "interior": "kitchen/interior.glb",
+      "scale": 0.58,
+      "lighting": "warm_indoor",
+      "spawn": {
+        "x": -1.8,
+        "y": 0,
+        "z": 10.5
+      },
+      "spawnFacing": {
+        "x": 0,
+        "z": -1
+      },
+      "camera": {
+        "mode": "follow",
+        "distance": 2.0,
+        "height": 1.45,
+        "lookAtHeight": 1.05
+      },
+      "links": [
+        {
+          "id": "kitchen_to_living",
+          "to": "home_interior",
+          "entrySpot": "door_kitchen",
+          "label": "Living Room",
+          "center": {
+            "x": -1.8,
+            "y": 1.2,
+            "z": 12
+          },
+          "size": {
+            "x": 2.0,
+            "y": 2.4,
+            "z": 1.4
+          },
+          "facing": "front"
+        }
+      ],
+      "spots": {
+        "table": {
+          "x": -1.8,
+          "y": 0,
+          "z": 6
+        },
+        "counter": {
+          "x": 2.5,
+          "y": 0,
+          "z": 7.5
+        },
+        "door": {
+          "x": -1.8,
+          "y": 0,
+          "z": 12
+        }
+      },
+      "map": {
+        "label": "Kitchen",
+        "color": "#FFB74D",
+        "unlocked": true
+      }
+    },
+    {
+      "place": "mosque",
+      "name": "Mosque",
+      "exterior": "mosque/exterior.glb",
+      "interior": "mosque/interior.glb",
+      "scale": 1,
+      "lighting": "warm_day",
+      "interiorLighting": "indoor_soft",
+      "spawn": {
+        "x": 0,
+        "y": 0,
+        "z": 14.5
+      },
+      "spawnFacing": {
+        "x": 0,
+        "z": -1
+      },
+      "camera": {
+        "mode": "follow",
+        "distance": 3.5,
+        "height": 2.0,
+        "lookAtHeight": 1.2
+      },
+      "interiorSpawn": {
+        "x": 5.3,
+        "y": 0,
+        "z": 9.5
+      },
+      "interiorSpawnFacing": {
+        "x": 0,
+        "z": -1
+      },
+      "interiorCamera": {
+        "mode": "follow",
+        "distance": 2.0,
+        "height": 1.45,
+        "lookAtHeight": 1.05
+      },
+      "door": {
+        "center": {
+          "x": 0,
+          "y": 1.4,
+          "z": 11.6
+        },
+        "size": {
+          "x": 4,
+          "y": 3.2,
+          "z": 2.4
+        }
+      },
+      "exit": {
+        "center": {
+          "x": 5.3,
+          "y": 1.4,
+          "z": 11.8
+        },
+        "size": {
+          "x": 3.2,
+          "y": 3,
+          "z": 1.6
+        }
+      },
+      "spots": {
+        "entrance": {
+          "x": 5.3,
+          "y": 0,
+          "z": 9.5
+        },
+        "courtyard": {
+          "x": 0,
+          "y": 0,
+          "z": 14.5
+        },
+        "prayer_mat": {
+          "x": 5.3,
+          "y": 0,
+          "z": 6
+        },
+        "prayer_hall": {
+          "x": 5.3,
+          "y": 0,
+          "z": 6
+        },
+        "mihrab": {
+          "x": 5.3,
+          "y": 0,
+          "z": 0.15
+        },
+        "shoe_rack": {
+          "x": 7.4,
+          "y": 0,
+          "z": 9.2
+        },
+        "wudu": {
+          "x": 2.2,
+          "y": 0,
+          "z": 9.0
+        },
+        "wudu_tap": {
+          "x": 2.2,
+          "y": 0,
+          "z": 9.0
+        },
+        "prayer_shelf": {
+          "x": 3.4,
+          "y": 0,
+          "z": 1.2
+        },
+        "prayer_caps": {
+          "x": 3.4,
+          "y": 0,
+          "z": 1.2
+        },
+        "quran_shelf": {
+          "x": 3.4,
+          "y": 0,
+          "z": 1.2
+        }
+      },
+      "map": {
+        "label": "Mosque",
+        "color": "#80CBC4",
+        "unlocked": true
+      }
+    },
+    {
+      "place": "city",
+      "name": "City street",
+      "exterior": "city/exterior.glb",
+      "scale": 1,
+      "lighting": "warm_day",
+      "spawn": {
+        "x": 0,
+        "y": 0,
+        "z": 6
+      },
+      "spawnFacing": {
+        "x": 0,
+        "z": -1
+      },
+      "camera": {
+        "mode": "follow",
+        "distance": 3.2,
+        "height": 1.9,
+        "lookAtHeight": 1.1
+      },
+      "spots": {
+        "street": {
+          "x": 0,
+          "y": 0,
+          "z": 4
+        },
+        "market": {
+          "x": 6,
+          "y": 0,
+          "z": 2
+        },
+        "park": {
+          "x": -6,
+          "y": 0,
+          "z": 2
+        },
+        "plaza": {
+          "x": 0,
+          "y": 0,
+          "z": 6
+        },
+        "pavement": {
+          "x": 0,
+          "y": 0,
+          "z": 6.5
+        },
+        "zebra_crossing": {
+          "x": 0,
+          "y": 0,
+          "z": 4.2
+        },
+        "uncle_saeed_shop_counter": {
+          "x": 5.5,
+          "y": 0,
+          "z": 1.2
+        },
+        "shamma_park_swing": {
+          "x": -6.5,
+          "y": 0,
+          "z": 2.5
+        }
+      },
+      "map": {
+        "label": "City street",
+        "color": "#90CAF9",
+        "unlocked": true
+      }
+    },
+    {
+      "place": "school",
+      "name": "School",
+      "exterior": "school/exterior.glb",
+      "interior": "school/interior.glb",
+      "scale": 1,
+      "interiorScale": 1,
+      "lighting": "warm_day",
+      "interiorLighting": "indoor_soft",
+      "spawn": {
+        "x": 14,
+        "y": 0,
+        "z": 26
+      },
+      "spawnFacing": {
+        "x": 0,
+        "z": -1
+      },
+      "camera": {
+        "mode": "follow",
+        "distance": 4.2,
+        "height": 2.1,
+        "lookAtHeight": 1.15
+      },
+      "interiorSpawn": {
+        "x": -3.6,
+        "y": 0,
+        "z": 3.0
+      },
+      "interiorSpawnFacing": {
+        "x": 0.35,
+        "z": -1
+      },
+      "interiorCamera": {
+        "mode": "follow",
+        "distance": 2.0,
+        "height": 1.4,
+        "lookAtHeight": 1.0
+      },
+      "door": {
+        "center": {
+          "x": 13.6,
+          "y": 1.35,
+          "z": 22.4
+        },
+        "size": {
+          "x": 2.4,
+          "y": 2.8,
+          "z": 2.0
+        }
+      },
+      "links": [
+        {
+          "id": "classroom_to_yard",
+          "to": "school",
+          "entrySpot": "school_gate",
+          "label": "School yard",
+          "center": {
+            "x": -4.4,
+            "y": 1.15,
+            "z": 3.35
+          },
+          "size": {
+            "x": 1.5,
+            "y": 2.4,
+            "z": 1.0
+          },
+          "facing": "left"
+        }
+      ],
+      "spots": {
+        "classroom_door": {
+          "x": -3.6,
+          "y": 0,
+          "z": 3.0
+        },
+        "teacher_desk": {
+          "x": -3.7,
+          "y": 0,
+          "z": -0.1
+        },
+        "board_front": {
+          "x": 0.1,
+          "y": 0,
+          "z": -3.6
+        },
+        "desk_row_1": {
+          "x": 0.1,
+          "y": 0,
+          "z": -3.2
+        },
+        "desk_row_2": {
+          "x": 0.1,
+          "y": 0,
+          "z": -1.6
+        },
+        "desk_row_3": {
+          "x": 0.1,
+          "y": 0,
+          "z": 0.0
+        },
+        "desk_row_4": {
+          "x": 0.1,
+          "y": 0,
+          "z": 1.6
+        },
+        "desk_row_5": {
+          "x": 0.1,
+          "y": 0,
+          "z": 3.0
+        },
+        "window_side": {
+          "x": 4.2,
+          "y": 0,
+          "z": 0.0
+        },
+        "school_gate": {
+          "x": 14,
+          "y": 0,
+          "z": 24.5
+        },
+        "yard_bench_1": {
+          "x": 14.5,
+          "y": 0,
+          "z": 19.0
+        },
+        "yard_bench_2": {
+          "x": -8,
+          "y": 0,
+          "z": 14
+        },
+        "yard_bench_3": {
+          "x": 8,
+          "y": 0,
+          "z": -14
+        },
+        "yard_bench_4": {
+          "x": -10,
+          "y": 0,
+          "z": -10
+        },
+        "professor_aslam_teacher_desk": {
+          "x": -3.5,
+          "y": 0,
+          "z": 0.4
+        },
+        "aunty_amina_board": {
+          "x": 0.8,
+          "y": 0,
+          "z": -3.4
+        },
+        "entrance": {
+          "x": -3.6,
+          "y": 0,
+          "z": 3.0
+        },
+        "courtyard": {
+          "x": 14,
+          "y": 0,
+          "z": 24.5
+        }
+      },
+      "map": {
+        "label": "School",
+        "color": "#FFE082",
+        "unlocked": true
+      }
+    },
+    {
+      "place": "bedroom",
+      "name": "Mariyam's bedroom",
+      "world": "bedroom_built",
+      "built": true,
+      "spawn": {
+        "x": 0,
+        "y": 0,
+        "z": 2.2
+      },
+      "spawnFacing": {
+        "x": 0,
+        "z": -1
+      },
+      "camera": {
+        "mode": "follow",
+        "distance": 2.2,
+        "height": 1.5,
+        "lookAtHeight": 1.05
+      },
+      "links": [
+        {
+          "id": "bedroom_to_living",
+          "to": "home_interior",
+          "entrySpot": "door_bedroom",
+          "label": "Living Room",
+          "center": {
+            "x": 0,
+            "y": 1.1,
+            "z": 4.0
+          },
+          "size": {
+            "x": 1.6,
+            "y": 2.2,
+            "z": 1.2
+          },
+          "facing": "front"
+        }
+      ],
+      "spots": {
+        "bed": {
+          "x": 2,
+          "y": 0,
+          "z": -1.5
+        },
+        "desk": {
+          "x": -2,
+          "y": 0,
+          "z": 1
+        },
+        "door": {
+          "x": 0,
+          "y": 0,
+          "z": 3
+        }
+      },
+      "map": {
+        "label": "Mariyam's bedroom",
+        "color": "#F48FB1",
+        "unlocked": true,
+        "hidden": true
+      }
+    },
+    {
+      "place": "modern_room",
+      "name": "Family rooms",
+      "world": "cosy_room",
+      "spawn": {
+        "x": 0,
+        "y": 0,
+        "z": 2.5
+      },
+      "camera": {
+        "mode": "follow",
+        "distance": 2.2,
+        "height": 1.5,
+        "lookAtHeight": 1.05
+      },
+      "spots": {
+        "table": {
+          "x": 1.8,
+          "y": 0,
+          "z": 0.2
+        },
+        "door": {
+          "x": 0,
+          "y": 0,
+          "z": 2.8
+        },
+        "sofa": {
+          "x": 0,
+          "y": 0,
+          "z": -2.4
+        }
+      },
+      "map": {
+        "label": "Family rooms",
+        "color": "#4FC3F7",
+        "unlocked": true,
+        "hidden": true
+      },
+      "spawnFacing": {
+        "x": 0,
+        "z": -1
+      }
+    }
+  ]
+}

@@ -1,0 +1,1086 @@
+{
+  "_comment": "Hand fixes for world_index. Merge on top of GLB detection. Set a spot to null to remove it. remove_object_ids / remove_types prune false positives. objects[] upsert by id.",
+  "places": {
+    "outdoor": {
+      "spots": {
+        "yard_centre": {
+          "x": 0,
+          "y": 0,
+          "z": 2
+        },
+        "garden_corner": {
+          "x": -6,
+          "y": 0,
+          "z": 4
+        },
+        "coop": {
+          "x": 5,
+          "y": 0,
+          "z": 3
+        },
+        "water_bowl": {
+          "x": 4.2,
+          "y": 0,
+          "z": 2.5
+        },
+        "doggi_kennel": {
+          "x": 4.5,
+          "y": 0,
+          "z": 3.2
+        },
+        "billu_basket": {
+          "x": -2,
+          "y": 0,
+          "z": 1
+        },
+        "yard_calf_pen": {
+          "x": 2,
+          "y": 0,
+          "z": -2
+        },
+        "yard_path_area": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "objects": [
+        {
+          "id": "coop",
+          "type": "shelf",
+          "position": {
+            "x": 5,
+            "y": 0,
+            "z": 3
+          },
+          "actions": [
+            "look",
+            "inspect",
+            "open"
+          ],
+          "spot": "coop"
+        },
+        {
+          "id": "outdoor_gate_home",
+          "type": "door",
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": -3.2
+          },
+          "actions": [
+            "open",
+            "enter"
+          ],
+          "facing": 3.14
+        },
+        {
+          "id": "outdoor_tree_main",
+          "type": "tree",
+          "position": {
+            "x": -6,
+            "y": 0,
+            "z": 4
+          },
+          "actions": [
+            "look"
+          ]
+        },
+        {
+          "id": "outdoor_water_bowl",
+          "type": "shelf",
+          "position": {
+            "x": 4.2,
+            "y": 0,
+            "z": 2.5
+          },
+          "actions": [
+            "put_item",
+            "take_item"
+          ]
+        }
+      ]
+    },
+    "home": {
+      "spots": {
+        "living_room_sofa": {
+          "x": 0,
+          "y": 0,
+          "z": 0.35
+        },
+        "living_room_armchair": {
+          "x": -2.55,
+          "y": 0,
+          "z": 0.25
+        },
+        "living_room_table": {
+          "x": 0,
+          "y": 0,
+          "z": -1.05
+        },
+        "courtyard": {
+          "x": 0,
+          "y": 0,
+          "z": 6
+        },
+        "billu_basket": {
+          "x": -2.2,
+          "y": 0,
+          "z": -1.6
+        },
+        "living_room_sofa_area": {
+          "x": 0,
+          "y": 0,
+          "z": 0.35
+        }
+      },
+      "objects": [
+        {
+          "id": "home_sofa_main",
+          "type": "sofa",
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0.35
+          },
+          "actions": [
+            "sit",
+            "stand_up"
+          ],
+          "facing": 3.14
+        },
+        {
+          "id": "home_sofa_side",
+          "type": "sofa",
+          "position": {
+            "x": -2.3,
+            "y": 0,
+            "z": -0.9
+          },
+          "actions": [
+            "sit",
+            "stand_up"
+          ],
+          "facing": 1.57
+        },
+        {
+          "id": "home_armchair",
+          "type": "chair",
+          "position": {
+            "x": -2.55,
+            "y": 0,
+            "z": 0.25
+          },
+          "actions": [
+            "sit",
+            "stand_up"
+          ],
+          "facing": 1.57
+        },
+        {
+          "id": "home_coffee_table",
+          "type": "table",
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": -1.05
+          },
+          "actions": [
+            "look"
+          ]
+        },
+        {
+          "id": "home_bookshelf",
+          "type": "shelf",
+          "position": {
+            "x": -1.6,
+            "y": 0,
+            "z": -2.3
+          },
+          "actions": [
+            "put_item",
+            "take_item"
+          ]
+        },
+        {
+          "id": "home_front_door",
+          "type": "door",
+          "position": {
+            "x": 1.9,
+            "y": 0,
+            "z": 2.5
+          },
+          "actions": [
+            "open",
+            "enter"
+          ],
+          "facing": 0
+        }
+      ],
+      "remove_types": [
+        "car"
+      ]
+    },
+    "home_rooms": {
+      "objects": [
+        {
+          "id": "home_rooms_sofa",
+          "type": "sofa",
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": -2.4
+          },
+          "actions": [
+            "sit",
+            "stand_up"
+          ],
+          "facing": 0
+        },
+        {
+          "id": "home_rooms_table",
+          "type": "table",
+          "position": {
+            "x": 1.8,
+            "y": 0,
+            "z": 0.2
+          },
+          "actions": [
+            "look"
+          ]
+        },
+        {
+          "id": "home_rooms_door",
+          "type": "door",
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 2.8
+          },
+          "actions": [
+            "open",
+            "enter"
+          ]
+        }
+      ]
+    },
+    "kitchen": {
+      "spots": {
+        "kitchen_counter": {
+          "x": 2.5,
+          "y": 0,
+          "z": 7.5
+        },
+        "kitchen_table": {
+          "x": -1.8,
+          "y": 0,
+          "z": 6
+        },
+        "kitchen_sink": {
+          "x": 2.8,
+          "y": 0,
+          "z": 8.2
+        },
+        "kitchen_counter_area": {
+          "x": 2.5,
+          "y": 0,
+          "z": 7.5
+        }
+      },
+      "objects": [
+        {
+          "id": "kitchen_sink",
+          "type": "sink",
+          "position": {
+            "x": 2.8,
+            "y": 0,
+            "z": 8.2
+          },
+          "actions": [
+            "wash_hands"
+          ],
+          "facing": -1.57
+        },
+        {
+          "id": "kitchen_tap",
+          "type": "tap",
+          "position": {
+            "x": 2.8,
+            "y": 0.9,
+            "z": 8.2
+          },
+          "actions": [
+            "wash_hands"
+          ]
+        },
+        {
+          "id": "kitchen_counter",
+          "type": "counter",
+          "position": {
+            "x": 2.5,
+            "y": 0,
+            "z": 7.5
+          },
+          "actions": [
+            "look"
+          ]
+        },
+        {
+          "id": "kitchen_table",
+          "type": "table",
+          "position": {
+            "x": -1.8,
+            "y": 0,
+            "z": 6
+          },
+          "actions": [
+            "look"
+          ]
+        },
+        {
+          "id": "kitchen_shelf",
+          "type": "shelf",
+          "position": {
+            "x": 3.2,
+            "y": 0,
+            "z": 6.5
+          },
+          "actions": [
+            "put_item",
+            "take_item"
+          ]
+        },
+        {
+          "id": "kitchen_door",
+          "type": "door",
+          "position": {
+            "x": -1.8,
+            "y": 0,
+            "z": 12
+          },
+          "actions": [
+            "open",
+            "enter"
+          ]
+        }
+      ],
+      "remove_types": [
+        "car",
+        "tree",
+        "bed",
+        "sofa"
+      ]
+    },
+    "mosque": {
+      "spots": {
+        "mosque_entrance": {
+          "x": 0,
+          "y": 0,
+          "z": 11.6
+        },
+        "prayer_hall": {
+          "x": 5.3,
+          "y": 0,
+          "z": 6
+        },
+        "mihrab": {
+          "x": 5.3,
+          "y": 0,
+          "z": 0.15
+        },
+        "mosque_prayer_area": {
+          "x": 5.3,
+          "y": 0,
+          "z": 6
+        },
+        "shoe_rack": {
+          "x": 7.4,
+          "y": 0,
+          "z": 9.2
+        },
+        "wudu": {
+          "x": 2.2,
+          "y": 0,
+          "z": 9.0
+        },
+        "wudu_tap": {
+          "x": 2.2,
+          "y": 0,
+          "z": 9.0
+        },
+        "prayer_shelf": {
+          "x": 3.4,
+          "y": 0,
+          "z": 1.2
+        },
+        "prayer_caps": {
+          "x": 3.4,
+          "y": 0,
+          "z": 1.2
+        },
+        "quran_shelf": {
+          "x": 3.4,
+          "y": 0,
+          "z": 1.2
+        }
+      },
+      "objects": [
+        {
+          "id": "mosque_mihrab",
+          "type": "shelf",
+          "position": {
+            "x": 5.3,
+            "y": 0,
+            "z": 0.15
+          },
+          "actions": [
+            "look",
+            "inspect"
+          ],
+          "spot": "mihrab"
+        },
+        {
+          "id": "mosque_shoe_rack",
+          "type": "shelf",
+          "position": {
+            "x": 7.4,
+            "y": 0,
+            "z": 9.2
+          },
+          "actions": [
+            "look",
+            "put_item",
+            "take_item"
+          ],
+          "spot": "shoe_rack"
+        },
+        {
+          "id": "mosque_wudu_trough",
+          "type": "sink",
+          "position": {
+            "x": 2.2,
+            "y": 0,
+            "z": 9.0
+          },
+          "actions": [
+            "wash_hands"
+          ],
+          "spot": "wudu"
+        },
+        {
+          "id": "mosque_wudu_tap_1",
+          "type": "tap",
+          "position": {
+            "x": 1.5,
+            "y": 0.85,
+            "z": 9.0
+          },
+          "actions": [
+            "wash_hands"
+          ],
+          "spot": "wudu_tap"
+        },
+        {
+          "id": "mosque_wudu_tap_2",
+          "type": "tap",
+          "position": {
+            "x": 2.2,
+            "y": 0.85,
+            "z": 9.0
+          },
+          "actions": [
+            "wash_hands"
+          ],
+          "spot": "wudu_tap"
+        },
+        {
+          "id": "mosque_wudu_tap_3",
+          "type": "tap",
+          "position": {
+            "x": 2.9,
+            "y": 0.85,
+            "z": 9.0
+          },
+          "actions": [
+            "wash_hands"
+          ],
+          "spot": "wudu_tap"
+        },
+        {
+          "id": "mosque_prayer_caps_shelf",
+          "type": "shelf",
+          "position": {
+            "x": 3.4,
+            "y": 0,
+            "z": 1.2
+          },
+          "actions": [
+            "look",
+            "put_item",
+            "take_item",
+            "inspect"
+          ],
+          "spot": "prayer_shelf"
+        },
+        {
+          "id": "mosque_quran_shelf",
+          "type": "shelf",
+          "position": {
+            "x": 3.4,
+            "y": 0.95,
+            "z": 1.2
+          },
+          "actions": [
+            "look",
+            "inspect",
+            "take_item"
+          ],
+          "spot": "quran_shelf"
+        },
+        {
+          "id": "mosque_prayer_mat",
+          "type": "prayer_mat",
+          "position": {
+            "x": 5.3,
+            "y": 0,
+            "z": 6
+          },
+          "actions": [
+            "sit",
+            "stand_up"
+          ],
+          "facing": 3.14,
+          "spot": "prayer_mat"
+        },
+        {
+          "id": "mosque_prayer_mat_row1_a",
+          "type": "prayer_mat",
+          "position": {
+            "x": 4.0,
+            "y": 0,
+            "z": 7.2
+          },
+          "actions": [
+            "sit",
+            "stand_up"
+          ],
+          "facing": 3.14,
+          "spot": "prayer_hall"
+        },
+        {
+          "id": "mosque_prayer_mat_row1_b",
+          "type": "prayer_mat",
+          "position": {
+            "x": 5.3,
+            "y": 0,
+            "z": 7.2
+          },
+          "actions": [
+            "sit",
+            "stand_up"
+          ],
+          "facing": 3.14,
+          "spot": "prayer_hall"
+        },
+        {
+          "id": "mosque_prayer_mat_row1_c",
+          "type": "prayer_mat",
+          "position": {
+            "x": 6.6,
+            "y": 0,
+            "z": 7.2
+          },
+          "actions": [
+            "sit",
+            "stand_up"
+          ],
+          "facing": 3.14,
+          "spot": "prayer_hall"
+        },
+        {
+          "id": "mosque_prayer_mat_row2_a",
+          "type": "prayer_mat",
+          "position": {
+            "x": 4.0,
+            "y": 0,
+            "z": 5.65
+          },
+          "actions": [
+            "sit",
+            "stand_up"
+          ],
+          "facing": 3.14,
+          "spot": "prayer_hall"
+        },
+        {
+          "id": "mosque_prayer_mat_row2_b",
+          "type": "prayer_mat",
+          "position": {
+            "x": 5.3,
+            "y": 0,
+            "z": 5.65
+          },
+          "actions": [
+            "sit",
+            "stand_up"
+          ],
+          "facing": 3.14,
+          "spot": "prayer_hall"
+        },
+        {
+          "id": "mosque_prayer_mat_row2_c",
+          "type": "prayer_mat",
+          "position": {
+            "x": 6.6,
+            "y": 0,
+            "z": 5.65
+          },
+          "actions": [
+            "sit",
+            "stand_up"
+          ],
+          "facing": 3.14,
+          "spot": "prayer_hall"
+        },
+        {
+          "id": "mosque_gate",
+          "type": "gate",
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 11.6
+          },
+          "actions": [
+            "open"
+          ]
+        },
+        {
+          "id": "mosque_door",
+          "type": "door",
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 11.6
+          },
+          "actions": [
+            "open",
+            "enter"
+          ]
+        }
+      ],
+      "remove_types": [
+        "car",
+        "sofa",
+        "bed",
+        "bench"
+      ]
+    },
+    "city": {
+      "spots": {
+        "city_street": {
+          "x": 0,
+          "y": 0,
+          "z": 4
+        },
+        "city_market": {
+          "x": 6,
+          "y": 0,
+          "z": 2
+        },
+        "city_park": {
+          "x": -6,
+          "y": 0,
+          "z": 2
+        },
+        "plaza": {
+          "x": 0,
+          "y": 0,
+          "z": 6
+        },
+        "pavement": {
+          "x": 0,
+          "y": 0,
+          "z": 6.5
+        },
+        "zebra_crossing": {
+          "x": 0,
+          "y": 0,
+          "z": 4.2
+        },
+        "safe_shop": {
+          "x": 5,
+          "y": 0,
+          "z": 3
+        },
+        "uncle_saeed_shop_counter": {
+          "x": 5.5,
+          "y": 0,
+          "z": 1.2
+        },
+        "shamma_park_swing": {
+          "x": -6.5,
+          "y": 0,
+          "z": 2.5
+        },
+        "shop_front": {
+          "x": 5,
+          "y": 0,
+          "z": 3
+        },
+        "park_fountain_area": {
+          "x": -6,
+          "y": 0,
+          "z": 2.8
+        }
+      },
+      "objects": [
+        {
+          "id": "city_uncle_saeed_counter",
+          "type": "counter",
+          "position": {
+            "x": 5.5,
+            "y": 0,
+            "z": 1.2
+          },
+          "actions": [
+            "look"
+          ]
+        },
+        {
+          "id": "change_coins",
+          "type": "shelf",
+          "position": {
+            "x": 5.5,
+            "y": 0.9,
+            "z": 1.2
+          },
+          "actions": [
+            "look",
+            "inspect",
+            "pick_up"
+          ],
+          "spot": "uncle_saeed_shop_counter"
+        },
+        {
+          "id": "lost_wallet",
+          "type": "shelf",
+          "position": {
+            "x": -6,
+            "y": 0.05,
+            "z": 2
+          },
+          "actions": [
+            "look",
+            "inspect",
+            "pick_up"
+          ],
+          "spot": "park"
+        },
+        {
+          "id": "city_car_near",
+          "type": "car",
+          "position": {
+            "x": 5.86,
+            "y": 0,
+            "z": -2.7
+          },
+          "actions": [
+            "look"
+          ]
+        },
+        {
+          "id": "city_market_shelf",
+          "type": "shelf",
+          "position": {
+            "x": 6,
+            "y": 0,
+            "z": 2
+          },
+          "actions": [
+            "put_item",
+            "take_item"
+          ]
+        },
+        {
+          "id": "city_park_bench",
+          "type": "bench",
+          "position": {
+            "x": -6,
+            "y": 0,
+            "z": 2
+          },
+          "actions": [
+            "sit",
+            "stand_up"
+          ],
+          "facing": 1.57
+        },
+        {
+          "id": "city_park_bench_2",
+          "type": "bench",
+          "position": {
+            "x": -5.2,
+            "y": 0,
+            "z": 3.4
+          },
+          "actions": [
+            "sit",
+            "stand_up"
+          ],
+          "facing": 0
+        },
+        {
+          "id": "city_plaza_planter",
+          "type": "tree",
+          "position": {
+            "x": 2.5,
+            "y": 0,
+            "z": 6.2
+          },
+          "actions": [
+            "look"
+          ],
+          "spot": "plaza"
+        }
+      ],
+      "remove_types": [
+        "sofa",
+        "bed",
+        "sink",
+        "prayer_mat"
+      ]
+    },
+    "bedroom": {
+      "spots": {
+        "bedroom_bed": {
+          "x": 2,
+          "y": 0,
+          "z": -1.5
+        },
+        "bedroom_desk": {
+          "x": -2,
+          "y": 0,
+          "z": 1
+        },
+        "toy_shelf": {
+          "x": -1.5,
+          "y": 0,
+          "z": -1
+        }
+      },
+      "objects": [
+        {
+          "id": "bedroom_bed",
+          "type": "bed",
+          "position": {
+            "x": 2,
+            "y": 0,
+            "z": -1.5
+          },
+          "actions": [
+            "sit",
+            "lie_down",
+            "stand_up"
+          ],
+          "facing": 0
+        },
+        {
+          "id": "bedroom_desk",
+          "type": "desk",
+          "position": {
+            "x": -2,
+            "y": 0,
+            "z": 1
+          },
+          "actions": [
+            "look",
+            "write"
+          ]
+        },
+        {
+          "id": "bedroom_shelf",
+          "type": "shelf",
+          "position": {
+            "x": -1.5,
+            "y": 0,
+            "z": -1
+          },
+          "actions": [
+            "put_item",
+            "take_item"
+          ]
+        },
+        {
+          "id": "bedroom_door",
+          "type": "door",
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 3
+          },
+          "actions": [
+            "open",
+            "enter"
+          ]
+        },
+        {
+          "id": "bedroom_chair",
+          "type": "chair",
+          "position": {
+            "x": -1.6,
+            "y": 0,
+            "z": 1.2
+          },
+          "actions": [
+            "sit",
+            "stand_up"
+          ],
+          "facing": 0
+        }
+      ],
+      "remove_types": [
+        "car",
+        "tree",
+        "gate"
+      ]
+    },
+    "modern_room": {
+      "objects": [
+        {
+          "id": "modern_sofa",
+          "type": "sofa",
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": -2.4
+          },
+          "actions": [
+            "sit",
+            "stand_up"
+          ]
+        },
+        {
+          "id": "modern_table",
+          "type": "table",
+          "position": {
+            "x": 1.8,
+            "y": 0,
+            "z": 0.2
+          },
+          "actions": [
+            "look"
+          ]
+        },
+        {
+          "id": "modern_door",
+          "type": "door",
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 2.8
+          },
+          "actions": [
+            "open",
+            "enter"
+          ]
+        }
+      ]
+    },
+    "school": {
+      "spots": {
+        "classroom_door": { "x": -3.6, "y": 0, "z": 3.0 },
+        "teacher_desk": { "x": -3.7, "y": 0, "z": -0.1 },
+        "board_front": { "x": 0.1, "y": 0, "z": -3.6 },
+        "desk_row_1": { "x": 0.1, "y": 0, "z": -3.2 },
+        "desk_row_2": { "x": 0.1, "y": 0, "z": -1.6 },
+        "desk_row_3": { "x": 0.1, "y": 0, "z": 0.0 },
+        "desk_row_4": { "x": 0.1, "y": 0, "z": 1.6 },
+        "desk_row_5": { "x": 0.1, "y": 0, "z": 3.0 },
+        "window_side": { "x": 4.2, "y": 0, "z": 0.0 },
+        "school_gate": { "x": 14, "y": 0, "z": 24.5 },
+        "yard_bench_1": { "x": 14.5, "y": 0, "z": 19.0 },
+        "yard_bench_2": { "x": -8, "y": 0, "z": 14 },
+        "yard_bench_3": { "x": 8, "y": 0, "z": -14 },
+        "yard_bench_4": { "x": -10, "y": 0, "z": -10 },
+        "professor_aslam_teacher_desk": { "x": -3.5, "y": 0, "z": 0.4 },
+        "aunty_amina_board": { "x": 0.8, "y": 0, "z": -3.4 },
+        "classroom_bin": { "x": 3.2, "y": 0, "z": 2.4 },
+        "class_bin": { "x": 3.2, "y": 0, "z": 2.4 },
+        "bilal_bag": { "x": 1.2, "y": 0, "z": -1.2 },
+        "school_desk_area": { "x": 0.1, "y": 0, "z": 0 }
+      },
+      "objects": [
+        {
+          "id": "school_classroom_door",
+          "type": "door",
+          "position": { "x": -4.4, "y": 0, "z": 3.35 },
+          "actions": ["open", "enter"],
+          "facing": 1.57
+        },
+        {
+          "id": "school_teacher_desk",
+          "type": "desk",
+          "position": { "x": -3.7, "y": 0, "z": -0.1 },
+          "actions": ["sit", "put_item", "look", "write"]
+        },
+        {
+          "id": "school_board_front",
+          "type": "board",
+          "position": { "x": 0.1, "y": 0, "z": -3.6 },
+          "actions": ["look", "write"]
+        },
+        {
+          "id": "bilal_bag",
+          "type": "shelf",
+          "position": { "x": 1.2, "y": 0, "z": -1.2 },
+          "actions": ["look", "inspect", "pick_up", "open"],
+          "spot": "bilal_bag"
+        },
+        {
+          "id": "wrapper_clue",
+          "type": "shelf",
+          "position": { "x": 0.1, "y": 0, "z": -1.6 },
+          "actions": ["look", "inspect"],
+          "spot": "desk_row_2"
+        },
+        {
+          "id": "class_bin",
+          "type": "shelf",
+          "position": { "x": 3.2, "y": 0, "z": 2.4 },
+          "actions": ["look", "inspect", "put_item"],
+          "spot": "classroom_bin"
+        },
+        {
+          "id": "school_yard_bench_1",
+          "type": "bench",
+          "position": { "x": 14.5, "y": 0, "z": 19.0 },
+          "actions": ["sit", "stand_up"]
+        },
+        {
+          "id": "school_yard_bench_2",
+          "type": "bench",
+          "position": { "x": -8, "y": 0, "z": 14 },
+          "actions": ["sit", "stand_up"]
+        },
+        {
+          "id": "school_yard_bench_3",
+          "type": "bench",
+          "position": { "x": 8, "y": 0, "z": -14 },
+          "actions": ["sit", "stand_up"]
+        },
+        {
+          "id": "school_yard_bench_4",
+          "type": "bench",
+          "position": { "x": -10, "y": 0, "z": -10 },
+          "actions": ["sit", "stand_up"]
+        },
+        {
+          "id": "school_gate",
+          "type": "gate",
+          "position": { "x": 14, "y": 0, "z": 24.5 },
+          "actions": ["open"]
+        }
+      ]
+    }
+  }
+}

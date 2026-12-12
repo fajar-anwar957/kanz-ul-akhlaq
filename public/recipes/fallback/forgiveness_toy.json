@@ -1,0 +1,227 @@
+{
+  "version": 2,
+  "recipe_id": "example-shamma-breaks-toy",
+  "hero": "Mariyam",
+  "value": "forgiveness",
+  "title": "The cracked horse",
+  "place": "bedroom",
+  "main_mechanic": "choice",
+  "intro_text": "Shamma came to play. Your wooden horse from Hiba sat on the bedroom desk.",
+  "goal": "Show Shamma your desk toys",
+  "twist": {
+    "scene_id": "s3",
+    "description": "Shamma already tried to glue the horse's leg — the crack is fresh and her hands shake."
+  },
+  "cast": [
+    {
+      "name": "Shamma",
+      "goal": "leave without Mariyam hating her",
+      "feeling": "ashamed",
+      "secret": "she knocked it when reaching for the bed pillow"
+    },
+    {
+      "name": "Hiba",
+      "goal": "get her toy back tomorrow",
+      "feeling": "trusts Mariyam",
+      "secret": "the horse was a Eid gift she saved for"
+    }
+  ],
+  "variables": { "trust": 0, "friendship": 0, "courage": 0 },
+  "scenes": [
+    {
+      "id": "s1",
+      "place": "bedroom",
+      "goal": "Meet Shamma at the desk",
+      "narration": "Sunlight warms the bed. The desk holds your neat row of toys.",
+      "characters": [
+        { "name": "Shamma", "spot": "desk", "state": "excited" },
+        { "name": "Hiba", "spot": "door", "state": "idle", "lines": ["guest_visit"] }
+      ],
+      "dialogue": [
+        { "speaker": "Shamma", "text": "Assalamu alaikum, Mariyam! Your room is cosy." },
+        { "speaker": "hero", "text": "Wa alaikum assalam! This horse is Hiba's — I keep it safe." },
+        { "speaker": "Shamma", "text": "Can we make it gallop on the bed?" },
+        { "speaker": "hero", "text": "Desk toys stay on the desk. Hiba collects tomorrow." },
+        { "speaker": "Shamma", "text": "Just one trot? I will be careful." },
+        { "speaker": "hero", "text": "Gentle hands, promise?" }
+      ],
+      "steps": [
+        { "type": "go_to", "spot": "bedroom_desk" },
+        { "type": "talk", "character": "Shamma" }
+      ],
+      "next": "s2"
+    },
+    {
+      "id": "s2",
+      "place": "bedroom",
+      "goal": "Find the broken leg on the bed",
+      "narration": "A soft snap echoed. Shamma freezes by the bed with glue on her fingers.",
+      "characters": [
+        { "name": "Shamma", "spot": "bed", "state": "crying" },
+        { "name": "Hiba", "spot": "door", "state": "gone" }
+      ],
+      "dialogue": [
+        { "speaker": "Shamma", "text": "It slipped when I reached for the pillow. I am so sorry." },
+        { "speaker": "hero", "text": "The leg cracked. Hiba trusted me." },
+        { "speaker": "Shamma", "text": "I found glue in my bag. I tried to fix it before you saw." },
+        { "speaker": "hero", "text": "My chest burns. She is crying harder than me." },
+        { "speaker": "Shamma", "text": "You can shout. I deserve it." },
+        { "speaker": "hero", "text": "Shouting will not glue wood. What do I choose?" }
+      ],
+      "steps": [
+        { "type": "go_to", "spot": "bed" },
+        { "type": "pick_up", "spot": "desk", "hint": "Look at the horse" }
+      ],
+      "next": "s3"
+    },
+    {
+      "id": "s3",
+      "place": "bedroom",
+      "goal": "Choose how to respond to Shamma",
+      "is_twist": true,
+      "narration": "Glue smears the hoof. Shamma did not run — she stayed to face you.",
+      "characters": [
+        { "name": "Shamma", "spot": "bed", "state": "sorry" },
+        { "name": "Hiba", "spot": "door", "state": "absent" }
+      ],
+      "dialogue": [
+        { "speaker": "Shamma", "text": "Please do not hate me. I broke your trust too." },
+        { "speaker": "hero", "text": "I am angry. I am also your friend." },
+        { "speaker": "Shamma", "text": "Tell Ammi if you need to. I will accept it." }
+      ],
+      "steps": [
+        {
+          "type": "choice",
+          "prompt": "What does forgiveness look like now?",
+          "text": "What does forgiveness look like now?",
+          "options": [
+            {
+              "id": "forgive_fix",
+              "text": "Breathe, forgive her, and fix the horse together",
+              "next": "s4_forgive_fix",
+              "points": { "forgiveness": 3 },
+              "set": { "friendship": 2, "trust": 1 },
+              "response": "Shamma exhales like she can breathe again."
+            },
+            {
+              "id": "time_apart",
+              "text": "Say you need quiet time before you can forgive",
+              "next": "s4_time_apart",
+              "points": { "forgiveness": 2 },
+              "set": { "courage": 1 },
+              "response": "Shamma nods and sits on the floor."
+            },
+            {
+              "id": "stay_mad",
+              "text": "Yell and tell her to leave the bedroom",
+              "next": "s4_stay_mad",
+              "points": {},
+              "set": {},
+              "response": "Your voice bounces hard off the walls."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s4_forgive_fix",
+      "place": "bedroom",
+      "goal": "Repair the horse at the desk",
+      "characters": [
+        { "name": "Shamma", "spot": "desk", "state": "helping" },
+        { "name": "Hiba", "spot": "door", "state": "absent" }
+      ],
+      "dialogue": [
+        { "speaker": "hero", "text": "I forgive you. Accidents happen. We fix it before Hiba comes." },
+        { "speaker": "Shamma", "text": "Shukriya, Mariyam. I will buy her a ribbon with my pocket money." },
+        { "speaker": "hero", "text": "Hold the leg steady. Slow glue." },
+        { "speaker": "Shamma", "text": "I will ask before touching special toys." },
+        { "speaker": "hero", "text": "Forgiveness does not mean forget — it means try again." },
+        { "speaker": "Shamma", "text": "I love you, friend. I was so scared." }
+      ],
+      "steps": [
+        { "type": "talk", "character": "Shamma" },
+        {
+          "type": "narrate",
+          "text": "The hoof line shows a scar, but the horse stands. Shamma hugs you careful — like glass."
+        }
+      ],
+      "is_ending": true
+    },
+    {
+      "id": "s4_time_apart",
+      "place": "bedroom",
+      "goal": "Come back with calmer hearts",
+      "characters": [
+        { "name": "Shamma", "spot": "door", "state": "patient" },
+        { "name": "Hiba", "spot": "door", "state": "absent" }
+      ],
+      "dialogue": [
+        { "speaker": "hero", "text": "I need five quiet minutes. Then we can fix it." },
+        { "speaker": "Shamma", "text": "I will wait by the door. Take your time." },
+        { "speaker": "hero", "text": "Okay. I am ready. Forgive — and work." },
+        { "speaker": "Shamma", "text": "Thank you for not sending me away forever." },
+        { "speaker": "hero", "text": "Friends can pause without ending." },
+        { "speaker": "Shamma", "text": "Let us tell Hiba the truth tomorrow together." }
+      ],
+      "steps": [
+        { "type": "sit", "spot": "bed" },
+        {
+          "type": "narrate",
+          "text": "Silence cooled your face. Forgiveness came like a slow breath — real, not forced."
+        }
+      ],
+      "is_ending": true
+    },
+    {
+      "id": "s4_stay_mad",
+      "place": "bedroom",
+      "goal": "Repair the friendship after sharp words",
+      "characters": [
+        { "name": "Shamma", "spot": "door", "state": "hurt" },
+        { "name": "Hiba", "spot": "door", "state": "absent" }
+      ],
+      "dialogue": [
+        { "speaker": "hero", "text": "Get out! You broke it!" },
+        { "speaker": "Shamma", "text": "I know. I am at the door. Still sorry." },
+        { "speaker": "hero", "text": "My anger is big. My heart is bigger." },
+        { "speaker": "Shamma", "text": "May I help when you are ready?" },
+        { "speaker": "hero", "text": "Come back. Quiet voices now. We fix the horse." },
+        { "speaker": "Shamma", "text": "Forgiveness after yelling feels fragile — I will be gentle." }
+      ],
+      "steps": [
+        { "type": "wave", "character": "Shamma" },
+        {
+          "type": "narrate",
+          "text": "You still feel shaky. Sorry came later, but it came. The horse waits on the desk."
+        }
+      ],
+      "is_ending": true
+    }
+  ],
+  "endings": [
+    {
+      "id": "forgive_fix",
+      "title": "Glue and grace",
+      "summary": "You forgave Shamma and fixed Hiba's horse together at the desk.",
+      "reflection": "Forgiveness can make room for fixing what broke.",
+      "text": "The horse has a tiny scar — and a story of friendship."
+    },
+    {
+      "id": "time_apart",
+      "title": "Pause, then peace",
+      "summary": "You took quiet minutes, then forgave Shamma and planned to tell Hiba.",
+      "reflection": "Needing time is not the same as refusing forgiveness.",
+      "text": "Shamma waited at the door — respectfully, lovingly."
+    },
+    {
+      "id": "stay_mad",
+      "title": "After the shout",
+      "summary": "You yelled, then chose to let Shamma help repair the toy.",
+      "reflection": "Anger can visit; forgiveness can still follow.",
+      "text": "You learned loud words do not glue wood."
+    }
+  ],
+  "reflection_question": "When someone says sorry, what helps your heart forgive?",
+  "parent_note": "Mariyam practised forgiveness in her bedroom: choosing gentleness after Shamma broke a borrowed toy."
+}

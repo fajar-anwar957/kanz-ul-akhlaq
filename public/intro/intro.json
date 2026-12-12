@@ -1,0 +1,7 @@
+{
+  "video": "intro.mp4",
+  "sound": "intro_theme.mp3",
+  "titleFadeStart": 1.5,
+  "titleFadeDuration": 1.0,
+  "playFadeDelay": 0.45
+}

@@ -1,0 +1,27 @@
+{
+  "child_id": "c_14fb73d18f",
+  "date": "2026-12-02",
+  "events": [
+    {
+      "type": "choice_made",
+      "choice_id": "good_choice",
+      "recipe_id": "demo-2026-12-02",
+      "received_at": "2026-12-02T00:00:00Z"
+    }
+  ],
+  "sessions": [
+    {
+      "recipe_id": "demo-2026-12-02",
+      "title": "Helping Ammi",
+      "value": "helping",
+      "finished": true,
+      "abandoned": false
+    }
+  ],
+  "real_life_tasks": [
+    {
+      "task": "Practise helping at home",
+      "done": true
+    }
+  ]
+}

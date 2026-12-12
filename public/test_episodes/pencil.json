@@ -1,0 +1,408 @@
+{
+  "version": 3,
+  "recipe_id": "test-missing-pencil",
+  "hero": "Yusuf",
+  "value": "honesty",
+  "title": "The Missing Pencil",
+  "place": "school",
+  "goal": "Help Shamma find his pencil and tell the truth",
+  "intro_text": "Shamma cannot find his favourite pencil before the writing lesson.",
+  "cast": [
+    {
+      "name": "Shamma",
+      "role_in_story": "classmate who lost his pencil",
+      "goal": "find the pencil before class starts",
+      "feeling": "worried",
+      "secret": "he lent it to Bilal yesterday and forgot",
+      "spot": "desk_row_2",
+      "anim": "sad"
+    },
+    {
+      "name": "Bilal",
+      "role_in_story": "friend who borrowed the pencil",
+      "goal": "remember where he put it",
+      "feeling": "guilty",
+      "secret": "he left it under desk_row_3 after doodling",
+      "spot": "desk_row_1",
+      "anim": "idle"
+    },
+    {
+      "name": "Teacher Amina",
+      "role_in_story": "teacher watching kindly",
+      "goal": "start the lesson on time",
+      "feeling": "patient",
+      "secret": "she already spotted the pencil tip under a desk",
+      "spot": "teacher_desk",
+      "anim": "idle"
+    }
+  ],
+  "intro_cutscene": {
+    "shots": [
+      {
+        "camera": "wide",
+        "duration": 1.6,
+        "look_at": "Teacher Amina",
+        "look_at_b": "Shamma",
+        "actors": [
+          {
+            "id": "Teacher Amina",
+            "spot": "teacher_desk",
+            "anim": "idle"
+          },
+          {
+            "id": "Shamma",
+            "spot": "desk_row_2",
+            "anim": "sad",
+            "face": "Teacher Amina"
+          },
+          {
+            "id": "Bilal",
+            "spot": "desk_row_1",
+            "anim": "idle",
+            "face": "Shamma"
+          }
+        ],
+        "line": {
+          "speaker": "Teacher Amina",
+          "text": "Children, take out your pencils. We begin in a moment."
+        }
+      },
+      {
+        "camera": "closeup",
+        "duration": 1.5,
+        "look_at": "Shamma",
+        "actors": [
+          {
+            "id": "Shamma",
+            "spot": "desk_row_2",
+            "anim": "sad",
+            "face": "Bilal"
+          }
+        ],
+        "line": {
+          "speaker": "Shamma",
+          "text": "Oh no… my favourite pencil is gone!"
+        }
+      },
+      {
+        "camera": "two_shot",
+        "duration": 1.6,
+        "look_at": "Shamma",
+        "look_at_b": "Bilal",
+        "actors": [
+          {
+            "id": "Shamma",
+            "spot": "desk_row_2",
+            "anim": "talk",
+            "face": "Bilal"
+          },
+          {
+            "id": "Bilal",
+            "spot": "desk_row_1",
+            "anim": "idle",
+            "face": "Shamma"
+          }
+        ],
+        "line": {
+          "speaker": "Bilal",
+          "text": "Maybe… we can look together?"
+        }
+      },
+      {
+        "camera": "over_shoulder",
+        "duration": 1.4,
+        "look_at": "Teacher Amina",
+        "look_at_b": "Shamma",
+        "actors": [
+          {
+            "id": "Shamma",
+            "spot": "desk_row_2",
+            "anim": "idle",
+            "face": "Teacher Amina"
+          },
+          {
+            "id": "Teacher Amina",
+            "spot": "teacher_desk",
+            "anim": "talk",
+            "face": "Shamma"
+          }
+        ],
+        "line": {
+          "speaker": "Teacher Amina",
+          "text": "Yusuf, will you help Shamma search with honest eyes?"
+        }
+      }
+    ]
+  },
+  "problem_card": {
+    "title": "The Missing Pencil",
+    "goal": "Find Shamma's pencil and choose the honest path"
+  },
+  "scenes": [
+    {
+      "id": "s1",
+      "place": "school",
+      "goal": "Talk to Shamma, then search the desks",
+      "characters": [
+        {
+          "name": "Shamma",
+          "spot": "desk_row_2",
+          "state": "worried"
+        },
+        {
+          "name": "Bilal",
+          "spot": "desk_row_1",
+          "state": "nervous"
+        },
+        {
+          "name": "Teacher Amina",
+          "spot": "teacher_desk",
+          "state": "watching"
+        }
+      ],
+      "steps": [
+        {
+          "type": "go_to",
+          "spot": "desk_row_2",
+          "hint": "Walk over to Shamma"
+        },
+        {
+          "type": "talk",
+          "character": "Shamma",
+          "lines": [
+            {
+              "speaker": "Shamma",
+              "text": "Assalamu alaikum, Yusuf. I cannot find my pencil."
+            },
+            {
+              "speaker": "hero",
+              "text": "Wa alaikum assalam. We will look carefully."
+            },
+            {
+              "speaker": "Shamma",
+              "text": "Bilal was drawing near the desks yesterday…"
+            }
+          ],
+          "say_options": [
+            {
+              "id": "kind",
+              "text": "Don't worry Shamma, I will help you look.",
+              "tone": "kind",
+              "reaction": {
+                "speaker": "Shamma",
+                "text": "Really? Jazak Allah, Yusuf!",
+                "emotion": "happy"
+              }
+            },
+            {
+              "id": "rude",
+              "text": "That's your problem, not mine.",
+              "tone": "unkind",
+              "reaction": {
+                "speaker": "Shamma",
+                "text": "Oh... okay.",
+                "emotion": "cry"
+              }
+            },
+            {
+              "id": "ask",
+              "text": "Where did you last see it?",
+              "tone": "honest",
+              "reaction": {
+                "speaker": "Shamma",
+                "text": "In class yesterday. Bilal was sitting next to me.",
+                "emotion": "thinking"
+              }
+            }
+          ]
+        },
+        {
+          "type": "find",
+          "item": "pencil",
+          "spots": [
+            "desk_row_1",
+            "desk_row_3",
+            "teacher_desk",
+            "board_front"
+          ],
+          "correct": "desk_row_3",
+          "clue_spots": [
+            "board_front"
+          ],
+          "clue_text": "Chalk dust near the board… and a tiny pencil mark pointing to the back desks!",
+          "hint": "Search the glowing spots. Try the board for a clue."
+        },
+        {
+          "type": "talk",
+          "character": "Bilal",
+          "lines": [
+            {
+              "speaker": "Bilal",
+              "text": "You found it under my desk. I… I borrowed it."
+            },
+            {
+              "speaker": "hero",
+              "text": "Thank you for telling me, Bilal."
+            }
+          ]
+        },
+        {
+          "type": "choice",
+          "prompt": "What should Yusuf do?",
+          "options": [
+            {
+              "id": "honest_return",
+              "label": "Give it back and tell Teacher Amina the truth",
+              "points": 10,
+              "next": "ending_honest",
+              "response": "Honesty feels light. Shamma smiles."
+            },
+            {
+              "id": "quiet_return",
+              "label": "Quietly give it to Shamma only",
+              "points": 5,
+              "next": "ending_quiet",
+              "response": "Shamma is glad, but Bilal still looks worried."
+            },
+            {
+              "id": "keep_secret",
+              "label": "Hide it and say nothing",
+              "points": 0,
+              "next": "ending_secret",
+              "response": "Secrets make the classroom feel heavy."
+            }
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "id": "ask_teacher",
+          "label": "Ask Teacher Amina",
+          "icon": "👩‍🏫",
+          "target": "Teacher Amina",
+          "lines": [
+            {
+              "speaker": "Teacher Amina",
+              "text": "Look carefully near the desks, Yusuf. Small things roll away."
+            }
+          ]
+        },
+        {
+          "id": "look_around",
+          "label": "Look around the class",
+          "icon": "👀",
+          "clue": "Something yellow is shining near the desks."
+        }
+      ]
+    }
+  ],
+  "endings": [
+    {
+      "id": "ending_honest",
+      "title": "Truth wins",
+      "text": "Teacher Amina nods. Bilal apologises. Shamma shares a spare eraser. Everyone feels lighter.",
+      "outro_cutscene": {
+        "shots": [
+          {
+            "camera": "two_shot",
+            "duration": 1.5,
+            "look_at": "Bilal",
+            "look_at_b": "Shamma",
+            "actors": [
+              {
+                "id": "Bilal",
+                "spot": "desk_row_1",
+                "anim": "talk",
+                "face": "Shamma"
+              },
+              {
+                "id": "Shamma",
+                "spot": "desk_row_2",
+                "anim": "laugh",
+                "face": "Bilal"
+              }
+            ],
+            "line": {
+              "speaker": "Bilal",
+              "text": "I am sorry, Shamma. Next time I will ask first."
+            }
+          },
+          {
+            "camera": "wide",
+            "duration": 1.4,
+            "look_at": "Teacher Amina",
+            "actors": [
+              {
+                "id": "Teacher Amina",
+                "spot": "teacher_desk",
+                "anim": "talk"
+              }
+            ],
+            "line": {
+              "speaker": "Teacher Amina",
+              "text": "MashaAllah. Honesty is a bright pencil — it writes a clean day."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "ending_quiet",
+      "title": "Quiet kindness",
+      "text": "Shamma has her pencil, but Bilal never said sorry out loud.",
+      "outro_cutscene": {
+        "shots": [
+          {
+            "camera": "closeup",
+            "duration": 1.4,
+            "look_at": "Shamma",
+            "actors": [
+              {
+                "id": "Shamma",
+                "spot": "desk_row_2",
+                "anim": "idle"
+              }
+            ],
+            "line": {
+              "speaker": "Shamma",
+              "text": "Shukriya, Yusuf. I can write again."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "ending_secret",
+      "title": "A heavy secret",
+      "text": "The pencil stays hidden. Shamma looks sad. Teacher Amina waits.",
+      "outro_cutscene": {
+        "shots": [
+          {
+            "camera": "wide",
+            "duration": 1.4,
+            "look_at": "Shamma",
+            "look_at_b": "Teacher Amina",
+            "actors": [
+              {
+                "id": "Shamma",
+                "spot": "desk_row_2",
+                "anim": "sad"
+              },
+              {
+                "id": "Teacher Amina",
+                "spot": "teacher_desk",
+                "anim": "idle"
+              }
+            ],
+            "line": {
+              "speaker": "Narrator",
+              "text": "Sometimes the bravest step is telling the truth."
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "reflection_question": "Why does telling the truth help friends feel safe?",
+  "parent_note": "Ask your child when it felt hard to be honest, and praise one brave choice today."
+}

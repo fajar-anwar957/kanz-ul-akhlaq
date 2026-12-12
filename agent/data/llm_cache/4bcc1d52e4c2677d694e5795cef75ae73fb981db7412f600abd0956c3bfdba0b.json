@@ -1,0 +1,9 @@
+{
+  "text": "{\"concerns\":[\"Leaves trash around and doesn't use the bin\"],\"value_tags\":[\"cleanliness\"],\"language\":\"en\",\"needs_human\":false,\"story\":{\"title\":\"The Little Litter Hunt\",\"value\":\"cleanliness\",\"world\":\"home\",\"characters\":[\"hero\",\"mother\"],\"objects\":[\"litter\",\"bin\"],\"problem\":\"After a snack, the hero drops wrappers and other litter all over the living room and forgets to put them in the bin.\",\"good_path\":\"When mother asks about the mess, the hero smiles, gathers the litter, puts it in the bin, and helps tidy the room.\",\"gentle_wrong_path\":\"The hero pretends not to see the litter; later the room feels messy and mother gently reminds him to clean up, leaving a small sigh of regret.\",\"moral_in_one_line\":\"A tidy space feels cozy for everyone.\"}}",
+  "provider": "groq",
+  "model": "openai/gpt-oss-120b",
+  "prompt_tokens": 1769,
+  "completion_tokens": 493,
+  "total_tokens": 2262,
+  "agent": "ayesha_story"
+}

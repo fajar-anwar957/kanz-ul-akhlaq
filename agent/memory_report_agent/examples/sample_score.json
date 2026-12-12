@@ -1,0 +1,33 @@
+{
+  "mode": "score",
+  "child_id": "sara",
+  "game_id": "biscuit_game",
+  "date": "2025-01-10",
+  "language": "en",
+  "recipe": {
+    "max_points": 10,
+    "good_actions": [
+      {
+        "id": "share",
+        "description": "Share the biscuit with a friend",
+        "points": 5
+      },
+      {
+        "id": "give",
+        "description": "Give a biscuit to little brother",
+        "points": 5
+      }
+    ],
+    "wrong_actions": [
+      {
+        "id": "grab_box",
+        "description": "Grab the biscuit box first"
+      }
+    ],
+    "expected_order": ["share", "give"]
+  },
+  "play_log": [
+    {"action": "grab_box", "timestamp_ms": 1200},
+    {"action": "share", "timestamp_ms": 4300}
+  ]
+}

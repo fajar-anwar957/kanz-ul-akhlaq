@@ -1,0 +1,251 @@
+import type { Child, DayPlan, HadithView, Lang, Mission, Story } from '../types'
+import { useNet } from '../state/net'
+import { emptyPlan, hadithFor, normalizeMission, planDraft, swapOne, weekReport, type PlanDraft } from './offline'
+import { sanitizeStory } from '../story/sanitize'
+
+const TIMEOUT = 6000
+
+async function call(path: string, init?: RequestInit): Promise<Response> {
+  const ctrl = new AbortController()
+  const timer = window.setTimeout(() => ctrl.abort(), TIMEOUT)
+  try {
+    return await fetch(`/agent-api${path}`, { ...init, signal: ctrl.signal })
+  } finally {
+    window.clearTimeout(timer)
+  }
+}
+
+function online(ok: boolean) {
+  useNet.getState().setOnline(ok)
+}
+
+export async function ping(): Promise<boolean> {
+  try {
+    const res = await call('/health')
+    online(res.ok)
+    return res.ok
+  } catch {
+    online(false)
+    return false
+  }
+}
+
+export async function saveProfile(child: Child, lang: Lang): Promise<void> {
+  try {
+    const res = await call('/kids/profile', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        child_id: child.id,
+        name: child.name,
+        hero: child.hero,
+        age_group: child.ageGroup,
+        family: child.family,
+        animals: child.animals,
+        goal_minutes: child.goalMinutes,
+        focus_values: child.focusValues,
+        language: lang,
+      }),
+    })
+    online(res.ok)
+  } catch {
+    online(false)
+  }
+}
+
+function draftFromPayload(data: unknown, child: Child, lang: Lang, date: string): PlanDraft | null {
+  if (!data || typeof data !== 'object') return null
+  const raw = data as Record<string, unknown>
+  const missionRaw = Array.isArray(raw.missions) ? raw.missions : []
+  const missions = missionRaw.map((item) => normalizeMission(item, lang)).filter((item): item is Mission => Boolean(item && !item.together)).slice(0, 3)
+  const togetherRaw = raw.together ?? (Array.isArray(raw.missions) ? raw.missions.find((item) => item && typeof item === 'object' && (item as Mission).together) : null)
+  const together = normalizeMission(togetherRaw, lang)
+  if (missions.length < 3) return null
+  const storyRaw = raw.story
+  const fallback = planDraft(child, lang, date)
+  const story = storyRaw && typeof storyRaw === 'object'
+    ? sanitizeStory(storyRaw as Story)
+    : fallback.story
+  return {
+    missions,
+    together: together?.together ? together : fallback.together,
+    story,
+    gameId: typeof raw.game_id === 'string' ? raw.game_id : fallback.gameId,
+    lines: Array.isArray(raw.mascot_lines) ? raw.mascot_lines.map(String) : fallback.lines,
+    weeks: fallback.weeks,
+    logs: fallback.logs,
+    handledMessage: fallback.handledMessage,
+  }
+}
+
+export type TodayBundle = { plan: DayPlan; logs: PlanDraft['logs']; handledMessage: boolean }
+
+export async function fetchToday(child: Child, lang: Lang, date: string): Promise<TodayBundle> {
+  const local = (): TodayBundle => {
+    const draft = planDraft(child, lang, date)
+    return { plan: emptyPlan(child, lang, date, draft), logs: draft.logs, handledMessage: draft.handledMessage }
+  }
+  try {
+    const res = await call(`/kids/today?child_id=${encodeURIComponent(child.id)}&date=${encodeURIComponent(date)}`)
+    if (!res.ok) throw new Error(String(res.status))
+    const data = await res.json() as unknown
+    online(true)
+    const parsed = draftFromPayload(data, child, lang, date)
+    if (!parsed) return local()
+    const base = emptyPlan(child, lang, date, parsed)
+    if (data && typeof data === 'object') {
+      const raw = data as Record<string, unknown>
+      if (Array.isArray(raw.done)) base.done = raw.done.map(String)
+      if (Array.isArray(raw.prayers)) base.prayers = raw.prayers.map(String)
+    }
+    return { plan: base, logs: parsed.logs, handledMessage: parsed.handledMessage }
+  } catch {
+    online(false)
+    return local()
+  }
+}
+
+export async function postMissionDone(body: Record<string, unknown>): Promise<void> {
+  try {
+    const res = await call('/kids/mission/done', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    })
+    online(res.ok)
+  } catch {
+    online(false)
+  }
+}
+
+export async function postSwap(child: Child, lang: Lang, date: string, missionId: string, current: Mission[]): Promise<Mission | null> {
+  const fallback = swapOne(child, lang, date, current, missionId)
+  try {
+    const res = await call('/kids/mission/swap', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ child_id: child.id, date, mission_id: missionId }),
+    })
+    if (!res.ok) throw new Error(String(res.status))
+    const data = await res.json() as unknown
+    online(true)
+    const mission = normalizeMission((data as { mission?: unknown }).mission ?? data, lang)
+    return mission ?? fallback
+  } catch {
+    online(false)
+    return fallback
+  }
+}
+
+export async function postStory(body: Record<string, unknown>): Promise<void> {
+  try {
+    const res = await call('/kids/story/done', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    })
+    online(res.ok)
+  } catch {
+    online(false)
+  }
+}
+
+export async function postGame(body: Record<string, unknown>): Promise<void> {
+  try {
+    const res = await call('/kids/game/done', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    })
+    online(res.ok)
+  } catch {
+    online(false)
+  }
+}
+
+export async function postPrayer(body: Record<string, unknown>): Promise<void> {
+  try {
+    const res = await call('/kids/prayer', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    })
+    online(res.ok)
+  } catch {
+    online(false)
+  }
+}
+
+export async function postParentMessage(childId: string, text: string): Promise<void> {
+  try {
+    const res = await call('/kids/parent/message', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ child_id: childId, text }),
+    })
+    online(res.ok)
+  } catch {
+    online(false)
+  }
+}
+
+export async function fetchReport(child: Child, plans: DayPlan[], lang: Lang): Promise<{ text: string; bars: { value: string; count: number }[] }> {
+  const fallback = () => weekReport(child, plans, lang)
+  try {
+    const res = await call(`/kids/report?child_id=${encodeURIComponent(child.id)}`)
+    if (!res.ok) throw new Error(String(res.status))
+    const data = await res.json() as { text?: string; report?: string }
+    online(true)
+    const local = fallback()
+    return { text: data.text || data.report || local.text, bars: local.bars }
+  } catch {
+    online(false)
+    return fallback()
+  }
+}
+
+export async function fetchLog(childId: string): Promise<unknown[] | null> {
+  try {
+    const res = await call(`/kids/log?child_id=${encodeURIComponent(childId)}`)
+    if (!res.ok) throw new Error(String(res.status))
+    online(true)
+    const data = await res.json() as unknown
+    return Array.isArray(data) ? data : (data as { log?: unknown[] }).log ?? null
+  } catch {
+    online(false)
+    return null
+  }
+}
+
+export async function postDemo(childId: string): Promise<boolean> {
+  try {
+    const res = await call('/kids/demo/seed', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ child_id: childId }),
+    })
+    online(res.ok)
+    return res.ok
+  } catch {
+    online(false)
+    return false
+  }
+}
+
+export async function fetchHadith(value: string): Promise<HadithView | null> {
+  try {
+    const res = await call(`/kids/hadith?value=${encodeURIComponent(value)}`)
+    if (res.status === 204) {
+      online(true)
+      return null
+    }
+    if (!res.ok) throw new Error(String(res.status))
+    const data = await res.json() as { id?: string; arabic?: string; english?: string; reference?: string; verified?: boolean }
+    online(true)
+    if (data.verified !== true || !data.english || !data.id) return null
+    return { id: data.id, arabic: data.arabic ?? '', english: data.english, reference: data.reference ?? '' }
+  } catch {
+    online(false)
+    return hadithFor(value)
+  }
+}

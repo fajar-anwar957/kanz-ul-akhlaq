@@ -1,0 +1,245 @@
+{
+  "version": 2,
+  "recipe_id": "example-kindness-animals-yard",
+  "hero": "Yusuf",
+  "value": "kindness_to_animals",
+  "title": "Water for the calf",
+  "place": "outdoor",
+  "main_mechanic": "collect",
+  "intro_text": "The sun is high. In the yard, the calf waits by an empty bowl.",
+  "goal": "Check the animals in the yard",
+  "twist": {
+    "scene_id": "s3",
+    "description": "The hens were shut out of the coop gate — they need shade while the calf drinks."
+  },
+  "cast": [
+    {
+      "name": "Calf",
+      "goal": "drink cool water",
+      "feeling": "thirsty",
+      "secret": "will not drink if the hens are squawking in the sun"
+    },
+    {
+      "name": "Hen",
+      "goal": "find shade near the coop",
+      "feeling": "hot",
+      "secret": "one hen is sitting on eggs inside the coop"
+    },
+    {
+      "name": "Dogi",
+      "goal": "guard the yard quietly",
+      "feeling": "alert",
+      "secret": "he already pushed the water bowl closer with his nose"
+    },
+    {
+      "name": "Abbu",
+      "goal": "fix the path stones",
+      "feeling": "focused",
+      "secret": "he will fill the bowl if Yusuf asks"
+    }
+  ],
+  "variables": { "trust": 0, "friendship": 0, "courage": 0 },
+  "scenes": [
+    {
+      "id": "s1",
+      "place": "outdoor",
+      "goal": "Walk to the yard centre",
+      "narration": "The path crosses the yard centre. A tree throws shade. The water bowl sits dry near the coop.",
+      "characters": [
+        { "name": "Calf", "spot": "yard_centre", "state": "thirsty" },
+        { "name": "Hen", "spot": "coop", "state": "hot" },
+        { "name": "Dogi", "spot": "path", "state": "idle" }
+      ],
+      "dialogue": [
+        { "speaker": "hero", "text": "The calf is panting. The bowl is empty." },
+        { "speaker": "Abbu", "text": "Beta, fill the bowl by the coop. Ask if you need help." },
+        { "speaker": "hero", "text": "Shukriya, Abbu. Dogi, did you drag the bowl?" },
+        { "speaker": "Dogi", "text": "*happy woof*" },
+        { "speaker": "hero", "text": "Smart dog. The hens sound fussy by the coop gate." },
+        { "speaker": "Abbu", "text": "Kind hands for small creatures, Yusuf." }
+      ],
+      "steps": [
+        { "type": "go_to", "spot": "yard_centre" },
+        { "type": "talk", "character": "Abbu" }
+      ],
+      "next": "s2"
+    },
+    {
+      "id": "s2",
+      "place": "outdoor",
+      "goal": "Fill the water bowl",
+      "narration": "Garden corner has a cool shadow. The coop door is latched.",
+      "characters": [
+        { "name": "Calf", "spot": "water_bowl", "state": "waiting" },
+        { "name": "Hen", "spot": "garden_corner", "state": "panting" }
+      ],
+      "dialogue": [
+        { "speaker": "hero", "text": "I will fill the water_bowl near the coop." },
+        { "speaker": "Hen", "text": "*soft cluck — pecks at the warm dirt*" },
+        { "speaker": "hero", "text": "You need shade too. The coop gate is closed." },
+        { "speaker": "Calf", "text": "*soft moo — nuzzles the empty bowl*" },
+        { "speaker": "hero", "text": "Wait, little one. Cool water soon." },
+        { "speaker": "Abbu", "text": "Carry slowly. Spills make mud on the path." }
+      ],
+      "steps": [
+        { "type": "go_to", "spot": "coop" },
+        { "type": "pick_up", "item": "water_bowl", "spot": "water_bowl" }
+      ],
+      "next": "s3"
+    },
+    {
+      "id": "s3",
+      "place": "outdoor",
+      "goal": "Decide how to help everyone",
+      "is_twist": true,
+      "narration": "With water in the bowl, hens scratch at the coop gate. Inside, a hen sits still on the hay.",
+      "characters": [
+        { "name": "Calf", "spot": "yard_centre", "state": "eager" },
+        { "name": "Hen", "spot": "coop", "state": "noisy" },
+        { "name": "Dogi", "spot": "coop", "state": "watching" }
+      ],
+      "dialogue": [
+        { "speaker": "hero", "text": "If I open the gate, will the sitting hen be safe?" },
+        { "speaker": "Abbu", "text": "Open just enough for shade. Dogi will watch." },
+        { "speaker": "Hen", "text": "*cluck-cluck at the sun*" },
+        { "speaker": "Calf", "text": "*waits, lips dry*" },
+        { "speaker": "hero", "text": "I can give water first, or shade first, or both with care." }
+      ],
+      "steps": [
+        {
+          "type": "choice",
+          "prompt": "How do you help the yard animals?",
+          "text": "How do you help the yard animals?",
+          "options": [
+            {
+              "id": "both",
+              "text": "Give water to the calf, then open the coop gate a little",
+              "next": "s4_both",
+              "points": { "kindness_to_animals": 3 },
+              "set": { "friendship": 2 },
+              "response": "You move slowly so no wings get hurt."
+            },
+            {
+              "id": "water_first",
+              "text": "Pour water now and ask Abbu about the hens after",
+              "next": "s4_water",
+              "points": { "kindness_to_animals": 2 },
+              "set": { "trust": 1 },
+              "response": "The calf laps once — hens still pant."
+            },
+            {
+              "id": "hens_first",
+              "text": "Open the coop gate first so hens cool down",
+              "next": "s4_hens",
+              "points": { "kindness_to_animals": 1 },
+              "set": {},
+              "response": "Feathers flutter. The calf still waits."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s4_both",
+      "place": "outdoor",
+      "goal": "Share water and shade",
+      "characters": [
+        { "name": "Calf", "spot": "water_bowl", "state": "happy" },
+        { "name": "Hen", "spot": "coop", "state": "calm" },
+        { "name": "Dogi", "spot": "coop", "state": "proud" }
+      ],
+      "dialogue": [
+        { "speaker": "hero", "text": "Easy, little calf. Drink from the water_bowl." },
+        { "speaker": "Calf", "text": "*slurps — tail swishes*" },
+        { "speaker": "hero", "text": "Dogi, sit. I will open the gate a finger-width." },
+        { "speaker": "Hen", "text": "*hurries into shade — quiet clucks*" },
+        { "speaker": "Abbu", "text": "MashaAllah. You thought of everyone." },
+        { "speaker": "hero", "text": "Animals feel heat like we do." }
+      ],
+      "steps": [
+        { "type": "give_item", "item": "water_bowl", "character": "Calf" },
+        { "type": "open", "spot": "coop" },
+        {
+          "type": "narrate",
+          "text": "Cool shade, full bowl, one dog guarding peace. The yard hums softly."
+        }
+      ],
+      "is_ending": true
+    },
+    {
+      "id": "s4_water",
+      "place": "outdoor",
+      "goal": "Finish helping the hens too",
+      "characters": [
+        { "name": "Calf", "spot": "water_bowl", "state": "happy" },
+        { "name": "Hen", "spot": "garden_corner", "state": "tired" }
+      ],
+      "dialogue": [
+        { "speaker": "hero", "text": "Abbu, the calf drank. May I shade the hens now?" },
+        { "speaker": "Abbu", "text": "Yes, Beta. Better late cool than none." },
+        { "speaker": "Hen", "text": "*slow cluck — walks to coop shade*" },
+        { "speaker": "hero", "text": "Sorry you waited. Next time I will plan for all." },
+        { "speaker": "Abbu", "text": "Learning is kindness too." },
+        { "speaker": "Dogi", "text": "*wags — sits by the gate*" }
+      ],
+      "steps": [
+        { "type": "open", "spot": "coop" },
+        {
+          "type": "narrate",
+          "text": "The calf is happy. Hens settle. You remember to check every friend in the yard."
+        }
+      ],
+      "is_ending": true
+    },
+    {
+      "id": "s4_hens",
+      "place": "outdoor",
+      "goal": "Bring water after the hens calm",
+      "characters": [
+        { "name": "Hen", "spot": "coop", "state": "cooling" },
+        { "name": "Calf", "spot": "yard_centre", "state": "thirsty" }
+      ],
+      "dialogue": [
+        { "speaker": "hero", "text": "Gate open — hens in shade. Calf still thirsty." },
+        { "speaker": "Abbu", "text": "Bring the water_bowl now. He waited patiently." },
+        { "speaker": "Calf", "text": "*soft moo — drinks fast when bowl comes*" },
+        { "speaker": "Hen", "text": "*quiet clucks from the coop*" },
+        { "speaker": "hero", "text": "Order mattered today. Everyone is okay." },
+        { "speaker": "Abbu", "text": "Good job fixing what was left undone." }
+      ],
+      "steps": [
+        { "type": "give_item", "item": "water_bowl", "character": "Calf" },
+        {
+          "type": "narrate",
+          "text": "You learned that kindness works best when every animal gets a turn."
+        }
+      ],
+      "is_ending": true
+    }
+  ],
+  "endings": [
+    {
+      "id": "both",
+      "title": "Whole yard cared",
+      "summary": "Calf drank, hens found shade, Dogi watched the gate.",
+      "reflection": "Kind hands notice everyone — not only the loudest animal.",
+      "text": "Abbu nods. The yard feels peaceful."
+    },
+    {
+      "id": "water",
+      "title": "Second look",
+      "summary": "You watered the calf, then shaded the hens with Abbu's help.",
+      "reflection": "Remembering someone late is better than forgetting them.",
+      "text": "Next time you will check the coop first."
+    },
+    {
+      "id": "hens",
+      "title": "Catch up",
+      "summary": "Hens cooled first; you hurried water to the waiting calf.",
+      "reflection": "Planning helps every creature get what they need on time.",
+      "text": "The calf's tail swish says shukriya."
+    }
+  ],
+  "reflection_question": "Which animal was easiest to forget — and how did you remember them?",
+  "parent_note": "Yusuf practised kindness to animals: water for the calf and shade for the hens in the yard."
+}

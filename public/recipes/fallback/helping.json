@@ -1,0 +1,439 @@
+{
+  "version": 2,
+  "recipe_id": "fallback-helping",
+  "hero": "Mariyam",
+  "value": "helping",
+  "title": "Ammi needs an extra pair of hands",
+  "place": "kitchen",
+  "main_mechanic": "follow",
+  "intro_text": "Guests are coming after Maghrib. Ammi is at the kitchen counter with too many bowls.",
+  "goal": "Find Ammi in the kitchen",
+  "twist": {
+    "scene_id": "s3",
+    "description": "Hamza promised to wipe the table but got distracted by his toy on the kitchen table."
+  },
+  "cast": [
+    {
+      "name": "Ammi",
+      "goal": "set the table before guests arrive",
+      "feeling": "rushed but calm",
+      "secret": "she forgot the dates on the counter until Mariyam asks"
+    },
+    {
+      "name": "Hamza",
+      "goal": "play with his toy car",
+      "feeling": "distracted",
+      "secret": "he already wiped one half of the table"
+    },
+    {
+      "name": "Dadi Jan",
+      "goal": "slice fruit slowly",
+      "feeling": "content",
+      "secret": "he can watch Hamza if Mariyam sets the plates"
+    }
+  ],
+  "variables": {
+    "trust": 0,
+    "friendship": 0,
+    "courage": 0
+  },
+  "scenes": [
+    {
+      "id": "s1",
+      "place": "kitchen",
+      "goal": "Go to the kitchen counter",
+      "narration": "Steam rises from the pot. Bowls stack high on the kitchen counter. The sink drip counts time.",
+      "characters": [
+        {
+          "name": "Ammi",
+          "spot": "kitchen_counter",
+          "state": "busy"
+        },
+        {
+          "name": "Hamza",
+          "spot": "kitchen_table",
+          "state": "playing"
+        }
+      ],
+      "dialogue": [
+        {
+          "speaker": "Ammi",
+          "text": "Mariyam, Beta — can you help before guests come?"
+        },
+        {
+          "speaker": "hero",
+          "text": "Yes, Ammi. What first — bowls or glasses?"
+        },
+        {
+          "speaker": "Ammi",
+          "text": "Wash hands, then plates from the counter."
+        },
+        {
+          "speaker": "Hamza",
+          "text": "Vroom! My car delivers roti!"
+        },
+        {
+          "speaker": "hero",
+          "text": "Hamza, toys off the kitchen table, please."
+        },
+        {
+          "speaker": "Ammi",
+          "text": "Shukriya for noticing. I cannot do it all alone."
+        }
+      ],
+      "steps": [
+        {
+          "type": "go_to",
+          "spot": "kitchen_counter"
+        },
+        {
+          "type": "wash_hands",
+          "spot": "kitchen_sink"
+        }
+      ],
+      "next": "s2"
+    },
+    {
+      "id": "s2",
+      "place": "kitchen",
+      "goal": "Clear and wipe the kitchen table",
+      "narration": "Dates wait in a bowl by the sink. Dadi Jan hums near the door.",
+      "characters": [
+        {
+          "name": "Hamza",
+          "spot": "kitchen_table",
+          "state": "playing"
+        },
+        {
+          "name": "Dadi Jan",
+          "spot": "door",
+          "state": "idle"
+        }
+      ],
+      "dialogue": [
+        {
+          "speaker": "Dadi Jan",
+          "text": "Slow fruit, fast children. How can I help?"
+        },
+        {
+          "speaker": "hero",
+          "text": "Dadi Jan, please watch Hamza while I wipe."
+        },
+        {
+          "speaker": "Hamza",
+          "text": "I wiped my side already!"
+        },
+        {
+          "speaker": "hero",
+          "text": "Other half still has crumbs. Guests need space."
+        },
+        {
+          "speaker": "Ammi",
+          "text": "I am carrying soup. Table must be ready."
+        },
+        {
+          "speaker": "Hamza",
+          "text": "Okay… toy goes to the shelf after one lap."
+        }
+      ],
+      "steps": [
+        {
+          "type": "go_to",
+          "spot": "kitchen_table"
+        },
+        {
+          "type": "pick_up",
+          "item": "toy",
+          "spot": "kitchen_shelf"
+        },
+        {
+          "type": "talk",
+          "character": "Hamza"
+        }
+      ],
+      "next": "s3"
+    },
+    {
+      "id": "s3",
+      "place": "kitchen",
+      "goal": "Choose how to help Ammi most",
+      "is_twist": true,
+      "narration": "Hamza's car rolled under the table. Ammi nearly trips on a towel.",
+      "characters": [
+        {
+          "name": "Ammi",
+          "spot": "kitchen_sink",
+          "state": "tired"
+        },
+        {
+          "name": "Hamza",
+          "spot": "kitchen_table",
+          "state": "guilty"
+        }
+      ],
+      "dialogue": [
+        {
+          "speaker": "Hamza",
+          "text": "Sorry, Ammi! I will finish wiping now."
+        },
+        {
+          "speaker": "Ammi",
+          "text": "I believe you, but time is short."
+        },
+        {
+          "speaker": "hero",
+          "text": "I can set plates, carry dates, or teach Hamza the last wipe."
+        },
+        {
+          "speaker": "Ammi",
+          "text": "Pick what helps the whole kitchen, Beta."
+        }
+      ],
+      "steps": [
+        {
+          "type": "choice",
+          "prompt": "How do you help Ammi?",
+          "text": "How do you help Ammi?",
+          "options": [
+            {
+              "id": "team",
+              "text": "Set plates with Hamza while Ammi stirs soup",
+              "next": "s4_team",
+              "points": {
+                "helping": 3
+              },
+              "set": {
+                "friendship": 2
+              },
+              "response": "Hamza grabs a napkin — serious face."
+            },
+            {
+              "id": "carry",
+              "text": "Carry dates and water glasses from the counter",
+              "next": "s4_carry",
+              "points": {
+                "helping": 3
+              },
+              "set": {
+                "trust": 2
+              },
+              "response": "Your hands are full but steady."
+            },
+            {
+              "id": "half",
+              "text": "Only wipe the table and leave the rest",
+              "next": "s4_half",
+              "points": {
+                "helping": 1
+              },
+              "set": {},
+              "response": "Ammi still juggles bowls alone."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s4_team",
+      "place": "kitchen",
+      "goal": "Finish together before the doorbell",
+      "characters": [
+        {
+          "name": "Ammi",
+          "spot": "kitchen_counter",
+          "state": "grateful"
+        },
+        {
+          "name": "Hamza",
+          "spot": "kitchen_table",
+          "state": "helping"
+        }
+      ],
+      "dialogue": [
+        {
+          "speaker": "hero",
+          "text": "Hamza, you wipe. I line plates. Count of three."
+        },
+        {
+          "speaker": "Hamza",
+          "text": "One-two-three — no crumbs!"
+        },
+        {
+          "speaker": "Ammi",
+          "text": "Soup is ready. MashaAllah, what a team."
+        },
+        {
+          "speaker": "Dadi Jan",
+          "text": "Fruit platter fits in the middle."
+        },
+        {
+          "speaker": "Hamza",
+          "text": "Helping is faster than racing cars."
+        },
+        {
+          "speaker": "Ammi",
+          "text": "Shukriya, both of you. Guests can come in."
+        }
+      ],
+      "steps": [
+        {
+          "type": "follow",
+          "character": "Hamza",
+          "spot": "table"
+        },
+        {
+          "type": "give_item",
+          "item": "dates",
+          "character": "Ammi"
+        },
+        {
+          "type": "narrate",
+          "text": "Doorbell rings. The kitchen smells like soup and dates — and nobody is frazzled."
+        }
+      ],
+      "is_ending": true
+    },
+    {
+      "id": "s4_carry",
+      "place": "kitchen",
+      "goal": "Bring what Ammi cannot carry alone",
+      "characters": [
+        {
+          "name": "Ammi",
+          "spot": "kitchen_sink",
+          "state": "relieved"
+        },
+        {
+          "name": "Hamza",
+          "spot": "kitchen_table",
+          "state": "wiping"
+        }
+      ],
+      "dialogue": [
+        {
+          "speaker": "hero",
+          "text": "Dates on the table. Glasses by each plate."
+        },
+        {
+          "speaker": "Ammi",
+          "text": "My back thanks you. Soup coming through!"
+        },
+        {
+          "speaker": "Hamza",
+          "text": "I finished wiping — see?"
+        },
+        {
+          "speaker": "hero",
+          "text": "Perfect. Guest towels on the arm of the chair."
+        },
+        {
+          "speaker": "Dadi Jan",
+          "text": "Carrying for Ammi is respect and helping together."
+        },
+        {
+          "speaker": "Ammi",
+          "text": "You saw what I needed before I asked twice."
+        }
+      ],
+      "steps": [
+        {
+          "type": "pick_up",
+          "item": "dates",
+          "spot": "counter"
+        },
+        {
+          "type": "go_to",
+          "spot": "kitchen_table"
+        },
+        {
+          "type": "narrate",
+          "text": "Guests step through the door into a ready table. Ammi's smile is your reward."
+        }
+      ],
+      "is_ending": true
+    },
+    {
+      "id": "s4_half",
+      "place": "kitchen",
+      "goal": "Add one more helping task",
+      "characters": [
+        {
+          "name": "Ammi",
+          "spot": "kitchen_counter",
+          "state": "tired"
+        },
+        {
+          "name": "Hamza",
+          "spot": "door",
+          "state": "waiting"
+        }
+      ],
+      "dialogue": [
+        {
+          "speaker": "Ammi",
+          "text": "Table is clean. Plates still stack here."
+        },
+        {
+          "speaker": "hero",
+          "text": "I stopped too soon. I will carry plates now."
+        },
+        {
+          "speaker": "Hamza",
+          "text": "I can put spoons. Team?"
+        },
+        {
+          "speaker": "Ammi",
+          "text": "Better late help than none. Move gently."
+        },
+        {
+          "speaker": "hero",
+          "text": "Guests almost arrived — we hurry with care."
+        },
+        {
+          "speaker": "Dadi Jan",
+          "text": "Kitchen love is loud spoons and soft feet."
+        }
+      ],
+      "steps": [
+        {
+          "type": "go_to",
+          "spot": "counter"
+        },
+        {
+          "type": "talk",
+          "character": "Ammi"
+        },
+        {
+          "type": "narrate",
+          "text": "You finish just in time. Ammi whispers shukriya in your hair."
+        }
+      ],
+      "is_ending": true
+    }
+  ],
+  "endings": [
+    {
+      "id": "team",
+      "title": "Kitchen team",
+      "summary": "You and Hamza set the table while Ammi finished soup.",
+      "reflection": "Helping family feels like a puzzle — everyone has a piece.",
+      "text": "Guests smell soup and see smiling children."
+    },
+    {
+      "id": "carry",
+      "title": "Steady hands",
+      "summary": "You carried dates and glasses so Ammi could focus on cooking.",
+      "reflection": "Noticing what is heavy for someone else is a quiet superpower.",
+      "text": "Ammi had one less trip to make."
+    },
+    {
+      "id": "half",
+      "title": "Almost enough",
+      "summary": "You wiped the table, then rushed to carry plates at the end.",
+      "reflection": "Half-help can grow into full help when you look again.",
+      "text": "The kitchen still welcomed guests on time."
+    }
+  ],
+  "reflection_question": "What job in the kitchen is easy for you — and what is still hard?",
+  "parent_note": "Mariyam practised helping Ammi: washing hands, clearing the kitchen table, and carrying food."
+}

@@ -1,0 +1,235 @@
+{
+  "version": 2,
+  "recipe_id": "example-doggi-plants",
+  "hero": "Yusuf",
+  "value": "kindness_to_animals",
+  "title": "Dogi and the garden holes",
+  "place": "outdoor",
+  "main_mechanic": "choice",
+  "intro_text": "New mint plants lie sideways in the yard. Dogi's paws are muddy.",
+  "goal": "Check the yard with Abbu",
+  "twist": {
+    "scene_id": "s3",
+    "description": "The coop gate stands open — Yusuf forgot to latch it after feeding the hen."
+  },
+  "cast": [
+    {
+      "name": "Dogi",
+      "goal": "shake off mud and rest",
+      "feeling": "excited",
+      "secret": "he chased the hen through the gate Yusuf left open"
+    },
+    {
+      "name": "Abbu",
+      "goal": "save the new plants",
+      "feeling": "tired",
+      "secret": "he saw the open gate latch swinging"
+    },
+    {
+      "name": "Hen",
+      "goal": "peck grain in peace",
+      "feeling": "flustered",
+      "secret": "she ran circles around the mint bed"
+    }
+  ],
+  "variables": { "trust": 0, "friendship": 0, "courage": 0 },
+  "scenes": [
+    {
+      "id": "s1",
+      "place": "outdoor",
+      "goal": "Walk to the yard centre",
+      "narration": "Soil clumps dot the path. The tree throws thin shade on the water bowl.",
+      "characters": [
+        { "name": "Dogi", "spot": "yard_centre", "state": "muddy" },
+        { "name": "Abbu", "spot": "path", "state": "concerned" }
+      ],
+      "dialogue": [
+        { "speaker": "Abbu", "text": "Assalamu alaikum, Yusuf. Who dug my mint?" },
+        { "speaker": "hero", "text": "Wa alaikum assalam, Abbu. Dogi was running — I see holes." },
+        { "speaker": "Dogi", "text": "Woof…" },
+        { "speaker": "Abbu", "text": "Dogs dig when they chase. Who left the coop gate loose?" },
+        { "speaker": "hero", "text": "My tummy tightens. I fed the hen before Maghrib." },
+        { "speaker": "Hen", "text": "Bawk!" }
+      ],
+      "steps": [
+        { "type": "go_to", "spot": "yard_centre" },
+        { "type": "talk", "character": "Abbu" }
+      ],
+      "next": "s2"
+    },
+    {
+      "id": "s2",
+      "place": "outdoor",
+      "goal": "Look at the open gate by the coop",
+      "narration": "The gate creaks on one hinge. Paw prints lead from the coop to the path.",
+      "characters": [
+        { "name": "Hen", "spot": "coop", "state": "ruffled" },
+        { "name": "Dogi", "spot": "path", "state": "guilty" }
+      ],
+      "dialogue": [
+        { "speaker": "hero", "text": "The latch is not clicked. That is my job after grain." },
+        { "speaker": "Abbu", "text": "Dogi followed a flapping hen. Plants paid the price." },
+        { "speaker": "Dogi", "text": "Whine…" },
+        { "speaker": "hero", "text": "He is not bad — he was excited." },
+        { "speaker": "Abbu", "text": "Kindness to animals includes closing gates." },
+        { "speaker": "Hen", "text": "Bawk bawk!" }
+      ],
+      "steps": [
+        { "type": "go_to", "spot": "coop" },
+        { "type": "open", "spot": "gate", "hint": "Check the latch" }
+      ],
+      "next": "s3"
+    },
+    {
+      "id": "s3",
+      "place": "outdoor",
+      "goal": "Choose what to tell Abbu",
+      "is_twist": true,
+      "narration": "Abbu holds a small mint seedling. Dogi sits, ears low, waiting.",
+      "characters": [
+        { "name": "Abbu", "spot": "path", "state": "listening" },
+        { "name": "Dogi", "spot": "yard_centre", "state": "sorry" }
+      ],
+      "dialogue": [
+        { "speaker": "Abbu", "text": "Beta, tell me how the yard looked when you came." },
+        { "speaker": "Dogi", "text": "Woof." },
+        { "speaker": "hero", "text": "I could blame Dogi — or admit the gate." },
+        { "speaker": "Abbu", "text": "Animals need honest keepers." }
+      ],
+      "steps": [
+        {
+          "type": "choice",
+          "prompt": "What will you do for Dogi and the plants?",
+          "text": "What will you do for Dogi and the plants?",
+          "options": [
+            {
+              "id": "tell_truth",
+              "text": "Admit you left the gate open and fix it",
+              "next": "s4_tell_truth",
+              "points": { "kindness_to_animals": 3 },
+              "set": { "trust": 2, "courage": 1 },
+              "response": "Abbu nods — waiting, not angry."
+            },
+            {
+              "id": "blame_dogi",
+              "text": "Say Dogi dug because he is naughty",
+              "next": "s4_blame",
+              "points": {},
+              "set": {},
+              "response": "Dogi's tail stops wagging."
+            },
+            {
+              "id": "fix_quiet",
+              "text": "Latch the gate and replant without speaking",
+              "next": "s4_fix_quiet",
+              "points": { "kindness_to_animals": 1 },
+              "set": {},
+              "response": "Your hands work fast, your voice stays small."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s4_tell_truth",
+      "place": "outdoor",
+      "goal": "Replant with Abbu and calm Dogi",
+      "characters": [
+        { "name": "Abbu", "spot": "path", "state": "proud" },
+        { "name": "Dogi", "spot": "yard_centre", "state": "calm" }
+      ],
+      "dialogue": [
+        { "speaker": "hero", "text": "Abbu, I forgot the gate. Dogi chased the hen. I am sorry." },
+        { "speaker": "Abbu", "text": "Thank you for truth. Now we rescue mint together." },
+        { "speaker": "hero", "text": "Sit, Dogi. Good boy. No more holes." },
+        { "speaker": "Dogi", "text": "Woof!" },
+        { "speaker": "Abbu", "text": "Wash his paws at the path. Gentle hose." },
+        { "speaker": "hero", "text": "Kindness is latch, water, and patience." }
+      ],
+      "steps": [
+        { "type": "clean", "spot": "path", "hint": "Wash Dogi's paws" },
+        {
+          "type": "narrate",
+          "text": "Mint stands straight again. Dogi leans on your knee — muddy but forgiven."
+        }
+      ],
+      "is_ending": true
+    },
+    {
+      "id": "s4_blame",
+      "place": "outdoor",
+      "goal": "Make things right with Dogi",
+      "characters": [
+        { "name": "Abbu", "spot": "coop", "state": "gentle" },
+        { "name": "Dogi", "spot": "door", "state": "sad" }
+      ],
+      "dialogue": [
+        { "speaker": "Abbu", "text": "The latch was open, Yusuf. I saw it swing." },
+        { "speaker": "hero", "text": "I blamed Dogi because I felt ashamed." },
+        { "speaker": "Abbu", "text": "He cannot click gates. You can." },
+        { "speaker": "hero", "text": "Sorry, Dogi. I will close the coop every time." },
+        { "speaker": "Dogi", "text": "Whine… woof." },
+        { "speaker": "Abbu", "text": "Replant one mint each. Words and hands together." }
+      ],
+      "steps": [
+        { "type": "talk", "character": "Dogi" },
+        {
+          "type": "narrate",
+          "text": "Dogi's tail wags once, careful. Truth felt late but still warm."
+        }
+      ],
+      "is_ending": true
+    },
+    {
+      "id": "s4_fix_quiet",
+      "place": "outdoor",
+      "goal": "Speak up while you work",
+      "characters": [
+        { "name": "Abbu", "spot": "path", "state": "watching" },
+        { "name": "Hen", "spot": "coop", "state": "calm" }
+      ],
+      "dialogue": [
+        { "speaker": "hero", "text": "Gate is latched. Mint is back in soil." },
+        { "speaker": "Abbu", "text": "Good hands. What about honest words?" },
+        { "speaker": "hero", "text": "I left the gate open earlier. I should have said." },
+        { "speaker": "Abbu", "text": "MashaAllah. Animals trust keepers who admit mistakes." },
+        { "speaker": "hero", "text": "Dogi gets extra water — he ran hard." },
+        { "speaker": "Abbu", "text": "Kindness to Dogi and the hen — same duty." }
+      ],
+      "steps": [
+        { "type": "go_to", "spot": "yard_centre" },
+        { "type": "talk", "character": "Abbu" },
+        {
+          "type": "narrate",
+          "text": "The yard smells like wet earth. The gate click sounds like a promise."
+        }
+      ],
+      "is_ending": true
+    }
+  ],
+  "endings": [
+    {
+      "id": "tell_truth",
+      "title": "Open gate, open heart",
+      "summary": "You admitted the gate mistake and replanted mint with Abbu.",
+      "reflection": "Kindness to animals includes honest care, not just petting.",
+      "text": "Dogi's paws are clean. The hen pecks safely inside the coop."
+    },
+    {
+      "id": "blame",
+      "title": "Fair to Dogi",
+      "summary": "You blamed Dogi first, then told Abbu the truth about the latch.",
+      "reflection": "Blaming a pet hides our own jobs.",
+      "text": "Dogi forgives faster than mint grows — but you will latch the gate."
+    },
+    {
+      "id": "fix_quiet",
+      "title": "Hands then words",
+      "summary": "You fixed the gate and plants, then admitted you forgot the latch.",
+      "reflection": "Actions help animals; honesty helps trust.",
+      "text": "Abbu ruffles your hair. The yard is peaceful again."
+    }
+  ],
+  "reflection_question": "What jobs keep yard animals safe besides feeding them?",
+  "parent_note": "Yusuf practised kindness to animals in the yard: admitting he left the gate open and caring for Dogi, the hen, and the plants."
+}

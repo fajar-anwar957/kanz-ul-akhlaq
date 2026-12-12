@@ -1,0 +1,10 @@
+{
+  "id": "water_calf",
+  "title": "Water the calf",
+  "goal": "Fill the water bowl for the calf",
+  "hint": "Pick up the water bucket near the bowl, then place it at the calf pen.",
+  "place": "outdoor",
+  "zone": "yard_water_bowl_area",
+  "object_ids": ["outdoor_water_bowl"],
+  "duration_sec": 70
+}

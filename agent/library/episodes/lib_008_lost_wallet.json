@@ -1,0 +1,352 @@
+{
+ "episode_id": "lib_008_lost_wallet",
+ "title": "The Wallet by the Bench",
+ "value": "honesty",
+ "secondary_values": [
+  "helping"
+ ],
+ "pattern": "lost and found",
+ "place": "city",
+ "zone": "park_fountain_area",
+ "age_range": "8-12",
+ "duration_min": 5,
+ "cast": [
+  {
+   "id": "Zara",
+   "role_in_story": "shy friend who sees the wallet with the hero",
+   "feeling": "nervous",
+   "secret_or_reason": "she wants to buy a balloon"
+  },
+  {
+   "id": "Uncle Jameel",
+   "role_in_story": "honest shopkeeper, the wallet belongs to his customer",
+   "feeling": "worried",
+   "secret_or_reason": "an old man lost it at his shop"
+  }
+ ],
+ "props": [
+  {
+   "id": "lost_wallet",
+   "prop": "wallet",
+   "at": "city_park_bench"
+  },
+  {
+   "id": "bench_litter",
+   "prop": "litter_bottle",
+   "at": "park"
+  }
+ ],
+ "intro_cutscene": {
+  "shots": [
+   {
+    "shot": "wide",
+    "focus": "park_fountain_area",
+    "duration_s": 3,
+    "actors": [
+     {
+      "id": "Zara",
+      "spot": "city_park",
+      "anim": "idle"
+     },
+     {
+      "id": "hero",
+      "spot": "city_park",
+      "anim": "idle"
+     }
+    ],
+    "lines": [],
+    "sfx": "ambience"
+   },
+   {
+    "shot": "wide",
+    "focus": "park_fountain_area",
+    "duration_s": 4,
+    "actors": [
+     {
+      "id": "Zara",
+      "spot": "city_park",
+      "anim": "idle"
+     },
+     {
+      "id": "hero",
+      "spot": "city_park",
+      "anim": "idle"
+     }
+    ],
+    "lines": [
+     {
+      "speaker": "Zara",
+      "text": "The fountain is so pretty today!",
+      "emotion": "happy"
+     }
+    ],
+    "sfx": "fountain_birds"
+   },
+   {
+    "shot": "closeup",
+    "focus": "lost_wallet",
+    "duration_s": 3,
+    "actors": [
+     {
+      "id": "Zara",
+      "spot": "city_park",
+      "anim": "surprised"
+     }
+    ],
+    "lines": [
+     {
+      "speaker": "Zara",
+      "text": "Look! A wallet, under the bench!",
+      "emotion": "surprised"
+     }
+    ]
+   },
+   {
+    "shot": "two_shot",
+    "focus": "Zara",
+    "duration_s": 4,
+    "actors": [
+     {
+      "id": "Zara",
+      "spot": "city_park",
+      "anim": "talk"
+     },
+     {
+      "id": "hero",
+      "spot": "city_park",
+      "anim": "idle"
+     }
+    ],
+    "lines": [
+     {
+      "speaker": "Zara",
+      "text": "There's money inside... and a photo of an old man with his grandchildren.",
+      "emotion": "quiet"
+     },
+     {
+      "speaker": "Zara",
+      "text": "We could buy balloons with just a little bit of it...",
+      "emotion": "shy"
+     }
+    ]
+   }
+  ]
+ },
+ "problem_card": {
+  "title": "The Wallet by the Bench",
+  "goal": "Decide what to do with the wallet"
+ },
+ "scenes": [
+  {
+   "id": "s1",
+   "zone": "park_fountain_area",
+   "goal_text": "Pick up the wallet and look inside",
+   "steps": [
+    {
+     "type": "pick_up",
+     "item": "lost_wallet"
+    },
+    {
+     "type": "inspect",
+     "object": "city_park_bench",
+     "reveal_text": "There is money, a photo, and a small card that says: 'Medicine for my wife. Please return.'",
+     "prop": "lost_wallet"
+    },
+    {
+     "type": "talk",
+     "with": "Zara",
+     "lines": [
+      {
+       "speaker": "Zara",
+       "text": "Medicine... someone must be looking for this right now.",
+       "emotion": "worried"
+      },
+      {
+       "speaker": "hero",
+       "text": "Then we have to decide the right thing to do.",
+       "emotion": "thoughtful"
+      }
+     ]
+    },
+    {
+     "type": "choice",
+     "prompt": "What will you do with the wallet?",
+     "options": [
+      {
+       "text": "Take a little money for balloons, then leave it",
+       "set": {
+        "honesty": -2
+       },
+       "next": "end_take"
+      },
+      {
+       "text": "Give the whole wallet to Uncle Jameel at the shop, he knows everyone",
+       "set": {
+        "honesty": 2,
+        "helping": 1
+       },
+       "next": "s2"
+      },
+      {
+       "text": "Leave it under the bench, it's not our problem",
+       "set": {
+        "helping": -1
+       },
+       "next": "end_leave"
+      }
+     ]
+    }
+   ],
+   "activity_zone": "park_fountain_area"
+  },
+  {
+   "id": "s2",
+   "zone": "shop_front",
+   "goal_text": "Take the wallet to Uncle Jameel",
+   "steps": [
+    {
+     "type": "go_to",
+     "target": "uncle_saeed_shop_counter"
+    },
+    {
+     "type": "give",
+     "item": "lost_wallet",
+     "to": "Uncle Jameel"
+    }
+   ],
+   "next": "end_return",
+   "activity_zone": "shop_front"
+  }
+ ],
+ "endings": [
+  {
+   "id": "end_return",
+   "title": "The Medicine Arrives",
+   "value_change": {
+    "honesty": 2,
+    "helping": 1
+   },
+   "outro_cutscene": {
+    "shots": [
+     {
+      "shot": "two_shot",
+      "focus": "Uncle Jameel",
+      "duration_s": 5,
+      "actors": [
+       {
+        "id": "Uncle Jameel",
+        "spot": "uncle_saeed_shop_counter",
+        "anim": "surprised"
+       },
+       {
+        "id": "hero",
+        "spot": "safe_shop",
+        "anim": "idle"
+       },
+       {
+        "id": "Zara",
+        "spot": "safe_shop",
+        "anim": "idle"
+       }
+      ],
+      "lines": [
+       {
+        "speaker": "Uncle Jameel",
+        "text": "This belongs to old Baba Rasheed! He was crying here an hour ago. The money was for his wife's medicine!",
+        "emotion": "amazed"
+       },
+       {
+        "speaker": "Uncle Jameel",
+        "text": "You two have saved his whole day. Here, a balloon each, from me.",
+        "emotion": "grateful"
+       },
+       {
+        "speaker": "Zara",
+        "text": "We got our balloons... the honest way!",
+        "emotion": "happy"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "end_take",
+   "title": "A Balloon That Feels Heavy",
+   "value_change": {
+    "honesty": -2
+   },
+   "outro_cutscene": {
+    "shots": [
+     {
+      "shot": "two_shot",
+      "focus": "Zara",
+      "duration_s": 4,
+      "actors": [
+       {
+        "id": "Zara",
+        "spot": "city_park",
+        "anim": "sad"
+       },
+       {
+        "id": "hero",
+        "spot": "city_park",
+        "anim": "sad"
+       }
+      ],
+      "lines": [
+       {
+        "speaker": "Zara",
+        "text": "The card said the money was for medicine...",
+        "emotion": "sad"
+       },
+       {
+        "speaker": "hero",
+        "text": "We should give it back. All of it.",
+        "emotion": "guilty"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "end_leave",
+   "title": "Someone Else's Problem?",
+   "value_change": {
+    "helping": -1
+   },
+   "outro_cutscene": {
+    "shots": [
+     {
+      "shot": "closeup",
+      "focus": "Zara",
+      "duration_s": 4,
+      "actors": [
+       {
+        "id": "Zara",
+        "spot": "city_park",
+        "anim": "sad"
+       }
+      ],
+      "lines": [
+       {
+        "speaker": "Zara",
+        "text": "What if the old man never finds it?",
+        "emotion": "worried"
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ],
+ "reflection_question": "Why should we return lost things, even when no one would ever know?",
+ "hadith_ids": [
+  "amanah_quran",
+  "allah_helps"
+ ],
+ "parent_note": "Your child found a lost wallet and chose what to do with it. Ask: what would you do if you found money on the street?",
+ "real_life_mission": "If you find anything at home or school that isn't yours, return it to its owner or an adult today.",
+ "version": 3
+}

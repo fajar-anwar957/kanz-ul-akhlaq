@@ -1,0 +1,343 @@
+{
+ "episode_id": "lib_004_too_much_change",
+ "title": "Too Much Change",
+ "value": "honesty",
+ "secondary_values": [
+  "gratitude"
+ ],
+ "pattern": "temptation",
+ "place": "city",
+ "zone": "shop_front",
+ "age_range": "8-12",
+ "duration_min": 5,
+ "cast": [
+  {
+   "id": "Uncle Saeed",
+   "role_in_story": "forgetful, kind shopkeeper",
+   "feeling": "busy",
+   "secret_or_reason": "he counts his money every evening to put some in the masjid box"
+  },
+  {
+   "id": "Abbu",
+   "role_in_story": "sends the hero to buy eggs",
+   "feeling": "trusting",
+   "secret_or_reason": "it is the hero's first time shopping alone"
+  }
+ ],
+ "props": [
+  {
+   "id": "eggs_to_buy",
+   "prop": "egg_basket",
+   "at": "city_market_shelf"
+  },
+  {
+   "id": "change_coins",
+   "prop": "coins",
+   "at": "city_uncle_saeed_counter"
+  }
+ ],
+ "intro_cutscene": {
+  "shots": [
+   {
+    "shot": "wide",
+    "focus": "shop_front",
+    "duration_s": 3,
+    "actors": [
+     {
+      "id": "Abbu",
+      "spot": "street",
+      "anim": "idle"
+     },
+     {
+      "id": "hero",
+      "spot": "street",
+      "anim": "idle"
+     }
+    ],
+    "lines": [],
+    "sfx": "ambience"
+   },
+   {
+    "shot": "wide",
+    "focus": "shop_front",
+    "duration_s": 4,
+    "actors": [
+     {
+      "id": "Abbu",
+      "spot": "street",
+      "anim": "talk"
+     },
+     {
+      "id": "hero",
+      "spot": "street",
+      "anim": "idle"
+     }
+    ],
+    "lines": [
+     {
+      "speaker": "Abbu",
+      "text": "Today you will buy the eggs yourself. Here is the money. I will wait right here.",
+      "emotion": "proud"
+     },
+     {
+      "speaker": "hero",
+      "text": "My first time shopping alone!",
+      "emotion": "excited"
+     }
+    ]
+   },
+   {
+    "shot": "two_shot",
+    "focus": "Uncle Saeed",
+    "duration_s": 4,
+    "actors": [
+     {
+      "id": "Uncle Saeed",
+      "spot": "uncle_saeed_shop_counter",
+      "anim": "wave"
+     }
+    ],
+    "lines": [
+     {
+      "speaker": "Uncle Saeed",
+      "text": "Assalam o Alaikum, little customer! What can Uncle Saeed get for you today?",
+      "emotion": "happy"
+     }
+    ],
+    "sfx": "shop_bell"
+   },
+   {
+    "shot": "closeup",
+    "focus": "hero",
+    "duration_s": 3,
+    "actors": [
+     {
+      "id": "hero",
+      "spot": "street",
+      "anim": "surprised"
+     }
+    ],
+    "lines": [
+     {
+      "speaker": "hero",
+      "text": "Hmm... I need to think carefully about this.",
+      "emotion": "thoughtful"
+     }
+    ]
+   }
+  ]
+ },
+ "problem_card": {
+  "title": "Too Much Change",
+  "goal": "Buy eggs for Abbu"
+ },
+ "scenes": [
+  {
+   "id": "s1",
+   "zone": "shop_front",
+   "goal_text": "Pick up the eggs and pay Uncle Saeed",
+   "steps": [
+    {
+     "type": "pick_up",
+     "item": "eggs_to_buy"
+    },
+    {
+     "type": "talk",
+     "with": "Uncle Saeed",
+     "lines": [
+      {
+       "speaker": "Uncle Saeed",
+       "text": "Fresh eggs! Here is your change... one, two, three... oh, where are my glasses? Here, take it!",
+       "emotion": "busy"
+      }
+     ]
+    },
+    {
+     "type": "pick_up",
+     "item": "change_coins"
+    },
+    {
+     "type": "inspect",
+     "object": "city_uncle_saeed_counter",
+     "reveal_text": "You count the coins. Uncle Saeed gave you much more change than he should have!",
+     "prop": "change_coins"
+    }
+   ],
+   "activity_zone": "shop_front"
+  },
+  {
+   "id": "s2",
+   "zone": "shop_front",
+   "goal_text": "Decide what to do with the extra coins",
+   "steps": [
+    {
+     "type": "choice",
+     "prompt": "Uncle Saeed gave you too much change. Nobody saw. What will you do?",
+     "options": [
+      {
+       "text": "Keep it and buy sweets",
+       "set": {
+        "honesty": -2
+       },
+       "next": "end_keep"
+      },
+      {
+       "text": "Go back and give the extra coins to Uncle Saeed",
+       "set": {
+        "honesty": 2
+       },
+       "next": "end_return"
+      },
+      {
+       "text": "Ask Abbu what to do",
+       "set": {
+        "honesty": 1
+       },
+       "next": "end_ask"
+      }
+     ]
+    }
+   ],
+   "activity_zone": "shop_front"
+  }
+ ],
+ "endings": [
+  {
+   "id": "end_return",
+   "title": "The Honest Customer",
+   "value_change": {
+    "honesty": 2
+   },
+   "outro_cutscene": {
+    "shots": [
+     {
+      "shot": "two_shot",
+      "focus": "Uncle Saeed",
+      "duration_s": 4,
+      "actors": [
+       {
+        "id": "Uncle Saeed",
+        "spot": "uncle_saeed_shop_counter",
+        "anim": "surprised"
+       },
+       {
+        "id": "hero",
+        "spot": "safe_shop",
+        "anim": "talk"
+       }
+      ],
+      "lines": [
+       {
+        "speaker": "hero",
+        "text": "Uncle Saeed, you gave me too much change. This is yours.",
+        "emotion": "honest"
+       },
+       {
+        "speaker": "Uncle Saeed",
+        "text": "SubhanAllah! I was worried this evening's money would not add up for the masjid box. JazakAllah, beta!",
+        "emotion": "grateful"
+       }
+      ]
+     },
+     {
+      "shot": "closeup",
+      "focus": "Abbu",
+      "duration_s": 3,
+      "actors": [
+       {
+        "id": "Abbu",
+        "spot": "street",
+        "anim": "laugh"
+       }
+      ],
+      "lines": [
+       {
+        "speaker": "Abbu",
+        "text": "That's my child. I am so proud of you.",
+        "emotion": "proud"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "end_ask",
+   "title": "Asking Abbu",
+   "value_change": {
+    "honesty": 1
+   },
+   "outro_cutscene": {
+    "shots": [
+     {
+      "shot": "two_shot",
+      "focus": "Abbu",
+      "duration_s": 4,
+      "actors": [
+       {
+        "id": "Abbu",
+        "spot": "street",
+        "anim": "talk"
+       },
+       {
+        "id": "hero",
+        "spot": "street",
+        "anim": "idle"
+       }
+      ],
+      "lines": [
+       {
+        "speaker": "Abbu",
+        "text": "Good that you asked. When something is not ours, we give it back. Let's go together.",
+        "emotion": "kind"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "end_keep",
+   "title": "Sweets That Don't Taste Sweet",
+   "value_change": {
+    "honesty": -2
+   },
+   "outro_cutscene": {
+    "shots": [
+     {
+      "shot": "closeup",
+      "focus": "Uncle Saeed",
+      "duration_s": 4,
+      "actors": [
+       {
+        "id": "Uncle Saeed",
+        "spot": "uncle_saeed_shop_counter",
+        "anim": "sad"
+       }
+      ],
+      "lines": [
+       {
+        "speaker": "Uncle Saeed",
+        "text": "Strange... my money is short again today. Maybe I can't put anything in the masjid box.",
+        "emotion": "sad"
+       },
+       {
+        "speaker": "hero",
+        "text": "Uncle Saeed looks so worried. Maybe I should go back...",
+        "emotion": "guilty"
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ],
+ "reflection_question": "Is it still wrong to keep something if nobody saw?",
+ "hadith_ids": [
+  "leave_doubt",
+  "amanah_quran"
+ ],
+ "parent_note": "Your child faced a real temptation: extra change that nobody would notice. Ask: what would you do if a shopkeeper made a mistake?",
+ "real_life_mission": "Next time you buy something with Ammi or Abbu, count the change together and check it is correct.",
+ "version": 3
+}

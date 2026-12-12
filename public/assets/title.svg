@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="860" height="360" viewBox="0 0 860 360">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#4FC3F7"/>
+      <stop offset="0.55" stop-color="#81D4FA"/>
+      <stop offset="1" stop-color="#E1F5FE"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFF59D"/>
+      <stop offset="0.35" stop-color="#FFD54F"/>
+      <stop offset="0.7" stop-color="#FFB300"/>
+      <stop offset="1" stop-color="#EF6C00"/>
+    </linearGradient>
+    <linearGradient id="teal" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#00BCD4"/>
+      <stop offset="0.5" stop-color="#26A69A"/>
+      <stop offset="1" stop-color="#00897B"/>
+    </linearGradient>
+    <linearGradient id="edge" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#0288D1" stop-opacity="0.25"/>
+    </linearGradient>
+    <filter id="glow" x="-25%" y="-25%" width="150%" height="150%">
+      <feDropShadow dx="0" dy="3" stdDeviation="2.5" flood-color="#FF8F00" flood-opacity="0.45"/>
+      <feDropShadow dx="0" dy="8" stdDeviation="7" flood-color="#01579B" flood-opacity="0.18"/>
+    </filter>
+    <filter id="soft" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="4" stdDeviation="3.5" flood-color="#004D40" flood-opacity="0.28"/>
+    </filter>
+  </defs>
+
+  <!-- Compact rounded card — less empty side space -->
+  <rect x="8" y="8" width="844" height="344" rx="36" fill="url(#sky)" stroke="url(#edge)" stroke-width="4"/>
+
+  <!-- Soft top shine -->
+  <path d="M40 40h780a24 24 0 0 1 24 24v28c0 0-60-24-220-24S300 78 40 92V64a24 24 0 0 1 24-24z"
+    fill="#ffffff" opacity="0.18"/>
+
+  <!-- clouds (closer in) -->
+  <g fill="#ffffff" opacity="0.92">
+    <ellipse cx="118" cy="58" rx="42" ry="18"/>
+    <ellipse cx="155" cy="56" rx="30" ry="14"/>
+    <ellipse cx="720" cy="54" rx="42" ry="18"/>
+    <ellipse cx="758" cy="56" rx="28" ry="13"/>
+  </g>
+
+  <!-- stars nearer the words -->
+  <g fill="#FFEB3B" stroke="#F9A825" stroke-width="2.2">
+    <path d="M78 175 l11 24 26 3 -19 18 5 26 -23 -13 -23 13 5 -26 -19 -18 26 -3z"/>
+    <path d="M782 185 l10 22 24 3 -17 16 4 24 -21 -12 -21 12 4 -24 -17 -16 24 -3z"/>
+  </g>
+  <g fill="#FFF59D" opacity="0.95">
+    <circle cx="130" cy="118" r="3.2"/>
+    <circle cx="730" cy="122" r="2.8"/>
+    <circle cx="200" cy="300" r="2.4"/>
+    <circle cx="660" cy="305" r="2.4"/>
+  </g>
+
+  <!-- Arabic — larger, wider feel -->
+  <text x="430" y="158" text-anchor="middle" direction="rtl"
+    font-family="'Amiri','Scheherazade New','Noto Naskh Arabic','Arial',sans-serif"
+    font-size="118" font-weight="700"
+    fill="url(#gold)" stroke="#6D4C00" stroke-width="2.2" filter="url(#glow)">كنز الأخلاق</text>
+
+  <!-- Latin — wider tracking, richer teal -->
+  <text x="430" y="236" text-anchor="middle"
+    font-family="'Baloo 2','Fredoka','Comic Sans MS','Verdana',sans-serif"
+    font-size="52" font-weight="800" letter-spacing="4.5"
+    fill="url(#teal)" filter="url(#soft)">Kanz ul Akhlaq</text>
+
+  <text x="430" y="292" text-anchor="middle"
+    font-family="'Verdana',sans-serif" font-size="22" font-weight="600"
+    letter-spacing="1.5" fill="#0277BD">The Treasure of Good Values</text>
+</svg>

@@ -1,0 +1,429 @@
+{
+  "version": 2,
+  "recipe_id": "fallback-sharing",
+  "hero": "Mariyam",
+  "value": "sharing",
+  "title": "Bilal visits the desk",
+  "place": "bedroom",
+  "main_mechanic": "talk",
+  "intro_text": "Bilal is visiting. Your coloured pencils are spread on the bedroom desk.",
+  "goal": "Welcome Bilal in the bedroom",
+  "twist": {
+    "scene_id": "s3",
+    "description": "Bilal forgot his pencil case on the school bus — he is embarrassed to ask."
+  },
+  "cast": [
+    {
+      "name": "Bilal",
+      "goal": "finish the drawing for homework",
+      "feeling": "shy",
+      "secret": "he does not want to look careless in front of Mariyam"
+    },
+    {
+      "name": "Hiba",
+      "goal": "borrow the green pencil",
+      "feeling": "hopeful",
+      "secret": "she already promised to help Bilal colour the tree"
+    },
+    {
+      "name": "Ammi",
+      "goal": "serve snacks",
+      "feeling": "warm",
+      "secret": "she told Mariyam guests share, not show off"
+    }
+  ],
+  "variables": {
+    "trust": 0,
+    "friendship": 0,
+    "courage": 0
+  },
+  "scenes": [
+    {
+      "id": "s1",
+      "place": "bedroom",
+      "goal": "Meet Bilal at the desk",
+      "narration": "The bed is neat. Toys sit on the toy shelf. Sunlight falls on the desk.",
+      "characters": [
+        {
+          "name": "Bilal",
+          "spot": "bedroom_desk",
+          "state": "shy",
+          "lines": [
+            "guest_visit"
+          ]
+        },
+        {
+          "name": "Hiba",
+          "spot": "bed",
+          "state": "idle"
+        }
+      ],
+      "dialogue": [
+        {
+          "speaker": "Bilal",
+          "text": "Assalamu alaikum, Mariyam. Nice room."
+        },
+        {
+          "speaker": "hero",
+          "text": "Wa alaikum assalam! Sit at the desk. We can draw."
+        },
+        {
+          "speaker": "Hiba",
+          "text": "I call the green pencil first!"
+        },
+        {
+          "speaker": "hero",
+          "text": "Guest first, Hiba. Bilal, pick a paper."
+        },
+        {
+          "speaker": "Bilal",
+          "text": "Shukriya. I like your purple pencils."
+        },
+        {
+          "speaker": "Ammi",
+          "text": "Snacks soon, Beta. Be kind hosts."
+        }
+      ],
+      "steps": [
+        {
+          "type": "go_to",
+          "spot": "bedroom_desk"
+        },
+        {
+          "type": "talk",
+          "character": "Bilal"
+        }
+      ],
+      "next": "s2"
+    },
+    {
+      "id": "s2",
+      "place": "bedroom",
+      "goal": "Start the homework drawing",
+      "narration": "The door is open to the home hallway. A fan hums softly.",
+      "characters": [
+        {
+          "name": "Bilal",
+          "spot": "bedroom_desk",
+          "state": "worried"
+        },
+        {
+          "name": "Hiba",
+          "spot": "desk",
+          "state": "drawing"
+        }
+      ],
+      "dialogue": [
+        {
+          "speaker": "Hiba",
+          "text": "Draw the tree trunk brown. I will do leaves."
+        },
+        {
+          "speaker": "Bilal",
+          "text": "I… I only have this short pencil stump."
+        },
+        {
+          "speaker": "hero",
+          "text": "Where is your case? Yusuf lent you one yesterday."
+        },
+        {
+          "speaker": "Bilal",
+          "text": "Left it on the bus. I feel silly."
+        },
+        {
+          "speaker": "hero",
+          "text": "It happens. We have extras on the desk."
+        },
+        {
+          "speaker": "Hiba",
+          "text": "Can we still finish before Maghrib?"
+        }
+      ],
+      "steps": [
+        {
+          "type": "pick_up",
+          "item": "toy",
+          "spot": "toy_shelf",
+          "hint": "Straighten the pencils"
+        },
+        {
+          "type": "talk",
+          "character": "Bilal"
+        }
+      ],
+      "next": "s3"
+    },
+    {
+      "id": "s3",
+      "place": "bedroom",
+      "goal": "Choose how to share the desk",
+      "is_twist": true,
+      "narration": "Bilal hides his stump in his pocket. Hiba points at the green pencil.",
+      "characters": [
+        {
+          "name": "Bilal",
+          "spot": "bedroom_desk",
+          "state": "embarrassed"
+        },
+        {
+          "name": "Hiba",
+          "spot": "bedroom_desk",
+          "state": "eager"
+        }
+      ],
+      "dialogue": [
+        {
+          "speaker": "Bilal",
+          "text": "You do not have to share. I can just watch."
+        },
+        {
+          "speaker": "Hiba",
+          "text": "But we need your sky line. You draw clouds best."
+        },
+        {
+          "speaker": "hero",
+          "text": "Bilal is our guest. I want him to feel welcome."
+        },
+        {
+          "speaker": "Bilal",
+          "text": "Maybe I should go home early…"
+        }
+      ],
+      "steps": [
+        {
+          "type": "choice",
+          "prompt": "How will you share your desk?",
+          "text": "How will you share your desk?",
+          "options": [
+            {
+              "id": "share_set",
+              "text": "Give Bilal his own pencil cup and half the paper",
+              "next": "s4_share",
+              "points": {
+                "sharing": 3
+              },
+              "set": {
+                "friendship": 2
+              },
+              "response": "Bilal's shoulders relax."
+            },
+            {
+              "id": "trade_turns",
+              "text": "Take turns: two minutes per colour",
+              "next": "s4_turns",
+              "points": {
+                "sharing": 2
+              },
+              "set": {
+                "trust": 1
+              },
+              "response": "Hiba counts on her fingers."
+            },
+            {
+              "id": "keep_best",
+              "text": "Keep the sharp pencils for yourself — lend one old one",
+              "next": "s4_stingy",
+              "points": {},
+              "set": {},
+              "response": "Bilal nods politely, eyes down."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s4_share",
+      "place": "bedroom",
+      "goal": "Finish the picture together",
+      "characters": [
+        {
+          "name": "Bilal",
+          "spot": "bedroom_desk",
+          "state": "happy"
+        },
+        {
+          "name": "Hiba",
+          "spot": "bedroom_desk",
+          "state": "happy"
+        }
+      ],
+      "dialogue": [
+        {
+          "speaker": "hero",
+          "text": "Here — purple, blue, sharpener. Half the page is yours."
+        },
+        {
+          "speaker": "Bilal",
+          "text": "Shukriya, Mariyam. I will draw the clouds."
+        },
+        {
+          "speaker": "Hiba",
+          "text": "Green leaves coming up!"
+        },
+        {
+          "speaker": "Ammi",
+          "text": "MashaAllah — three artists, one desk."
+        },
+        {
+          "speaker": "Bilal",
+          "text": "Tomorrow I will bring extra pencils for all."
+        },
+        {
+          "speaker": "hero",
+          "text": "Guest visits are more fun when we build together."
+        }
+      ],
+      "steps": [
+        {
+          "type": "give_item",
+          "item": "toy",
+          "character": "Bilal",
+          "hint": "Share the pencil cup"
+        },
+        {
+          "type": "narrate",
+          "text": "The tree gets leaves, clouds, and a smiling sun. Homework done — hearts light."
+        }
+      ],
+      "is_ending": true
+    },
+    {
+      "id": "s4_turns",
+      "place": "bedroom",
+      "goal": "Keep turns fair",
+      "characters": [
+        {
+          "name": "Bilal",
+          "spot": "bedroom_desk",
+          "state": "focused"
+        },
+        {
+          "name": "Hiba",
+          "spot": "bed",
+          "state": "waiting"
+        }
+      ],
+      "dialogue": [
+        {
+          "speaker": "hero",
+          "text": "Timer on my watch. Two minutes per colour."
+        },
+        {
+          "speaker": "Hiba",
+          "text": "Fair! Bilal, you start with blue sky."
+        },
+        {
+          "speaker": "Bilal",
+          "text": "My clouds look rounder with your sharp blue."
+        },
+        {
+          "speaker": "hero",
+          "text": "Your turn, Hiba — green next."
+        },
+        {
+          "speaker": "Bilal",
+          "text": "This works. Shukriya for the patience."
+        },
+        {
+          "speaker": "Ammi",
+          "text": "Sharing time can be sharing turns too."
+        }
+      ],
+      "steps": [
+        {
+          "type": "talk",
+          "character": "Hiba"
+        },
+        {
+          "type": "narrate",
+          "text": "The drawing finishes slower but fairly. Bilal writes 'thank you' in the corner."
+        }
+      ],
+      "is_ending": true
+    },
+    {
+      "id": "s4_stingy",
+      "place": "bedroom",
+      "goal": "Fix the tight feeling",
+      "characters": [
+        {
+          "name": "Bilal",
+          "spot": "door",
+          "state": "hurt"
+        },
+        {
+          "name": "Ammi",
+          "spot": "door",
+          "state": "gentle"
+        }
+      ],
+      "dialogue": [
+        {
+          "speaker": "Bilal",
+          "text": "I can draw at home. Shukriya anyway."
+        },
+        {
+          "speaker": "Ammi",
+          "text": "Beta Mariyam, guests leave when they feel small."
+        },
+        {
+          "speaker": "hero",
+          "text": "Wait — I kept the best because I was scared to lose them."
+        },
+        {
+          "speaker": "Bilal",
+          "text": "I understand. Pencils are special."
+        },
+        {
+          "speaker": "hero",
+          "text": "Here is the sharp set. Please stay. Sorry."
+        },
+        {
+          "speaker": "Hiba",
+          "text": "We still need your clouds!"
+        }
+      ],
+      "steps": [
+        {
+          "type": "wave",
+          "character": "Bilal"
+        },
+        {
+          "type": "give_item",
+          "item": "toy",
+          "character": "Bilal"
+        },
+        {
+          "type": "narrate",
+          "text": "Bilal comes back to the desk. The room feels warmer when you share for real."
+        }
+      ],
+      "is_ending": true
+    }
+  ],
+  "endings": [
+    {
+      "id": "share",
+      "title": "Open desk",
+      "summary": "You shared pencils and paper. The homework picture finished together.",
+      "reflection": "Sharing tools made three friends into one team.",
+      "text": "Bilal promises extra pencils tomorrow — but today you shared first."
+    },
+    {
+      "id": "turns",
+      "title": "Fair minutes",
+      "summary": "Turns kept peace. Everyone added something to the drawing.",
+      "reflection": "Sometimes sharing means waiting your turn with a smile.",
+      "text": "The tree looks complete — and no one felt left out."
+    },
+    {
+      "id": "stingy",
+      "title": "Doorway sorry",
+      "summary": "You held too tight, then opened your desk and apologised.",
+      "reflection": "It is okay to change your mind when you see a friend's face.",
+      "text": "Bilal stayed. The clouds came back."
+    }
+  ],
+  "reflection_question": "When did Bilal feel most welcome at your desk?",
+  "parent_note": "Mariyam practised sharing: welcoming guest Bilal and sharing pencils for homework."
+}

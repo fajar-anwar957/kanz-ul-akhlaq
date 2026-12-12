@@ -1,0 +1,9 @@
+{
+  "text": "{\"concerns\":[\"Lying out of fear after breaking something\"],\"value_tags\":[\"honesty\"],\"language\":\"roman_ur\",\"needs_human\":false,\"story\":{\"title\":\"The Ball and the Broken Vase\",\"value\":\"honesty\",\"world\":\"home\",\"characters\":[\"hero\",\"mother\",\"cat\"],\"objects\":[\"ball\",\"broken_vase\"],\"problem\":\"The hero was playing with a ball inside the house. The ball rolled into a vase and it shattered. The hero felt scared and thought about saying the cat broke it.\",\"good_path\":\"When mother asks what happened, the hero takes a deep breath, tells the truth, says sorry, and helps clean up the mess.\",\"gentle_wrong_path\":\"The hero says the cat broke the vase. Mother looks confused and a little sad, and the hero feels a tight knot in the tummy.\",\"moral_in_one_line\":\"Being honest feels brave and brings a warm hug.\"}}",
+  "provider": "groq",
+  "model": "openai/gpt-oss-120b",
+  "prompt_tokens": 1771,
+  "completion_tokens": 506,
+  "total_tokens": 2277,
+  "agent": "ayesha_story"
+}

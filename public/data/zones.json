@@ -1,0 +1,82 @@
+{
+  "zones": [
+    {
+      "id": "door_to_room",
+      "areaId": "outdoor",
+      "label": "Door to Living room",
+      "shape": "box",
+      "center": { "x": 0, "y": 1, "z": -4.5 },
+      "size": { "x": 2.2, "y": 2.5, "z": 1.4 },
+      "action": {
+        "type": "load_area",
+        "areaId": "home",
+        "entrySpot": "room_entrance"
+      }
+    },
+    {
+      "id": "door_to_outside",
+      "areaId": "home",
+      "label": "Door Outside",
+      "shape": "box",
+      "center": { "x": 0, "y": 1, "z": 3.6 },
+      "size": { "x": 2, "y": 2.4, "z": 1.2 },
+      "action": {
+        "type": "load_area",
+        "areaId": "outdoor",
+        "entrySpot": "yard_near_door"
+      }
+    },
+    {
+      "id": "near_tv",
+      "areaId": "home",
+      "label": "Near the TV",
+      "shape": "box",
+      "center": { "x": -2.2, "y": 1, "z": -1.5 },
+      "size": { "x": 2.4, "y": 2.2, "z": 2.2 },
+      "action": {
+        "type": "camera_view",
+        "viewId": "tv_close"
+      }
+    },
+    {
+      "id": "near_table",
+      "areaId": "home",
+      "label": "Near the Table",
+      "shape": "box",
+      "center": { "x": 1.8, "y": 1, "z": 0.2 },
+      "size": { "x": 2.2, "y": 2.2, "z": 2.2 },
+      "action": {
+        "type": "start_scene",
+        "sceneId": "kindness_at_table"
+      }
+    },
+    {
+      "id": "near_sofa",
+      "areaId": "home",
+      "label": "Near the Sofa",
+      "shape": "box",
+      "center": { "x": 0, "y": 1, "z": -2.2 },
+      "size": { "x": 2.8, "y": 2, "z": 1.8 },
+      "action": {
+        "type": "camera_view",
+        "viewId": "sofa_view"
+      }
+    }
+  ],
+  "cameraViews": [
+    {
+      "id": "tv_close",
+      "distance": 3.2,
+      "height": 2.2,
+      "lookAtHeight": 1.0,
+      "offset": { "x": 0.6, "y": 0, "z": 0.4 }
+    },
+    {
+      "id": "sofa_view",
+      "distance": 4.0,
+      "height": 2.6,
+      "lookAtHeight": 1.0,
+      "offset": { "x": 0, "y": 0, "z": 0.5 }
+    }
+  ]
+}

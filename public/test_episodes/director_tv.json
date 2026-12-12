@@ -1,0 +1,1369 @@
+{
+  "version": 3,
+  "episode_id": "director-c001-2026-12-08-c3a437",
+  "recipe_id": "director-c001-2026-12-08-c3a437",
+  "source": "director",
+  "hero": "Yusuf",
+  "title": "The Remote and Dadi Jan's Drama",
+  "value": "respect_for_elders",
+  "place": "home",
+  "zone": "living_room_sofa_area",
+  "age_range": "8-12",
+  "duration_min": 5,
+  "parent_message": "Aaj Hamza ne Dadi Jan se TV ke remote par badtameezi ki. Dadi Jan apna drama dekhna chahti thin, Hamza ne remote chheen liya aur zor se bola. Dadi Jan udaas ho gayin. Living room mein hua.",
+  "cast": [
+    {
+      "id": "Dadi Jan",
+      "name": "Dadi Jan",
+      "role_in_story": "warm, playful grandmother who loves her evening drama",
+      "feeling": "sad",
+      "secret_or_reason": "her drama is the one thing she waits for all day"
+    },
+    {
+      "id": "Hamza",
+      "name": "Hamza",
+      "role_in_story": "playful little brother who loves cartoons but gets scared when he is in trouble",
+      "feeling": "worried",
+      "secret_or_reason": "he knows he was rude but is scared to say sorry"
+    }
+  ],
+  "props": [],
+  "intro_cutscene": {
+    "shots": [
+      {
+        "shot": "wide",
+        "camera": "wide",
+        "focus": "Dadi Jan",
+        "duration_s": 4.5,
+        "duration": 4.5,
+        "actors": [
+          {
+            "id": "Dadi Jan",
+            "spot": "sofa",
+            "anim": "happy"
+          },
+          {
+            "id": "Hamza",
+            "spot": "armchair",
+            "anim": "laugh"
+          },
+          {
+            "id": "hero",
+            "spot": "coffee_table",
+            "anim": "idle"
+          }
+        ],
+        "lines": [
+          {
+            "speaker": "Dadi Jan",
+            "text": "Come, my boys! My drama starts soon. Who wants some biscuits?",
+            "emotion": "happy"
+          }
+        ]
+      },
+      {
+        "shot": "two_shot",
+        "camera": "two_shot",
+        "focus": "Hamza",
+        "duration_s": 4.5,
+        "duration": 4.5,
+        "actors": [
+          {
+            "id": "Hamza",
+            "spot": "armchair",
+            "anim": "laugh"
+          },
+          {
+            "id": "Dadi Jan",
+            "spot": "sofa",
+            "anim": "laugh"
+          }
+        ],
+        "lines": [
+          {
+            "speaker": "Hamza",
+            "text": "Me! Me! I want the chocolate one, Dadi Jan!",
+            "emotion": "laugh"
+          }
+        ]
+      },
+      {
+        "shot": "closeup",
+        "camera": "closeup",
+        "focus": "Dadi Jan",
+        "duration_s": 4.5,
+        "duration": 4.5,
+        "actors": [
+          {
+            "id": "Dadi Jan",
+            "spot": "sofa",
+            "anim": "laugh"
+          }
+        ],
+        "lines": [
+          {
+            "speaker": "Dadi Jan",
+            "text": "Chocolate for my little monkey, and tea for me. Perfect evening!",
+            "emotion": "laugh"
+          }
+        ]
+      },
+      {
+        "shot": "two_shot",
+        "camera": "two_shot",
+        "focus": "hero",
+        "duration_s": 4.5,
+        "duration": 4.5,
+        "actors": [
+          {
+            "id": "hero",
+            "spot": "coffee_table",
+            "anim": "happy"
+          },
+          {
+            "id": "Dadi Jan",
+            "spot": "sofa",
+            "anim": "happy"
+          }
+        ],
+        "lines": [
+          {
+            "speaker": "Yusuf",
+            "text": "Dadi Jan, is your drama the one with the funny uncle?",
+            "emotion": "happy"
+          }
+        ]
+      },
+      {
+        "shot": "closeup",
+        "camera": "closeup",
+        "focus": "Dadi Jan",
+        "duration_s": 4.5,
+        "duration": 4.5,
+        "actors": [
+          {
+            "id": "Dadi Jan",
+            "spot": "sofa",
+            "anim": "happy"
+          }
+        ],
+        "lines": [
+          {
+            "speaker": "Dadi Jan",
+            "text": "Yes! Tonight we find out if he gets his lost goat back.",
+            "emotion": "happy"
+          }
+        ]
+      },
+      {
+        "shot": "wide",
+        "camera": "wide",
+        "focus": "Hamza",
+        "duration_s": 4.5,
+        "duration": 4.5,
+        "actors": [
+          {
+            "id": "Hamza",
+            "spot": "tv",
+            "anim": "angry"
+          },
+          {
+            "id": "Dadi Jan",
+            "spot": "sofa",
+            "anim": "idle"
+          }
+        ],
+        "lines": [
+          {
+            "speaker": "Hamza",
+            "text": "But I want cartoons! The race cars are on right now!",
+            "emotion": "angry"
+          }
+        ]
+      },
+      {
+        "shot": "two_shot",
+        "camera": "two_shot",
+        "focus": "Dadi Jan",
+        "duration_s": 4.5,
+        "duration": 4.5,
+        "actors": [
+          {
+            "id": "Dadi Jan",
+            "spot": "sofa",
+            "anim": "thinking"
+          },
+          {
+            "id": "Hamza",
+            "spot": "tv",
+            "anim": "angry"
+          }
+        ],
+        "lines": [
+          {
+            "speaker": "Dadi Jan",
+            "text": "After my drama, beta. It is only one small half hour.",
+            "emotion": "thinking"
+          }
+        ]
+      },
+      {
+        "shot": "closeup",
+        "camera": "closeup",
+        "focus": "Hamza",
+        "duration_s": 4.5,
+        "duration": 4.5,
+        "actors": [
+          {
+            "id": "Hamza",
+            "spot": "sofa",
+            "anim": "angry"
+          }
+        ],
+        "lines": [
+          {
+            "speaker": "Hamza",
+            "text": "No! Give it to me! I want it now!",
+            "emotion": "angry"
+          }
+        ]
+      },
+      {
+        "shot": "two_shot",
+        "camera": "two_shot",
+        "focus": "Dadi Jan",
+        "duration_s": 4.5,
+        "duration": 4.5,
+        "actors": [
+          {
+            "id": "Hamza",
+            "spot": "sofa",
+            "anim": "angry"
+          },
+          {
+            "id": "Dadi Jan",
+            "spot": "sofa",
+            "anim": "surprised"
+          }
+        ],
+        "lines": [
+          {
+            "speaker": "Dadi Jan",
+            "text": "Arey! Hamza, you pulled it right out of my hand!",
+            "emotion": "surprised"
+          }
+        ]
+      },
+      {
+        "shot": "over_shoulder",
+        "camera": "over_shoulder",
+        "focus": "Hamza",
+        "duration_s": 4.5,
+        "duration": 4.5,
+        "actors": [
+          {
+            "id": "Hamza",
+            "spot": "tv",
+            "anim": "angry"
+          },
+          {
+            "id": "Dadi Jan",
+            "spot": "sofa",
+            "anim": "sad"
+          }
+        ],
+        "lines": [
+          {
+            "speaker": "Hamza",
+            "text": "It's MY turn! You always watch your boring drama!",
+            "emotion": "angry"
+          }
+        ]
+      },
+      {
+        "shot": "closeup",
+        "camera": "closeup",
+        "focus": "Dadi Jan",
+        "duration_s": 4.5,
+        "duration": 4.5,
+        "actors": [
+          {
+            "id": "Dadi Jan",
+            "spot": "sofa",
+            "anim": "sad"
+          }
+        ],
+        "lines": [
+          {
+            "speaker": "Dadi Jan",
+            "text": "Oh... all right, beta. I will just sit here quietly.",
+            "emotion": "sad"
+          }
+        ]
+      },
+      {
+        "shot": "two_shot",
+        "camera": "two_shot",
+        "focus": "hero",
+        "duration_s": 4.5,
+        "duration": 4.5,
+        "actors": [
+          {
+            "id": "hero",
+            "spot": "coffee_table",
+            "anim": "surprised"
+          },
+          {
+            "id": "Dadi Jan",
+            "spot": "sofa",
+            "anim": "sad"
+          }
+        ],
+        "lines": [
+          {
+            "speaker": "Yusuf",
+            "text": "Dadi Jan has gone so quiet. Her tea is getting cold.",
+            "emotion": "worried"
+          }
+        ]
+      },
+      {
+        "shot": "closeup",
+        "camera": "closeup",
+        "focus": "Hamza",
+        "duration_s": 4.5,
+        "duration": 4.5,
+        "actors": [
+          {
+            "id": "Hamza",
+            "spot": "tv",
+            "anim": "worried"
+          }
+        ],
+        "lines": [
+          {
+            "speaker": "Hamza",
+            "text": "Cars... vroom...",
+            "emotion": "worried"
+          }
+        ]
+      },
+      {
+        "shot": "closeup",
+        "camera": "closeup",
+        "focus": "hero",
+        "duration_s": 5.0,
+        "duration": 5.0,
+        "actors": [
+          {
+            "id": "hero",
+            "spot": "coffee_table",
+            "anim": "thinking"
+          }
+        ],
+        "lines": [
+          {
+            "speaker": "Yusuf",
+            "text": "Dadi Jan looks so sad. What should I do now?",
+            "emotion": "thinking"
+          }
+        ]
+      }
+    ]
+  },
+  "problem_card": {
+    "title": "The Remote and Dadi Jan's Drama",
+    "goal": "Dadi Jan wanted to watch her drama. Hamza snatched the TV remote from her and spoke loudly to her. Dadi Jan became sad."
+  },
+  "goal": "Dadi Jan wanted to watch her drama. Hamza snatched the TV remote from her and spoke loudly to her. Dadi Jan became sad.",
+  "intro_text": "Dadi Jan wanted to watch her drama. Hamza snatched the TV remote from her and spoke loudly to her. Dadi Jan became sad.",
+  "scenes": [
+    {
+      "id": "s1",
+      "place": "home",
+      "zone": "living_room_sofa_area",
+      "activity_zone": "living_room_sofa_area",
+      "goal_text": "Bring Dadi Jan a fresh cup of warm tea",
+      "cutscene": {
+        "shots": [
+          {
+            "shot": "wide",
+            "camera": "wide",
+            "focus": "hero",
+            "duration_s": 4.5,
+            "duration": 4.5,
+            "actors": [
+              {
+                "id": "hero",
+                "spot": "coffee_table",
+                "anim": "thinking"
+              },
+              {
+                "id": "Dadi Jan",
+                "spot": "sofa",
+                "anim": "sad"
+              },
+              {
+                "id": "Hamza",
+                "spot": "armchair",
+                "anim": "idle"
+              }
+            ],
+            "lines": [
+              {
+                "speaker": "Yusuf",
+                "text": "Hamza, look at Dadi Jan. She has not smiled since you shouted.",
+                "emotion": "worried"
+              }
+            ]
+          },
+          {
+            "shot": "two_shot",
+            "camera": "two_shot",
+            "focus": "Hamza",
+            "duration_s": 4.5,
+            "duration": 4.5,
+            "actors": [
+              {
+                "id": "Hamza",
+                "spot": "armchair",
+                "anim": "worried"
+              },
+              {
+                "id": "hero",
+                "spot": "coffee_table",
+                "anim": "talk"
+              }
+            ],
+            "lines": [
+              {
+                "speaker": "Hamza",
+                "text": "I just wanted my race cars. Now my tummy feels funny.",
+                "emotion": "worried"
+              }
+            ]
+          },
+          {
+            "shot": "closeup",
+            "camera": "closeup",
+            "focus": "hero",
+            "duration_s": 4.5,
+            "duration": 4.5,
+            "actors": [
+              {
+                "id": "hero",
+                "spot": "coffee_table",
+                "anim": "thinking"
+              }
+            ],
+            "lines": [
+              {
+                "speaker": "Yusuf",
+                "text": "Dadi Jan's tea went cold. I can bring her a warm cup.",
+                "emotion": "thinking"
+              }
+            ]
+          },
+          {
+            "shot": "two_shot",
+            "camera": "two_shot",
+            "focus": "hero",
+            "duration_s": 4.5,
+            "duration": 4.5,
+            "actors": [
+              {
+                "id": "Dadi Jan",
+                "spot": "sofa",
+                "anim": "sad"
+              },
+              {
+                "id": "hero",
+                "spot": "coffee_table",
+                "anim": "happy"
+              }
+            ],
+            "lines": [
+              {
+                "speaker": "Yusuf",
+                "text": "Here, Dadi Jan. A fresh cup of tea, just how you like it.",
+                "emotion": "happy"
+              }
+            ]
+          },
+          {
+            "shot": "closeup",
+            "camera": "closeup",
+            "focus": "Dadi Jan",
+            "duration_s": 4.5,
+            "duration": 4.5,
+            "actors": [
+              {
+                "id": "Dadi Jan",
+                "spot": "sofa",
+                "anim": "thinking"
+              }
+            ],
+            "lines": [
+              {
+                "speaker": "Dadi Jan",
+                "text": "Oh, beta, so warm. Your little hands always bring me comfort.",
+                "emotion": "happy"
+              }
+            ]
+          },
+          {
+            "shot": "wide",
+            "camera": "wide",
+            "focus": "hero",
+            "duration_s": 4.5,
+            "duration": 4.5,
+            "actors": [
+              {
+                "id": "hero",
+                "spot": "tv",
+                "anim": "thinking"
+              },
+              {
+                "id": "Hamza",
+                "spot": "armchair",
+                "anim": "worried"
+              }
+            ],
+            "lines": [
+              {
+                "speaker": "Yusuf",
+                "text": "Hamza, the cartoon is so loud. Can I turn it down a bit?",
+                "emotion": "thinking"
+              }
+            ]
+          },
+          {
+            "shot": "two_shot",
+            "camera": "two_shot",
+            "focus": "Hamza",
+            "duration_s": 4.5,
+            "duration": 4.5,
+            "actors": [
+              {
+                "id": "Hamza",
+                "spot": "armchair",
+                "anim": "worried"
+              },
+              {
+                "id": "hero",
+                "spot": "tv",
+                "anim": "idle"
+              }
+            ],
+            "lines": [
+              {
+                "speaker": "Hamza",
+                "text": "Okay... but I am still holding the remote.",
+                "emotion": "worried"
+              }
+            ]
+          },
+          {
+            "shot": "two_shot",
+            "camera": "two_shot",
+            "focus": "Dadi Jan",
+            "duration_s": 4.5,
+            "duration": 4.5,
+            "actors": [
+              {
+                "id": "hero",
+                "spot": "sofa",
+                "anim": "idle"
+              },
+              {
+                "id": "Dadi Jan",
+                "spot": "sofa",
+                "anim": "sad"
+              }
+            ],
+            "lines": [
+              {
+                "speaker": "Dadi Jan",
+                "text": "Come, sit with me, beta. The room feels a bit lonely.",
+                "emotion": "sad"
+              }
+            ]
+          },
+          {
+            "shot": "closeup",
+            "camera": "closeup",
+            "focus": "hero",
+            "duration_s": 4.5,
+            "duration": 4.5,
+            "actors": [
+              {
+                "id": "hero",
+                "spot": "sofa",
+                "anim": "thinking"
+              }
+            ],
+            "lines": [
+              {
+                "speaker": "Yusuf",
+                "text": "Hamza still has the remote, and he has not said sorry.",
+                "emotion": "thinking"
+              }
+            ]
+          }
+        ]
+      },
+      "characters": [
+        {
+          "name": "Dadi Jan",
+          "id": "Dadi Jan",
+          "spot": "sofa",
+          "anim": "worried"
+        },
+        {
+          "name": "Hamza",
+          "id": "Hamza",
+          "spot": "tv",
+          "anim": "worried"
+        }
+      ],
+      "steps": [
+        {
+          "type": "talk",
+          "with": "Hamza",
+          "lines": [
+            {
+              "speaker": "Yusuf",
+              "text": "Hamza, look at Dadi Jan. She has not smiled since you shouted.",
+              "emotion": "worried"
+            },
+            {
+              "speaker": "Hamza",
+              "text": "I just wanted my race cars. Now my tummy feels funny.",
+              "emotion": "worried"
+            },
+            {
+              "speaker": "Yusuf",
+              "text": "Dadi Jan's tea went cold. I can bring her a warm cup.",
+              "emotion": "worried"
+            }
+          ]
+        },
+        {
+          "type": "talk",
+          "with": "Dadi Jan",
+          "lines": [
+            {
+              "speaker": "Yusuf",
+              "text": "Here, Dadi Jan. A fresh cup of tea, just how you like it.",
+              "emotion": "worried"
+            },
+            {
+              "speaker": "Dadi Jan",
+              "text": "Oh, beta, so warm. Your little hands always bring me comfort.",
+              "emotion": "worried"
+            },
+            {
+              "speaker": "Yusuf",
+              "text": "Hamza, the cartoon is so loud. Can I turn it down a bit?",
+              "emotion": "worried"
+            }
+          ],
+          "say_options": [
+            {
+              "kind": "kind",
+              "text": "I am sorry Hamza shouted. Can I sit with you, Dadi Jan?",
+              "reaction": {
+                "speaker": "Dadi Jan",
+                "text": "Come here, my sweet boy. Your words are like warm tea.",
+                "emotion": "happy"
+              },
+              "try_again": false
+            },
+            {
+              "kind": "curious",
+              "text": "Dadi Jan, why is your drama so special to you?",
+              "reaction": {
+                "speaker": "Dadi Jan",
+                "text": "It reminds me of the stories my own Ammi told me.",
+                "emotion": "thinking"
+              },
+              "try_again": false
+            },
+            {
+              "kind": "unkind",
+              "text": "It's just a remote, Dadi Jan. Why are you sad?",
+              "reaction": {
+                "speaker": "Dadi Jan",
+                "text": "Oh... maybe you are right. I will just sit quietly.",
+                "emotion": "sad"
+              },
+              "try_again": true
+            }
+          ]
+        },
+        {
+          "type": "pick_up",
+          "lesson": "bring",
+          "hint": "Bring Dadi Jan a fresh cup of warm tea",
+          "spot": "coffee_table"
+        },
+        {
+          "type": "go_to",
+          "lesson": "switch_off",
+          "hint": "Turn the loud cartoon down so Dadi Jan can rest",
+          "spot": "tv"
+        },
+        {
+          "type": "sit",
+          "lesson": "sit_with",
+          "hint": "Sit with Dadi Jan on the sofa and keep her company",
+          "spot": "sofa",
+          "with": "Dadi Jan",
+          "character": "Dadi Jan"
+        }
+      ],
+      "actions": [
+        {
+          "icon": "talk",
+          "label": "Go to Dadi Jan and talk",
+          "target": "Dadi Jan",
+          "forward": true,
+          "returns_to_menu": false,
+          "happens": {
+            "lines": [
+              {
+                "speaker": "Dadi Jan",
+                "text": "Come, beta. Sit near me for a little while.",
+                "emotion": "sad"
+              }
+            ]
+          }
+        },
+        {
+          "icon": "look",
+          "label": "Look at Hamza",
+          "target": "Hamza",
+          "forward": false,
+          "returns_to_menu": true,
+          "happens": {
+            "lines": [
+              {
+                "speaker": "Hamza",
+                "text": "I just wanted my cartoon... now everyone is cross with me.",
+                "emotion": "worried"
+              }
+            ]
+          }
+        },
+        {
+          "icon": "look",
+          "label": "Look at the TV",
+          "target": "tv",
+          "forward": false,
+          "returns_to_menu": true,
+          "happens": {
+            "clue": "The cartoon is loud, and Dadi Jan's drama is about to start."
+          }
+        }
+      ]
+    },
+    {
+      "id": "s2",
+      "place": "home",
+      "zone": "living_room_sofa_area",
+      "activity_zone": "living_room_sofa_area",
+      "goal_text": "Hamza still has the remote. What should I do now?",
+      "characters": [
+        {
+          "name": "Dadi Jan",
+          "id": "Dadi Jan",
+          "spot": "sofa",
+          "anim": "worried"
+        },
+        {
+          "name": "Hamza",
+          "id": "Hamza",
+          "spot": "tv",
+          "anim": "worried"
+        }
+      ],
+      "actions": [
+        {
+          "icon": "ask",
+          "label": "Think about what to do",
+          "target": "hero",
+          "forward": true,
+          "returns_to_menu": false,
+          "happens": {
+            "lines": [
+              {
+                "speaker": "Yusuf",
+                "text": "Hmm, Hamza still has not said sorry to Dadi Jan.",
+                "emotion": "thinking"
+              }
+            ]
+          }
+        },
+        {
+          "icon": "look",
+          "label": "Look at Hamza's face",
+          "target": "Hamza",
+          "forward": false,
+          "returns_to_menu": true,
+          "happens": {
+            "lines": [
+              {
+                "speaker": "Hamza",
+                "text": "I feel bad... but I am scared to say it.",
+                "emotion": "worried"
+              }
+            ]
+          }
+        }
+      ],
+      "steps": [
+        {
+          "type": "choice",
+          "prompt": "Hamza still has the remote. What should I do now?",
+          "options": [
+            {
+              "id": "kind",
+              "text": "Help Hamza give the remote back and say sorry himself",
+              "label": "Help Hamza give the remote back and say sorry himself",
+              "next": "end_kind",
+              "set": {
+                "respect_for_elders": 2
+              }
+            },
+            {
+              "id": "tempting",
+              "text": "Say nothing and watch cartoons with Hamza",
+              "label": "Say nothing and watch cartoons with Hamza",
+              "next": "end_tempting",
+              "set": {
+                "respect_for_elders": -1
+              }
+            },
+            {
+              "id": "half",
+              "text": "Grab the remote from Hamza and give it to Dadi Jan",
+              "label": "Grab the remote from Hamza and give it to Dadi Jan",
+              "next": "end_half",
+              "set": {
+                "respect_for_elders": 1
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "endings": [
+    {
+      "id": "end_kind",
+      "title": "A Sorry and a Hug",
+      "text": "Hamza says sorry, Dadi Jan hugs both boys, and everyone watches together happily.",
+      "value_change": {
+        "respect_for_elders": 2
+      },
+      "outro_cutscene": {
+        "shots": [
+          {
+            "shot": "two_shot",
+            "camera": "two_shot",
+            "focus": "hero",
+            "duration_s": 4.5,
+            "duration": 4.5,
+            "actors": [
+              {
+                "id": "hero",
+                "spot": "sofa",
+                "anim": "happy"
+              },
+              {
+                "id": "Hamza",
+                "spot": "sofa",
+                "anim": "worried"
+              }
+            ],
+            "lines": [
+              {
+                "speaker": "Yusuf",
+                "text": "Hamza, you can do it. Just say it from your heart.",
+                "emotion": "happy"
+              }
+            ]
+          },
+          {
+            "shot": "closeup",
+            "camera": "closeup",
+            "focus": "Hamza",
+            "duration_s": 4.5,
+            "duration": 4.5,
+            "actors": [
+              {
+                "id": "Hamza",
+                "spot": "sofa",
+                "anim": "worried"
+              }
+            ],
+            "lines": [
+              {
+                "speaker": "Hamza",
+                "text": "Dadi Jan... I am sorry I shouted. Here is your remote.",
+                "emotion": "sad"
+              }
+            ]
+          },
+          {
+            "shot": "closeup",
+            "camera": "closeup",
+            "focus": "Dadi Jan",
+            "duration_s": 4.5,
+            "duration": 4.5,
+            "actors": [
+              {
+                "id": "Dadi Jan",
+                "spot": "sofa",
+                "anim": "cry"
+              }
+            ],
+            "lines": [
+              {
+                "speaker": "Dadi Jan",
+                "text": "Oh, my little monkey! Come here, both of you, for a big hug.",
+                "emotion": "happy"
+              }
+            ]
+          },
+          {
+            "shot": "wide",
+            "camera": "wide",
+            "focus": "Dadi Jan",
+            "duration_s": 4.5,
+            "duration": 4.5,
+            "actors": [
+              {
+                "id": "Dadi Jan",
+                "spot": "sofa",
+                "anim": "happy"
+              },
+              {
+                "id": "Hamza",
+                "spot": "sofa",
+                "anim": "happy"
+              },
+              {
+                "id": "hero",
+                "spot": "sofa",
+                "anim": "happy"
+              }
+            ],
+            "lines": [
+              {
+                "speaker": "Dadi Jan",
+                "text": "After my drama, we will watch your race cars together, InshaAllah.",
+                "emotion": "happy"
+              }
+            ]
+          },
+          {
+            "shot": "two_shot",
+            "camera": "two_shot",
+            "focus": "Hamza",
+            "duration_s": 4.5,
+            "duration": 4.5,
+            "actors": [
+              {
+                "id": "hero",
+                "spot": "sofa",
+                "anim": "laugh"
+              },
+              {
+                "id": "Hamza",
+                "spot": "sofa",
+                "anim": "laugh"
+              }
+            ],
+            "lines": [
+              {
+                "speaker": "Hamza",
+                "text": "Yay! Yusuf, you sit next to me for the race!",
+                "emotion": "laugh"
+              }
+            ]
+          },
+          {
+            "shot": "closeup",
+            "camera": "closeup",
+            "focus": "hero",
+            "duration_s": 4.5,
+            "duration": 4.5,
+            "actors": [
+              {
+                "id": "hero",
+                "spot": "sofa",
+                "anim": "happy"
+              }
+            ],
+            "lines": [
+              {
+                "speaker": "Yusuf",
+                "text": "Speaking softly to Dadi Jan made the whole room warm again.",
+                "emotion": "happy"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "end_tempting",
+      "title": "A Quiet Sofa",
+      "text": "Dadi Jan leaves the room sad. Yusuf feels heavy and learns silence also hurts.",
+      "value_change": {
+        "respect_for_elders": -1
+      },
+      "outro_cutscene": {
+        "shots": [
+          {
+            "shot": "wide",
+            "camera": "wide",
+            "focus": "Hamza",
+            "duration_s": 4.5,
+            "duration": 4.5,
+            "actors": [
+              {
+                "id": "Hamza",
+                "spot": "armchair",
+                "anim": "laugh"
+              },
+              {
+                "id": "hero",
+                "spot": "armchair",
+                "anim": "idle"
+              },
+              {
+                "id": "Dadi Jan",
+                "spot": "sofa",
+                "anim": "sad"
+              }
+            ],
+            "lines": [
+              {
+                "speaker": "Hamza",
+                "text": "Vroom! The red car is winning! Watch, Yusuf!",
+                "emotion": "laugh"
+              }
+            ]
+          },
+          {
+            "shot": "closeup",
+            "camera": "closeup",
+            "focus": "Dadi Jan",
+            "duration_s": 4.5,
+            "duration": 4.5,
+            "actors": [
+              {
+                "id": "Dadi Jan",
+                "spot": "sofa",
+                "anim": "sad"
+              }
+            ],
+            "lines": [
+              {
+                "speaker": "Dadi Jan",
+                "text": "I think I will go and rest in my room now.",
+                "emotion": "sad"
+              }
+            ]
+          },
+          {
+            "shot": "two_shot",
+            "camera": "two_shot",
+            "focus": "hero",
+            "duration_s": 4.5,
+            "duration": 4.5,
+            "actors": [
+              {
+                "id": "hero",
+                "spot": "armchair",
+                "anim": "worried"
+              },
+              {
+                "id": "Dadi Jan",
+                "spot": "door_rooms",
+                "anim": "sad"
+              }
+            ],
+            "lines": [
+              {
+                "speaker": "Yusuf",
+                "text": "Dadi Jan is leaving, and her tea is still full.",
+                "emotion": "worried"
+              }
+            ]
+          },
+          {
+            "shot": "closeup",
+            "camera": "closeup",
+            "focus": "Hamza",
+            "duration_s": 4.5,
+            "duration": 4.5,
+            "actors": [
+              {
+                "id": "Hamza",
+                "spot": "armchair",
+                "anim": "worried"
+              }
+            ],
+            "lines": [
+              {
+                "speaker": "Hamza",
+                "text": "Is Dadi Jan cross with us now, Yusuf?",
+                "emotion": "worried"
+              }
+            ]
+          },
+          {
+            "shot": "closeup",
+            "camera": "closeup",
+            "focus": "hero",
+            "duration_s": 4.5,
+            "duration": 4.5,
+            "actors": [
+              {
+                "id": "hero",
+                "spot": "armchair",
+                "anim": "sad"
+              }
+            ],
+            "lines": [
+              {
+                "speaker": "Yusuf",
+                "text": "The cartoon is loud, but my heart feels very heavy.",
+                "emotion": "sad"
+              }
+            ]
+          },
+          {
+            "shot": "closeup",
+            "camera": "closeup",
+            "focus": "hero",
+            "duration_s": 4.5,
+            "duration": 4.5,
+            "actors": [
+              {
+                "id": "hero",
+                "spot": "armchair",
+                "anim": "thinking"
+              }
+            ],
+            "lines": [
+              {
+                "speaker": "Yusuf",
+                "text": "Staying quiet hurt Dadi Jan too. Next time I will speak up gently.",
+                "emotion": "thinking"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "end_half",
+      "title": "The Remote Is Back",
+      "text": "Dadi Jan has her drama, but Hamza cries and is cross. Yusuf learns kind help works better than grabbing.",
+      "value_change": {
+        "respect_for_elders": 1
+      },
+      "outro_cutscene": {
+        "shots": [
+          {
+            "shot": "two_shot",
+            "camera": "two_shot",
+            "focus": "hero",
+            "duration_s": 4.5,
+            "duration": 4.5,
+            "actors": [
+              {
+                "id": "hero",
+                "spot": "tv",
+                "anim": "angry"
+              },
+              {
+                "id": "Hamza",
+                "spot": "tv",
+                "anim": "angry"
+              }
+            ],
+            "lines": [
+              {
+                "speaker": "Yusuf",
+                "text": "Give that to me, Hamza! It belongs to Dadi Jan!",
+                "emotion": "angry"
+              }
+            ]
+          },
+          {
+            "shot": "closeup",
+            "camera": "closeup",
+            "focus": "Hamza",
+            "duration_s": 4.5,
+            "duration": 4.5,
+            "actors": [
+              {
+                "id": "Hamza",
+                "spot": "tv",
+                "anim": "cry"
+              }
+            ],
+            "lines": [
+              {
+                "speaker": "Hamza",
+                "text": "Ow! You pulled it! That is not fair!",
+                "emotion": "cry"
+              }
+            ]
+          },
+          {
+            "shot": "two_shot",
+            "camera": "two_shot",
+            "focus": "Dadi Jan",
+            "duration_s": 4.5,
+            "duration": 4.5,
+            "actors": [
+              {
+                "id": "Dadi Jan",
+                "spot": "sofa",
+                "anim": "worried"
+              },
+              {
+                "id": "hero",
+                "spot": "sofa",
+                "anim": "idle"
+              }
+            ],
+            "lines": [
+              {
+                "speaker": "Dadi Jan",
+                "text": "Thank you, beta, but now my little monkey is crying.",
+                "emotion": "worried"
+              }
+            ]
+          },
+          {
+            "shot": "wide",
+            "camera": "wide",
+            "focus": "Hamza",
+            "duration_s": 4.5,
+            "duration": 4.5,
+            "actors": [
+              {
+                "id": "Hamza",
+                "spot": "armchair",
+                "anim": "sad"
+              },
+              {
+                "id": "Dadi Jan",
+                "spot": "sofa",
+                "anim": "worried"
+              },
+              {
+                "id": "hero",
+                "spot": "sofa",
+                "anim": "worried"
+              }
+            ],
+            "lines": [
+              {
+                "speaker": "Hamza",
+                "text": "Nobody listens to me in this house!",
+                "emotion": "sad"
+              }
+            ]
+          },
+          {
+            "shot": "closeup",
+            "camera": "closeup",
+            "focus": "hero",
+            "duration_s": 4.5,
+            "duration": 4.5,
+            "actors": [
+              {
+                "id": "hero",
+                "spot": "sofa",
+                "anim": "thinking"
+              }
+            ],
+            "lines": [
+              {
+                "speaker": "Yusuf",
+                "text": "Dadi Jan got her drama, but Hamza still has not said sorry.",
+                "emotion": "thinking"
+              }
+            ]
+          },
+          {
+            "shot": "closeup",
+            "camera": "closeup",
+            "focus": "hero",
+            "duration_s": 4.5,
+            "duration": 4.5,
+            "actors": [
+              {
+                "id": "hero",
+                "spot": "sofa",
+                "anim": "thinking"
+              }
+            ],
+            "lines": [
+              {
+                "speaker": "Yusuf",
+                "text": "Grabbing is what Hamza did. Gentle help would have been better.",
+                "emotion": "thinking"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "reflection_question": "How do you think Dadi Jan felt when Hamza shouted at her?",
+  "parent_note": "Today's story was about speaking gently to elders and giving them their turn.",
+  "real_life_mission": "Tonight, ask Dadi Jan what she would like to watch, and sit with her.",
+  "hadith_ids": [
+    "respect_elders",
+    "parents_dua"
+  ],
+  "main_mechanic": "quest",
+  "variables": {
+    "trust": 0,
+    "friendship": 0,
+    "courage": 0
+  },
+  "twist": {
+    "scene_id": "s2",
+    "description": "Dadi Jan wanted to watch her drama. Hamza snatched the TV remote from her and spoke loudly to her. Dadi Jan became sad."
+  },
+  "validator_problems": [],
+  "token_usage": {
+    "total_tokens": 0,
+    "by_agent": {},
+    "calls": 0
+  },
+  "thinking": [
+    "Listener: this is about respect_for_elders because Hamza grabbed the remote from Dadi Jan and shouted at her.",
+    "Planner: respect for elders. Hamza grabbed the remote from Dadi Jan and shouted. Act 2 is small kind help (tea, quiet, sitting with her). Giving the remote back and sorry wait for the choice.",
+    "Planner model: replay/claude-written",
+    "Scene writer act 1: a warm biscuit moment, then Hamza grabs the remote and shouts, Dadi Jan goes quiet, and Yusuf is left wondering.",
+    "Scene writer act 1 model: replay/claude-written",
+    "Scene writer act 2: Yusuf brings warm tea, turns the cartoon down and sits with Dadi Jan. The remote and the sorry wait for the choice.",
+    "Scene writer act 2 model: replay/claude-written",
+    "Scene writer act 3: a real sorry and hug, a sad quiet sofa, and a grab that fixes the remote but not the hearts.",
+    "Scene writer act 3 model: replay/claude-written",
+    "Critic: cliffhanger 9/10, emotion 9/10, dialogue 8/10, clear choices 9/10, Islamic 9/10. Every score is 8 or above.",
+    "Critic model: replay/claude-written",
+    "Assembler: joined the three acts, chose hadith respect_elders, parents_dua from the bank, and saved this as the next story."
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "task_id": "t_93d92b295fca",
+  "template_id": "share_toy",
+  "child_id": "c_14fb73d18f",
+  "date": "2026-12-06",
+  "title": "Share a toy",
+  "instruction": "Share a toy with your sibling for a little while.",
+  "asked_by": "Hamza",
+  "picture_keyword": "sharing toys",
+  "value": "sharing",
+  "hero": "Yusuf",
+  "story_value": "helping",
+  "status": "done",
+  "photo_id": "ph_dc5ca0a340b5",
+  "check_result": {
+    "ok": true,
+    "result": "unclear",
+    "description": "The image shows abstract brown and beige shapes that do not clearly depict children or a toy.",
+    "child_message": "I can't quite see what you are doing in this picture, so could you please take another photo showing you and your sibling playing together?",
+    "source": "vision",
+    "model": "qwen/qwen3.8-27b"
+  },
+  "photo_tasks_required": true,
+  "created_at": null,
+  "updated_at": "2026-12-06T09:12:28.884710+00:00",
+  "photo_description": "The image shows abstract brown and beige shapes that do not clearly depict children or a toy.",
+  "completed_via": "parent_confirm"
+}

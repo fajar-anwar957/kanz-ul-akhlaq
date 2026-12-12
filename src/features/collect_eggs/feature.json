@@ -1,0 +1,10 @@
+{
+  "id": "collect_eggs",
+  "title": "Collect eggs",
+  "goal": "Carefully collect eggs in the yard",
+  "hint": "Walk slowly to each egg near the coop and pick them up.",
+  "place": "outdoor",
+  "zone": "yard_calf_pen",
+  "object_ids": ["outdoor_water_bowl"],
+  "duration_sec": 80
+}

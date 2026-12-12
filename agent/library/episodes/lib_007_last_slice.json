@@ -1,0 +1,344 @@
+{
+ "episode_id": "lib_007_last_slice",
+ "title": "The Last Slice of Cake",
+ "value": "sharing",
+ "secondary_values": [
+  "respect_for_elders",
+  "kindness"
+ ],
+ "pattern": "temptation",
+ "place": "kitchen",
+ "zone": "kitchen_counter_area",
+ "age_range": "8-12",
+ "duration_min": 5,
+ "cast": [
+  {
+   "id": "Ammi",
+   "role_in_story": "baked a chocolate cake",
+   "feeling": "happy",
+   "secret_or_reason": "she saved a slice for Dadi Jan"
+  },
+  {
+   "id": "Hamza",
+   "role_in_story": "little brother who wants the last slice too",
+   "feeling": "hungry",
+   "secret_or_reason": "he already ate one"
+  },
+  {
+   "id": "Dadi Jan",
+   "role_in_story": "has not had any cake yet",
+   "feeling": "patient",
+   "secret_or_reason": "she always serves everyone first"
+  }
+ ],
+ "props": [
+  {
+   "id": "last_slice",
+   "prop": "cake_slice",
+   "at": "kitchen_table"
+  },
+  {
+   "id": "plate_1",
+   "prop": "plate",
+   "at": "kitchen_shelf"
+  },
+  {
+   "id": "plate_2",
+   "prop": "plate",
+   "at": "kitchen_shelf"
+  }
+ ],
+ "intro_cutscene": {
+  "shots": [
+   {
+    "shot": "wide",
+    "focus": "kitchen_counter_area",
+    "duration_s": 3,
+    "actors": [
+     {
+      "id": "Ammi",
+      "spot": "kitchen_counter",
+      "anim": "idle"
+     },
+     {
+      "id": "Hamza",
+      "spot": "kitchen_table",
+      "anim": "idle"
+     }
+    ],
+    "lines": [],
+    "sfx": "ambience"
+   },
+   {
+    "shot": "wide",
+    "focus": "kitchen_counter_area",
+    "duration_s": 4,
+    "actors": [
+     {
+      "id": "Ammi",
+      "spot": "kitchen_counter",
+      "anim": "talk"
+     },
+     {
+      "id": "Hamza",
+      "spot": "kitchen_table",
+      "anim": "laugh"
+     }
+    ],
+    "lines": [
+     {
+      "speaker": "Ammi",
+      "text": "The chocolate cake is ready! Everyone had a slice, Alhamdulillah.",
+      "emotion": "happy"
+     },
+     {
+      "speaker": "Hamza",
+      "text": "Mmm! I want MORE!",
+      "emotion": "excited"
+     }
+    ],
+    "sfx": "kitchen_ambience"
+   },
+   {
+    "shot": "closeup",
+    "focus": "last_slice",
+    "duration_s": 3,
+    "actors": [],
+    "lines": [
+     {
+      "speaker": "hero",
+      "text": "There is only one slice left...",
+      "emotion": "thinking"
+     }
+    ]
+   },
+   {
+    "shot": "two_shot",
+    "focus": "Dadi Jan",
+    "duration_s": 3,
+    "actors": [
+     {
+      "id": "Dadi Jan",
+      "spot": "kitchen_sink",
+      "anim": "idle"
+     }
+    ],
+    "lines": [
+     {
+      "speaker": "Dadi Jan",
+      "text": "I'll just finish the dishes first, then I'll sit down.",
+      "emotion": "warm"
+     }
+    ],
+    "sfx": "water_running"
+   }
+  ]
+ },
+ "problem_card": {
+  "title": "The Last Slice",
+  "goal": "Help Ammi set the table"
+ },
+ "scenes": [
+  {
+   "id": "s1",
+   "zone": "kitchen_counter_area",
+   "goal_text": "Help Ammi set the table",
+   "steps": [
+    {
+     "type": "activity",
+     "feature": "set_table"
+    },
+    {
+     "type": "pick_up",
+     "item": "plate_1"
+    },
+    {
+     "type": "place",
+     "item": "plate_1",
+     "at": "kitchen_table"
+    },
+    {
+     "type": "talk",
+     "with": "Hamza",
+     "lines": [
+      {
+       "speaker": "Hamza",
+       "text": "Bhai, let's eat the last slice before anyone sees! Half for you, half for me!",
+       "emotion": "sneaky"
+      }
+     ]
+    },
+    {
+     "type": "inspect",
+     "object": "kitchen_sink",
+     "reveal_text": "Dadi Jan is still washing everyone's plates. She hasn't eaten any cake today."
+    }
+   ],
+   "activity_zone": "kitchen_counter_area"
+  },
+  {
+   "id": "s2",
+   "zone": "kitchen_counter_area",
+   "goal_text": "Decide who gets the last slice",
+   "steps": [
+    {
+     "type": "choice",
+     "prompt": "One slice is left. Dadi Jan hasn't had any. Hamza wants it. What will you do?",
+     "options": [
+      {
+       "text": "Eat it with Hamza quickly",
+       "set": {
+        "sharing": -1,
+        "respect_for_elders": -1
+       },
+       "next": "end_eat"
+      },
+      {
+       "text": "Put it on a plate and give it to Dadi Jan",
+       "set": {
+        "sharing": 2,
+        "respect_for_elders": 2
+       },
+       "next": "end_dadi"
+      },
+      {
+       "text": "Ask Ammi if it can be cut into three pieces for Dadi Jan, Hamza and you",
+       "set": {
+        "sharing": 2,
+        "kindness": 1
+       },
+       "next": "end_three"
+      }
+     ]
+    }
+   ],
+   "activity_zone": "kitchen_counter_area"
+  }
+ ],
+ "endings": [
+  {
+   "id": "end_dadi",
+   "title": "Dadi Jan's Surprise",
+   "value_change": {
+    "sharing": 2,
+    "respect_for_elders": 2
+   },
+   "outro_cutscene": {
+    "shots": [
+     {
+      "shot": "two_shot",
+      "focus": "Dadi Jan",
+      "duration_s": 5,
+      "actors": [
+       {
+        "id": "Dadi Jan",
+        "spot": "kitchen_table",
+        "anim": "surprised"
+       },
+       {
+        "id": "hero",
+        "spot": "kitchen_table",
+        "anim": "idle"
+       }
+      ],
+      "lines": [
+       {
+        "speaker": "Dadi Jan",
+        "text": "For me? You saved it for me? MashaAllah, what a big heart.",
+        "emotion": "touched"
+       },
+       {
+        "speaker": "Dadi Jan",
+        "text": "Now come here. One bite for you, one bite for Hamza. Sharing makes cake taste sweeter!",
+        "emotion": "laugh"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "end_three",
+   "title": "Three Little Pieces",
+   "value_change": {
+    "sharing": 2
+   },
+   "outro_cutscene": {
+    "shots": [
+     {
+      "shot": "wide",
+      "focus": "kitchen_counter_area",
+      "duration_s": 4,
+      "actors": [
+       {
+        "id": "Ammi",
+        "spot": "kitchen_table",
+        "anim": "laugh"
+       },
+       {
+        "id": "Hamza",
+        "spot": "kitchen_table",
+        "anim": "laugh"
+       },
+       {
+        "id": "Dadi Jan",
+        "spot": "kitchen_table",
+        "anim": "laugh"
+       }
+      ],
+      "lines": [
+       {
+        "speaker": "Ammi",
+        "text": "Three small pieces, three big smiles!",
+        "emotion": "happy"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "end_eat",
+   "title": "The Empty Plate",
+   "value_change": {
+    "sharing": -1
+   },
+   "outro_cutscene": {
+    "shots": [
+     {
+      "shot": "closeup",
+      "focus": "Dadi Jan",
+      "duration_s": 4,
+      "actors": [
+       {
+        "id": "Dadi Jan",
+        "spot": "kitchen_table",
+        "anim": "idle"
+       }
+      ],
+      "lines": [
+       {
+        "speaker": "Dadi Jan",
+        "text": "Oh, the cake is finished? That's okay, beta. I'm happy you enjoyed it.",
+        "emotion": "kind"
+       },
+       {
+        "speaker": "hero",
+        "text": "Dadi Jan didn't get any... and she still smiled at us.",
+        "emotion": "guilty"
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ],
+ "reflection_question": "How does sharing make food taste sweeter?",
+ "hadith_ids": [
+  "love_for_brother",
+  "gifts_love"
+ ],
+ "parent_note": "Your child decided who gets the last slice of cake, thinking of an elder who had none. Ask: who in our family always serves others first?",
+ "real_life_mission": "At dinner today, serve someone else before yourself.",
+ "version": 3
+}

@@ -1,0 +1,9 @@
+{
+  "text": "{\n  \"difficulty\": \"medium\",\n  \"world\": \"park\",\n  \"summary\": \"In the park, Yusuf can help his friend, clean the area, and care for the plants. These small acts of kindness make the park a happier place for everyone.\",\n  \"situation_text\": \"You are at the park. Bilal is looking for a ball, there is litter by the bench, and the plant looks dry.\",\n  \"characters\": [\n    {\n      \"id\": \"hero_yusuf\",\n      \"mood\": \"idle\",\n      \"place\": \"centre\"\n    },\n    {\n      \"id\": \"bilal\",\n      \"mood\": \"sad\",\n      \"place\": \"left\"\n    }\n  ],\n  \"objects\": [\n    {\n      \"id\": \"ball\",\n      \"place\": \"back\"\n    },\n    {\n      \"id\": \"litter\",\n      \"place\": \"front\"\n    },\n    {\n      \"id\": \"plant\",\n      \"place\": \"right\"\n    },\n    {\n      \"id\": \"watering_can\",\n      \"place\": \"right\"\n    }\n  ],\n  \"good_actions\": [\n    {\n      \"action\": \"share\",\n      \"target\": \"ball\",\n      \"points\": 4\n    },\n    {\n      \"action\": \"clean\",\n      \"target\": \"litter\",\n      \"points\": 3\n    },\n    {\n      \"action\": \"water_plant\",\n      \"target\": \"plant\",\n      \"points\": 3\n    }\n  ],\n  \"tempting_wrong_actions\": [\n    {\n      \"action\": \"keep\",\n      \"target\": \"ball\",\n      \"consequence\": \"bilal looks sad because he has nothing to play with.\"\n    },\n    {\n      \"action\": \"ignore\",\n      \"target\": \"litter\",\n      \"consequence\": \"bilal looks upset because the park is messy.\"\n    }\n  ],\n  \"max_points\": 10\n}",
+  "provider": "gemini",
+  "model": "gemini-3.1-flash-lite",
+  "prompt_tokens": 3467,
+  "completion_tokens": 474,
+  "total_tokens": 3941,
+  "agent": "areeba_action"
+}

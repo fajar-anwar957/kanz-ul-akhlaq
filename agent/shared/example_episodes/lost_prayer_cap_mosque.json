@@ -1,0 +1,878 @@
+{
+  "version": 3,
+  "episode_id": "gold-lost-prayer-cap",
+  "recipe_id": "gold-lost-prayer-cap",
+  "hero": "Yusuf",
+  "title": "The Lost Prayer Cap",
+  "value": "respect_for_elders",
+  "place": "mosque",
+  "zone": "mosque_prayer_area",
+  "main_mechanic": "quest",
+  "intro_text": "Find Dada Jan's prayer cap respectfully",
+  "goal": "Find Dada Jan's prayer cap respectfully",
+  "cast": [
+    {
+      "id": "Dada Jan",
+      "role_in_story": "grandfather whose prayer cap is missing",
+      "feeling": "patient",
+      "secret_or_reason": "He hung it on the shoe rack before wudu"
+    },
+    {
+      "id": "Abbu",
+      "role_in_story": "father who helps search calmly",
+      "feeling": "careful",
+      "secret_or_reason": "He saw a white cap moved one hook over"
+    },
+    {
+      "id": "Bilal",
+      "role_in_story": "friend who wants to grab every cap quickly",
+      "feeling": "impatient",
+      "secret_or_reason": "He is hungry for after-prayer dates"
+    }
+  ],
+  "intro_cutscene": {
+    "shots": [
+      {
+        "shot": "wide",
+        "focus": "Dada Jan",
+        "duration_s": 3,
+        "actors": [
+          {
+            "id": "Dada Jan",
+            "spot": "shoe_rack",
+            "anim": "idle"
+          },
+          {
+            "id": "Bilal",
+            "spot": "prayer_mat",
+            "anim": "idle"
+          },
+          {
+            "id": "Abbu",
+            "spot": "shoe_rack",
+            "anim": "idle"
+          }
+        ],
+        "lines": []
+      },
+      {
+        "shot": "two_shot",
+        "focus": "Dada Jan",
+        "duration_s": 3,
+        "actors": [
+          {
+            "id": "Dada Jan",
+            "spot": "shoe_rack",
+            "anim": "talk"
+          },
+          {
+            "id": "Bilal",
+            "spot": "prayer_mat",
+            "anim": "idle"
+          }
+        ],
+        "lines": [
+          {
+            "speaker": "Dada Jan",
+            "text": "My white cap was on the rack after wudu.",
+            "emotion": "calm"
+          }
+        ]
+      },
+      {
+        "shot": "closeup",
+        "focus": "Bilal",
+        "duration_s": 3,
+        "actors": [
+          {
+            "id": "Bilal",
+            "spot": "shoe_rack",
+            "anim": "talk"
+          },
+          {
+            "id": "Abbu",
+            "spot": "prayer_mat",
+            "anim": "idle"
+          }
+        ],
+        "lines": [
+          {
+            "speaker": "Bilal",
+            "text": "I will race and check every hook!",
+            "emotion": "impatient"
+          }
+        ]
+      },
+      {
+        "shot": "over_shoulder",
+        "focus": "Abbu",
+        "duration_s": 3,
+        "actors": [
+          {
+            "id": "Abbu",
+            "spot": "shoe_rack",
+            "anim": "talk"
+          },
+          {
+            "id": "Dada Jan",
+            "spot": "prayer_mat",
+            "anim": "idle"
+          }
+        ],
+        "lines": [
+          {
+            "speaker": "Abbu",
+            "text": "Walk softly inside the mosque.",
+            "emotion": "gentle"
+          }
+        ]
+      },
+      {
+        "shot": "pan",
+        "focus": "Dada Jan",
+        "duration_s": 3,
+        "actors": [
+          {
+            "id": "Dada Jan",
+            "spot": "shoe_rack",
+            "anim": "talk"
+          },
+          {
+            "id": "Bilal",
+            "spot": "prayer_mat",
+            "anim": "idle"
+          }
+        ],
+        "lines": [
+          {
+            "speaker": "Dada Jan",
+            "text": "Respect the place — then we will find it.",
+            "emotion": "warm"
+          }
+        ]
+      }
+    ]
+  },
+  "problem_card": {
+    "title": "Lost prayer cap",
+    "goal": "Find Dada Jan's prayer cap respectfully"
+  },
+  "variables": {
+    "trust": 0,
+    "friendship": 0,
+    "courage": 0
+  },
+  "twist": {
+    "scene_id": "s_choice",
+    "description": "Abbu had moved the cap one hook over so it would not fall — he was waiting to ask."
+  },
+  "scenes": [
+    {
+      "id": "s1",
+      "zone": "mosque_prayer_area",
+      "activity_zone": "mosque_prayer_area",
+      "place": "mosque",
+      "goal": "Meet the problem",
+      "goal_text": "Meet the problem and listen",
+      "narration": "Find Dada Jan's prayer cap respectfully",
+      "characters": [
+        {
+          "name": "Dada Jan",
+          "spot": "shoe_rack",
+          "state": "idle"
+        },
+        {
+          "name": "Abbu",
+          "spot": "prayer_mat",
+          "state": "idle"
+        },
+        {
+          "name": "Bilal",
+          "spot": "gate",
+          "state": "idle"
+        }
+      ],
+      "dialogue": [
+        {
+          "speaker": "Dada Jan",
+          "text": "My white cap was on the rack after wudu."
+        }
+      ],
+      "steps": [
+        {
+          "type": "go_to",
+          "target": "shoe_rack",
+          "spot": "shoe_rack"
+        },
+        {
+          "type": "talk",
+          "with": "Dada Jan",
+          "character": "Dada Jan",
+          "lines": [
+            {
+              "speaker": "Dada Jan",
+              "text": "My white cap was on the rack after wudu.",
+              "emotion": "worried"
+            },
+            {
+              "speaker": "hero",
+              "text": "I can help.",
+              "emotion": "kind"
+            }
+          ]
+        },
+        {
+          "type": "sit",
+          "spot": "prayer_mat",
+          "target": "mosque_prayer_mat"
+        }
+      ],
+      "next": "s2"
+    },
+    {
+      "id": "s2",
+      "zone": "mosque_prayer_area",
+      "activity_zone": "mosque_prayer_area",
+      "place": "mosque",
+      "goal": "Investigate",
+      "goal_text": "Investigate with clues",
+      "narration": "Clues appear if you look slowly. Watch for the prayer_cap and any gift of kindness.",
+      "characters": [
+        {
+          "name": "Dada Jan",
+          "spot": "shoe_rack",
+          "state": "watching"
+        },
+        {
+          "name": "Abbu",
+          "spot": "prayer_mat",
+          "state": "watching"
+        }
+      ],
+      "dialogue": [
+        {
+          "speaker": "Abbu",
+          "text": "Look carefully."
+        }
+      ],
+      "steps": [
+        {
+          "type": "inspect",
+          "object": "mosque_shoe_rack",
+          "reveal_text": "Shoes are neat — one empty peg above."
+        },
+        {
+          "type": "find",
+          "item": "prayer_cap",
+          "hiding_spots": [
+            "mosque_shoe_rack",
+            "mosque_cap_hook",
+            "mosque_prayer_mat",
+            "mosque_gate",
+            "mosque_door"
+          ],
+          "correct": "mosque_cap_hook",
+          "clues": [
+            {
+              "at": "mosque_shoe_rack",
+              "text": "Shoes are neat — one empty peg above."
+            },
+            {
+              "at": "mosque_prayer_mat",
+              "text": "A white thread on the mat edge."
+            },
+            {
+              "at": "mosque_cap_hook",
+              "text": "Dada Jan's cap hangs one hook over."
+            },
+            {
+              "at": "mosque_gate",
+              "text": "No cap by the gate."
+            }
+          ]
+        },
+        {
+          "type": "stand",
+          "spot": "prayer_mat"
+        },
+        {
+          "type": "pick_up",
+          "item": "prayer_cap",
+          "spot": "shoe_rack",
+          "target": "mosque_cap_hook"
+        }
+      ],
+      "next": "s_choice"
+    },
+    {
+      "id": "s_choice",
+      "zone": "mosque_prayer_area",
+      "activity_zone": "mosque_prayer_area",
+      "place": "mosque",
+      "goal": "Moral choice",
+      "goal_text": "Face the dilemma",
+      "is_twist": true,
+      "narration": "Abbu had moved the cap one hook over so it would not fall — he was waiting to ask.",
+      "characters": [
+        {
+          "name": "Dada Jan",
+          "spot": "shoe_rack",
+          "state": "waiting"
+        },
+        {
+          "name": "Abbu",
+          "spot": "prayer_mat",
+          "state": "waiting"
+        },
+        {
+          "name": "Bilal",
+          "spot": "gate",
+          "state": "waiting"
+        }
+      ],
+      "dialogue": [
+        {
+          "speaker": "Dada Jan",
+          "text": "What will you choose?"
+        }
+      ],
+      "steps": [
+        {
+          "type": "talk",
+          "with": "Dada Jan",
+          "character": "Dada Jan"
+        },
+        {
+          "type": "choice",
+          "prompt": "Bilal wants to snatch caps off hooks. What do you do?",
+          "options": [
+            {
+              "id": "respect",
+              "text": "Remind Bilal to walk softly and ask Abbu politely",
+              "next": "end_respect",
+              "set": {
+                "trust": 2
+              },
+              "points": {
+                "respect_for_elders": 3
+              }
+            },
+            {
+              "id": "ask_abbu",
+              "text": "Ask Abbu if he saw the white cap",
+              "next": "end_ask",
+              "set": {
+                "trust": 1
+              },
+              "points": {
+                "respect_for_elders": 2
+              }
+            },
+            {
+              "id": "grab",
+              "text": "Grab every cap quickly before prayer starts",
+              "next": "end_grab",
+              "set": {},
+              "points": {}
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "end_respect",
+      "zone": "mosque_prayer_area",
+      "activity_zone": "mosque_prayer_area",
+      "place": "mosque",
+      "goal": "Remind Bilal to walk softly and ask Abbu politely",
+      "goal_text": "Remind Bilal to walk softly and ask Abbu politely",
+      "is_ending": true,
+      "narration": "Remind Bilal to walk softly and ask Abbu politely",
+      "characters": [
+        {
+          "name": "Dada Jan",
+          "spot": "shoe_rack",
+          "state": "idle"
+        }
+      ],
+      "dialogue": [
+        {
+          "speaker": "Dada Jan",
+          "text": "Thank you for thinking carefully."
+        }
+      ],
+      "steps": [
+        {
+          "type": "wave",
+          "character": "Dada Jan",
+          "spot": "shoe_rack"
+        }
+      ]
+    },
+    {
+      "id": "end_ask",
+      "zone": "mosque_prayer_area",
+      "activity_zone": "mosque_prayer_area",
+      "place": "mosque",
+      "goal": "Ask Abbu if he saw the white cap",
+      "goal_text": "Ask Abbu if he saw the white cap",
+      "is_ending": true,
+      "narration": "Ask Abbu if he saw the white cap",
+      "characters": [
+        {
+          "name": "Dada Jan",
+          "spot": "shoe_rack",
+          "state": "idle"
+        }
+      ],
+      "dialogue": [
+        {
+          "speaker": "Dada Jan",
+          "text": "Thank you for thinking carefully."
+        }
+      ],
+      "steps": [
+        {
+          "type": "wave",
+          "character": "Dada Jan",
+          "spot": "shoe_rack"
+        }
+      ]
+    },
+    {
+      "id": "end_grab",
+      "zone": "mosque_prayer_area",
+      "activity_zone": "mosque_prayer_area",
+      "place": "mosque",
+      "goal": "Grab every cap quickly before prayer starts",
+      "goal_text": "Grab every cap quickly before prayer starts",
+      "is_ending": true,
+      "narration": "Grab every cap quickly before prayer starts",
+      "characters": [
+        {
+          "name": "Dada Jan",
+          "spot": "shoe_rack",
+          "state": "idle"
+        }
+      ],
+      "dialogue": [
+        {
+          "speaker": "Dada Jan",
+          "text": "Thank you for thinking carefully."
+        }
+      ],
+      "steps": [
+        {
+          "type": "wave",
+          "character": "Dada Jan",
+          "spot": "shoe_rack"
+        }
+      ]
+    }
+  ],
+  "endings": [
+    {
+      "id": "end_respect",
+      "title": "Remind Bilal to walk softly and ask Abbu politel",
+      "text": "Remind Bilal to walk softly and ask Abbu politel",
+      "value_change": {
+        "respect_for_elders": 1
+      },
+      "outro_cutscene": {
+        "shots": [
+          {
+            "shot": "wide",
+            "focus": "Dada Jan",
+            "duration_s": 3,
+            "actors": [
+              {
+                "id": "Dada Jan",
+                "spot": "shoe_rack",
+                "anim": "idle"
+              },
+              {
+                "id": "Yusuf",
+                "spot": "prayer_mat",
+                "anim": "idle"
+              },
+              {
+                "id": "Abbu",
+                "spot": "shoe_rack",
+                "anim": "idle"
+              }
+            ],
+            "lines": []
+          },
+          {
+            "shot": "two_shot",
+            "focus": "Dada Jan",
+            "duration_s": 3,
+            "actors": [
+              {
+                "id": "Dada Jan",
+                "spot": "shoe_rack",
+                "anim": "talk"
+              },
+              {
+                "id": "Yusuf",
+                "spot": "prayer_mat",
+                "anim": "idle"
+              }
+            ],
+            "lines": [
+              {
+                "speaker": "Dada Jan",
+                "text": "Remind Bilal to walk softly and ask Abbu politely",
+                "emotion": "warm"
+              }
+            ]
+          },
+          {
+            "shot": "closeup",
+            "focus": "Dada Jan",
+            "duration_s": 3,
+            "actors": [
+              {
+                "id": "Dada Jan",
+                "spot": "shoe_rack",
+                "anim": "talk"
+              },
+              {
+                "id": "Yusuf",
+                "spot": "prayer_mat",
+                "anim": "idle"
+              }
+            ],
+            "lines": [
+              {
+                "speaker": "Dada Jan",
+                "text": "We learned something.",
+                "emotion": "thoughtful"
+              }
+            ]
+          },
+          {
+            "shot": "over_shoulder",
+            "focus": "Yusuf",
+            "duration_s": 3,
+            "actors": [
+              {
+                "id": "Yusuf",
+                "spot": "shoe_rack",
+                "anim": "talk"
+              },
+              {
+                "id": "Abbu",
+                "spot": "prayer_mat",
+                "anim": "idle"
+              }
+            ],
+            "lines": [
+              {
+                "speaker": "Yusuf",
+                "text": "I will remember this.",
+                "emotion": "hopeful"
+              }
+            ]
+          },
+          {
+            "shot": "pan",
+            "focus": "Abbu",
+            "duration_s": 3,
+            "actors": [
+              {
+                "id": "Abbu",
+                "spot": "shoe_rack",
+                "anim": "talk"
+              },
+              {
+                "id": "Dada Jan",
+                "spot": "prayer_mat",
+                "anim": "idle"
+              }
+            ],
+            "lines": [
+              {
+                "speaker": "Abbu",
+                "text": "Assalamu alaikum.",
+                "emotion": "kind"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "end_ask",
+      "title": "Ask Abbu if he saw the white cap",
+      "text": "Ask Abbu if he saw the white cap",
+      "value_change": {
+        "respect_for_elders": 1
+      },
+      "outro_cutscene": {
+        "shots": [
+          {
+            "shot": "wide",
+            "focus": "Dada Jan",
+            "duration_s": 3,
+            "actors": [
+              {
+                "id": "Dada Jan",
+                "spot": "shoe_rack",
+                "anim": "idle"
+              },
+              {
+                "id": "Yusuf",
+                "spot": "prayer_mat",
+                "anim": "idle"
+              },
+              {
+                "id": "Abbu",
+                "spot": "shoe_rack",
+                "anim": "idle"
+              }
+            ],
+            "lines": []
+          },
+          {
+            "shot": "two_shot",
+            "focus": "Dada Jan",
+            "duration_s": 3,
+            "actors": [
+              {
+                "id": "Dada Jan",
+                "spot": "shoe_rack",
+                "anim": "talk"
+              },
+              {
+                "id": "Yusuf",
+                "spot": "prayer_mat",
+                "anim": "idle"
+              }
+            ],
+            "lines": [
+              {
+                "speaker": "Dada Jan",
+                "text": "Ask Abbu if he saw the white cap",
+                "emotion": "warm"
+              }
+            ]
+          },
+          {
+            "shot": "closeup",
+            "focus": "Dada Jan",
+            "duration_s": 3,
+            "actors": [
+              {
+                "id": "Dada Jan",
+                "spot": "shoe_rack",
+                "anim": "talk"
+              },
+              {
+                "id": "Yusuf",
+                "spot": "prayer_mat",
+                "anim": "idle"
+              }
+            ],
+            "lines": [
+              {
+                "speaker": "Dada Jan",
+                "text": "We learned something.",
+                "emotion": "thoughtful"
+              }
+            ]
+          },
+          {
+            "shot": "over_shoulder",
+            "focus": "Yusuf",
+            "duration_s": 3,
+            "actors": [
+              {
+                "id": "Yusuf",
+                "spot": "shoe_rack",
+                "anim": "talk"
+              },
+              {
+                "id": "Abbu",
+                "spot": "prayer_mat",
+                "anim": "idle"
+              }
+            ],
+            "lines": [
+              {
+                "speaker": "Yusuf",
+                "text": "I will remember this.",
+                "emotion": "hopeful"
+              }
+            ]
+          },
+          {
+            "shot": "pan",
+            "focus": "Abbu",
+            "duration_s": 3,
+            "actors": [
+              {
+                "id": "Abbu",
+                "spot": "shoe_rack",
+                "anim": "talk"
+              },
+              {
+                "id": "Dada Jan",
+                "spot": "prayer_mat",
+                "anim": "idle"
+              }
+            ],
+            "lines": [
+              {
+                "speaker": "Abbu",
+                "text": "Assalamu alaikum.",
+                "emotion": "kind"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "end_grab",
+      "title": "Grab every cap quickly before prayer starts",
+      "text": "Grab every cap quickly before prayer starts",
+      "value_change": {
+        "respect_for_elders": 1
+      },
+      "outro_cutscene": {
+        "shots": [
+          {
+            "shot": "wide",
+            "focus": "Dada Jan",
+            "duration_s": 3,
+            "actors": [
+              {
+                "id": "Dada Jan",
+                "spot": "shoe_rack",
+                "anim": "idle"
+              },
+              {
+                "id": "Yusuf",
+                "spot": "prayer_mat",
+                "anim": "idle"
+              },
+              {
+                "id": "Abbu",
+                "spot": "shoe_rack",
+                "anim": "idle"
+              }
+            ],
+            "lines": []
+          },
+          {
+            "shot": "two_shot",
+            "focus": "Dada Jan",
+            "duration_s": 3,
+            "actors": [
+              {
+                "id": "Dada Jan",
+                "spot": "shoe_rack",
+                "anim": "talk"
+              },
+              {
+                "id": "Yusuf",
+                "spot": "prayer_mat",
+                "anim": "idle"
+              }
+            ],
+            "lines": [
+              {
+                "speaker": "Dada Jan",
+                "text": "Grab every cap quickly before prayer starts",
+                "emotion": "warm"
+              }
+            ]
+          },
+          {
+            "shot": "closeup",
+            "focus": "Dada Jan",
+            "duration_s": 3,
+            "actors": [
+              {
+                "id": "Dada Jan",
+                "spot": "shoe_rack",
+                "anim": "talk"
+              },
+              {
+                "id": "Yusuf",
+                "spot": "prayer_mat",
+                "anim": "idle"
+              }
+            ],
+            "lines": [
+              {
+                "speaker": "Dada Jan",
+                "text": "We learned something.",
+                "emotion": "thoughtful"
+              }
+            ]
+          },
+          {
+            "shot": "over_shoulder",
+            "focus": "Yusuf",
+            "duration_s": 3,
+            "actors": [
+              {
+                "id": "Yusuf",
+                "spot": "shoe_rack",
+                "anim": "talk"
+              },
+              {
+                "id": "Abbu",
+                "spot": "prayer_mat",
+                "anim": "idle"
+              }
+            ],
+            "lines": [
+              {
+                "speaker": "Yusuf",
+                "text": "I will remember this.",
+                "emotion": "hopeful"
+              }
+            ]
+          },
+          {
+            "shot": "pan",
+            "focus": "Abbu",
+            "duration_s": 3,
+            "actors": [
+              {
+                "id": "Abbu",
+                "spot": "shoe_rack",
+                "anim": "talk"
+              },
+              {
+                "id": "Dada Jan",
+                "spot": "prayer_mat",
+                "anim": "idle"
+              }
+            ],
+            "lines": [
+              {
+                "speaker": "Abbu",
+                "text": "Assalamu alaikum.",
+                "emotion": "kind"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "reflection_question": "How do we search inside a mosque with respect?",
+  "parent_note": "Ask about manners when looking for something at the mosque.",
+  "reasoning_card": {
+    "acts": [
+      "intro_cutscene",
+      "investigate",
+      "moral_choice"
+    ],
+    "gold": true
+  }
+}

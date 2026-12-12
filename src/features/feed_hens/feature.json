@@ -1,0 +1,10 @@
+{
+  "id": "feed_hens",
+  "title": "Feed the hens",
+  "goal": "Bring the grain bag to the coop and feed the hens",
+  "hint": "Pick up the grain bag, then place it at the coop bowl.",
+  "place": "outdoor",
+  "zone": "yard_calf_pen",
+  "object_ids": ["outdoor_water_bowl"],
+  "duration_sec": 75
+}

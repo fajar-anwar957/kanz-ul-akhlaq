@@ -1,43 +1,77 @@
-# Gamist
+# Kanz ul Akhlaq
 
-An AI agent that helps children aged 5 to 10 learn good values (sharing, honesty, respect, kindness) through 3D games, and keeps parents in the loop.
+A short daily 3D adventure for kids (~age 10) that practises one Islamic value — kindness, honesty, sharing, and more — through play, not lectures.
 
-A team of 6 agents works together. The Coach is the brain. Every other agent is a tool the Coach can call.
+## How each day's game is made
 
-## Folders
+A small team of Groq-powered agents in `agent/` designs the adventure:
 
-- fajar_coach: Coach agent (Fajar)
-- ayesha_story: Parent Listener and Story agent (Ayesha)
-- areeba_action: Action Challenge agent (Areeba)
-- aneeqa_spot: Spot the Problem agent (Aneeqa)
-- fatima_quest: Quest agent (Fatima)
-- khadija_memory: Memory and Report agent (Khadija)
-- shared: library.json and ready test inputs
-- docs: task PDFs
+1. **Game Memory** — what this child played recently  
+2. **Story Designer** — dilemma, cast, twist, endings  
+3. **Game Mechanic Designer** — scenes and steps that fit the story  
+4. **Dialogue Writer** — short kid-friendly lines  
+5. **Critic** — scores the recipe; may ask for one revise  
+6. **Live Director** — optional hints during play  
 
-## Setup (once)
+If the pipeline fails (timeout, rate limit, bad JSON), the API serves a hand-authored fallback from `agent/recipes/fallback/`. The Three.js game talks to the API at `http://localhost:8000` and shows **Agent: live** when the connection works.
 
-```
-pip install -r requirements.txt
-copy .env.example .env        (Mac or Linux: cp .env.example .env)
-```
-
-Open .env and write: GEMINI_API_KEY=your_key
-
-## Test an agent
+## Folder layout
 
 ```
-python test_agent.py areeba_action "Difficulty: easy. Story: ..."
-python test_agent.py areeba_action --all
-python test_agent.py areeba_action --all --times 3
+kanzulakhlaq/
+  agent/                 Python multi-agent API (FastAPI :8000)
+    shared/              menu.json + recipe_schema.json (source of truth)
+    recipes/fallback/    10 offline recipes
+    api.py               run with: python api.py
+  src/                   Three.js / Vite game
+  public/                runtime assets (worlds GLBs, sounds, synced fallbacks)
+  scripts/               export-menu, sync-fallbacks, world tools
+  docs/                  build notes / prompts
+  start.bat              start agent + game together
+  worlds/                raw Blender sources (gitignored; shared on OneDrive)
 ```
 
-## Main assistant
+The source 3D models (`.blend` and work-in-progress scenes) are **not** in git. They are shared separately on OneDrive under the top-level `worlds/` folder (ignored by `.gitignore`).
 
+## How to run
+
+### Option A — one click
+
+Double-click `start.bat`. It opens:
+
+- Agent window: `cd agent && python api.py`
+- Game window: `npm run dev`
+- Browser: `http://localhost:5173`
+
+### Option B — two terminals
+
+```bash
+# Terminal 1 — agent
+cd agent
+# copy .env.example → .env and set GROQ_API_KEY
+python api.py
+
+# Terminal 2 — game
+npm install
+npm run export-menu    # syncs places/spots → agent/shared/menu.json
+npm run sync-fallbacks # copies fallbacks → public/recipes/fallback/
+npm run dev
 ```
-python main.py
-```
 
-Start a message with a start word to choose the agent directly: coach, story, action, spot, quest, score, report.
+Set `VITE_AGENT_URL=http://localhost:8000` in a root `.env` if you need to override the default.
 
-Read spec.md (the team contract) and TEAM_GUIDE.md (who builds what).
+### Useful scripts
+
+| Command | What it does |
+|---------|----------------|
+| `npm run export-menu` | Build `agent/shared/menu.json` from `public/worlds/places.json` |
+| `npm run sync-fallbacks` | Copy agent fallbacks into `public/recipes/fallback/` |
+| `npm run build` | Typecheck + production build |
+| `cd agent && python -m pytest` | Agent unit tests |
+| `cd agent && python tools/eval_games.py --games 3` | Generate a few eval games |
+
+## Requirements
+
+- Node.js 20+ and npm  
+- Python 3.11+ with `agent/requirements.txt`  
+- Groq API key in `agent/.env` (`GROQ_API_KEY`)  

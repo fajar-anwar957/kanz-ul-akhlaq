@@ -1,0 +1,422 @@
+{
+  "version": 2,
+  "recipe_id": "fallback-respect_for_elders",
+  "hero": "Yusuf",
+  "value": "respect_for_elders",
+  "title": "Dada Jan and the slow story",
+  "place": "home_interior",
+  "main_mechanic": "talk",
+  "intro_text": "Dada Jan is on the sofa with his walking stick. The TV is off.",
+  "goal": "Greet Dada Jan in the living room",
+  "twist": {
+    "scene_id": "s3",
+    "description": "Dada Jan brought date sweets in his pocket — he waited to share them when someone sat with him."
+  },
+  "cast": [
+    {
+      "name": "Dada Jan",
+      "goal": "rest and tell one story",
+      "feeling": "tired but happy to see family",
+      "secret": "his knees ache after the courtyard walk"
+    },
+    {
+      "name": "Hamza",
+      "goal": "finish a game level",
+      "feeling": "excited",
+      "secret": "he turned the TV on loud earlier"
+    },
+    {
+      "name": "Ammi",
+      "goal": "make chai",
+      "feeling": "busy",
+      "secret": "she asked Yusuf to keep Dada Jan company"
+    }
+  ],
+  "variables": {
+    "trust": 0,
+    "friendship": 0,
+    "courage": 0
+  },
+  "scenes": [
+    {
+      "id": "s1",
+      "place": "home_interior",
+      "goal": "Walk to the living room sofa",
+      "narration": "The sofa faces the table. Dada Jan's stick leans on the armchair.",
+      "characters": [
+        {
+          "name": "Dada Jan",
+          "spot": "living_room_sofa",
+          "state": "tired"
+        },
+        {
+          "name": "Hamza",
+          "spot": "table",
+          "state": "playing"
+        }
+      ],
+      "dialogue": [
+        {
+          "speaker": "Dada Jan",
+          "text": "Assalamu alaikum, Yusuf. Come, Beta."
+        },
+        {
+          "speaker": "hero",
+          "text": "Wa alaikum assalam, Dada Jan. Are you comfortable?"
+        },
+        {
+          "speaker": "Hamza",
+          "text": "I just need one more minute on my game!"
+        },
+        {
+          "speaker": "Dada Jan",
+          "text": "No rush. My story is patient."
+        },
+        {
+          "speaker": "hero",
+          "text": "Ammi said chai is coming. I can sit first."
+        },
+        {
+          "speaker": "Dada Jan",
+          "text": "MashaAllah. Good manners warm a room."
+        }
+      ],
+      "steps": [
+        {
+          "type": "go_to",
+          "spot": "living_room_sofa"
+        },
+        {
+          "type": "sit",
+          "spot": "sofa"
+        }
+      ],
+      "next": "s2"
+    },
+    {
+      "id": "s2",
+      "place": "home_interior",
+      "goal": "Help Dada Jan get comfortable",
+      "narration": "The door to the courtyard is closed. Soft light comes from the window corner.",
+      "characters": [
+        {
+          "name": "Dada Jan",
+          "spot": "living_room_sofa",
+          "state": "idle"
+        },
+        {
+          "name": "Ammi",
+          "spot": "door",
+          "state": "busy"
+        }
+      ],
+      "dialogue": [
+        {
+          "speaker": "Ammi",
+          "text": "Beta, can you bring the foot cushion from the armchair?"
+        },
+        {
+          "speaker": "hero",
+          "text": "Yes, Ammi. Dada Jan, is your stick close?"
+        },
+        {
+          "speaker": "Dada Jan",
+          "text": "Shukriya. My knees thanked you yesterday too."
+        },
+        {
+          "speaker": "hero",
+          "text": "Hamza can lower the TV when he is done."
+        },
+        {
+          "speaker": "Dada Jan",
+          "text": "Let the boy play. You chose to sit — that is respect."
+        },
+        {
+          "speaker": "Ammi",
+          "text": "Chai in two minutes. Stay with him, Yusuf."
+        }
+      ],
+      "steps": [
+        {
+          "type": "pick_up",
+          "spot": "armchair",
+          "hint": "Bring the cushion"
+        },
+        {
+          "type": "talk",
+          "character": "Dada Jan"
+        }
+      ],
+      "next": "s3"
+    },
+    {
+      "id": "s3",
+      "place": "home_interior",
+      "goal": "Choose how to spend the next minutes",
+      "is_twist": true,
+      "narration": "Dada Jan taps his pocket. A sweet date smell drifts out.",
+      "characters": [
+        {
+          "name": "Dada Jan",
+          "spot": "living_room_sofa",
+          "state": "smiling"
+        },
+        {
+          "name": "Hamza",
+          "spot": "table",
+          "state": "distracted"
+        }
+      ],
+      "dialogue": [
+        {
+          "speaker": "Dada Jan",
+          "text": "I saved dates from the market. For whoever sits properly."
+        },
+        {
+          "speaker": "Hamza",
+          "text": "Oh! I am almost done, Dada Jan!"
+        },
+        {
+          "speaker": "hero",
+          "text": "He loves you. He just forgets the volume."
+        },
+        {
+          "speaker": "Dada Jan",
+          "text": "What will you do while you wait for chai?"
+        }
+      ],
+      "steps": [
+        {
+          "type": "choice",
+          "prompt": "How do you show respect right now?",
+          "text": "How do you show respect right now?",
+          "options": [
+            {
+              "id": "listen",
+              "text": "Ask Dada Jan to tell his slow story",
+              "next": "s4_listen",
+              "points": {
+                "respect_for_elders": 3
+              },
+              "set": {
+                "trust": 2
+              },
+              "response": "Dada Jan's eyes brighten."
+            },
+            {
+              "id": "share_seat",
+              "text": "Invite Hamza to sit and lower the TV together",
+              "next": "s4_hamza",
+              "points": {
+                "respect_for_elders": 2
+              },
+              "set": {
+                "friendship": 1
+              },
+              "response": "Hamza pauses his game."
+            },
+            {
+              "id": "rush",
+              "text": "Grab a date quickly and run to the courtyard",
+              "next": "s4_rush",
+              "points": {},
+              "set": {},
+              "response": "Your feet move before your manners catch up."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s4_listen",
+      "place": "home_interior",
+      "goal": "Listen until the story ends",
+      "characters": [
+        {
+          "name": "Dada Jan",
+          "spot": "living_room_sofa",
+          "state": "happy"
+        },
+        {
+          "name": "Ammi",
+          "spot": "table",
+          "state": "smiling"
+        }
+      ],
+      "dialogue": [
+        {
+          "speaker": "hero",
+          "text": "Tell the story about the old gate, please."
+        },
+        {
+          "speaker": "Dada Jan",
+          "text": "Once, your Abbu waited for me without complaining…"
+        },
+        {
+          "speaker": "Ammi",
+          "text": "Chai is ready. Lovely voices in here."
+        },
+        {
+          "speaker": "Hamza",
+          "text": "I turned the TV off. Can I hear the end?"
+        },
+        {
+          "speaker": "Dada Jan",
+          "text": "There is room on the sofa. Dates for all."
+        },
+        {
+          "speaker": "hero",
+          "text": "Shukriya, Dada Jan. I liked the slow part best."
+        }
+      ],
+      "steps": [
+        {
+          "type": "talk",
+          "character": "Dada Jan"
+        },
+        {
+          "type": "narrate",
+          "text": "Warm chai, sweet dates, and a finished story — the living room feels like a hug."
+        }
+      ],
+      "is_ending": true
+    },
+    {
+      "id": "s4_hamza",
+      "place": "home_interior",
+      "goal": "Help Hamza join politely",
+      "characters": [
+        {
+          "name": "Hamza",
+          "spot": "sofa",
+          "state": "shy"
+        },
+        {
+          "name": "Dada Jan",
+          "spot": "living_room_sofa",
+          "state": "gentle"
+        }
+      ],
+      "dialogue": [
+        {
+          "speaker": "hero",
+          "text": "Hamza, Dada Jan has dates. Come sit properly."
+        },
+        {
+          "speaker": "Hamza",
+          "text": "Sorry for the loud TV, Dada Jan."
+        },
+        {
+          "speaker": "Dada Jan",
+          "text": "Apology accepted. Ears like soft voices."
+        },
+        {
+          "speaker": "hero",
+          "text": "He can share your cushion, Ammi said."
+        },
+        {
+          "speaker": "Dada Jan",
+          "text": "Good leading, Yusuf. Respect can teach others."
+        },
+        {
+          "speaker": "Hamza",
+          "text": "Tell the gate story? I will listen this time."
+        }
+      ],
+      "steps": [
+        {
+          "type": "wave",
+          "character": "Hamza"
+        },
+        {
+          "type": "narrate",
+          "text": "Three on the sofa, quiet TV, one patient story. Dada Jan pats both your shoulders."
+        }
+      ],
+      "is_ending": true
+    },
+    {
+      "id": "s4_rush",
+      "place": "home_interior",
+      "goal": "Come back and fix the hurry",
+      "characters": [
+        {
+          "name": "Dada Jan",
+          "spot": "living_room_sofa",
+          "state": "quiet"
+        },
+        {
+          "name": "Ammi",
+          "spot": "door",
+          "state": "gentle"
+        }
+      ],
+      "dialogue": [
+        {
+          "speaker": "Ammi",
+          "text": "Beta, feet were fast. Heart can slow down."
+        },
+        {
+          "speaker": "hero",
+          "text": "I wanted a date. I forgot to ask."
+        },
+        {
+          "speaker": "Dada Jan",
+          "text": "Come back. Respect is in the return."
+        },
+        {
+          "speaker": "hero",
+          "text": "May I sit and listen now? Shukriya."
+        },
+        {
+          "speaker": "Dada Jan",
+          "text": "Always room. Dates taste sweeter after kindness."
+        },
+        {
+          "speaker": "Ammi",
+          "text": "Wash hands first, then chai."
+        }
+      ],
+      "steps": [
+        {
+          "type": "go_to",
+          "spot": "living_room_sofa"
+        },
+        {
+          "type": "sit",
+          "spot": "sofa"
+        },
+        {
+          "type": "narrate",
+          "text": "You missed the first line of the story but not the last date. Returning was respect too."
+        }
+      ],
+      "is_ending": true
+    }
+  ],
+  "endings": [
+    {
+      "id": "listen",
+      "title": "Patient ears",
+      "summary": "You listened to Dada Jan's slow story and shared chai.",
+      "reflection": "Respect sometimes means giving your time, not just your hello.",
+      "text": "Dada Jan's story ended with a smile you will remember."
+    },
+    {
+      "id": "hamza",
+      "title": "Gentle leader",
+      "summary": "You helped Hamza sit and lower the TV for Dada Jan.",
+      "reflection": "Showing respect can quietly teach younger siblings.",
+      "text": "The sofa fit three — and the TV stayed soft."
+    },
+    {
+      "id": "rush",
+      "title": "Coming back",
+      "summary": "You hurried, then returned to sit and ask politely.",
+      "reflection": "Even a rushed moment can turn into a respectful one.",
+      "text": "Dates taste better when you stay for the story."
+    }
+  ],
+  "reflection_question": "What small thing made Dada Jan feel respected today?",
+  "parent_note": "Yusuf practised respect for elders: sitting, listening, and inviting Hamza kindly."
+}

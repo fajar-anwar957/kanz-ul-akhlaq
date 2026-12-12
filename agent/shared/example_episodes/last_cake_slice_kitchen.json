@@ -1,0 +1,880 @@
+{
+  "version": 3,
+  "episode_id": "gold-last-cake-slice",
+  "recipe_id": "gold-last-cake-slice",
+  "hero": "Mariyam",
+  "title": "The Last Cake Slice",
+  "value": "sharing",
+  "place": "kitchen",
+  "zone": "kitchen_table_area",
+  "main_mechanic": "quest",
+  "intro_text": "Share the last cake slice kindly",
+  "goal": "Share the last cake slice kindly",
+  "cast": [
+    {
+      "id": "Ammi",
+      "role_in_story": "baked a cake; one slice left",
+      "feeling": "tired but smiling",
+      "secret_or_reason": "She saved the last slice for whoever shares"
+    },
+    {
+      "id": "Hamza",
+      "role_in_story": "wants the whole last slice",
+      "feeling": "hungry",
+      "secret_or_reason": "He skipped snack and feels empty"
+    },
+    {
+      "id": "Abbu",
+      "role_in_story": "watching who will share",
+      "feeling": "hopeful",
+      "secret_or_reason": "He loves chocolate but will wait"
+    }
+  ],
+  "intro_cutscene": {
+    "shots": [
+      {
+        "shot": "wide",
+        "focus": "Ammi",
+        "duration_s": 3,
+        "actors": [
+          {
+            "id": "Ammi",
+            "spot": "cake_plate",
+            "anim": "idle"
+          },
+          {
+            "id": "Hamza",
+            "spot": "table",
+            "anim": "idle"
+          },
+          {
+            "id": "Abbu",
+            "spot": "cake_plate",
+            "anim": "idle"
+          }
+        ],
+        "lines": []
+      },
+      {
+        "shot": "two_shot",
+        "focus": "Ammi",
+        "duration_s": 3,
+        "actors": [
+          {
+            "id": "Ammi",
+            "spot": "cake_plate",
+            "anim": "talk"
+          },
+          {
+            "id": "Hamza",
+            "spot": "table",
+            "anim": "idle"
+          }
+        ],
+        "lines": [
+          {
+            "speaker": "Ammi",
+            "text": "Only one slice left on the plate.",
+            "emotion": "warm"
+          }
+        ]
+      },
+      {
+        "shot": "closeup",
+        "focus": "Hamza",
+        "duration_s": 3,
+        "actors": [
+          {
+            "id": "Hamza",
+            "spot": "cake_plate",
+            "anim": "talk"
+          },
+          {
+            "id": "Abbu",
+            "spot": "table",
+            "anim": "idle"
+          }
+        ],
+        "lines": [
+          {
+            "speaker": "Hamza",
+            "text": "I saw it first!",
+            "emotion": "greedy"
+          }
+        ]
+      },
+      {
+        "shot": "over_shoulder",
+        "focus": "Abbu",
+        "duration_s": 3,
+        "actors": [
+          {
+            "id": "Abbu",
+            "spot": "cake_plate",
+            "anim": "talk"
+          },
+          {
+            "id": "Ammi",
+            "spot": "table",
+            "anim": "idle"
+          }
+        ],
+        "lines": [
+          {
+            "speaker": "Abbu",
+            "text": "It smells lovely… who will share?",
+            "emotion": "warm"
+          }
+        ]
+      },
+      {
+        "shot": "pan",
+        "focus": "Ammi",
+        "duration_s": 3,
+        "actors": [
+          {
+            "id": "Ammi",
+            "spot": "cake_plate",
+            "anim": "talk"
+          },
+          {
+            "id": "Hamza",
+            "spot": "table",
+            "anim": "idle"
+          }
+        ],
+        "lines": [
+          {
+            "speaker": "Ammi",
+            "text": "How will you choose, Beta?",
+            "emotion": "curious"
+          }
+        ]
+      }
+    ]
+  },
+  "problem_card": {
+    "title": "Last cake slice",
+    "goal": "Share the last cake slice kindly"
+  },
+  "variables": {
+    "trust": 0,
+    "friendship": 0,
+    "courage": 0
+  },
+  "twist": {
+    "scene_id": "s_choice",
+    "description": "Ammi already cut a second tiny piece behind the cake stand for the sharer."
+  },
+  "scenes": [
+    {
+      "id": "s1",
+      "zone": "kitchen_table_area",
+      "activity_zone": "kitchen_table_area",
+      "place": "kitchen",
+      "goal": "Meet the problem",
+      "goal_text": "Meet the problem and listen",
+      "narration": "Share the last cake slice kindly",
+      "characters": [
+        {
+          "name": "Ammi",
+          "spot": "cake_plate",
+          "state": "idle"
+        },
+        {
+          "name": "Hamza",
+          "spot": "table",
+          "state": "idle"
+        },
+        {
+          "name": "Abbu",
+          "spot": "counter",
+          "state": "idle"
+        }
+      ],
+      "dialogue": [
+        {
+          "speaker": "Ammi",
+          "text": "Only one slice left on the plate."
+        }
+      ],
+      "steps": [
+        {
+          "type": "go_to",
+          "target": "cake_plate",
+          "spot": "cake_plate"
+        },
+        {
+          "type": "talk",
+          "with": "Ammi",
+          "character": "Ammi",
+          "lines": [
+            {
+              "speaker": "Ammi",
+              "text": "Only one slice left on the plate.",
+              "emotion": "worried"
+            },
+            {
+              "speaker": "hero",
+              "text": "I can help.",
+              "emotion": "kind"
+            }
+          ]
+        },
+        {
+          "type": "pick_up",
+          "item": "cake_slice",
+          "spot": "cake_plate",
+          "target": "kitchen_cake_plate"
+        }
+      ],
+      "next": "s2"
+    },
+    {
+      "id": "s2",
+      "zone": "kitchen_table_area",
+      "activity_zone": "kitchen_table_area",
+      "place": "kitchen",
+      "goal": "Investigate",
+      "goal_text": "Investigate with clues",
+      "narration": "Clues appear if you look slowly. Watch for the cake_slice and any gift of kindness.",
+      "characters": [
+        {
+          "name": "Ammi",
+          "spot": "cake_plate",
+          "state": "watching"
+        },
+        {
+          "name": "Hamza",
+          "spot": "table",
+          "state": "watching"
+        }
+      ],
+      "dialogue": [
+        {
+          "speaker": "Hamza",
+          "text": "Look carefully."
+        }
+      ],
+      "steps": [
+        {
+          "type": "inspect",
+          "object": "kitchen_cake_plate",
+          "reveal_text": "Crumbs lead to the cake plate."
+        },
+        {
+          "type": "find",
+          "item": "cake_slice",
+          "hiding_spots": [
+            "kitchen_cake_plate",
+            "kitchen_table",
+            "kitchen_shelf",
+            "kitchen_counter",
+            "kitchen_sink"
+          ],
+          "correct": "kitchen_cake_plate",
+          "clues": [
+            {
+              "at": "kitchen_table",
+              "text": "Crumbs lead to the cake plate."
+            },
+            {
+              "at": "kitchen_shelf",
+              "text": "Extra plates ready for sharing."
+            },
+            {
+              "at": "kitchen_cake_plate",
+              "text": "One perfect chocolate slice waits."
+            },
+            {
+              "at": "kitchen_counter",
+              "text": "A knife already washed — Ammi planned halves."
+            }
+          ]
+        },
+        {
+          "type": "give",
+          "character": "Hamza",
+          "item": "cake_slice",
+          "spot": "table"
+        },
+        {
+          "type": "activity",
+          "feature": "kitchen_counter_area",
+          "spot": "counter"
+        }
+      ],
+      "next": "s_choice"
+    },
+    {
+      "id": "s_choice",
+      "zone": "kitchen_table_area",
+      "activity_zone": "kitchen_table_area",
+      "place": "kitchen",
+      "goal": "Moral choice",
+      "goal_text": "Face the dilemma",
+      "is_twist": true,
+      "narration": "Ammi already cut a second tiny piece behind the cake stand for the sharer.",
+      "characters": [
+        {
+          "name": "Ammi",
+          "spot": "cake_plate",
+          "state": "waiting"
+        },
+        {
+          "name": "Hamza",
+          "spot": "table",
+          "state": "waiting"
+        },
+        {
+          "name": "Abbu",
+          "spot": "counter",
+          "state": "waiting"
+        }
+      ],
+      "dialogue": [
+        {
+          "speaker": "Ammi",
+          "text": "What will you choose?"
+        }
+      ],
+      "steps": [
+        {
+          "type": "talk",
+          "with": "Ammi",
+          "character": "Ammi"
+        },
+        {
+          "type": "choice",
+          "prompt": "One slice. Hungry faces. What do you do?",
+          "options": [
+            {
+              "id": "share_half",
+              "text": "Cut it to share with Hamza and Abbu",
+              "next": "end_share",
+              "set": {
+                "friendship": 2
+              },
+              "points": {
+                "sharing": 3
+              }
+            },
+            {
+              "id": "brother_first",
+              "text": "Offer the first half to Hamza",
+              "next": "end_guest",
+              "set": {
+                "friendship": 2
+              },
+              "points": {
+                "sharing": 2
+              }
+            },
+            {
+              "id": "keep_self",
+              "text": "Take it yourself because you helped bake",
+              "next": "end_keep_cake",
+              "set": {},
+              "points": {}
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "end_share",
+      "zone": "kitchen_table_area",
+      "activity_zone": "kitchen_table_area",
+      "place": "kitchen",
+      "goal": "Cut it to share with Hamza and Abbu",
+      "goal_text": "Cut it to share with Hamza and Abbu",
+      "is_ending": true,
+      "narration": "Cut it to share with Hamza and Abbu",
+      "characters": [
+        {
+          "name": "Ammi",
+          "spot": "cake_plate",
+          "state": "idle"
+        }
+      ],
+      "dialogue": [
+        {
+          "speaker": "Ammi",
+          "text": "Thank you for thinking carefully."
+        }
+      ],
+      "steps": [
+        {
+          "type": "wave",
+          "character": "Ammi",
+          "spot": "cake_plate"
+        }
+      ]
+    },
+    {
+      "id": "end_guest",
+      "zone": "kitchen_table_area",
+      "activity_zone": "kitchen_table_area",
+      "place": "kitchen",
+      "goal": "Offer the first half to Hamza",
+      "goal_text": "Offer the first half to Hamza",
+      "is_ending": true,
+      "narration": "Offer the first half to Hamza",
+      "characters": [
+        {
+          "name": "Ammi",
+          "spot": "cake_plate",
+          "state": "idle"
+        }
+      ],
+      "dialogue": [
+        {
+          "speaker": "Ammi",
+          "text": "Thank you for thinking carefully."
+        }
+      ],
+      "steps": [
+        {
+          "type": "wave",
+          "character": "Ammi",
+          "spot": "cake_plate"
+        }
+      ]
+    },
+    {
+      "id": "end_keep_cake",
+      "zone": "kitchen_table_area",
+      "activity_zone": "kitchen_table_area",
+      "place": "kitchen",
+      "goal": "Take it yourself because you helped bake",
+      "goal_text": "Take it yourself because you helped bake",
+      "is_ending": true,
+      "narration": "Take it yourself because you helped bake",
+      "characters": [
+        {
+          "name": "Ammi",
+          "spot": "cake_plate",
+          "state": "idle"
+        }
+      ],
+      "dialogue": [
+        {
+          "speaker": "Ammi",
+          "text": "Thank you for thinking carefully."
+        }
+      ],
+      "steps": [
+        {
+          "type": "wave",
+          "character": "Ammi",
+          "spot": "cake_plate"
+        }
+      ]
+    }
+  ],
+  "endings": [
+    {
+      "id": "end_share",
+      "title": "Cut it to share with Hamza and Abbu",
+      "text": "Cut it to share with Hamza and Abbu",
+      "value_change": {
+        "sharing": 2
+      },
+      "outro_cutscene": {
+        "shots": [
+          {
+            "shot": "wide",
+            "focus": "Ammi",
+            "duration_s": 3,
+            "actors": [
+              {
+                "id": "Ammi",
+                "spot": "cake_plate",
+                "anim": "idle"
+              },
+              {
+                "id": "Mariyam",
+                "spot": "table",
+                "anim": "idle"
+              },
+              {
+                "id": "Hamza",
+                "spot": "cake_plate",
+                "anim": "idle"
+              }
+            ],
+            "lines": []
+          },
+          {
+            "shot": "two_shot",
+            "focus": "Ammi",
+            "duration_s": 3,
+            "actors": [
+              {
+                "id": "Ammi",
+                "spot": "cake_plate",
+                "anim": "talk"
+              },
+              {
+                "id": "Mariyam",
+                "spot": "table",
+                "anim": "idle"
+              }
+            ],
+            "lines": [
+              {
+                "speaker": "Ammi",
+                "text": "Cut it to share with Hamza and Abbu",
+                "emotion": "warm"
+              }
+            ]
+          },
+          {
+            "shot": "closeup",
+            "focus": "Ammi",
+            "duration_s": 3,
+            "actors": [
+              {
+                "id": "Ammi",
+                "spot": "cake_plate",
+                "anim": "talk"
+              },
+              {
+                "id": "Mariyam",
+                "spot": "table",
+                "anim": "idle"
+              }
+            ],
+            "lines": [
+              {
+                "speaker": "Ammi",
+                "text": "We learned something.",
+                "emotion": "thoughtful"
+              }
+            ]
+          },
+          {
+            "shot": "over_shoulder",
+            "focus": "Mariyam",
+            "duration_s": 3,
+            "actors": [
+              {
+                "id": "Mariyam",
+                "spot": "cake_plate",
+                "anim": "talk"
+              },
+              {
+                "id": "Hamza",
+                "spot": "table",
+                "anim": "idle"
+              }
+            ],
+            "lines": [
+              {
+                "speaker": "Mariyam",
+                "text": "I will remember this.",
+                "emotion": "hopeful"
+              }
+            ]
+          },
+          {
+            "shot": "pan",
+            "focus": "Hamza",
+            "duration_s": 3,
+            "actors": [
+              {
+                "id": "Hamza",
+                "spot": "cake_plate",
+                "anim": "talk"
+              },
+              {
+                "id": "Ammi",
+                "spot": "table",
+                "anim": "idle"
+              }
+            ],
+            "lines": [
+              {
+                "speaker": "Hamza",
+                "text": "Assalamu alaikum.",
+                "emotion": "kind"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "end_guest",
+      "title": "Offer the first half to Hamza",
+      "text": "Offer the first half to Hamza",
+      "value_change": {
+        "sharing": 1
+      },
+      "outro_cutscene": {
+        "shots": [
+          {
+            "shot": "wide",
+            "focus": "Ammi",
+            "duration_s": 3,
+            "actors": [
+              {
+                "id": "Ammi",
+                "spot": "cake_plate",
+                "anim": "idle"
+              },
+              {
+                "id": "Mariyam",
+                "spot": "table",
+                "anim": "idle"
+              },
+              {
+                "id": "Hamza",
+                "spot": "cake_plate",
+                "anim": "idle"
+              }
+            ],
+            "lines": []
+          },
+          {
+            "shot": "two_shot",
+            "focus": "Ammi",
+            "duration_s": 3,
+            "actors": [
+              {
+                "id": "Ammi",
+                "spot": "cake_plate",
+                "anim": "talk"
+              },
+              {
+                "id": "Mariyam",
+                "spot": "table",
+                "anim": "idle"
+              }
+            ],
+            "lines": [
+              {
+                "speaker": "Ammi",
+                "text": "Offer the first half to Hamza",
+                "emotion": "warm"
+              }
+            ]
+          },
+          {
+            "shot": "closeup",
+            "focus": "Ammi",
+            "duration_s": 3,
+            "actors": [
+              {
+                "id": "Ammi",
+                "spot": "cake_plate",
+                "anim": "talk"
+              },
+              {
+                "id": "Mariyam",
+                "spot": "table",
+                "anim": "idle"
+              }
+            ],
+            "lines": [
+              {
+                "speaker": "Ammi",
+                "text": "We learned something.",
+                "emotion": "thoughtful"
+              }
+            ]
+          },
+          {
+            "shot": "over_shoulder",
+            "focus": "Mariyam",
+            "duration_s": 3,
+            "actors": [
+              {
+                "id": "Mariyam",
+                "spot": "cake_plate",
+                "anim": "talk"
+              },
+              {
+                "id": "Hamza",
+                "spot": "table",
+                "anim": "idle"
+              }
+            ],
+            "lines": [
+              {
+                "speaker": "Mariyam",
+                "text": "I will remember this.",
+                "emotion": "hopeful"
+              }
+            ]
+          },
+          {
+            "shot": "pan",
+            "focus": "Hamza",
+            "duration_s": 3,
+            "actors": [
+              {
+                "id": "Hamza",
+                "spot": "cake_plate",
+                "anim": "talk"
+              },
+              {
+                "id": "Ammi",
+                "spot": "table",
+                "anim": "idle"
+              }
+            ],
+            "lines": [
+              {
+                "speaker": "Hamza",
+                "text": "Assalamu alaikum.",
+                "emotion": "kind"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "end_keep_cake",
+      "title": "Take it yourself because you helped bake",
+      "text": "Take it yourself because you helped bake",
+      "value_change": {
+        "sharing": 0
+      },
+      "outro_cutscene": {
+        "shots": [
+          {
+            "shot": "wide",
+            "focus": "Ammi",
+            "duration_s": 3,
+            "actors": [
+              {
+                "id": "Ammi",
+                "spot": "cake_plate",
+                "anim": "idle"
+              },
+              {
+                "id": "Mariyam",
+                "spot": "table",
+                "anim": "idle"
+              },
+              {
+                "id": "Hamza",
+                "spot": "cake_plate",
+                "anim": "idle"
+              }
+            ],
+            "lines": []
+          },
+          {
+            "shot": "two_shot",
+            "focus": "Ammi",
+            "duration_s": 3,
+            "actors": [
+              {
+                "id": "Ammi",
+                "spot": "cake_plate",
+                "anim": "talk"
+              },
+              {
+                "id": "Mariyam",
+                "spot": "table",
+                "anim": "idle"
+              }
+            ],
+            "lines": [
+              {
+                "speaker": "Ammi",
+                "text": "Take it yourself because you helped bake",
+                "emotion": "warm"
+              }
+            ]
+          },
+          {
+            "shot": "closeup",
+            "focus": "Ammi",
+            "duration_s": 3,
+            "actors": [
+              {
+                "id": "Ammi",
+                "spot": "cake_plate",
+                "anim": "talk"
+              },
+              {
+                "id": "Mariyam",
+                "spot": "table",
+                "anim": "idle"
+              }
+            ],
+            "lines": [
+              {
+                "speaker": "Ammi",
+                "text": "We learned something.",
+                "emotion": "thoughtful"
+              }
+            ]
+          },
+          {
+            "shot": "over_shoulder",
+            "focus": "Mariyam",
+            "duration_s": 3,
+            "actors": [
+              {
+                "id": "Mariyam",
+                "spot": "cake_plate",
+                "anim": "talk"
+              },
+              {
+                "id": "Hamza",
+                "spot": "table",
+                "anim": "idle"
+              }
+            ],
+            "lines": [
+              {
+                "speaker": "Mariyam",
+                "text": "I will remember this.",
+                "emotion": "hopeful"
+              }
+            ]
+          },
+          {
+            "shot": "pan",
+            "focus": "Hamza",
+            "duration_s": 3,
+            "actors": [
+              {
+                "id": "Hamza",
+                "spot": "cake_plate",
+                "anim": "talk"
+              },
+              {
+                "id": "Ammi",
+                "spot": "table",
+                "anim": "idle"
+              }
+            ],
+            "lines": [
+              {
+                "speaker": "Hamza",
+                "text": "Assalamu alaikum.",
+                "emotion": "kind"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "reflection_question": "How does sharing change how the last piece tastes?",
+  "parent_note": "Ask who got the last cake slice and why.",
+  "reasoning_card": {
+    "acts": [
+      "intro_cutscene",
+      "investigate",
+      "moral_choice"
+    ],
+    "gold": true
+  }
+}

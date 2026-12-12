@@ -1,0 +1,880 @@
+{
+  "version": 3,
+  "episode_id": "gold-masked-man-shop",
+  "recipe_id": "gold-masked-man-shop",
+  "hero": "Yusuf",
+  "title": "The Masked Man Near the Shop",
+  "value": "helping",
+  "place": "city",
+  "zone": "shop_front",
+  "main_mechanic": "quest",
+  "intro_text": "Stay safe and tell a trusted adult",
+  "goal": "Stay safe and tell a trusted adult",
+  "cast": [
+    {
+      "id": "the thief",
+      "role_in_story": "masked stranger lingering near the shop",
+      "feeling": "tense",
+      "secret_or_reason": "He is watching bags, not buying"
+    },
+    {
+      "id": "Uncle Saeed",
+      "role_in_story": "trusted adult at the shop",
+      "feeling": "alert",
+      "secret_or_reason": "He knows to call for help, never chase"
+    },
+    {
+      "id": "Zara",
+      "role_in_story": "friend who wants to follow the stranger",
+      "feeling": "brave but risky",
+      "secret_or_reason": "She thinks catching him would be heroic"
+    }
+  ],
+  "intro_cutscene": {
+    "shots": [
+      {
+        "shot": "wide",
+        "focus": "the thief",
+        "duration_s": 3,
+        "actors": [
+          {
+            "id": "Zara",
+            "spot": "uncle_saeed_shop_counter",
+            "anim": "idle"
+          },
+          {
+            "id": "Uncle Saeed",
+            "spot": "safe_shop",
+            "anim": "idle"
+          },
+          {
+            "id": "the thief",
+            "spot": "uncle_saeed_shop_counter",
+            "anim": "idle"
+          }
+        ],
+        "lines": []
+      },
+      {
+        "shot": "two_shot",
+        "focus": "Zara",
+        "duration_s": 3,
+        "actors": [
+          {
+            "id": "Zara",
+            "spot": "uncle_saeed_shop_counter",
+            "anim": "talk"
+          },
+          {
+            "id": "Uncle Saeed",
+            "spot": "safe_shop",
+            "anim": "idle"
+          }
+        ],
+        "lines": [
+          {
+            "speaker": "Zara",
+            "text": "That man by the car is wearing a mask in the heat…",
+            "emotion": "uneasy"
+          }
+        ]
+      },
+      {
+        "shot": "closeup",
+        "focus": "Uncle Saeed",
+        "duration_s": 3,
+        "actors": [
+          {
+            "id": "Uncle Saeed",
+            "spot": "uncle_saeed_shop_counter",
+            "anim": "talk"
+          },
+          {
+            "id": "the thief",
+            "spot": "safe_shop",
+            "anim": "idle"
+          }
+        ],
+        "lines": [
+          {
+            "speaker": "Uncle Saeed",
+            "text": "Stay by my counter, children.",
+            "emotion": "firm"
+          }
+        ]
+      },
+      {
+        "shot": "over_shoulder",
+        "focus": "the thief",
+        "duration_s": 3,
+        "actors": [
+          {
+            "id": "the thief",
+            "spot": "uncle_saeed_shop_counter",
+            "anim": "talk"
+          },
+          {
+            "id": "Zara",
+            "spot": "safe_shop",
+            "anim": "idle"
+          }
+        ],
+        "lines": [
+          {
+            "speaker": "the thief",
+            "text": "…",
+            "emotion": "tense"
+          }
+        ]
+      },
+      {
+        "shot": "pan",
+        "focus": "Uncle Saeed",
+        "duration_s": 3,
+        "actors": [
+          {
+            "id": "Uncle Saeed",
+            "spot": "uncle_saeed_shop_counter",
+            "anim": "talk"
+          },
+          {
+            "id": "the thief",
+            "spot": "safe_shop",
+            "anim": "idle"
+          }
+        ],
+        "lines": [
+          {
+            "speaker": "Uncle Saeed",
+            "text": "If something feels wrong, tell an adult — never chase.",
+            "emotion": "serious"
+          }
+        ]
+      }
+    ]
+  },
+  "problem_card": {
+    "title": "Masked stranger",
+    "goal": "Stay safe and tell a trusted adult"
+  },
+  "variables": {
+    "trust": 0,
+    "friendship": 0,
+    "courage": 0
+  },
+  "twist": {
+    "scene_id": "s_choice",
+    "description": "Safety is telling a trusted adult — chasing makes children less safe."
+  },
+  "scenes": [
+    {
+      "id": "s1",
+      "zone": "shop_front",
+      "activity_zone": "shop_front",
+      "place": "city",
+      "goal": "Meet the problem",
+      "goal_text": "Meet the problem and listen",
+      "narration": "Stay safe and tell a trusted adult",
+      "characters": [
+        {
+          "name": "the thief",
+          "spot": "uncle_saeed_shop_counter",
+          "state": "idle"
+        },
+        {
+          "name": "Uncle Saeed",
+          "spot": "safe_shop",
+          "state": "idle"
+        },
+        {
+          "name": "Zara",
+          "spot": "market",
+          "state": "idle"
+        }
+      ],
+      "dialogue": [
+        {
+          "speaker": "Uncle Saeed",
+          "text": "That man by the car is wearing a mask in the heat…"
+        }
+      ],
+      "steps": [
+        {
+          "type": "go_to",
+          "target": "uncle_saeed_shop_counter",
+          "spot": "uncle_saeed_shop_counter"
+        },
+        {
+          "type": "talk",
+          "with": "Uncle Saeed",
+          "character": "Uncle Saeed",
+          "lines": [
+            {
+              "speaker": "Uncle Saeed",
+              "text": "That man by the car is wearing a mask in the heat…",
+              "emotion": "worried"
+            },
+            {
+              "speaker": "hero",
+              "text": "I can help.",
+              "emotion": "kind"
+            }
+          ]
+        },
+        {
+          "type": "go_to",
+          "target": "uncle_saeed_shop_counter",
+          "spot": "uncle_saeed_shop_counter"
+        }
+      ],
+      "next": "s2"
+    },
+    {
+      "id": "s2",
+      "zone": "shop_front",
+      "activity_zone": "shop_front",
+      "place": "city",
+      "goal": "Investigate",
+      "goal_text": "Investigate with clues",
+      "narration": "Clues appear if you look slowly. Watch for the bag and any gift of kindness.",
+      "characters": [
+        {
+          "name": "the thief",
+          "spot": "uncle_saeed_shop_counter",
+          "state": "watching"
+        },
+        {
+          "name": "Uncle Saeed",
+          "spot": "safe_shop",
+          "state": "watching"
+        }
+      ],
+      "dialogue": [
+        {
+          "speaker": "Uncle Saeed",
+          "text": "Look carefully."
+        }
+      ],
+      "steps": [
+        {
+          "type": "inspect",
+          "object": "city_uncle_saeed_counter",
+          "reveal_text": "A dropped receipt, no shopping bags."
+        },
+        {
+          "type": "find",
+          "item": "bag",
+          "hiding_spots": [
+            "city_uncle_saeed_counter",
+            "city_car_near",
+            "city_park_bench",
+            "city_market_shelf"
+          ],
+          "correct": "city_car_near",
+          "clues": [
+            {
+              "at": "city_park_bench",
+              "text": "A dropped receipt, no shopping bags."
+            },
+            {
+              "at": "city_market_shelf",
+              "text": "Uncle's shelf is neat — stranger is not browsing."
+            },
+            {
+              "at": "city_car_near",
+              "text": "The masked man watches customers' bags."
+            },
+            {
+              "at": "city_uncle_saeed_counter",
+              "text": "Safe place is beside Uncle Saeed."
+            }
+          ]
+        },
+        {
+          "type": "follow",
+          "who": "Uncle Saeed",
+          "to": "safe_shop",
+          "character": "Uncle Saeed",
+          "spot": "safe_shop"
+        },
+        {
+          "type": "wave",
+          "character": "Uncle Saeed",
+          "spot": "uncle_saeed_shop_counter"
+        }
+      ],
+      "next": "s_choice"
+    },
+    {
+      "id": "s_choice",
+      "zone": "shop_front",
+      "activity_zone": "shop_front",
+      "place": "city",
+      "goal": "Moral choice",
+      "goal_text": "Face the dilemma",
+      "is_twist": true,
+      "narration": "Safety is telling a trusted adult — chasing makes children less safe.",
+      "characters": [
+        {
+          "name": "the thief",
+          "spot": "uncle_saeed_shop_counter",
+          "state": "waiting"
+        },
+        {
+          "name": "Uncle Saeed",
+          "spot": "safe_shop",
+          "state": "waiting"
+        },
+        {
+          "name": "Zara",
+          "spot": "market",
+          "state": "waiting"
+        }
+      ],
+      "dialogue": [
+        {
+          "speaker": "Uncle Saeed",
+          "text": "What will you choose?"
+        }
+      ],
+      "steps": [
+        {
+          "type": "talk",
+          "with": "Uncle Saeed",
+          "character": "Uncle Saeed"
+        },
+        {
+          "type": "choice",
+          "prompt": "Zara wants to follow the masked man. What do you do?",
+          "options": [
+            {
+              "id": "tell_adult",
+              "text": "Tell Uncle Saeed clearly and stay at the counter",
+              "next": "end_adult",
+              "set": {
+                "courage": 2
+              },
+              "points": {
+                "helping": 3
+              }
+            },
+            {
+              "id": "pull_zara",
+              "text": "Hold Zara back and both tell Uncle Saeed",
+              "next": "end_together_safe",
+              "set": {
+                "friendship": 1,
+                "courage": 2
+              },
+              "points": {
+                "helping": 3
+              }
+            },
+            {
+              "id": "chase",
+              "text": "Chase the man to be heroes",
+              "next": "end_chase",
+              "set": {},
+              "points": {}
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "end_adult",
+      "zone": "shop_front",
+      "activity_zone": "shop_front",
+      "place": "city",
+      "goal": "Tell Uncle Saeed clearly and stay at the counter",
+      "goal_text": "Tell Uncle Saeed clearly and stay at the counter",
+      "is_ending": true,
+      "narration": "Tell Uncle Saeed clearly and stay at the counter",
+      "characters": [
+        {
+          "name": "the thief",
+          "spot": "uncle_saeed_shop_counter",
+          "state": "idle"
+        }
+      ],
+      "dialogue": [
+        {
+          "speaker": "the thief",
+          "text": "Thank you for thinking carefully."
+        }
+      ],
+      "steps": [
+        {
+          "type": "wave",
+          "character": "the thief",
+          "spot": "uncle_saeed_shop_counter"
+        }
+      ]
+    },
+    {
+      "id": "end_together_safe",
+      "zone": "shop_front",
+      "activity_zone": "shop_front",
+      "place": "city",
+      "goal": "Hold Zara back and both tell Uncle Saeed",
+      "goal_text": "Hold Zara back and both tell Uncle Saeed",
+      "is_ending": true,
+      "narration": "Hold Zara back and both tell Uncle Saeed",
+      "characters": [
+        {
+          "name": "the thief",
+          "spot": "uncle_saeed_shop_counter",
+          "state": "idle"
+        }
+      ],
+      "dialogue": [
+        {
+          "speaker": "the thief",
+          "text": "Thank you for thinking carefully."
+        }
+      ],
+      "steps": [
+        {
+          "type": "wave",
+          "character": "the thief",
+          "spot": "uncle_saeed_shop_counter"
+        }
+      ]
+    },
+    {
+      "id": "end_chase",
+      "zone": "shop_front",
+      "activity_zone": "shop_front",
+      "place": "city",
+      "goal": "Chase the man to be heroes",
+      "goal_text": "Chase the man to be heroes",
+      "is_ending": true,
+      "narration": "Chase the man to be heroes",
+      "characters": [
+        {
+          "name": "the thief",
+          "spot": "uncle_saeed_shop_counter",
+          "state": "idle"
+        }
+      ],
+      "dialogue": [
+        {
+          "speaker": "the thief",
+          "text": "Thank you for thinking carefully."
+        }
+      ],
+      "steps": [
+        {
+          "type": "wave",
+          "character": "the thief",
+          "spot": "uncle_saeed_shop_counter"
+        }
+      ]
+    }
+  ],
+  "endings": [
+    {
+      "id": "end_adult",
+      "title": "Tell Uncle Saeed clearly and stay at the counter",
+      "text": "Tell Uncle Saeed clearly and stay at the counter",
+      "value_change": {
+        "helping": 2
+      },
+      "outro_cutscene": {
+        "shots": [
+          {
+            "shot": "wide",
+            "focus": "the thief",
+            "duration_s": 3,
+            "actors": [
+              {
+                "id": "the thief",
+                "spot": "uncle_saeed_shop_counter",
+                "anim": "idle"
+              },
+              {
+                "id": "Yusuf",
+                "spot": "safe_shop",
+                "anim": "idle"
+              },
+              {
+                "id": "Uncle Saeed",
+                "spot": "uncle_saeed_shop_counter",
+                "anim": "idle"
+              }
+            ],
+            "lines": []
+          },
+          {
+            "shot": "two_shot",
+            "focus": "the thief",
+            "duration_s": 3,
+            "actors": [
+              {
+                "id": "the thief",
+                "spot": "uncle_saeed_shop_counter",
+                "anim": "talk"
+              },
+              {
+                "id": "Yusuf",
+                "spot": "safe_shop",
+                "anim": "idle"
+              }
+            ],
+            "lines": [
+              {
+                "speaker": "the thief",
+                "text": "Tell Uncle Saeed clearly and stay at the counter",
+                "emotion": "warm"
+              }
+            ]
+          },
+          {
+            "shot": "closeup",
+            "focus": "the thief",
+            "duration_s": 3,
+            "actors": [
+              {
+                "id": "the thief",
+                "spot": "uncle_saeed_shop_counter",
+                "anim": "talk"
+              },
+              {
+                "id": "Yusuf",
+                "spot": "safe_shop",
+                "anim": "idle"
+              }
+            ],
+            "lines": [
+              {
+                "speaker": "the thief",
+                "text": "We learned something.",
+                "emotion": "thoughtful"
+              }
+            ]
+          },
+          {
+            "shot": "over_shoulder",
+            "focus": "Yusuf",
+            "duration_s": 3,
+            "actors": [
+              {
+                "id": "Yusuf",
+                "spot": "uncle_saeed_shop_counter",
+                "anim": "talk"
+              },
+              {
+                "id": "Uncle Saeed",
+                "spot": "safe_shop",
+                "anim": "idle"
+              }
+            ],
+            "lines": [
+              {
+                "speaker": "Yusuf",
+                "text": "I will remember this.",
+                "emotion": "hopeful"
+              }
+            ]
+          },
+          {
+            "shot": "pan",
+            "focus": "Uncle Saeed",
+            "duration_s": 3,
+            "actors": [
+              {
+                "id": "Uncle Saeed",
+                "spot": "uncle_saeed_shop_counter",
+                "anim": "talk"
+              },
+              {
+                "id": "the thief",
+                "spot": "safe_shop",
+                "anim": "idle"
+              }
+            ],
+            "lines": [
+              {
+                "speaker": "Uncle Saeed",
+                "text": "Assalamu alaikum.",
+                "emotion": "kind"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "end_together_safe",
+      "title": "Hold Zara back and both tell Uncle Saeed",
+      "text": "Hold Zara back and both tell Uncle Saeed",
+      "value_change": {
+        "helping": 1
+      },
+      "outro_cutscene": {
+        "shots": [
+          {
+            "shot": "wide",
+            "focus": "the thief",
+            "duration_s": 3,
+            "actors": [
+              {
+                "id": "the thief",
+                "spot": "uncle_saeed_shop_counter",
+                "anim": "idle"
+              },
+              {
+                "id": "Yusuf",
+                "spot": "safe_shop",
+                "anim": "idle"
+              },
+              {
+                "id": "Uncle Saeed",
+                "spot": "uncle_saeed_shop_counter",
+                "anim": "idle"
+              }
+            ],
+            "lines": []
+          },
+          {
+            "shot": "two_shot",
+            "focus": "the thief",
+            "duration_s": 3,
+            "actors": [
+              {
+                "id": "the thief",
+                "spot": "uncle_saeed_shop_counter",
+                "anim": "talk"
+              },
+              {
+                "id": "Yusuf",
+                "spot": "safe_shop",
+                "anim": "idle"
+              }
+            ],
+            "lines": [
+              {
+                "speaker": "the thief",
+                "text": "Hold Zara back and both tell Uncle Saeed",
+                "emotion": "warm"
+              }
+            ]
+          },
+          {
+            "shot": "closeup",
+            "focus": "the thief",
+            "duration_s": 3,
+            "actors": [
+              {
+                "id": "the thief",
+                "spot": "uncle_saeed_shop_counter",
+                "anim": "talk"
+              },
+              {
+                "id": "Yusuf",
+                "spot": "safe_shop",
+                "anim": "idle"
+              }
+            ],
+            "lines": [
+              {
+                "speaker": "the thief",
+                "text": "We learned something.",
+                "emotion": "thoughtful"
+              }
+            ]
+          },
+          {
+            "shot": "over_shoulder",
+            "focus": "Yusuf",
+            "duration_s": 3,
+            "actors": [
+              {
+                "id": "Yusuf",
+                "spot": "uncle_saeed_shop_counter",
+                "anim": "talk"
+              },
+              {
+                "id": "Uncle Saeed",
+                "spot": "safe_shop",
+                "anim": "idle"
+              }
+            ],
+            "lines": [
+              {
+                "speaker": "Yusuf",
+                "text": "I will remember this.",
+                "emotion": "hopeful"
+              }
+            ]
+          },
+          {
+            "shot": "pan",
+            "focus": "Uncle Saeed",
+            "duration_s": 3,
+            "actors": [
+              {
+                "id": "Uncle Saeed",
+                "spot": "uncle_saeed_shop_counter",
+                "anim": "talk"
+              },
+              {
+                "id": "the thief",
+                "spot": "safe_shop",
+                "anim": "idle"
+              }
+            ],
+            "lines": [
+              {
+                "speaker": "Uncle Saeed",
+                "text": "Assalamu alaikum.",
+                "emotion": "kind"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "end_chase",
+      "title": "Chase the man to be heroes",
+      "text": "Chase the man to be heroes",
+      "value_change": {
+        "helping": 0
+      },
+      "outro_cutscene": {
+        "shots": [
+          {
+            "shot": "wide",
+            "focus": "the thief",
+            "duration_s": 3,
+            "actors": [
+              {
+                "id": "the thief",
+                "spot": "uncle_saeed_shop_counter",
+                "anim": "idle"
+              },
+              {
+                "id": "Yusuf",
+                "spot": "safe_shop",
+                "anim": "idle"
+              },
+              {
+                "id": "Uncle Saeed",
+                "spot": "uncle_saeed_shop_counter",
+                "anim": "idle"
+              }
+            ],
+            "lines": []
+          },
+          {
+            "shot": "two_shot",
+            "focus": "the thief",
+            "duration_s": 3,
+            "actors": [
+              {
+                "id": "the thief",
+                "spot": "uncle_saeed_shop_counter",
+                "anim": "talk"
+              },
+              {
+                "id": "Yusuf",
+                "spot": "safe_shop",
+                "anim": "idle"
+              }
+            ],
+            "lines": [
+              {
+                "speaker": "the thief",
+                "text": "Chase the man to be heroes",
+                "emotion": "warm"
+              }
+            ]
+          },
+          {
+            "shot": "closeup",
+            "focus": "the thief",
+            "duration_s": 3,
+            "actors": [
+              {
+                "id": "the thief",
+                "spot": "uncle_saeed_shop_counter",
+                "anim": "talk"
+              },
+              {
+                "id": "Yusuf",
+                "spot": "safe_shop",
+                "anim": "idle"
+              }
+            ],
+            "lines": [
+              {
+                "speaker": "the thief",
+                "text": "We learned something.",
+                "emotion": "thoughtful"
+              }
+            ]
+          },
+          {
+            "shot": "over_shoulder",
+            "focus": "Yusuf",
+            "duration_s": 3,
+            "actors": [
+              {
+                "id": "Yusuf",
+                "spot": "uncle_saeed_shop_counter",
+                "anim": "talk"
+              },
+              {
+                "id": "Uncle Saeed",
+                "spot": "safe_shop",
+                "anim": "idle"
+              }
+            ],
+            "lines": [
+              {
+                "speaker": "Yusuf",
+                "text": "I will remember this.",
+                "emotion": "hopeful"
+              }
+            ]
+          },
+          {
+            "shot": "pan",
+            "focus": "Uncle Saeed",
+            "duration_s": 3,
+            "actors": [
+              {
+                "id": "Uncle Saeed",
+                "spot": "uncle_saeed_shop_counter",
+                "anim": "talk"
+              },
+              {
+                "id": "the thief",
+                "spot": "safe_shop",
+                "anim": "idle"
+              }
+            ],
+            "lines": [
+              {
+                "speaker": "Uncle Saeed",
+                "text": "Assalamu alaikum.",
+                "emotion": "kind"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "reflection_question": "What is the brave safe choice when something feels wrong in the city?",
+  "parent_note": "Practice the family rule: tell an adult, never chase.",
+  "reasoning_card": {
+    "acts": [
+      "intro_cutscene",
+      "investigate",
+      "moral_choice"
+    ],
+    "gold": true
+  }
+}

@@ -1,0 +1,236 @@
+{
+  "version": 2,
+  "recipe_id": "example-professor-aslam-science-day",
+  "hero": "Yusuf",
+  "value": "honesty",
+  "title": "Science Day and the spinning wheel",
+  "place": "school",
+  "main_mechanic": "choice",
+  "intro_text": "Science Day banners hang by the board. Professor Aslam arranges cups on the teacher desk.",
+  "goal": "Bring your model to the front row",
+  "twist": {
+    "scene_id": "s3",
+    "description": "The glue on Bilal's wheel was still wet — Professor Aslam saw Yusuf hold the cup, not Bilal."
+  },
+  "cast": [
+    {
+      "name": "Professor Aslam",
+      "goal": "start the fair without fuss",
+      "feeling": "proud but busy",
+      "secret": "he keeps a ribbon for the most honest presenter"
+    },
+    {
+      "name": "Bilal",
+      "goal": "show his windmill model",
+      "feeling": "nervous",
+      "secret": "the wheel fell twice and he is scared to fail"
+    },
+    {
+      "name": "Aunty Amina",
+      "goal": "keep desks tidy",
+      "feeling": "cheerful",
+      "secret": "she asked both boys to share one glue cup"
+    }
+  ],
+  "variables": { "trust": 0, "friendship": 0, "courage": 0 },
+  "scenes": [
+    {
+      "id": "s1",
+      "place": "school",
+      "goal": "Enter through the classroom door",
+      "narration": "Posters flutter by the classroom door. Desk row one waits with name cards.",
+      "characters": [
+        { "name": "Bilal", "spot": "desk_row_1", "state": "worried" },
+        { "name": "Aunty Amina", "spot": "classroom_door", "state": "welcoming" }
+      ],
+      "dialogue": [
+        { "speaker": "Aunty Amina", "text": "Assalamu alaikum, Yusuf. Science Day smiles on you." },
+        { "speaker": "hero", "text": "Wa alaikum assalam, Aunty Amina. Where is Professor Aslam?" },
+        { "speaker": "Aunty Amina", "text": "At the teacher desk — finish your labels, Beta." },
+        { "speaker": "Bilal", "text": "My wheel keeps wobbling. I need glue." },
+        { "speaker": "hero", "text": "We can fix it before the board front demo." },
+        { "speaker": "Professor Aslam", "text": "Gentlemen, desk row one in five minutes!" }
+      ],
+      "steps": [
+        { "type": "go_to", "spot": "classroom_door" },
+        { "type": "talk", "character": "Aunty Amina" }
+      ],
+      "next": "s2"
+    },
+    {
+      "id": "s2",
+      "place": "school",
+      "goal": "Fix Bilal's wheel at the teacher desk",
+      "narration": "Glue and sticky rolls sit on the teacher desk. The board front shows today's schedule.",
+      "characters": [
+        { "name": "Professor Aslam", "spot": "teacher_desk", "state": "busy" },
+        { "name": "Bilal", "spot": "desk_row_1", "state": "hopeful" }
+      ],
+      "dialogue": [
+        { "speaker": "Professor Aslam", "text": "One cup of glue for the pair — share fairly." },
+        { "speaker": "Bilal", "text": "The wheel snapped when I carried it. Sorry." },
+        { "speaker": "hero", "text": "Hold the stick steady. I will dab the hub." },
+        { "speaker": "Bilal", "text": "MashaAllah, it spins again!" },
+        { "speaker": "Professor Aslam", "text": "Whose hands fixed it? I was watching the door." },
+        { "speaker": "Aunty Amina", "text": "Board front is ready when you are." }
+      ],
+      "steps": [
+        { "type": "go_to", "spot": "teacher_desk" },
+        { "type": "help_up", "character": "Bilal", "hint": "Steady the windmill" }
+      ],
+      "next": "s3"
+    },
+    {
+      "id": "s3",
+      "place": "school",
+      "goal": "Choose what to say before the class",
+      "is_twist": true,
+      "narration": "Professor Aslam clicks his pen. Parents will sit by desk row one soon.",
+      "characters": [
+        { "name": "Professor Aslam", "spot": "board_front", "state": "listening" },
+        { "name": "Bilal", "spot": "desk_row_1", "state": "anxious" }
+      ],
+      "dialogue": [
+        { "speaker": "Professor Aslam", "text": "On stage, tell whose work we see. Science loves truth." },
+        { "speaker": "Bilal", "text": "Say we did it together? Or… just my name?" },
+        { "speaker": "hero", "text": "He fixed the stick. I glued. What feels right?" },
+        { "speaker": "Bilal", "text": "If I fail, everyone will stare." }
+      ],
+      "steps": [
+        {
+          "type": "choice",
+          "prompt": "What will you say at the board front?",
+          "text": "What will you say at the board front?",
+          "options": [
+            {
+              "id": "honest_team",
+              "text": "Tell the class Bilal built it and you glued",
+              "next": "s4_honest_team",
+              "points": { "honesty": 3 },
+              "set": { "trust": 2, "friendship": 1 },
+              "response": "Professor Aslam nods once — small, but warm."
+            },
+            {
+              "id": "solo_credit",
+              "text": "Let Bilal speak alone so he gets praise",
+              "next": "s4_solo",
+              "points": { "honesty": 2 },
+              "set": { "friendship": 2 },
+              "response": "Bilal straightens his shoulders."
+            },
+            {
+              "id": "hide_help",
+              "text": "Say the model was ready all morning",
+              "next": "s4_hide",
+              "points": {},
+              "set": {},
+              "response": "The words feel shiny and slippery."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s4_honest_team",
+      "place": "school",
+      "goal": "Present together honestly",
+      "characters": [
+        { "name": "Professor Aslam", "spot": "board_front", "state": "proud" },
+        { "name": "Bilal", "spot": "desk_row_1", "state": "relieved" }
+      ],
+      "dialogue": [
+        { "speaker": "hero", "text": "Bilal designed the windmill. I helped glue when it broke." },
+        { "speaker": "Bilal", "text": "Yusuf saved Science Day for me. Shukriya." },
+        { "speaker": "Professor Aslam", "text": "Honest teams win my ribbon too." },
+        { "speaker": "Aunty Amina", "text": "Clap for clear words, class." },
+        { "speaker": "Professor Aslam", "text": "Spin it at the board front — together." },
+        { "speaker": "hero", "text": "Truth made the wheel spin smoother." }
+      ],
+      "steps": [
+        { "type": "go_to", "spot": "board_front" },
+        { "type": "talk", "character": "Professor Aslam" },
+        {
+          "type": "narrate",
+          "text": "The windmill whirs. Bilal grins. Honesty feels like part of the experiment."
+        }
+      ],
+      "is_ending": true
+    },
+    {
+      "id": "s4_solo",
+      "place": "school",
+      "goal": "Cheer Bilal from desk row one",
+      "characters": [
+        { "name": "Bilal", "spot": "board_front", "state": "brave" },
+        { "name": "Aunty Amina", "spot": "teacher_desk", "state": "smiling" }
+      ],
+      "dialogue": [
+        { "speaker": "Bilal", "text": "I built this — Yusuf helped glue. Both true." },
+        { "speaker": "hero", "text": "You said it! I am proud of you." },
+        { "speaker": "Professor Aslam", "text": "MashaAllah. Courage and honesty." },
+        { "speaker": "Aunty Amina", "text": "Desk row one, note how he spoke." },
+        { "speaker": "Bilal", "text": "Thanks for not stealing my turn." },
+        { "speaker": "hero", "text": "Friends lift each other at the board front." }
+      ],
+      "steps": [
+        { "type": "wave", "character": "Bilal" },
+        {
+          "type": "narrate",
+          "text": "Bilal's voice shook, then grew strong. You clapped loudest from desk row one."
+        }
+      ],
+      "is_ending": true
+    },
+    {
+      "id": "s4_hide",
+      "place": "school",
+      "goal": "Fix the small lie before parents arrive",
+      "characters": [
+        { "name": "Professor Aslam", "spot": "teacher_desk", "state": "gentle" },
+        { "name": "Bilal", "spot": "desk_row_1", "state": "hurt" }
+      ],
+      "dialogue": [
+        { "speaker": "Professor Aslam", "text": "Yusuf — I saw the glue cup. Want to try again?" },
+        { "speaker": "hero", "text": "I was scared Bilal would fail. We fixed it together." },
+        { "speaker": "Bilal", "text": "I needed help. You can say that." },
+        { "speaker": "Professor Aslam", "text": "Science fails sometimes. Hiding fails louder." },
+        { "speaker": "Aunty Amina", "text": "Walk to the board front. Clear voices now." },
+        { "speaker": "hero", "text": "Sorry, Bilal. Honest from the first spin." }
+      ],
+      "steps": [
+        { "type": "go_to", "spot": "board_front" },
+        { "type": "talk", "character": "Professor Aslam" },
+        {
+          "type": "narrate",
+          "text": "Your cheeks burned, then cooled. The second truth was easier than the first lie."
+        }
+      ],
+      "is_ending": true
+    }
+  ],
+  "endings": [
+    {
+      "id": "honest_team",
+      "title": "Clear credit",
+      "summary": "You named Bilal's work and your glue help at the board front.",
+      "reflection": "Honesty can share the stage instead of stealing it.",
+      "text": "Professor Aslam's ribbon sat on both desks."
+    },
+    {
+      "id": "solo",
+      "title": "Bilal's voice",
+      "summary": "You stepped back so Bilal told the truth himself.",
+      "reflection": "Letting a friend speak can be honest too.",
+      "text": "Desk row one cheered for brave words."
+    },
+    {
+      "id": "hide",
+      "title": "Second chance",
+      "summary": "You stretched the truth, then corrected it with Professor Aslam.",
+      "reflection": "A quick lie is heavier than a wobbly wheel.",
+      "text": "The windmill still spun — honesty made it brighter."
+    }
+  ],
+  "reflection_question": "When is it harder to be honest — before the class or in front of everyone?",
+  "parent_note": "Yusuf practised honesty at school on Science Day: giving fair credit to Bilal at the board front."
+}

@@ -1,0 +1,415 @@
+{
+ "episode_id": "lib_009_quiet_masjid",
+ "title": "Quiet in the Masjid",
+ "value": "respect_for_elders",
+ "secondary_values": [
+  "kindness",
+  "helping"
+ ],
+ "pattern": "helping chain",
+ "place": "mosque",
+ "zone": "mosque_prayer_area",
+ "age_range": "8-12",
+ "duration_min": 5,
+ "cast": [
+  {
+   "id": "Bilal",
+   "role_in_story": "wants to race across the prayer hall",
+   "feeling": "restless",
+   "secret_or_reason": "he is bored waiting for Asr"
+  },
+  {
+   "id": "Uncle Saeed",
+   "role_in_story": "lost his prayer cap",
+   "feeling": "flustered",
+   "secret_or_reason": "it was a gift from his late father"
+  },
+  {
+   "id": "Dada Jan",
+   "role_in_story": "praying quietly",
+   "feeling": "peaceful",
+   "secret_or_reason": "he brought the hero to the masjid for the first time alone with Bilal"
+  }
+ ],
+ "props": [
+  {
+   "id": "saeed_cap",
+   "prop": "prayer_cap",
+   "at": "mihrab"
+  },
+  {
+   "id": "hero_cap",
+   "prop": "prayer_cap",
+   "at": "entrance"
+  }
+ ],
+ "intro_cutscene": {
+  "shots": [
+   {
+    "shot": "wide",
+    "focus": "mosque_prayer_area",
+    "duration_s": 3,
+    "actors": [
+     {
+      "id": "Dada Jan",
+      "spot": "prayer_mat",
+      "anim": "idle"
+     },
+     {
+      "id": "Bilal",
+      "spot": "entrance",
+      "anim": "idle"
+     }
+    ],
+    "lines": [],
+    "sfx": "ambience"
+   },
+   {
+    "shot": "wide",
+    "focus": "mosque_prayer_area",
+    "duration_s": 4,
+    "actors": [
+     {
+      "id": "Dada Jan",
+      "spot": "prayer_mat",
+      "anim": "sit"
+     },
+     {
+      "id": "Bilal",
+      "spot": "entrance",
+      "anim": "idle"
+     }
+    ],
+    "lines": [
+     {
+      "speaker": "Dada Jan",
+      "text": "Beta, the masjid is Allah's house. We walk softly and speak gently here.",
+      "emotion": "calm"
+     }
+    ],
+    "sfx": "masjid_ambience"
+   },
+   {
+    "shot": "two_shot",
+    "focus": "Bilal",
+    "duration_s": 3,
+    "actors": [
+     {
+      "id": "Bilal",
+      "spot": "entrance",
+      "anim": "laugh"
+     }
+    ],
+    "lines": [
+     {
+      "speaker": "Bilal",
+      "text": "(whispering) Race you to the front! Ready, set...",
+      "emotion": "mischievous"
+     }
+    ]
+   },
+   {
+    "shot": "closeup",
+    "focus": "Uncle Saeed",
+    "duration_s": 3,
+    "actors": [
+     {
+      "id": "Uncle Saeed",
+      "spot": "prayer_hall",
+      "anim": "surprised"
+     }
+    ],
+    "lines": [
+     {
+      "speaker": "Uncle Saeed",
+      "text": "Oh no, my topi... my father's topi. Where did it go?",
+      "emotion": "worried"
+     }
+    ]
+   }
+  ]
+ },
+ "problem_card": {
+  "title": "Quiet in the Masjid",
+  "goal": "Help Uncle Saeed and respect the masjid"
+ },
+ "scenes": [
+  {
+   "id": "s1",
+   "zone": "mosque_prayer_area",
+   "goal_text": "Decide what to do about Bilal's race",
+   "steps": [
+    {
+     "type": "choice",
+     "prompt": "Bilal wants to race across the prayer hall while people are praying. What will you do?",
+     "options": [
+      {
+       "text": "Race him! Just once!",
+       "set": {
+        "respect_for_elders": -2
+       },
+       "next": "s1_race"
+      },
+      {
+       "text": "Whisper: 'Not here, Bilal. Let's help Uncle Saeed find his cap instead.'",
+       "set": {
+        "respect_for_elders": 2,
+        "kindness": 1
+       },
+       "next": "s2"
+      },
+      {
+       "text": "Shout at Bilal to stop",
+       "set": {
+        "respect_for_elders": -1
+       },
+       "next": "s1_shout"
+      }
+     ]
+    }
+   ],
+   "activity_zone": "mosque_prayer_area"
+  },
+  {
+   "id": "s1_race",
+   "zone": "mosque_prayer_area",
+   "goal_text": "Say sorry to Dada Jan",
+   "steps": [
+    {
+     "type": "talk",
+     "with": "Dada Jan",
+     "lines": [
+      {
+       "speaker": "Dada Jan",
+       "text": "Beta, people are praying. Running here disturbs them. Come, let us help Uncle Saeed instead.",
+       "emotion": "gentle"
+      },
+      {
+       "speaker": "hero",
+       "text": "Sorry, Dada Jan.",
+       "emotion": "sorry"
+      }
+     ]
+    }
+   ],
+   "next": "s2_after_lesson",
+   "activity_zone": "mosque_prayer_area"
+  },
+  {
+   "id": "s1_shout",
+   "zone": "mosque_prayer_area",
+   "goal_text": "Calm down and whisper",
+   "steps": [
+    {
+     "type": "talk",
+     "with": "Dada Jan",
+     "lines": [
+      {
+       "speaker": "Dada Jan",
+       "text": "Shh, beta. Even when someone is wrong, we speak gently in Allah's house.",
+       "emotion": "gentle"
+      }
+     ]
+    }
+   ],
+   "next": "s2_after_lesson",
+   "activity_zone": "mosque_prayer_area"
+  },
+  {
+   "id": "s2",
+   "zone": "mosque_prayer_area",
+   "goal_text": "Help Uncle Saeed find his prayer cap",
+   "steps": [
+    {
+     "type": "find",
+     "item": "saeed_cap",
+     "hiding_spots": [
+      "entrance",
+      "prayer_mat",
+      "mihrab",
+      "prayer_hall"
+     ],
+     "correct": "mihrab",
+     "clues": [
+      {
+       "at": "entrance",
+       "text": "Only your own cap here."
+      },
+      {
+       "at": "prayer_mat",
+       "text": "Uncle Saeed prayed his sunnah at the front today..."
+      }
+     ]
+    },
+    {
+     "type": "give",
+     "item": "saeed_cap",
+     "to": "Uncle Saeed"
+    },
+    {
+     "type": "sit",
+     "at": "mosque_prayer_mat",
+     "hold_seconds": 5,
+     "hint": "Sit quietly next to Dada Jan and wait for Asr."
+    }
+   ],
+   "next": "end_good",
+   "activity_zone": "mosque_prayer_area"
+  },
+  {
+   "id": "s2_after_lesson",
+   "zone": "mosque_prayer_area",
+   "goal_text": "Help Uncle Saeed find his prayer cap",
+   "steps": [
+    {
+     "type": "find",
+     "item": "saeed_cap",
+     "hiding_spots": [
+      "entrance",
+      "prayer_mat",
+      "mihrab",
+      "prayer_hall"
+     ],
+     "correct": "mihrab",
+     "clues": [
+      {
+       "at": "entrance",
+       "text": "Only your own cap here."
+      },
+      {
+       "at": "prayer_mat",
+       "text": "Uncle Saeed prayed his sunnah at the front today..."
+      }
+     ]
+    },
+    {
+     "type": "give",
+     "item": "saeed_cap",
+     "to": "Uncle Saeed"
+    },
+    {
+     "type": "sit",
+     "at": "mosque_prayer_mat",
+     "hold_seconds": 5,
+     "hint": "Sit quietly next to Dada Jan and wait for Asr."
+    }
+   ],
+   "next": "end_lesson",
+   "activity_zone": "mosque_prayer_area"
+  }
+ ],
+ "endings": [
+  {
+   "id": "end_good",
+   "title": "Gentle Hearts",
+   "value_change": {
+    "respect_for_elders": 2
+   },
+   "outro_cutscene": {
+    "shots": [
+     {
+      "shot": "two_shot",
+      "focus": "Uncle Saeed",
+      "duration_s": 4,
+      "actors": [
+       {
+        "id": "Uncle Saeed",
+        "spot": "prayer_hall",
+        "anim": "laugh"
+       },
+       {
+        "id": "Bilal",
+        "spot": "prayer_hall",
+        "anim": "idle"
+       }
+      ],
+      "lines": [
+       {
+        "speaker": "Uncle Saeed",
+        "text": "JazakAllahu khair! My father wore this topi for forty years. You two are true helpers.",
+        "emotion": "grateful"
+       },
+       {
+        "speaker": "Bilal",
+        "text": "(whispering) Finding the topi was better than racing!",
+        "emotion": "happy"
+       }
+      ]
+     },
+     {
+      "shot": "wide",
+      "focus": "mosque_prayer_area",
+      "duration_s": 3,
+      "actors": [
+       {
+        "id": "Dada Jan",
+        "spot": "prayer_mat",
+        "anim": "sit"
+       },
+       {
+        "id": "hero",
+        "spot": "prayer_mat",
+        "anim": "sit"
+       },
+       {
+        "id": "Bilal",
+        "spot": "prayer_mat",
+        "anim": "sit"
+       }
+      ],
+      "lines": [],
+      "sfx": "adhan_soft"
+     }
+    ]
+   }
+  },
+  {
+   "id": "end_lesson",
+   "title": "A Lesson in Gentleness",
+   "value_change": {
+    "respect_for_elders": 1
+   },
+   "outro_cutscene": {
+    "shots": [
+     {
+      "shot": "two_shot",
+      "focus": "Dada Jan",
+      "duration_s": 4,
+      "actors": [
+       {
+        "id": "Dada Jan",
+        "spot": "prayer_mat",
+        "anim": "talk"
+       },
+       {
+        "id": "hero",
+        "spot": "prayer_mat",
+        "anim": "sit"
+       }
+      ],
+      "lines": [
+       {
+        "speaker": "Dada Jan",
+        "text": "You found the topi, beta. Next time, remember: in the masjid we are gentle from the very start.",
+        "emotion": "gentle"
+       },
+       {
+        "speaker": "hero",
+        "text": "I will remember, Dada Jan.",
+        "emotion": "thoughtful"
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ],
+ "reflection_question": "Why do we walk softly and speak gently in the masjid?",
+ "hadith_ids": [
+  "safe_from_tongue",
+  "gentleness"
+ ],
+ "parent_note": "Your child guided a friend to respect the masjid and helped an elder find something precious. Ask: how should we behave in the masjid?",
+ "real_life_mission": "The next time you go to the masjid, help arrange the shoes or prayer caps neatly.",
+ "version": 3
+}

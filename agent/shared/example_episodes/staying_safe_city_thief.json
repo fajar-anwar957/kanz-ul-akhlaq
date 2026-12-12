@@ -1,0 +1,246 @@
+{
+  "version": 2,
+  "recipe_id": "example-staying-safe-city",
+  "hero": "Yusuf",
+  "value": "helping",
+  "title": "The man by the market",
+  "place": "city",
+  "main_mechanic": "choice",
+  "intro_text": "Abbu asked you to buy bread from Uncle Jameel. Bilal walked with you to the city street.",
+  "goal": "Reach the safe shop with Bilal",
+  "twist": {
+    "scene_id": "s3",
+    "description": "The man wanted Yusuf to carry a bag away from the street — not toward Uncle Jameel's shop."
+  },
+  "cast": [
+    {
+      "name": "the thief",
+      "goal": "lure a child away from adults",
+      "feeling": "fake-friendly",
+      "secret": "he is not really hurt — he wants Yusuf alone"
+    },
+    {
+      "name": "Bilal",
+      "goal": "get the bread and go home",
+      "feeling": "uneasy",
+      "secret": "he memorised Abbu's rule: stay where shops can see you"
+    },
+    {
+      "name": "Uncle Jameel",
+      "goal": "serve customers safely",
+      "feeling": "watchful",
+      "secret": "he knows Yusuf's face from market trips"
+    },
+    {
+      "name": "Abbu",
+      "goal": "meet the boys after work",
+      "feeling": "steady",
+      "secret": "he told them to call if anyone strange talks to them"
+    }
+  ],
+  "variables": { "trust": 0, "friendship": 0, "courage": 0 },
+  "scenes": [
+    {
+      "id": "s1",
+      "place": "city",
+      "goal": "Walk on the city street with Bilal",
+      "narration": "Shops line the city street. Uncle Jameel's safe shop sign glows ahead at the market.",
+      "characters": [
+        { "name": "Bilal", "spot": "city_street", "state": "walking" },
+        { "name": "Uncle Jameel", "spot": "safe_shop", "state": "idle" }
+      ],
+      "dialogue": [
+        { "speaker": "Bilal", "text": "Bread, then straight home. Abbu's rule." },
+        { "speaker": "hero", "text": "And stay where shop uncles can see us." },
+        { "speaker": "Uncle Jameel", "text": "Assalamu alaikum, boys! Bread is warm today." },
+        { "speaker": "hero", "text": "Wa alaikum assalam, Uncle Jameel. We will come in one minute." },
+        { "speaker": "Bilal", "text": "Look — that man is waving at us from the park side." },
+        { "speaker": "hero", "text": "I do not know him. My tummy feels tight." }
+      ],
+      "steps": [
+        { "type": "go_to", "spot": "street" },
+        { "type": "follow", "character": "Bilal", "spot": "market" }
+      ],
+      "next": "s2"
+    },
+    {
+      "id": "s2",
+      "place": "city",
+      "goal": "Listen without going closer",
+      "narration": "The city park trees sway. The stranger stands between the park and the street.",
+      "characters": [
+        { "name": "the thief", "spot": "city_park", "state": "waving" },
+        { "name": "Bilal", "spot": "street", "state": "worried" }
+      ],
+      "dialogue": [
+        { "speaker": "the thief", "text": "Hey kids — help me with this heavy bag? Just here." },
+        { "speaker": "Bilal", "text": "Abbu said never go off the street alone." },
+        { "speaker": "hero", "text": "We do not know you. We are buying bread." },
+        { "speaker": "the thief", "text": "Come on. I will give you coins. Quick." },
+        { "speaker": "Bilal", "text": "Coins are not on Abbu's list. Yusuf, what now?" },
+        { "speaker": "hero", "text": "My legs want to run, but we need a grown-up." }
+      ],
+      "steps": [
+        { "type": "talk", "character": "Bilal" },
+        { "type": "wave", "character": "Uncle Jameel" }
+      ],
+      "next": "s3"
+    },
+    {
+      "id": "s3",
+      "place": "city",
+      "goal": "Pick a safe way to get help",
+      "is_twist": true,
+      "narration": "The man's bag has no bread label — nothing like Uncle Jameel's stack. He steps toward the alley shadow.",
+      "characters": [
+        { "name": "the thief", "spot": "street", "state": "pushy" },
+        { "name": "Uncle Jameel", "spot": "market", "state": "alert" },
+        { "name": "Bilal", "spot": "street", "state": "scared" }
+      ],
+      "dialogue": [
+        { "speaker": "the thief", "text": "Do not shout. Just take the bag to the corner." },
+        { "speaker": "Bilal", "text": "I want Uncle Jameel to see us." },
+        { "speaker": "Uncle Jameel", "text": "Yusuf! Bilal! Stay by my door." },
+        { "speaker": "hero", "text": "Adults we trust are close. I choose help." }
+      ],
+      "steps": [
+        {
+          "type": "choice",
+          "prompt": "How do you stay safe?",
+          "text": "How do you stay safe?",
+          "options": [
+            {
+              "id": "shop",
+              "text": "Walk quickly to Uncle Jameel at the safe shop",
+              "next": "s4_shop",
+              "points": { "helping": 3 },
+              "set": { "courage": 2 },
+              "response": "You grab Bilal's sleeve and move toward the market light."
+            },
+            {
+              "id": "call_abbu",
+              "text": "Call Abbu on the phone and stay in the open street",
+              "next": "s4_abbu",
+              "points": { "helping": 3 },
+              "set": { "trust": 2 },
+              "response": "Your fingers find Abbu's name fast."
+            },
+            {
+              "id": "freeze_listen",
+              "text": "Stay still and listen — maybe he really needs help",
+              "next": "s4_listen",
+              "points": { "helping": 1 },
+              "set": {},
+              "response": "The man's smile does not reach his eyes."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s4_shop",
+      "place": "city",
+      "goal": "Stand where Uncle Jameel can see you",
+      "characters": [
+        { "name": "Uncle Jameel", "spot": "safe_shop", "state": "firm" },
+        { "name": "the thief", "spot": "street", "state": "leaving" },
+        { "name": "Bilal", "spot": "market", "state": "relieved" }
+      ],
+      "dialogue": [
+        { "speaker": "hero", "text": "Uncle Jameel, that man asked us to carry a strange bag." },
+        { "speaker": "Uncle Jameel", "text": "Good boys. You came where I can see you." },
+        { "speaker": "Bilal", "text": "He walked away fast when you called." },
+        { "speaker": "Uncle Jameel", "text": "I will watch until Abbu comes. Bread is on the house today." },
+        { "speaker": "hero", "text": "Shukriya. Telling an adult felt brave, not babyish." },
+        { "speaker": "Abbu", "text": "I am here, Beta. You did the right thing." }
+      ],
+      "steps": [
+        { "type": "go_to", "spot": "market" },
+        { "type": "talk", "character": "Uncle Jameel" },
+        {
+          "type": "narrate",
+          "text": "Inside the shop, the street noise fades. Your hands still shake a little — but you are safe."
+        }
+      ],
+      "is_ending": true
+    },
+    {
+      "id": "s4_abbu",
+      "place": "city",
+      "goal": "Talk to Abbu where people can see",
+      "characters": [
+        { "name": "Abbu", "spot": "city_street", "state": "steady" },
+        { "name": "Bilal", "spot": "street", "state": "safe" },
+        { "name": "the thief", "spot": "city_park", "state": "gone" }
+      ],
+      "dialogue": [
+        { "speaker": "hero", "text": "Abbu, a stranger wanted us off the street. We did not go." },
+        { "speaker": "Abbu", "text": "Listen on speaker, Uncle Jameel. I am two minutes away." },
+        { "speaker": "Uncle Jameel", "text": "They are with me now. The man left toward the park." },
+        { "speaker": "Bilal", "text": "Yusuf called you fast. I felt better." },
+        { "speaker": "Abbu", "text": "MashaAllah. Asking for help protects you both." },
+        { "speaker": "hero", "text": "Rules are not just words — they are a shield." }
+      ],
+      "steps": [
+        { "type": "talk", "character": "Abbu", "hint": "Phone call with Abbu" },
+        {
+          "type": "narrate",
+          "text": "Abbu arrives, bread in hand later, proud eyes now. The scary man is gone."
+        }
+      ],
+      "is_ending": true
+    },
+    {
+      "id": "s4_listen",
+      "place": "city",
+      "goal": "Step back toward trusted adults",
+      "characters": [
+        { "name": "Uncle Jameel", "spot": "market", "state": "protective" },
+        { "name": "the thief", "spot": "street", "state": "angry" },
+        { "name": "Bilal", "spot": "street", "state": "shaken" }
+      ],
+      "dialogue": [
+        { "speaker": "the thief", "text": "Fine — stay there. Waste of time." },
+        { "speaker": "Bilal", "text": "Yusuf, he is leaving. Let us go to the shop now!" },
+        { "speaker": "hero", "text": "I waited too long. Sorry, Bilal." },
+        { "speaker": "Uncle Jameel", "text": "Come inside. You are safe. Next time, move sooner." },
+        { "speaker": "Abbu", "text": "You are not in trouble. You learned." },
+        { "speaker": "hero", "text": "Strangers who rush kids are not my job to help alone." }
+      ],
+      "steps": [
+        { "type": "go_to", "spot": "safe_shop" },
+        { "type": "talk", "character": "Uncle Jameel" },
+        {
+          "type": "narrate",
+          "text": "Bread warms your hands. You practice in your head: adult first, always."
+        }
+      ],
+      "is_ending": true
+    }
+  ],
+  "endings": [
+    {
+      "id": "shop",
+      "title": "Shop light",
+      "summary": "You reached Uncle Jameel. He watched you until Abbu came.",
+      "reflection": "Running toward a trusted adult is brave, not rude.",
+      "text": "The market felt like a safe island on the street."
+    },
+    {
+      "id": "abbu",
+      "title": "Abbu's voice",
+      "summary": "You called Abbu and stayed in the open with Bilal.",
+      "reflection": "Phones are for asking help — use them without shame.",
+      "text": "Abbu said he is proud you followed the rules."
+    },
+    {
+      "id": "listen",
+      "title": "Second chance",
+      "summary": "You paused too long, then moved to Uncle Jameel with Bilal.",
+      "reflection": "Kindness to strangers has limits — grown-ups handle strange bags.",
+      "text": "Next time your feet will move faster toward help."
+    }
+  ],
+  "reflection_question": "Who is on your list of adults you can run to in the city?",
+  "parent_note": "Yusuf practised staying safe: telling Uncle Jameel and Abbu when a stranger pushed too close."
+}

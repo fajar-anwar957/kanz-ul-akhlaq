@@ -1,0 +1,417 @@
+{
+ "version": 1,
+ "note": "Small story objects. The game spawns them at a story spot; the hero can pick them up, carry, give and place them.",
+ "props": [
+  {
+   "id": "book",
+   "name": "Book",
+   "file": "props/book.glb",
+   "size_m": [
+    0.151,
+    0.21,
+    0.03
+   ],
+   "found_in": "bookcase, desks",
+   "actions": [
+    "pick_up",
+    "carry",
+    "give",
+    "place",
+    "look"
+   ]
+  },
+  {
+   "id": "cake_slice",
+   "name": "Slice of cake",
+   "file": "props/cake_slice.glb",
+   "size_m": [
+    0.24,
+    0.24,
+    0.105
+   ],
+   "found_in": "kitchen, living room",
+   "actions": [
+    "pick_up",
+    "carry",
+    "give",
+    "place",
+    "look"
+   ]
+  },
+  {
+   "id": "coins",
+   "name": "Coins",
+   "file": "props/coins.glb",
+   "size_m": [
+    0.048,
+    0.024,
+    0.015
+   ],
+   "found_in": "shop counter",
+   "actions": [
+    "pick_up",
+    "carry",
+    "give",
+    "place",
+    "look"
+   ]
+  },
+  {
+   "id": "dustbin",
+   "name": "Dustbin",
+   "file": "props/dustbin.glb",
+   "size_m": [
+    0.5,
+    0.5,
+    0.64
+   ],
+   "found_in": "park, street, kitchen, classroom",
+   "actions": [
+    "place_item_in",
+    "look"
+   ]
+  },
+  {
+   "id": "egg",
+   "name": "Egg",
+   "file": "props/egg.glb",
+   "size_m": [
+    0.05,
+    0.05,
+    0.065
+   ],
+   "found_in": "yard coop",
+   "actions": [
+    "pick_up",
+    "carry",
+    "give",
+    "place",
+    "look"
+   ]
+  },
+  {
+   "id": "egg_basket",
+   "name": "Egg basket",
+   "file": "props/egg_basket.glb",
+   "size_m": [
+    0.26,
+    0.26,
+    0.308
+   ],
+   "found_in": "yard, kitchen",
+   "actions": [
+    "pick_up",
+    "carry",
+    "give",
+    "place",
+    "look"
+   ]
+  },
+  {
+   "id": "flower_pot",
+   "name": "Flower pot",
+   "file": "props/flower_pot.glb",
+   "size_m": [
+    0.18,
+    0.18,
+    0.285
+   ],
+   "found_in": "yard, living room",
+   "actions": [
+    "pick_up",
+    "carry",
+    "give",
+    "place",
+    "look"
+   ]
+  },
+  {
+   "id": "football",
+   "name": "Football",
+   "file": "props/football.glb",
+   "size_m": [
+    0.22,
+    0.22,
+    0.224
+   ],
+   "found_in": "park, yard, school yard",
+   "actions": [
+    "pick_up",
+    "carry",
+    "give",
+    "place",
+    "look"
+   ]
+  },
+  {
+   "id": "glasses",
+   "name": "Dada Jan's glasses",
+   "file": "props/glasses.glb",
+   "size_m": [
+    0.12,
+    0.123,
+    0.056
+   ],
+   "found_in": "living room, family rooms",
+   "actions": [
+    "pick_up",
+    "carry",
+    "give",
+    "place",
+    "look"
+   ]
+  },
+  {
+   "id": "grain_bag",
+   "name": "Bag of grain",
+   "file": "props/grain_bag.glb",
+   "size_m": [
+    0.27,
+    0.21,
+    0.39
+   ],
+   "found_in": "yard",
+   "actions": [
+    "pick_up",
+    "carry",
+    "give",
+    "place",
+    "look"
+   ]
+  },
+  {
+   "id": "litter_bottle",
+   "name": "Empty bottle",
+   "file": "props/litter_bottle.glb",
+   "size_m": [
+    0.118,
+    0.171,
+    0.137
+   ],
+   "found_in": "park, street",
+   "actions": [
+    "pick_up",
+    "carry",
+    "give",
+    "place",
+    "look"
+   ]
+  },
+  {
+   "id": "litter_paper",
+   "name": "Crumpled paper",
+   "file": "props/litter_paper.glb",
+   "size_m": [
+    0.089,
+    0.085,
+    0.076
+   ],
+   "found_in": "park, yard, street",
+   "actions": [
+    "pick_up",
+    "carry",
+    "give",
+    "place",
+    "look"
+   ]
+  },
+  {
+   "id": "litter_wrapper",
+   "name": "Sweet wrapper",
+   "file": "props/litter_wrapper.glb",
+   "size_m": [
+    0.1,
+    0.05,
+    0.012
+   ],
+   "found_in": "park, street, classroom",
+   "actions": [
+    "pick_up",
+    "carry",
+    "give",
+    "place",
+    "look"
+   ]
+  },
+  {
+   "id": "pencil",
+   "name": "Pencil",
+   "file": "props/pencil.glb",
+   "size_m": [
+    0.013,
+    0.15,
+    0.181
+   ],
+   "found_in": "school, bedroom desk",
+   "actions": [
+    "pick_up",
+    "carry",
+    "give",
+    "place",
+    "look"
+   ]
+  },
+  {
+   "id": "plate",
+   "name": "Plate",
+   "file": "props/plate.glb",
+   "size_m": [
+    0.24,
+    0.24,
+    0.02
+   ],
+   "found_in": "kitchen",
+   "actions": [
+    "pick_up",
+    "carry",
+    "give",
+    "place",
+    "look"
+   ]
+  },
+  {
+   "id": "prayer_cap",
+   "name": "Prayer cap",
+   "file": "props/prayer_cap.glb",
+   "size_m": [
+    0.2,
+    0.2,
+    0.12
+   ],
+   "found_in": "mosque, home",
+   "actions": [
+    "pick_up",
+    "carry",
+    "give",
+    "place",
+    "look"
+   ]
+  },
+  {
+   "id": "school_bag",
+   "name": "School bag",
+   "file": "props/school_bag.glb",
+   "size_m": [
+    0.3,
+    0.17,
+    0.462
+   ],
+   "found_in": "school desks, bedroom",
+   "actions": [
+    "pick_up",
+    "carry",
+    "give",
+    "place",
+    "look"
+   ]
+  },
+  {
+   "id": "tea_cup",
+   "name": "Cup of tea",
+   "file": "props/tea_cup.glb",
+   "size_m": [
+    0.117,
+    0.08,
+    0.09
+   ],
+   "found_in": "kitchen, living room",
+   "actions": [
+    "pick_up",
+    "carry",
+    "give",
+    "place",
+    "look"
+   ]
+  },
+  {
+   "id": "teddy",
+   "name": "Teddy bear",
+   "file": "props/teddy.glb",
+   "size_m": [
+    0.16,
+    0.139,
+    0.28
+   ],
+   "found_in": "bedroom",
+   "actions": [
+    "pick_up",
+    "carry",
+    "give",
+    "place",
+    "look"
+   ]
+  },
+  {
+   "id": "toy_car",
+   "name": "Toy car",
+   "file": "props/toy_car.glb",
+   "size_m": [
+    0.16,
+    0.102,
+    0.1
+   ],
+   "found_in": "bedroom, living room",
+   "actions": [
+    "pick_up",
+    "carry",
+    "give",
+    "place",
+    "look"
+   ]
+  },
+  {
+   "id": "wallet",
+   "name": "Wallet",
+   "file": "props/wallet.glb",
+   "size_m": [
+    0.11,
+    0.02,
+    0.08
+   ],
+   "found_in": "street, shop",
+   "actions": [
+    "pick_up",
+    "carry",
+    "give",
+    "place",
+    "look"
+   ]
+  },
+  {
+   "id": "water_bucket",
+   "name": "Water bucket",
+   "file": "props/water_bucket.glb",
+   "size_m": [
+    0.3,
+    0.312,
+    0.436
+   ],
+   "found_in": "yard, kitchen sink",
+   "actions": [
+    "pick_up",
+    "carry",
+    "give",
+    "place",
+    "look"
+   ]
+  },
+  {
+   "id": "watering_can",
+   "name": "Watering can",
+   "file": "props/watering_can.glb",
+   "size_m": [
+    0.319,
+    0.18,
+    0.237
+   ],
+   "found_in": "yard, garden",
+   "actions": [
+    "pick_up",
+    "carry",
+    "give",
+    "place",
+    "look"
+   ]
+  }
+ ]
+}
