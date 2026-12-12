@@ -13,8 +13,6 @@ const files: Record<SoundName, string> = {
 
 const cache = new Map<SoundName, Howl>()
 const ready = new Map<SoundName, boolean>()
-let music: Howl | null = null
-let musicOk = false
 
 function make(src: string, loop = false, volume = 0.55): Howl {
   return new Howl({
@@ -49,34 +47,15 @@ export function play(name: SoundName): void {
   }
 }
 
+/** Background tune removed from the kids app. */
 export function startMusic(): void {
-  try {
-    if (!useSettings.getState().music) return
-    if (!music) {
-      music = make('/audio/music.wav', true, 0.12)
-      music.on('load', () => {
-        musicOk = true
-      })
-      music.on('loaderror', () => {
-        musicOk = false
-      })
-    }
-    if (musicOk === false && music.state() === 'unloaded') return
-    if (!music.playing()) music.play()
-  } catch {
-    /* music is optional */
-  }
+  /* no-op: music.wav deleted */
 }
 
 export function stopMusic(): void {
-  try {
-    music?.stop()
-  } catch {
-    /* ignore */
-  }
+  /* no-op */
 }
 
-export function syncMusic(home: boolean): void {
-  if (home && useSettings.getState().music) startMusic()
-  else stopMusic()
+export function syncMusic(_home: boolean): void {
+  /* no-op */
 }

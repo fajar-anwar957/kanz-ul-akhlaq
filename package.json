@@ -10,6 +10,8 @@
     "predev": "npm run export-menu && npm run sync-fallbacks && npm run world-index",
     "prebuild": "npm run export-menu && npm run sync-fallbacks && npm run world-index",
     "dev": "vite",
+    "start": "start.bat",
+    "start:all": "start.bat",
     "build": "tsc && vite build",
     "preview": "vite preview",
     "sort-worlds": "node scripts/sort-worlds.mjs",

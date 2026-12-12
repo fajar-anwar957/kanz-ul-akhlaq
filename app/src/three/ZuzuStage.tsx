@@ -19,6 +19,8 @@ type Props = {
   className?: string
   /** Transparent canvas — no stage plate / solid backdrop (for free-floating companion). */
   transparent?: boolean
+  /** Sharper WebGL in Chrome (higher DPR + antialias). Use on onboarding. */
+  crisp?: boolean
 }
 
 const CAMERA: Record<Size, { position: [number, number, number]; lookAt: [number, number, number]; fov: number }> = {
@@ -51,6 +53,7 @@ export function ZuzuStage({
   onTap,
   className = '',
   transparent = false,
+  crisp = false,
 }: Props) {
   const [hidden, setHidden] = useState(typeof document !== 'undefined' ? document.hidden : false)
   const cam = CAMERA[size]
@@ -62,6 +65,10 @@ export function ZuzuStage({
     [gesture, mood],
   )
   const frameloop = hidden ? 'never' : animating ? 'always' : 'demand'
+  const dprMax = crisp
+    ? Math.min(typeof window !== 'undefined' ? window.devicePixelRatio || 2 : 2, 2.5)
+    : quality.dprMax
+  const useAA = crisp ? true : quality.antialias
 
   useEffect(() => {
     const onVis = () => setHidden(document.hidden)
@@ -70,21 +77,22 @@ export function ZuzuStage({
   }, [])
 
   return (
-    <div className={`stage stage-${size} zuzu-stage${transparent ? ' zuzu-stage--clear' : ''} ${className}`.trim()}>
+    <div className={`stage stage-${size} zuzu-stage${transparent ? ' zuzu-stage--clear' : ''}${crisp ? ' zuzu-stage--crisp' : ''} ${className}`.trim()}>
       <Canvas
         shadows={false}
-        dpr={[quality.dprMin, quality.dprMax]}
+        dpr={[1, dprMax]}
         frameloop={frameloop}
         gl={{
-          antialias: quality.antialias,
+          antialias: useAA,
           alpha: transparent,
-          premultipliedAlpha: transparent,
+          // Chrome blurs transparent canvases with premultiplied alpha — keep false when crisp.
+          premultipliedAlpha: transparent && !crisp,
           powerPreference: 'high-performance',
-          toneMappingExposure: transparent ? 1.25 : 1.45,
+          toneMappingExposure: transparent ? 1.2 : 1.45,
         }}
         camera={{ position: cam.position, fov: cam.fov, near: 0.1, far: 40 }}
         onCreated={({ gl }) => {
-          gl.toneMappingExposure = transparent ? 1.2 : 1.35
+          gl.toneMappingExposure = transparent ? (crisp ? 1.15 : 1.2) : 1.35
           if (transparent) {
             gl.setClearColor(0x000000, 0)
           }

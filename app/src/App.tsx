@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { ZuzuCompanion } from './design/ZuzuCompanion'
 import { ZuzuChatTab } from './design/ZuzuChatTab'
+import { ThemedBack } from './design/ThemedBack'
 import { useProfile } from './state/profile'
 import { useSettings } from './state/settings'
 import { useBillu } from './state/billu'
@@ -21,6 +22,7 @@ import { BilluScreen } from './screens/billu/Billu'
 import { RoomScreen, GardenScreen, ShopScreen } from './screens/room/Decor'
 import { StoryScreen } from './screens/story/Story'
 import { LibraryStoriesScreen } from './screens/stories/LibraryStories'
+import { LibraryStoryPlayScreen } from './screens/stories/LibraryStoryPlay'
 import { ParentSetupScreen } from './screens/parent/ParentSetup'
 import { PrayersScreen } from './screens/prayers/Prayers'
 import { NightScreen } from './screens/night/Night'
@@ -103,6 +105,7 @@ export function App() {
           <Route path="/shop" element={<ShopScreen />} />
           <Route path="/story" element={<StoryScreen />} />
           <Route path="/stories" element={<LibraryStoriesScreen />} />
+          <Route path="/stories/:storyId" element={<LibraryStoryPlayScreen />} />
           <Route path="/parent-setup" element={<ParentSetupScreen />} />
           <Route path="/prayers" element={<PrayersScreen />} />
           <Route path="/night" element={<NightScreen />} />
@@ -112,6 +115,7 @@ export function App() {
           <Route path="/thinking" element={<ThinkingScreen />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
+        <ThemedBack />
         <ZuzuCompanion />
         <ZuzuChatTab />
         <Lock />

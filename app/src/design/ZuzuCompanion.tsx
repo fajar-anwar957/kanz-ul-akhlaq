@@ -24,6 +24,8 @@ export function ZuzuCompanion() {
   const mode = useMemo(() => {
     const path = location.pathname
     if (path === '/' || path.startsWith('/onboarding') || path.startsWith('/dev')) return 'hidden' as const
+    // Full-screen 3D story embed — keep Zuzu off the canvas.
+    if (/^\/stories\/[^/]+/.test(path)) return 'hidden' as const
     if (path.startsWith('/play/')) return 'game' as const
     if (path.startsWith('/world/')) return 'world' as const
     if (path.startsWith('/missions') || path === '/play') return 'rail' as const

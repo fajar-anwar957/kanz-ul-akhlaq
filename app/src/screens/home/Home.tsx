@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ScreenShell } from '../../design/ScreenShell'
 import { WorldHUD } from '../../design/WorldHUD'
+import { HubQuickGates } from '../../design/HubQuickGates'
 import { Button } from '../../design/Button'
 import type { MascotGesture } from '../../three/Mascot3D'
 import { ZuzuStage } from '../../three/ZuzuStage'
@@ -180,6 +181,7 @@ export function Home() {
       <div className="hub">
         <div className="hub-top">
           <WorldHUD />
+          <HubQuickGates />
         </div>
 
         <div className="hub-map" aria-label="Neighbourhood world">

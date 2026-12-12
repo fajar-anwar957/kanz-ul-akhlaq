@@ -4,13 +4,23 @@ A mobile first web app for children aged 5 to 12. Yusuf (or Mariyam) and Billu t
 
 The app works with the local agent off. If `http://localhost:8000` is up, plans, reports, and the thinking log get smarter. If it is not, the same screens use the banks in `src/data`.
 
-## Run
+## Run (one command)
 
-1. In `agent/`, start the API if you want the online path: `python3 api.py` (port 8000).
-2. In `app/`: `npm install` once, then `npm run dev`.
-3. Open `http://localhost:5180`.
+From the Gamist repo root:
 
-`start.bat` in the repo root also starts the agent, the original game, and this kids app, then opens port 5180.
+```bash
+.\start.bat
+```
+
+or:
+
+```bash
+npm start
+```
+
+That starts the agent (port 8000) and this kids app together, then opens **one link**: `http://localhost:5180`.
+
+Manual (two terminals) still works: `cd agent && python api.py`, then `cd app && npm install && npm run dev`.
 
 Hadith text is shown only when an entry in `agent/library/hadith_bank.json` has `"verified": true`. The current bank has none verified, so the card stays hidden. The app never writes a hadith.
 

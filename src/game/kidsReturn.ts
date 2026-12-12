@@ -25,5 +25,17 @@ export function getKidsReturnUrl(): string | null {
 
 export function goKidsReturn(): void {
   if (!kidsReturnUrl) return
+  // Embedded in the kids app iframe — ask the parent to leave the story URL.
+  try {
+    if (window.parent && window.parent !== window) {
+      window.parent.postMessage(
+        { type: 'kanz-story-done', returnUrl: kidsReturnUrl },
+        '*',
+      )
+      return
+    }
+  } catch {
+    /* ignore cross-origin */
+  }
   window.location.href = kidsReturnUrl
 }

@@ -39,6 +39,9 @@ import { buildActionTestRecipe } from './agent/actionTestRecipes'
 import { isAllowedReturnUrl, setKidsReturnUrl } from './game/kidsReturn'
 
 async function main(): Promise<void> {
+  if (new URLSearchParams(window.location.search).get('embed') === '1') {
+    document.body.classList.add('kanz-embed')
+  }
   const canvas = document.querySelector<HTMLCanvasElement>('#game-canvas')
   const uiRoot = document.querySelector<HTMLElement>('#ui-root')
   if (!canvas || !uiRoot) throw new Error('Missing #game-canvas or #ui-root')
@@ -1080,6 +1083,8 @@ async function main(): Promise<void> {
     const ret = params.get('return')
     const returnUrl = ret && isAllowedReturnUrl(ret) ? ret : null
     setKidsReturnUrl(returnUrl)
+    // Kids-app iframe: fill the viewport (no cinematic black bars).
+    document.body.classList.toggle('kanz-embed', params.get('embed') === '1')
     return { episode, returnUrl }
   }
 

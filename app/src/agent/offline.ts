@@ -105,6 +105,61 @@ function placeFromEpisode(ep: Record<string, unknown>): string {
   return 'home_room'
 }
 
+function episodeToStory(ep: Record<string, unknown>, heroName: string, valueOverride?: string): Story | null {
+  if (typeof ep.episode_id !== 'string' || typeof ep.title !== 'string') return null
+  const lines: string[] = []
+  pullText(ep, lines)
+  const unique = [...new Set(lines)].slice(0, 8)
+  if (unique.length < 3) return null
+  const place = placeFromEpisode(ep)
+  const value = valueOverride ?? (typeof ep.value === 'string' ? ep.value : 'kindness')
+  const name = heroName || 'friend'
+  return sanitizeStory({
+    story_id: String(ep.episode_id),
+    title: String(ep.title),
+    value,
+    pages: [
+      { shot: 'establish_zoom_in', place, hero_mood: 'talk', pet_mood: 'idle', line: unique[0].replaceAll('hero', name), sfx: null, choice: null },
+      { shot: 'two_shot', place, hero_mood: 'think', pet_mood: 'happy', line: unique[1], sfx: null, choice: null },
+      {
+        shot: 'choice_freeze',
+        place,
+        hero_mood: 'think',
+        pet_mood: 'think',
+        line: unique[1],
+        sfx: null,
+        choice: {
+          prompt: 'What would you do?',
+          options: [
+            { text: 'Be kind and honest', next_page: 3 },
+            { text: 'Stop and think first', next_page: 4 },
+          ],
+        },
+      },
+      { shot: 'hero_walks_in_left', place, hero_mood: 'happy', pet_mood: 'happy', line: unique[2], sfx: null, choice: null },
+      { shot: 'thinking_pause', place, hero_mood: 'think', pet_mood: null, line: unique[Math.min(3, unique.length - 1)], sfx: null, choice: null },
+      { shot: 'celebrate_confetti', place, hero_mood: 'cheer', pet_mood: 'cheer', line: unique[unique.length - 1], sfx: 'success', choice: null },
+    ],
+    quiz: [
+      { q: `What matters most in ${String(ep.title)}?`, options: ['Kindness and truth', 'Hiding', 'Blaming'], answer: 0 },
+      { q: 'Who can help?', options: ['Family', 'A stranger online', 'Nobody'], answer: 0 },
+      { q: 'How should we finish?', options: ['With a gentle heart', 'With anger', 'By walking away'], answer: 0 },
+    ],
+  })
+}
+
+/** Play a library episode inside the kids app (same origin / same port). */
+export function storyFromEpisodeId(episodeId: string, heroName: string): Story | null {
+  for (const mod of Object.values(episodeModules)) {
+    const raw = mod.default
+    if (!raw || typeof raw !== 'object') continue
+    const ep = raw as Record<string, unknown>
+    if (ep.episode_id !== episodeId) continue
+    return episodeToStory(ep, heroName)
+  }
+  return null
+}
+
 export function storyFromLibrary(child: Child, value: string, lang: Lang, seed: string): Story | null {
   if (lang !== 'en') return null
   const stories: Story[] = []
@@ -112,46 +167,9 @@ export function storyFromLibrary(child: Child, value: string, lang: Lang, seed: 
     const raw = mod.default
     if (!raw || typeof raw !== 'object') return
     const ep = raw as Record<string, unknown>
-    if (typeof ep.episode_id !== 'string' || typeof ep.title !== 'string') return
     if (typeof ep.value === 'string' && ep.value !== value) return
-    const lines: string[] = []
-    pullText(ep, lines)
-    const unique = [...new Set(lines)].slice(0, 8)
-    if (unique.length < 3) return
-    const place = placeFromEpisode(ep)
-    const name = child.name
-    stories.push(sanitizeStory({
-      story_id: String(ep.episode_id),
-      title: String(ep.title),
-      value,
-      pages: [
-        { shot: 'establish_zoom_in', place, hero_mood: 'talk', pet_mood: 'idle', line: unique[0].replaceAll('hero', name), sfx: null, choice: null },
-        { shot: 'two_shot', place, hero_mood: 'think', pet_mood: 'happy', line: unique[1], sfx: null, choice: null },
-        {
-          shot: 'choice_freeze',
-          place,
-          hero_mood: 'think',
-          pet_mood: 'think',
-          line: unique[1],
-          sfx: null,
-          choice: {
-            prompt: 'What would you do?',
-            options: [
-              { text: 'Be kind and honest', next_page: 3 },
-              { text: 'Stop and think first', next_page: 4 },
-            ],
-          },
-        },
-        { shot: 'hero_walks_in_left', place, hero_mood: 'happy', pet_mood: 'happy', line: unique[2], sfx: null, choice: null },
-        { shot: 'thinking_pause', place, hero_mood: 'think', pet_mood: null, line: unique[Math.min(3, unique.length - 1)], sfx: null, choice: null },
-        { shot: 'celebrate_confetti', place, hero_mood: 'cheer', pet_mood: 'cheer', line: unique[unique.length - 1], sfx: 'success', choice: null },
-      ],
-      quiz: [
-        { q: `What matters most in ${String(ep.title)}?`, options: ['Kindness and truth', 'Hiding', 'Blaming'], answer: 0 },
-        { q: 'Who can help?', options: ['Family', 'A stranger online', 'Nobody'], answer: 0 },
-        { q: 'How should we finish?', options: ['With a gentle heart', 'With anger', 'By walking away'], answer: 0 },
-      ],
-    }))
+    const built = episodeToStory(ep, child.name, value)
+    if (built) stories.push(built)
   })
   if (!stories.length) return null
   return stories[hashString(seed) % stories.length] ?? null
