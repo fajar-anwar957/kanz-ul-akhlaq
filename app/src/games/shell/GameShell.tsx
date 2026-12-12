@@ -14,6 +14,7 @@ import { play } from '../../sound'
 import { hapticSuccess, haptic } from '../../haptics'
 import { celebrate } from '../../fx'
 import { stopSpeaking } from '../../speech'
+import { AmbientFx } from './AmbientFx'
 
 function difficultyFor(age: AgeGroup | undefined): 1 | 2 | 3 {
   if (age === '5-6') return 1
@@ -138,9 +139,10 @@ export function GameShell({
       </header>
       {phase === 'intro' ? (
         <div className="game-shell-intro game-stage">
+          <AmbientFx theme="stars" />
           <BilalTalk text={bilalGameIntro(lang, title, rules)} auto onceKey={`game-intro-${gameId}`} />
           <Button
-            className="option-press"
+            className="option-press game-bounce"
             onClick={() => {
               setPhase('play')
               localStorage.setItem(`kanz.tutorial.${gameId}`, '1')

@@ -6,6 +6,7 @@ import '@fontsource/nunito/400.css'
 import '@fontsource/nunito/700.css'
 import '@fontsource/nunito/800.css'
 import './index.css'
+import './zuzuChatInit'
 import { App } from './App'
 
 registerSW({ immediate: true })

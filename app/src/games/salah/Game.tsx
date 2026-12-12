@@ -19,6 +19,7 @@ export function SalahGame() {
     <GameShell gameId="salah" title={t('game_salah')} rules={t('rules_salah')} seconds={100}>
       {(api) => (
         <OrderGame
+          theme="prayer"
           steps={STEPS.slice(0, api.difficulty === 1 ? 5 : api.difficulty === 2 ? 6 : 8)}
           running={api.running}
           onDone={api.finish}

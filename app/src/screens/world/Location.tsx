@@ -5,6 +5,7 @@ import { ScreenShell } from '../../design/ScreenShell'
 import { WorldHUD } from '../../design/WorldHUD'
 import { Button } from '../../design/Button'
 import { PlaceStage } from '../../three/world/PlaceExplore'
+import { ZuzuStage } from '../../three/ZuzuStage'
 import { placeById } from '../../data/mapPlaces'
 import { useProfile } from '../../state/profile'
 import { emptyBag, useRewards } from '../../state/rewards'
@@ -13,6 +14,7 @@ import { useZuzuCompanion } from '../../state/zuzuCompanion'
 import { speakCute } from '../../speech'
 import { play } from '../../sound'
 import { haptic } from '../../haptics'
+import { openZuzuChat } from '../../lib/openZuzuChat'
 import { celebrate } from '../../fx'
 import { useT } from '../../i18n'
 
@@ -29,6 +31,9 @@ export function LocationScreen() {
   const bag = useMemo(() => ({ ...emptyBag(), ...rawBag }), [rawBag])
   const setHeroMood = useMood((state) => state.setHero)
   const reactZuzu = useZuzuCompanion((state) => state.react)
+  const zuzuSpeaking = useZuzuCompanion((state) => state.speaking)
+  const zuzuGesture = useZuzuCompanion((state) => state.gesture)
+  const zuzuMood = useZuzuCompanion((state) => state.mood)
   const [cheering, setCheering] = useState(true)
   const [found, setFound] = useState<string[]>([])
   const [line, setLine] = useState('')
@@ -148,9 +153,20 @@ export function LocationScreen() {
             <strong>{place.label}</strong>
           </motion.div>
 
-          <div className="loc-bubble">
-            <img src={`/portraits/${child.hero === 'mariyam' ? 'mariyam' : 'yusuf'}_talk.svg`} alt="" />
-            <p>{line}</p>
+          <div className={`loc-bubble${zuzuSpeaking ? ' is-talking' : ''}`} aria-label="Zuzu">
+            <div className="loc-bubble-zuzu">
+              <ZuzuStage
+                size="sm"
+                transparent
+                mood={zuzuSpeaking ? 'talk' : cheering ? 'cheer' : zuzuMood}
+                gesture={zuzuSpeaking ? 'talk' : cheering ? 'wave' : zuzuGesture}
+                onTap={() => openZuzuChat('wave')}
+              />
+            </div>
+            <p>
+              <strong>Zuzu</strong>
+              <span>{line}</span>
+            </p>
           </div>
 
           <div className="loc-spots">

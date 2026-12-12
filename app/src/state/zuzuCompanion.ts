@@ -22,12 +22,16 @@ type ZuzuCompanionState = {
   speaking: boolean
   /** Brief flash for CSS feedback near the companion / game stage. */
   flash: 'none' | 'good' | 'bad' | 'reward'
+  chatOpen: boolean
   setSpeaking: (speaking: boolean) => void
   setGesture: (gesture: ZuzuGesture, holdMs?: number) => void
   setMood: (mood: Mood) => void
   react: (kind: ZuzuReact, holdMs?: number) => void
   setFlash: (flash: ZuzuCompanionState['flash'], holdMs?: number) => void
   resetIdle: () => void
+  openChat: () => void
+  closeChat: () => void
+  toggleChat: () => void
 }
 
 let gestureTimer = 0
@@ -52,6 +56,11 @@ export const useZuzuCompanion = create<ZuzuCompanionState>()((set, get) => ({
   mood: 'idle',
   speaking: false,
   flash: 'none',
+  chatOpen: false,
+
+  openChat: () => set({ chatOpen: true }),
+  closeChat: () => set({ chatOpen: false }),
+  toggleChat: () => set({ chatOpen: !get().chatOpen }),
 
   setSpeaking: (speaking) => {
     if (speaking) {

@@ -40,7 +40,7 @@
   {
    "id": "bilal_bag",
    "prop": "school_bag",
-   "at": "desk_row_4"
+   "at": "school_desk_1006"
   },
   {
    "id": "wrapper_clue",
@@ -216,7 +216,7 @@
      "correct": "school_desk_1006",
      "clues": [
       {
-       "at": "desk_row_2",
+       "at": "school_teacher_desk",
        "text": "Pencil shavings! Someone sharpened a pencil here, then walked towards the back rows."
       },
       {
@@ -234,10 +234,6 @@
      "object": "school_desk_1006",
      "reveal_text": "The pink pencil is inside Bilal's bag! It has been sharpened very nicely.",
      "prop": "bilal_bag"
-    },
-    {
-     "type": "pick_up",
-     "item": "shamma_pencil"
     }
    ],
    "activity_zone": "school_desk_area"

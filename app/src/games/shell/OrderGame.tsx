@@ -4,6 +4,7 @@ import { useT } from '../../i18n'
 import { useZuzuCompanion } from '../../state/zuzuCompanion'
 import { play } from '../../sound'
 import { haptic } from '../../haptics'
+import { AmbientFx } from './AmbientFx'
 
 export type Step = { id: string; label: string; art: string }
 
@@ -12,11 +13,13 @@ export function OrderGame({
   running,
   onDone,
   onFeedback,
+  theme = 'water',
 }: {
   steps: Step[]
   running: boolean
   onDone: (stars: Stars) => void
   onFeedback?: (ok: boolean) => void
+  theme?: 'water' | 'prayer'
 }) {
   const { t } = useT()
   const reactZuzu = useZuzuCompanion((state) => state.react)
@@ -58,28 +61,39 @@ export function OrderGame({
   }
 
   return (
-    <div className="stack">
+    <div className={`stack order-game order-game--${theme}`}>
+      <AmbientFx theme={theme} />
       <p className="tiny">{t('order_hint')}</p>
-      <div className="stack">
+      <div className="stack order-slots">
         {placed.map((item, index) => (
           <button
             key={steps[index]?.id ?? index}
             type="button"
-            className={`step-card${popSlot === index ? ' step-card--pop' : ''}${item && item.id === steps[index]?.id ? ' step-card--good' : ''}${item && item.id !== steps[index]?.id ? ' step-card--maybe' : ''}`}
+            className={`step-card step-card--${theme}${popSlot === index ? ' step-card--pop' : ''}${item && item.id === steps[index]?.id ? ' step-card--good' : ''}${item && item.id !== steps[index]?.id ? ' step-card--maybe' : ''}${!item ? ' step-card--empty' : ''}`}
             onDragOver={(event) => event.preventDefault()}
             onDrop={() => { if (drag) place(drag, index) }}
             onClick={() => { if (drag) place(drag, index) }}
           >
-            {index + 1}. {item ? `${item.art} ${item.label}` : t('drop_here')}
+            <span className="step-card-glow" aria-hidden />
+            <span className="step-card-num">{index + 1}</span>
+            {item ? (
+              <span className="step-card-art game-float" style={{ animationDelay: `${index * 0.08}s` }}>
+                {item.art}
+              </span>
+            ) : (
+              <span className="step-card-drop">{t('drop_here')}</span>
+            )}
+            {item ? <span className="step-card-label">{item.label}</span> : null}
           </button>
         ))}
       </div>
-      <div className="grid-2">
-        {bank.map((item) => (
+      <div className="grid-2 order-bank">
+        {bank.map((item, index) => (
           <button
             key={item.id}
             type="button"
-            className={`option option-press${drag === item.id ? ' selected' : ''}`}
+            className={`option option-press order-chip order-chip--${theme}${drag === item.id ? ' selected' : ''}`}
+            style={{ animationDelay: `${index * 0.1}s` }}
             draggable
             onDragStart={() => {
               setDrag(item.id)
@@ -90,7 +104,8 @@ export function OrderGame({
               reactZuzu('point')
             }}
           >
-            {item.art} {item.label}
+            <span className="order-chip-art game-wiggle" style={{ animationDelay: `${index * 0.15}s` }}>{item.art}</span>
+            {item.label}
           </button>
         ))}
       </div>

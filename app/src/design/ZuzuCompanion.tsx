@@ -4,6 +4,7 @@ import { ZuzuStage } from '../three/ZuzuStage'
 import { useZuzuCompanion } from '../state/zuzuCompanion'
 import { play } from '../sound'
 import { haptic } from '../haptics'
+import { openZuzuChat } from '../lib/openZuzuChat'
 
 /**
  * Single app-level Zuzu host for activity screens (missions, play, games, world, etc.).
@@ -57,11 +58,7 @@ export function ZuzuCompanion() {
           transparent
           mood={activeMood}
           gesture={activeGesture}
-          onTap={() => {
-            play('tap')
-            haptic(10)
-            react('wave')
-          }}
+          onTap={() => openZuzuChat('wave')}
         />
       </div>
       <p className="zuzu-companion-label">

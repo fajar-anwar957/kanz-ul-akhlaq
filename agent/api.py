@@ -1,3 +1,4 @@
+from __future__ import annotations
 """
 Local FastAPI for the Kanz ul Akhlaq game client.
 
@@ -6,7 +7,6 @@ Run:
     # or: uvicorn api:app --host 0.0.0.0 --port 8000
 """
 
-from __future__ import annotations
 
 import time
 from pathlib import Path

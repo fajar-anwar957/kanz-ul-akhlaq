@@ -1,6 +1,7 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type CSSProperties } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { GameShell } from '../shell/GameShell'
+import { AmbientFx } from '../shell/AmbientFx'
 import { SITUATIONS } from './data'
 import { useT } from '../../i18n'
 import type { Stars } from '../../types'
@@ -64,7 +65,13 @@ function Deck({
   }
 
   return (
-    <div className="stack">
+    <div className="stack good-or-not-stage">
+      <AmbientFx theme="cards" />
+      <div className="good-particles" aria-hidden>
+        {Array.from({ length: 10 }, (_, i) => (
+          <span key={i} className="good-particle game-float" style={{ '--i': i } as CSSProperties} />
+        ))}
+      </div>
       <div className="game-progress" aria-hidden>
         <span style={{ width: `${(index / Math.max(1, cards.length)) * 100}%` }} />
       </div>
@@ -73,15 +80,16 @@ function Deck({
         <motion.div
           key={card.text[lang]}
           className={`good-card${flash === 'good' ? ' good-card--yes' : ''}${flash === 'bad' ? ' good-card--no' : ''}`}
-          initial={{ rotateY: -90, opacity: 0.4, scale: 0.94 }}
+          initial={{ rotateY: -110, opacity: 0, scale: 0.82, y: 28 }}
           animate={{
             rotateY: 0,
             opacity: 1,
-            scale: flash === 'good' ? 1.04 : flash === 'bad' ? 0.98 : 1,
+            scale: flash === 'good' ? 1.06 : flash === 'bad' ? 0.96 : 1,
+            y: 0,
             x: flash === 'bad' ? [0, -8, 8, -6, 6, 0] : 0,
           }}
-          exit={{ rotateY: 90, opacity: 0, scale: 0.92 }}
-          transition={{ duration: 0.32 }}
+          exit={{ rotateY: 100, opacity: 0, scale: 0.88, y: -16 }}
+          transition={{ type: 'spring', stiffness: 260, damping: 22 }}
           drag="x"
           dragConstraints={{ left: 0, right: 0 }}
           onDragEnd={(_, info) => {
@@ -89,6 +97,7 @@ function Deck({
             if (info.offset.x < -80) answer(false)
           }}
         >
+          <span className="good-card-shine" aria-hidden />
           <p>{card.text[lang]}</p>
         </motion.div>
       </AnimatePresence>
