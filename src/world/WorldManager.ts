@@ -700,6 +700,11 @@ export class WorldManager {
   }
 
   private refreshDoorOffer(heroPos: THREE.Vector3): void {
+    if (document.body.classList.contains('story-playing')) {
+      this.doorOffer = null
+      this.hideDoorPrompt()
+      return
+    }
     if (this.doorTravelBusy || performance.now() < this.doorTravelCooldownUntil) {
       this.doorOffer = null
       this.hideDoorPrompt()

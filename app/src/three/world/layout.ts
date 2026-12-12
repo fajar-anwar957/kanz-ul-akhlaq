@@ -34,11 +34,11 @@ export const HUB_FRAME = {
 
 /** Family photo: kids in front, taller adults behind so both rows of faces stay in frame. */
 export const HUB_CAST_FRAME = {
-  minX: -1.75,
-  maxX: 1.75,
-  minZ: -1.2,
-  maxZ: 0.95,
-  headY: 1.78,
+  minX: -1.15,
+  maxX: 1.15,
+  minZ: -0.4,
+  maxZ: 0.45,
+  headY: 1.7,
 }
 
 export const PLACE_ORDER: MapPlaceId[] = ['mosque', 'home', 'school', 'park', 'kitchen', 'city', 'yard', 'stories']

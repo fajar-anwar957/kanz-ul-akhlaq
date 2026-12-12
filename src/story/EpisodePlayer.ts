@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import RAPIER from '@dimforge/rapier3d-compat'
 import type { UIController } from '../ui/ui'
 import type { WorldManager } from '../world/WorldManager'
 import type { PlayerController } from '../engine/player'
@@ -117,6 +118,11 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
   let followCharacterId: string | null = null
   let followDest: THREE.Vector3 | null = null
   let talkingCharacterId: string | null = null
+  /** Banner line while Yusuf is walking the room (search, or “Go to Bilal”). */
+  let roamNote = ''
+  let storyBarriers: RAPIER.RigidBody[] = []
+  let pencilBeacon: THREE.Group | null = null
+  let roamBanner: HTMLDivElement | null = null
   let cutsceneSkip = false
   let cutsceneDone: (() => void) | null = null
   let shotElapsed = 0
@@ -416,6 +422,7 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
   }
 
   function storyGoalText(): string {
+    if (roamNote) return roamNote
     if (!episode) return 'Be kind and help!'
     const scene = episode.scenes[sceneIndex]
     const step = scene?.steps?.[stepIndex]
@@ -538,8 +545,12 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
       seen.add(key)
       const spot = resolveSpot(placeId, ch.spot)
       if (!spot) continue
-      let x = spot.x
-      let z = spot.z
+      const foot =
+        /desk/i.test(ch.spot) || floorQuery().blocked(spot.x, spot.z)
+          ? nearestOpenFloor(spot.x, spot.z, /desk/i.test(ch.spot) ? 1.25 : 0)
+          : { x: spot.x, z: spot.z }
+      let x = foot.x
+      let z = foot.z
       // Stand on the floor at the spot. Nudge only when two people share it.
       const blockers: Array<{ x: number; z: number }> = []
       if (hero) blockers.push({ x: hero.x, z: hero.z })
@@ -639,6 +650,28 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
     }
   }
 
+  /** Floor the child can walk on. Desk spots start one step away so nobody stands on the desktop. */
+  function nearestOpenFloor(x: number, z: number, minStep = 0): { x: number; z: number } {
+    const open = (nx: number, nz: number) => {
+      try {
+        return !floorQuery().blocked(nx, nz)
+      } catch {
+        return true
+      }
+    }
+    if (minStep <= 0 && open(x, z)) return { x, z }
+    for (const r of [1.25, 1.6, 2.0, 2.4]) {
+      if (r < minStep) continue
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2
+        const nx = x + Math.cos(a) * r
+        const nz = z + Math.sin(a) * r
+        if (open(nx, nz)) return { x: nx, z: nz }
+      }
+    }
+    return { x: x + Math.max(1.25, minStep), z }
+  }
+
   function standPoint(
     placeId: string,
     spotName: string,
@@ -647,7 +680,16 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
   ): { x: number; y: number; z: number } | null {
     const spot = resolveSpot(placeId, spotName)
     if (!spot) return null
-    const cleared = deps.worldManager.findClearStand({ x: spot.x, y: floorY, z: spot.z })
+    // Desk spots sit in the middle of the desk. Step onto the open floor beside it.
+    const beside = /desk/i.test(spotName)
+    let floorBlocked = false
+    try {
+      floorBlocked = floorQuery().blocked(spot.x, spot.z)
+    } catch {
+      floorBlocked = false
+    }
+    const foot = beside || floorBlocked ? nearestOpenFloor(spot.x, spot.z, beside ? 1.25 : 0) : { x: spot.x, z: spot.z }
+    const cleared = { x: foot.x, y: floorY, z: foot.z }
     // Two people never stand in the same place: step aside to free floor nearby.
     const others: Array<{ x: number; z: number }> = []
     for (const n of npcs.values()) {
@@ -1350,7 +1392,215 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
         }
       }
     }
-    return room
+    const school = schoolClassroomBox()
+    return school ?? room
+  }
+
+  /** School stories stay inside the classroom. The door and the yard are outside this box. */
+  function schoolClassroomBox(): FloorRoom | null {
+    const place = (deps.worldManager.current?.placeId || episode?.place || '').toLowerCase()
+    if (!place.includes('school')) return null
+    const minX = -4.8
+    const maxX = 3.4
+    const minZ = -4.6
+    const maxZ = 2.45
+    return {
+      cx: (minX + maxX) / 2,
+      cz: (minZ + maxZ) / 2,
+      hx: (maxX - minX) / 2,
+      hz: (maxZ - minZ) / 2,
+    }
+  }
+
+  function clearStoryBarriers(): void {
+    const world = deps.worldManager.physics
+    for (const body of storyBarriers) {
+      try {
+        world.removeRigidBody(body)
+      } catch {
+        /* world already dropped it */
+      }
+    }
+    storyBarriers = []
+  }
+
+  /** Desks are solid hurdles. The classroom door is sealed so Yusuf cannot walk outside. */
+  function addClassroomHurdles(): void {
+    clearStoryBarriers()
+    const place = (deps.worldManager.current?.placeId || episode?.place || '').toLowerCase()
+    if (!place.includes('school')) return
+    const world = deps.worldManager.physics
+    const floorY = deps.worldManager.floorY
+    const add = (hx: number, hy: number, hz: number, x: number, z: number) => {
+      const body = world.createRigidBody(RAPIER.RigidBodyDesc.fixed())
+      world.createCollider(
+        RAPIER.ColliderDesc.cuboid(hx, hy, hz).setTranslation(x, floorY + hy, z),
+        body,
+      )
+      storyBarriers.push(body)
+    }
+    // Gaps between the desk rows. The aisles on either side stay open.
+    for (const z of [-2.4, -0.8, 0.8]) add(0.7, 0.6, 0.45, 0.1, z)
+    add(0.7, 0.6, 0.35, 0.1, 2.35)
+    // Doorway, just past the back of the room.
+    add(1.4, 1.2, 0.3, -3.6, 2.9)
+  }
+
+  function placePencilBesideBag(): void {
+    const id = `${episode?.episode_id || ''} ${episode?.title || ''}`.toLowerCase()
+    if (!id.includes('missing_pencil') && !id.includes('missing pencil')) return
+    const bag = storyProps?.get('bilal_bag')
+    const pencil = storyProps?.get('shamma_pencil') || storyProps?.get('pencil')
+    if (!pencil) return
+    const base = bag?.mesh.position
+    if (!base) return
+    const floorY = deps.worldManager.floorY
+    const foot = nearestOpenFloor(base.x + 1.15, base.z)
+    pencil.hiddenIn = null
+    pencil.revealed = true
+    pencil.mesh.visible = true
+    pencil.mesh.position.set(foot.x, floorY, foot.z)
+    pencil.mesh.rotation.set(0, 0.4, Math.PI / 2.4)
+    pencil.mesh.updateMatrixWorld(true)
+    const box = new THREE.Box3().setFromObject(pencil.mesh)
+    const size = box.getSize(new THREE.Vector3())
+    const longest = Math.max(size.x, size.y, size.z, 0.02)
+    const scale = THREE.MathUtils.clamp(0.62 / longest, 1, 14)
+    pencil.mesh.scale.multiplyScalar(scale)
+    pencil.mesh.position.y = floorY + 0.08
+
+    pencilBeacon?.removeFromParent()
+    const beacon = new THREE.Group()
+    beacon.name = 'pencil-beacon'
+    const ring = new THREE.Mesh(
+      new THREE.RingGeometry(0.42, 0.58, 28),
+      new THREE.MeshBasicMaterial({
+        color: 0xffd54f,
+        transparent: true,
+        opacity: 0.9,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+      }),
+    )
+    ring.rotation.x = -Math.PI / 2
+    ring.position.y = 0.04
+    beacon.add(ring)
+    const canvas = document.createElement('canvas')
+    canvas.width = 512
+    canvas.height = 160
+    const ctx = canvas.getContext('2d')
+    if (ctx) {
+      ctx.fillStyle = 'rgba(18, 28, 48, 0.92)'
+      ctx.fillRect(8, 16, 496, 128)
+      ctx.fillStyle = '#ffe082'
+      ctx.font = '800 78px sans-serif'
+      ctx.textAlign = 'center'
+      ctx.textBaseline = 'middle'
+      ctx.fillText('Pencil', 256, 82)
+    }
+    const sprite = new THREE.Sprite(
+      new THREE.SpriteMaterial({
+        map: new THREE.CanvasTexture(canvas),
+        transparent: true,
+        depthTest: false,
+      }),
+    )
+    sprite.scale.set(1.5, 0.48, 1)
+    sprite.position.y = 1.05
+    beacon.add(sprite)
+    beacon.position.set(foot.x, floorY, foot.z)
+    deps.scene.add(beacon)
+    pencilBeacon = beacon
+  }
+
+  function syncRoamBanner(): void {
+    if (!roamBanner) {
+      const el = document.createElement('div')
+      el.id = 'story-roam-note'
+      el.style.cssText = [
+        'position:fixed',
+        'left:50%',
+        'top:76px',
+        'transform:translateX(-50%)',
+        'z-index:40',
+        'max-width:min(680px,92vw)',
+        'padding:16px 26px',
+        'border-radius:20px',
+        'background:rgba(16,24,42,0.92)',
+        'color:#fff8e1',
+        'font:800 26px/1.25 Nunito,Segoe UI,sans-serif',
+        'text-align:center',
+        'pointer-events:none',
+        'box-shadow:0 10px 28px rgba(0,0,0,0.35)',
+        'display:none',
+      ].join(';')
+      document.body.appendChild(el)
+      roamBanner = el
+    }
+    if (roamNote && (phase === 'playing' || phase === 'find')) {
+      roamBanner.textContent = roamNote
+      roamBanner.style.display = 'block'
+    } else {
+      roamBanner.style.display = 'none'
+    }
+  }
+
+  function clearPencilBeacon(): void {
+    pencilBeacon?.removeFromParent()
+    pencilBeacon = null
+  }
+
+  /** Missing Pencil: walk the room, pick up the pencil by the bag, then talk, then choose. */
+  function applyMissingPencilPlay(ep: EpisodeV3): void {
+    const id = `${ep.episode_id || ''} ${ep.recipe_id || ''} ${ep.title || ''}`.toLowerCase()
+    if (!id.includes('missing_pencil') && !id.includes('missing pencil')) return
+    for (const prop of ep.props || []) {
+      if (prop.id === 'shamma_pencil' || prop.prop === 'pencil') prop.at = 'desk_row_4'
+    }
+    const steps = ep.scenes.flatMap((scene) => scene.steps || [])
+    const choice = steps.find((step) => step.type === 'choice')
+    const bilal =
+      steps.find(
+        (step) =>
+          step.type === 'talk' &&
+          /bilal/i.test(`${step.character || ''} ${step.with || ''} ${step.target || ''}`),
+      ) || {
+        type: 'talk' as const,
+        character: 'Bilal',
+        hint: 'Talk to Bilal',
+        lines: [
+          {
+            speaker: 'Bilal',
+            text: "Wait! Please don't tell anyone yet. I can explain...",
+          },
+        ],
+      }
+    ep.scenes = [
+      {
+        id: 's1',
+        goal: 'Walk around the classroom and look for the pencil',
+        steps: [
+          {
+            type: 'pick_up',
+            item: 'shamma_pencil',
+            spot: 'desk_row_4',
+            hint: 'Walk to the glowing pencil.',
+          },
+        ],
+      },
+      {
+        id: 's2',
+        goal: 'Decide what to do',
+        steps: [
+          { ...bilal, character: bilal.character || 'Bilal', hint: 'Talk to Bilal' },
+          choice || {
+            type: 'choice',
+            prompt: "Shamma's pencil was by your best friend's bag. What will you do?",
+            options: [],
+          },
+        ],
+      },
+    ]
   }
 
   /** Fixed wide view from a high corner inside the story room. */
@@ -1373,6 +1623,10 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
   function spawnHiddenStars(): void {
     clearHiddenStars()
     starsFound = 0
+    const storyId = `${episode?.episode_id || ''} ${episode?.title || ''}`.toLowerCase()
+    // The Missing Pencil search uses the pencil itself. A tiny gold diamond
+    // in the aisle looked like a loading mark and the story never moved on.
+    if (storyId.includes('missing_pencil') || storyId.includes('missing pencil')) return
     const room = stageRoom ?? storyRoom()
     const floorY = deps.worldManager.floorY
     const taken: Array<{ x: number; z: number }> = castPoints()
@@ -1818,6 +2072,7 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
   function completeStep(step: EpisodeStep): void {
     const cur = episode?.scenes[sceneIndex]?.steps?.[stepIndex]
     if (!cur || cur !== step) return
+    roamNote = ''
     const key = stepKey()
     if (completedStepKeys.has(key)) return
     completedStepKeys.add(key)
@@ -2448,6 +2703,11 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
       case 'pick_up':
       case 'place':
       case 'put_down': {
+        if (step.type === 'pick_up' && /classroom/i.test(step.hint || '')) {
+          clearMarker()
+          awaitingHeroAction = null
+          break
+        }
         const charId = stepCharacter(step)
         const spotName = step.spot || step.at || (!charId ? stepTarget(step) : undefined)
         const itemId = step.item
@@ -2921,7 +3181,104 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
     })
   }
 
+  function waitUntilNear(distance: () => number, close: number, step: EpisodeStep): Promise<void> {
+    return new Promise((resolve) => {
+      const tick = () => {
+        if (!isCurrentStep(step) || distance() <= close) {
+          resolve()
+          return
+        }
+        window.setTimeout(tick, 200)
+      }
+      tick()
+    })
+  }
+
+  async function offerClassroomPickup(step: EpisodeStep): Promise<void> {
+    clearMarker()
+    roamNote = step.hint || 'Walk to the glowing pencil.'
+    refreshStoryBanner()
+    deps.ui.showHint(roamNote)
+    const itemId = step.item || 'shamma_pencil'
+    const placeId = deps.worldManager.current?.placeId ?? episode?.place ?? 'school'
+    const fallback = resolveSpot(placeId, step.spot || 'desk_row_4')
+    await waitUntilNear(() => {
+      const hero = deps.getPlayer()?.getPosition()
+      if (!hero) return 999
+      const prop = storyProps?.get(itemId)
+      const target = prop
+        ? { x: prop.mesh.position.x, z: prop.mesh.position.z }
+        : fallback
+          ? { x: fallback.x, z: fallback.z }
+          : null
+      if (!target) return 999
+      return Math.hypot(hero.x - target.x, hero.z - target.z)
+    }, 1.35, step)
+    if (!isCurrentStep(step)) return
+    roamNote = 'You found the pencil.'
+    refreshStoryBanner()
+    const pick = await getOverlay().showActionCards('You found it.', [
+      { id: 'pick', label: 'Pick up the pencil', icon: '✋' },
+    ])
+    if (pick !== 'pick' || !isCurrentStep(step)) return
+    const prop = storyProps?.get(itemId)
+    if (prop) {
+      if (!prop.revealed) storyProps?.reveal(itemId)
+      prop.mesh.visible = false
+    }
+    deps.heroActions.setCarriedItem(itemId)
+    clearPencilBeacon()
+    sound.play('reward')
+    roamNote = ''
+    await playSpokenLine('hero', 'The pink pencil. It was right here, next to Bilal’s bag.')
+    gameState.setPhase('playing')
+    if (isCurrentStep(step)) completeStep(step)
+  }
+
+  async function offerTalkAfterWalk(step: EpisodeStep): Promise<void> {
+    const who = castDisplay(stepCharacter(step))
+    const id = stepCharacter(step) || ''
+    roamNote = ''
+    refreshStoryBanner()
+    const pick = await getOverlay().showActionCards('What will you do?', [
+      { id: 'main', label: `Talk to ${who}`, icon: '💬' },
+    ])
+    if (pick !== 'main' || !isCurrentStep(step)) return
+    const npc = getNpc(id)
+    if (!npc) {
+      startTalkStep(step)
+      return
+    }
+    const gap = () => {
+      const hero = deps.getPlayer()?.getPosition()
+      if (!hero) return 999
+      const p = npc.root.position
+      return Math.hypot(hero.x - p.x, hero.z - p.z)
+    }
+    if (gap() > 1.35) {
+      roamNote = `Go to ${who}`
+      refreshStoryBanner()
+      deps.ui.showHint(`Go to ${who}`)
+      showMarkerOnCharacter(id)
+      await waitUntilNear(gap, 1.35, step)
+      if (!isCurrentStep(step)) return
+    }
+    clearMarker()
+    roamNote = ''
+    const talk = await getOverlay().showActionCards('', [{ id: 'talk', label: 'Talk', icon: '💬' }])
+    if (talk !== 'talk' || !isCurrentStep(step)) return
+    startTalkStep(step)
+  }
+
   async function offerStepCards(step: EpisodeStep): Promise<void> {
+    if (step.type === 'pick_up' && /classroom/i.test(step.hint || '')) {
+      await offerClassroomPickup(step)
+      return
+    }
+    if (step.type === 'talk') {
+      await offerTalkAfterWalk(step)
+      return
+    }
     const scene = episode?.scenes[sceneIndex]
     const extrasUsed = usedSceneActions
     const token = cardsToken
@@ -2930,7 +3287,6 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
     while (isCurrentStep(step) && token === cardsToken && !stepBusy && tries < 12) {
       tries += 1
       const cards: Array<{ id: string; label: string; icon?: string }> = []
-      const advancing = scene?.actions?.find((a) => a.advances)
       if (step.type === 'find') {
         for (const h of hideSpots) {
           if (h.searched) continue
@@ -2938,17 +3294,13 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
         }
       } else {
         const main = mainCardFor(step)
-        const who = String(stepCharacter(step) || stepTarget(step) || '').toLowerCase()
-        const forwardFits = Boolean(
-          step.type === 'talk' && advancing && who && String(advancing.target || '').toLowerCase() === who,
-        )
         const hint = (step.hint || '').trim()
         const hintLabel = step.lesson && hint && hint.length <= 64 ? hint : ''
         if (main) {
           cards.push({
             id: 'main',
-            label: forwardFits ? advancing!.label : hintLabel || main.label,
-            icon: forwardFits ? advancing!.icon || main.icon : main.icon,
+            label: hintLabel || main.label,
+            icon: main.icon,
           })
         }
       }
@@ -3002,9 +3354,7 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
         }
         return
       }
-      // Talk/inspect: do it now from the card. Walking-to-marker stalls in embed
-      // when the hero is locked or the NPC is off-camera.
-      if (step.type === 'talk' || step.type === 'inspect' || step.type === 'spot_the_problem') {
+      if (step.type === 'inspect' || step.type === 'spot_the_problem') {
         arriveAndAct(step)
         await waitForStepIdle(step, 8000)
         if (!isCurrentStep(step)) return
@@ -3283,6 +3633,11 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
     })
 
     clearHiddenStars()
+    clearStoryBarriers()
+    clearPencilBeacon()
+    roamBanner?.remove()
+    roamBanner = null
+    roamNote = ''
     active = false
     document.body.classList.remove('story-playing')
     setPhase('done')
@@ -3520,6 +3875,7 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
         }
       }
       let ready = ensureProblemIntro(normalized as EpisodeV3)
+      applyMissingPencilPlay(ready)
       if (!ready.recipe_id && ready.episode_id) ready.recipe_id = ready.episode_id
       episode = ready
       events = []
@@ -3592,7 +3948,9 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
                 .map((c) => ({ name: c.name, id: c.id, spot: c.spot!, anim: c.anim, feeling: c.feeling })),
       )
       for (const actor of npcs.values()) actor.root.visible = true
+      addClassroomHurdles()
       await spawnEpisodeProps(deps.worldManager.current?.placeId || place)
+      placePencilBesideBag()
       deps.ui.setLoadingProgress(1)
 
       const heroNow = deps.getPlayer()
@@ -3650,11 +4008,18 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
       const pos = player.getPosition()
 
       if (phase === 'playing' || phase === 'find' || phase === 'talk') {
-        frameStoryStage(false)
+        if (canRoam()) deps.camera.endCinematicMode()
+        else frameStoryStage(false)
         lockStoryMotion()
         if (canRoam()) keepInRoom()
         if (!walkingToGoal) player.setScriptedWalk(0)
         updateHiddenStars(dt, pos)
+        if (pencilBeacon) {
+          pencilBeacon.rotation.y += dt * 0.8
+          const ring = pencilBeacon.children[0]
+          if (ring) ring.scale.setScalar(1 + Math.sin(performance.now() / 280) * 0.08)
+        }
+        syncRoamBanner()
       }
 
       const budget = { used: 0, max: 5 }
@@ -3850,6 +4215,11 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
     tapGoal,
     dispose(): void {
       clearHiddenStars()
+      clearStoryBarriers()
+      clearPencilBeacon()
+      roamBanner?.remove()
+      roamBanner = null
+      roamNote = ''
       active = false
       walkingToGoal = false
       walkRescue = 'none'

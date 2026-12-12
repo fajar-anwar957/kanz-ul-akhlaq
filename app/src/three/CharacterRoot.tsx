@@ -491,26 +491,41 @@ function GroundedModel({
     const measured = metricsRef.current
     if (!offset) return
     frameRef.current += 1
-    if (!lockGround && frameRef.current === 2 && root) {
+    if (!lockGround && frameRef.current >= 6 && frameRef.current <= 28 && root) {
       root.updateWorldMatrix(true, true)
       _worldBox.setFromObject(cloned)
       if (!_worldBox.isEmpty()) {
         _inverse.copy(root.matrixWorld).invert()
         _localBox.copy(_worldBox).applyMatrix4(_inverse)
         const deltaY = _localBox.min.y
-        // Clamp so a deep foot plant cannot shove the whole body upward out of a portrait frame
         const raw = Number.isFinite(deltaY) ? deltaY : 0
-        correctionRef.current = Math.max(-0.08, Math.min(0.12, raw))
-        onMetricsRef.current?.({
-          ...measured,
-          groundedY: 0,
-          footCorrection: correctionRef.current,
-        })
+        // Positive = feet above the ground (Yusuf's idle). Negative = a slight sink — keep that tiny.
+        correctionRef.current = raw > 0 ? Math.min(0.7, raw) : Math.max(-0.05, raw)
       }
     }
     if (lockGround) correctionRef.current = 0
     offset.scale.setScalar(measured.scale)
     offset.position.set(measured.offsetX, measured.offsetY - correctionRef.current, measured.offsetZ)
+
+    // Yusuf's idle clip holds his toes above the mesh box, so plant the foot bones themselves.
+    if (!lockGround && characterId === 'yusuf' && frameRef.current >= 8 && frameRef.current <= 48 && root) {
+      offset.updateWorldMatrix(true, true)
+      const groundY = root.getWorldPosition(_bonePos).y
+      let footY = Infinity
+      cloned.traverse((obj) => {
+        const bone = obj as THREE.Bone
+        if (!bone.isBone) return
+        const n = bone.name.toLowerCase()
+        if (!n.includes('toe') && !n.includes('foot')) return
+        bone.getWorldPosition(_bonePos)
+        if (_bonePos.y < footY) footY = _bonePos.y
+      })
+      if (Number.isFinite(footY)) {
+        const gap = footY - groundY
+        if (gap > 0.004) correctionRef.current += gap
+        offset.position.y = measured.offsetY - correctionRef.current
+      }
+    }
   }, -1)
 
   return (

@@ -35,7 +35,7 @@
   {
    "id": "shamma_pencil",
    "prop": "pencil",
-   "at": "bilal_bag"
+   "at": "desk_row_4"
   },
   {
    "id": "bilal_bag",
@@ -298,59 +298,13 @@
   {
    "id": "s1",
    "zone": "school_desk_area",
-   "goal_text": "Talk to Shamma and look for clues",
+   "goal_text": "Walk around the classroom and look for the pencil",
    "steps": [
     {
-     "type": "wave",
-     "to": "Shamma",
-     "hint": "Wave to Shamma so she knows you will help."
-    },
-    {
-     "type": "talk",
-     "with": "Shamma",
-     "lines": [
-      {
-       "speaker": "Shamma",
-       "text": "I only went to the board for one minute. When I came back, it was gone.",
-       "emotion": "sad"
-      },
-      {
-       "speaker": "hero",
-       "text": "Don't worry, Shamma. We will find it.",
-       "emotion": "kind"
-      }
-     ]
-    },
-    {
-     "type": "find",
+     "type": "pick_up",
      "item": "shamma_pencil",
-     "hiding_spots": [
-      "school_desk_1003",
-      "school_teacher_desk",
-      "school_board_front",
-      "school_desk_1006"
-     ],
-     "correct": "school_desk_1006",
-     "clues": [
-      {
-       "at": "school_teacher_desk",
-       "text": "Pencil shavings! Someone sharpened a pencil here, then walked towards the back rows."
-      },
-      {
-       "at": "school_board_front",
-       "text": "Only chalk here. The pencil is not near the board."
-      },
-      {
-       "at": "school_desk_1003",
-       "text": "This is Shamma's row. No pencil, but there are shavings on the floor leading back."
-      }
-     ]
-    },
-    {
-     "type": "inspect",
-     "object": "school_desk_1006",
-     "reveal_text": "The pink pencil is inside Bilal's bag! It has been sharpened very nicely.",
-     "prop": "bilal_bag"
+     "spot": "desk_row_4",
+     "hint": "Walk around the classroom. The pencil is somewhere in here."
     }
    ],
    "activity_zone": "school_desk_area"

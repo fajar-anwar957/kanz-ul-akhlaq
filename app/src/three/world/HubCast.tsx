@@ -19,16 +19,16 @@ const HUB_UNTEXTURED = new Set(['mariyam', 'ahmad'])
 
 export type HubHeroId = 'yusuf' | 'mariyam' | 'bilal' | 'shamma'
 
-/** Photo heights. Kids share one size so Bilal matches Yusuf and Shamma; adults stay taller so their faces clear the front row. */
-const KID = 1.08
+/** Photo heights. Bilal's rig is big-headed, so a lower target matches Yusuf and Shamma on screen. */
+const KID = 1.02
 const H = {
-  uncle: 1.64,
-  abbu: 1.66,
-  dada: 1.6,
-  dadi: 1.52,
-  ammi: 1.56,
-  aunty: 1.54,
-  bilal: KID,
+  uncle: 1.58,
+  abbu: 1.6,
+  dada: 1.54,
+  dadi: 1.46,
+  ammi: 1.5,
+  aunty: 1.48,
+  bilal: 0.78,
   yusuf: KID,
   hamza: KID,
   shamma: KID,
@@ -40,17 +40,17 @@ function faceCamera(x: number): number {
 }
 
 function buildSlots(heroId: HubHeroId): Slot[] {
-  // Two rows with enough depth that adult faces show above the kids.
-  const BACK_Z = -1.05
-  const FRONT_Z = 0.72
+  // Close family photo: adults just behind the kids, shoulders nearly touching.
+  const BACK_Z = -0.22
+  const FRONT_Z = 0.18
 
   const backRow: Slot[] = [
-    { id: 'uncle_saeed', position: [-1.55, 0, BACK_Z], yaw: faceCamera(-1.55), height: H.uncle, waveOnCheer: true },
-    { id: 'abbu', position: [-0.92, 0, BACK_Z], yaw: faceCamera(-0.92), height: H.abbu, waveOnCheer: true },
-    { id: 'dada_jan', position: [-0.3, 0, BACK_Z - 0.04], yaw: faceCamera(-0.3), height: H.dada, waveOnCheer: true },
-    { id: 'dadi_jan', position: [0.3, 0, BACK_Z - 0.04], yaw: faceCamera(0.3), height: H.dadi, waveOnCheer: true },
-    { id: 'ammi', position: [0.92, 0, BACK_Z], yaw: faceCamera(0.92), height: H.ammi, waveOnCheer: true },
-    { id: 'aunty_amina', position: [1.55, 0, BACK_Z], yaw: faceCamera(1.55), height: H.aunty, waveOnCheer: true },
+    { id: 'uncle_saeed', position: [-0.96, 0, BACK_Z], yaw: faceCamera(-0.96), height: H.uncle, waveOnCheer: true },
+    { id: 'abbu', position: [-0.58, 0, BACK_Z], yaw: faceCamera(-0.58), height: H.abbu, waveOnCheer: true },
+    { id: 'dada_jan', position: [-0.2, 0, BACK_Z], yaw: faceCamera(-0.2), height: H.dada, waveOnCheer: true },
+    { id: 'dadi_jan', position: [0.18, 0, BACK_Z], yaw: faceCamera(0.18), height: H.dadi, waveOnCheer: true },
+    { id: 'ammi', position: [0.56, 0, BACK_Z], yaw: faceCamera(0.56), height: H.ammi, waveOnCheer: true },
+    { id: 'aunty_amina', position: [0.94, 0, BACK_Z], yaw: faceCamera(0.94), height: H.aunty, waveOnCheer: true },
   ]
 
   // Front kids — chosen hero a step forward near center.
@@ -62,7 +62,7 @@ function buildSlots(heroId: HubHeroId): Slot[] {
           return [others[0]!, others[1]!, heroId, others[2]!]
         })()
 
-  const frontXs = [-0.72, -0.24, 0.24, 0.72]
+  const frontXs = [-0.42, -0.14, 0.14, 0.42]
   const kidHeight: Record<string, number> = {
     bilal: H.bilal,
     yusuf: H.yusuf,
@@ -76,7 +76,7 @@ function buildSlots(heroId: HubHeroId): Slot[] {
     const isHero = id === heroId
     return {
       id,
-      position: [x, 0, FRONT_Z + (isHero ? 0.1 : 0)] as [number, number, number],
+      position: [x, 0, FRONT_Z] as [number, number, number],
       yaw: faceCamera(x),
       height: kidHeight[id] ?? 1.14,
       waveOnCheer: !isHero,
