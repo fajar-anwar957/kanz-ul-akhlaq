@@ -8,6 +8,7 @@
     "predev": "node scripts/gen-static.mjs && node scripts/gen-assets.mjs && node scripts/copy-models.mjs && node scripts/copy-character-glbs.mjs && node scripts/optimize-models.mjs",
     "prebuild": "node scripts/gen-static.mjs && node scripts/gen-assets.mjs && node scripts/copy-models.mjs && node scripts/copy-character-glbs.mjs && node scripts/optimize-models.mjs",
     "dev": "vite --host --port 5180",
+    "start": "cmd /c ..\\start.bat",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --host --port 5180"
   },

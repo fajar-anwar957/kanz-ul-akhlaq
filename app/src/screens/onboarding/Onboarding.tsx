@@ -1,16 +1,18 @@
-import { useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ScreenShell } from '../../design/ScreenShell'
 import { Button } from '../../design/Button'
 import { OptionButton } from '../../design/OptionButton'
 import { SpeechBubble } from '../../design/SpeechBubble'
-import { MascotStage } from '../../three/MascotStage'
+import { ZuzuStage } from '../../three/ZuzuStage'
+import type { ZuzuGesture } from '../../three/Zuzu3D'
 import { useT } from '../../i18n'
-import { AGES, ANIMALS, FAMILY, type AgeGroup, type Hero } from '../../types'
+import { AGES, ANIMALS, FAMILY, type AgeGroup, type Hero, type Mood } from '../../types'
 import { uid } from '../../lib/date'
 import { useProfile } from '../../state/profile'
 import { publishProfile } from '../../logic/engine'
 import { play } from '../../sound'
+import { primeVoices, speakCute, stopSpeaking } from '../../speech'
 
 const DEFAULT_FOCUS = ['kindness', 'honesty', 'helping'] as const
 
@@ -27,8 +29,86 @@ function Cinematic({ stage, children }: { stage?: ReactNode; children: ReactNode
   if (!stage) return <>{children}</>
   return (
     <div className="onboard-layout">
-      <div className="onboard-stage">{stage}</div>
+      <div className="onboard-stage onboard-stage--clear">{stage}</div>
       <div className="onboard-copy">{children}</div>
+    </div>
+  )
+}
+
+/** Calm, large, crisp Zuzu — no dancing. Speaks clear childish English. */
+function OnboardZuzu({
+  line,
+  speakKey,
+  size = 'lg',
+  mood = 'happy',
+  pose = 'wave',
+}: {
+  line: string
+  speakKey: string
+  size?: 'md' | 'lg'
+  mood?: Mood
+  /** Resting pose after speech (point for form coaching). */
+  pose?: Extract<ZuzuGesture, 'none' | 'wave' | 'point'>
+}) {
+  const [gesture, setGesture] = useState<ZuzuGesture>(pose)
+  const [liveMood, setLiveMood] = useState<Mood>(mood)
+
+  useEffect(() => {
+    primeVoices()
+  }, [])
+
+  useEffect(() => {
+    if (!line) return
+    setLiveMood('talk')
+    setGesture('talk')
+    speakCute(line, {
+      lang: 'en',
+      onStart: () => {
+        setLiveMood('talk')
+        setGesture('talk')
+      },
+      onEnd: () => {
+        setLiveMood(mood === 'cheer' ? 'happy' : mood)
+        setGesture(pose)
+      },
+    })
+    return () => stopSpeaking()
+  }, [line, mood, pose, speakKey])
+
+  return (
+    <ZuzuStage
+      transparent
+      crisp
+      size={size}
+      mood={liveMood}
+      gesture={gesture}
+      className="onboard-zuzu"
+      onTap={() => {
+        setGesture('talk')
+        speakCute(line || 'Assalamu alaikum! I am Zuzu!', {
+          lang: 'en',
+          onEnd: () => setGesture(pose),
+        })
+      }}
+    />
+  )
+}
+
+function CoachStep({
+  line,
+  speakKey,
+  children,
+}: {
+  line: string
+  speakKey: string
+  children: ReactNode
+}) {
+  return (
+    <div className="onboard-coach">
+      <div className="onboard-coach-zuzu">
+        <OnboardZuzu line={line} speakKey={speakKey} size="md" pose="point" mood="happy" />
+      </div>
+      <div className="onboard-coach-fields">{children}</div>
     </div>
   )
 }
@@ -114,7 +194,7 @@ export function Onboarding() {
       ) : null}
 
       {step === 0 && (
-        <Cinematic stage={<MascotStage hero="yusuf" mood="happy" size="lg" />}>
+        <Cinematic stage={<OnboardZuzu speakKey="splash" line="Assalamu alaikum! I am Zuzu. I will help you. Press Continue when you are ready." size="lg" pose="wave" />}>
           <h1>{t('splash_title')}</h1>
           <SpeechBubble text={t('splash_line')} portrait="yusuf" />
           <Button onClick={() => setStep(1)}>{t('continue')}</Button>
@@ -132,7 +212,7 @@ export function Onboarding() {
       )}
 
       {step === 1 && (
-        <Cinematic stage={<MascotStage hero={hero} mood="happy" showBillu={false} size="md" />}>
+        <Cinematic stage={<OnboardZuzu speakKey="who" line="Who is playing today? Point to Yusuf or Mariyam." size="lg" pose="point" />}>
           <SpeechBubble text={t('who_line')} portrait={hero} />
           <div className="grid-2">
             <OptionButton label={t('boy')} emoji="👦" selected={hero === 'yusuf'} onClick={() => setHero('yusuf')} />
@@ -143,22 +223,22 @@ export function Onboarding() {
       )}
 
       {step === 2 && (
-        <>
+        <CoachStep speakKey="name" line="Type your name in this box. Then press Continue.">
           <SpeechBubble text={t('name_line')} portrait={hero} />
           <input className="field" value={name} placeholder={t('name_placeholder')} maxLength={20} onChange={(event) => setName(event.target.value)} />
           <Button disabled={!name.trim()} onClick={() => { setPhase('welcome'); setStep(3) }}>{t('continue')}</Button>
-        </>
+        </CoachStep>
       )}
 
       {step === 3 && phase === 'welcome' && (
-        <>
+        <CoachStep speakKey={`hi-${name.trim()}`} line={`Nice to meet you, ${name.trim()}! Press Continue.`}>
           <h1 className="layered">{t('welcome', { name: name.trim() })}</h1>
           <Button onClick={() => setStep(4)}>{t('continue')}</Button>
-        </>
+        </CoachStep>
       )}
 
       {step === 4 && (
-        <>
+        <CoachStep speakKey="age" line="How old are you? Tap one age group here.">
           <SpeechBubble text={t('age_line')} portrait={hero} />
           <div className="stack">
             {AGES.map((item) => (
@@ -166,11 +246,11 @@ export function Onboarding() {
             ))}
           </div>
           <Button onClick={() => setStep(5)}>{t('continue')}</Button>
-        </>
+        </CoachStep>
       )}
 
       {step === 5 && (
-        <>
+        <CoachStep speakKey="family" line="Who lives with you? Tap the family buttons, then Continue.">
           <SpeechBubble text={t('family_line')} portrait={hero} />
           <div className="grid-2">
             {FAMILY.map((item) => (
@@ -178,11 +258,11 @@ export function Onboarding() {
             ))}
           </div>
           <Button onClick={() => setStep(6)}>{t('continue')}</Button>
-        </>
+        </CoachStep>
       )}
 
       {step === 6 && (
-        <>
+        <CoachStep speakKey="animals" line="Do you have pets or plants? Tap what you like, then Continue.">
           <SpeechBubble text={t('animals_line')} portrait={hero} />
           <div className="grid-2">
             {ANIMALS.map((item) => (
@@ -190,11 +270,11 @@ export function Onboarding() {
             ))}
           </div>
           <Button onClick={() => setStep(7)}>{t('continue')}</Button>
-        </>
+        </CoachStep>
       )}
 
       {step === 7 && (
-        <>
+        <CoachStep speakKey="goal" line="How many minutes do you want to play each day? Tap one, then Continue.">
           <SpeechBubble text={t('goal_line')} portrait={hero} />
           <div className="stack">
             {[5, 10, 15, 20].map((mins) => (
@@ -202,7 +282,7 @@ export function Onboarding() {
             ))}
           </div>
           <Button onClick={() => void build()}>{t('continue')}</Button>
-        </>
+        </CoachStep>
       )}
 
       {step === 8 && busy && (
@@ -220,7 +300,7 @@ export function Onboarding() {
       )}
 
       {step === 9 && (
-        <Cinematic stage={<MascotStage hero={hero} mood="cheer" size="md" />}>
+        <Cinematic stage={<OnboardZuzu speakKey={`ready-${name.trim()}`} line={`Yay ${name.trim()}! Your plan is ready. Press Get Started.`} size="lg" mood="happy" pose="wave" />}>
           <h1>{t('plan_ready', { name: name.trim() })}</h1>
           <SpeechBubble text={t('plan_line_child')} portrait={hero} mood="cheer" />
           {PLAN_WEEKS.map((key, index) => (

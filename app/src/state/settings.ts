@@ -32,7 +32,7 @@ type SettingsState = {
 
 const initial = {
   sound: true,
-  music: true,
+  music: false,
   graphics: 'auto' as GraphicsMode,
   qualityTier: 'medium' as QualityTier,
   city: 'gujranwala',

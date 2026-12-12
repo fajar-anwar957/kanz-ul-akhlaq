@@ -93,6 +93,7 @@ export function WorldHUD() {
       </div>
 
       <div className="world-menu">
+        <button type="button" className="world-icon-btn" onClick={() => go('/stories')} aria-label="Library">📚</button>
         <button type="button" className="world-icon-btn" onClick={() => go('/room')} aria-label="Inventory">🎒</button>
         <button type="button" className="world-icon-btn" onClick={() => go('/missions')} aria-label="Rewards">🎁</button>
         <button type="button" className="world-icon-btn" onClick={() => go('/badges')} aria-label={`Trophies, ${trophies}`}>
@@ -100,7 +101,9 @@ export function WorldHUD() {
           <span className="world-count">{trophies}</span>
         </button>
         <button type="button" className="world-icon-btn" onClick={() => go('/me')} aria-label="Settings">⚙️</button>
-        <button type="button" className="world-icon-btn" onClick={() => go('/parent')} aria-label="Parent">🔒</button>
+        <button type="button" className="world-icon-btn world-icon-btn-parents" onClick={() => go('/parent')} aria-label="Parents">
+          <span aria-hidden>🔒</span>
+        </button>
       </div>
     </header>
   )

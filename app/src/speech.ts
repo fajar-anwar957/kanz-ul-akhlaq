@@ -29,10 +29,13 @@ export type SpeakOpts = {
 }
 
 const MALE_VOICE_RE =
-  /david|mark|male|thomas|guy|ryan|steffan|brian|christopher|davis|connor|prabhat|james|george|aaron/i
+  /david|mark|male|thomas|guy|ryan|steffan|brian|christopher|davis|connor|prabhat|james|george|aaron|fred|alex|daniel|arthur|rishi/i
+
+const ROBOT_VOICE_RE =
+  /compact|eloquence|remote|desktop|espeak|festival|robot|microsoft david|microsoft mark|microsoft george/i
 
 const CUTE_NAME_RE =
-  /ana|child|kid|jenny|samantha|karen|moira|tessa|fiona|veena|raveena|google us english|zira|aria|michelle|susan|kathy|princess|junior|flo|siri|female|girl/i
+  /zira|jenny|samantha|karen|moira|tessa|fiona|veena|raveena|aria|google uk english female|google us english|microsoft.*(zira|jenny|aria)|female|girl|child|kid|princess/i
 
 function pickCuteVoice(lang: Lang): SpeechSynthesisVoice | null {
   if (typeof window === 'undefined' || !window.speechSynthesis) return null
@@ -41,14 +44,18 @@ function pickCuteVoice(lang: Lang): SpeechSynthesisVoice | null {
   const want = lang === 'ur' ? 'ur' : 'en'
   const matched = voices.filter((v) => v.lang.toLowerCase().startsWith(want))
   const pool = matched.length ? matched : voices
-  const filtered = pool.filter((v) => !MALE_VOICE_RE.test(v.name))
-  const use = filtered.length ? filtered : pool
-  const natural = use.find((v) => /ana|child|kid|jenny|samantha|karen|moira|tessa|fiona|veena|raveena|aria|zira|google us english|microsoft.*(aria|jenny|zira)/i.test(v.name))
-  const cute = natural
-    ?? use.find((v) => CUTE_NAME_RE.test(v.name) && !/junior|bad|robot|compact|eloquence/i.test(v.name))
-    ?? use.find((v) => /female|woman/i.test(`${v.name} ${v.voiceURI}`) && !MALE_VOICE_RE.test(v.name))
+  const soft = pool.filter((v) => !MALE_VOICE_RE.test(v.name) && !ROBOT_VOICE_RE.test(`${v.name} ${v.voiceURI}`))
+  const use = soft.length ? soft : pool.filter((v) => !ROBOT_VOICE_RE.test(v.name))
+  const preferred =
+    use.find((v) => /google uk english female/i.test(v.name))
+    ?? use.find((v) => /google us english/i.test(v.name))
+    ?? use.find((v) => /microsoft zira|zira/i.test(v.name))
+    ?? use.find((v) => /samantha|karen|moira|tessa|fiona|jenny|aria/i.test(v.name))
+    ?? use.find((v) => CUTE_NAME_RE.test(v.name))
+    ?? use.find((v) => /female|woman/i.test(`${v.name} ${v.voiceURI}`))
     ?? use[0]
-  return cute ?? null
+    ?? pool[0]
+  return preferred ?? null
 }
 
 let current: SpeechSynthesisUtterance | null = null
@@ -113,8 +120,8 @@ export function speak(text: string, langOrOpts: Lang | SpeakOpts = 'en'): void {
   stopAudioElement()
   const utter = new SpeechSynthesisUtterance(text)
   utter.lang = lang === 'ur' ? 'ur-PK' : 'en-US'
-  utter.rate = opts.rate ?? (lang === 'ur' ? 0.92 : 0.96)
-  const pitch = Math.min(opts.pitch ?? 1.05, 1.15)
+  utter.rate = opts.rate ?? (lang === 'ur' ? 0.9 : 0.9)
+  const pitch = Math.min(opts.pitch ?? 1.18, 1.4)
   utter.pitch = pitch
   utter.volume = 1
   const voice = pickCuteVoice(lang)
@@ -171,17 +178,31 @@ async function speakWithZuzuTts(text: string, lang: Lang, opts: SpeakOpts): Prom
   }
 }
 
-/** Zuzu host voice via agent TTS, with cute speechSynthesis fallback. */
+/**
+ * Cute childish Zuzu voice.
+ * Prefer browser speechSynthesis (clearer on Chrome) over agent TTS, which often sounds robotic.
+ */
 export function speakCute(text: string, opts: Omit<SpeakOpts, 'pitch' | 'rate'> & { lang?: Lang } = {}): void {
   const lang = opts.lang ?? 'en'
-  void speakWithZuzuTts(text, lang, opts).then((ok) => {
-    if (ok) return
+  // Wait briefly for Chrome voices to load, then speak with a soft childlike voice.
+  const run = () => {
     speak(text, {
       ...opts,
-      pitch: 1.12,
-      rate: lang === 'ur' ? 0.94 : 0.98,
+      lang,
+      pitch: lang === 'en' ? 1.28 : 1.14,
+      rate: lang === 'ur' ? 0.9 : 0.88,
     })
-  })
+  }
+  if (typeof window !== 'undefined' && window.speechSynthesis && !window.speechSynthesis.getVoices().length) {
+    window.speechSynthesis.onvoiceschanged = () => {
+      window.speechSynthesis.onvoiceschanged = null
+      run()
+    }
+    window.speechSynthesis.getVoices()
+    window.setTimeout(run, 180)
+    return
+  }
+  run()
 }
 
 /**

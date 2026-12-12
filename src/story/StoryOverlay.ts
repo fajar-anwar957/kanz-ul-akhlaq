@@ -31,6 +31,10 @@ function ensureStyles(): void {
 #${ROOT_ID} .so-letterbox.top{top:0}
 #${ROOT_ID} .so-letterbox.bottom{bottom:0}
 #${ROOT_ID} .so-letterbox.on{opacity:.92}
+body.kanz-embed #${ROOT_ID} .so-letterbox{height:0;opacity:0!important}
+body.kanz-embed #${ROOT_ID} .so-skip{top:calc(12px + env(safe-area-inset-top,0px))}
+body.kanz-embed #${ROOT_ID} .so-skip-hint{top:calc(14px + env(safe-area-inset-top,0px))}
+body.kanz-embed #${ROOT_ID} .so-subs{bottom:calc(28px + env(safe-area-inset-bottom,0px))}
 #${ROOT_ID} .so-tap{position:absolute;inset:0;z-index:1;border:0;background:transparent;pointer-events:none;cursor:pointer}
 #${ROOT_ID} .so-tap.on{pointer-events:auto}
 #${ROOT_ID} .so-skip{position:absolute;z-index:5;top:calc(11vh + 12px);right:18px;pointer-events:auto;padding:12px 22px;border:0;border-radius:12px;background:rgba(20,20,28,.72);color:#fff;font-size:20px;font-weight:800;cursor:pointer;opacity:0;transition:opacity .25s}
