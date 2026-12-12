@@ -12,7 +12,7 @@ const PLOT: Record<MapPlaceId, { color: string; radius: number }> = {
   kitchen: { color: '#f3ddb8', radius: 2.55 },
   city: { color: '#d5e0ea', radius: 3.7 },
   yard: { color: '#b6e48a', radius: 3.7 },
-  stories: { color: '#f8c4dc', radius: 2.35 },
+  stories: { color: '#f8c4dc', radius: 1.85 },
 }
 
 const TREES: { kind: 'round' | 'palm' | 'pine' | 'blossom'; at: [number, number]; scale: number }[] = [

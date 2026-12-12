@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { ZuzuCompanion } from './design/ZuzuCompanion'
+import { ZuzuChatTab } from './design/ZuzuChatTab'
 import { useProfile } from './state/profile'
 import { useSettings } from './state/settings'
 import { useBillu } from './state/billu'
@@ -112,6 +113,7 @@ export function App() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
         <ZuzuCompanion />
+        <ZuzuChatTab />
         <Lock />
       </div>
     </BrowserRouter>

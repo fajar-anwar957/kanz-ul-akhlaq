@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { GameShell } from '../shell/GameShell'
+import { AmbientFx } from '../shell/AmbientFx'
 import { Button } from '../../design/Button'
 import { useT } from '../../i18n'
 import type { Stars } from '../../types'
@@ -36,6 +37,7 @@ function Scene({
   const [found, setFound] = useState<number[]>([])
   const [hint, setHint] = useState<number | null>(null)
   const [wrong, setWrong] = useState(0)
+  const [spark, setSpark] = useState<number | null>(null)
   const current = SCENES[scene]
   const spots = useMemo(() => current.items.map((_, index) => ({
     left: 8 + (index * 17) % 78,
@@ -51,6 +53,8 @@ function Scene({
     }
     if (found.includes(index)) return
     onFeedback(true)
+    setSpark(index)
+    window.setTimeout(() => setSpark(null), 700)
     const next = [...found, index]
     setFound(next)
     if (next.length >= 5) {
@@ -66,24 +70,35 @@ function Scene({
   }
 
   return (
-    <div className="stack">
+    <div className="stack lost-found-stage">
+      <AmbientFx theme="room" />
       <p>{t(current.id)} · {found.length}/5</p>
       <div className="game-progress" aria-hidden>
         <span style={{ width: `${(found.length / 5) * 100}%` }} />
       </div>
       <div className="scene-board" style={{ backgroundImage: `url(/scenes/${current.bg}_day.svg)` }}>
+        <div className="scene-ambient" aria-hidden>
+          <span className="game-float" /><span className="game-float" /><span className="game-float" />
+        </div>
         {current.items.map((item, index) => (
           <button
             key={item}
             type="button"
-            className={`hot option-press${found.includes(index) ? ' hot--found' : ''}${hint === index ? ' hot--hint' : ''}`}
-            style={{ left: `${spots[index].left}%`, top: `${spots[index].top}%` }}
+            className={`hot option-press${found.includes(index) ? ' hot--found' : ''}${hint === index ? ' hot--hint' : ''}${spark === index ? ' hot--spark' : ''}`}
+            style={{ left: `${spots[index].left}%`, top: `${spots[index].top}%`, animationDelay: `${index * 0.15}s` }}
             onClick={() => tap(index, true)}
           >
-            {item}
+            {hint === index ? <span className="hot-pulse-ring" aria-hidden /> : null}
+            {hint === index ? <span className="hot-pulse-ring hot-pulse-ring--delay" aria-hidden /> : null}
+            <span className={found.includes(index) ? 'game-bounce' : 'game-float'}>{item}</span>
+            {spark === index ? (
+              <span className="hot-sparkles" aria-hidden>
+                <i>✦</i><i>★</i><i>✨</i>
+              </span>
+            ) : null}
           </button>
         ))}
-        <button type="button" className="hot option-press" style={{ left: '40%', top: '70%' }} onClick={() => tap(-1, false)}>🪨</button>
+        <button type="button" className="hot option-press game-wiggle" style={{ left: '40%', top: '70%' }} onClick={() => tap(-1, false)}>🪨</button>
       </div>
       {easy ? <Button variant="ghost" className="option-press" onClick={() => setHint(found.length)}>{t('hint')}</Button> : null}
     </div>

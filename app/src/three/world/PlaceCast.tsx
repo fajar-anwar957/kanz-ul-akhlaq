@@ -45,7 +45,7 @@ const CAST: Record<MapPlaceId, Member[]> = {
     { id: 'cow', position: [-1.7, 0, 0.15], yaw: 0.9 },
     { id: 'chicken', position: [1.85, 0, 1.45], yaw: -0.6 },
   ],
-  stories: [{ id: 'bilal', position: [0.05, 0, 1.45], yaw: 0.15 }],
+  stories: [{ id: 'zuzu', position: [0.05, 0, 1.45], yaw: 0.15 }],
 }
 
 function heightFor(targetHeight: number, group: string, fitScale: number): number {

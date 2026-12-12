@@ -19,7 +19,8 @@ export const ANCHORS: Record<MapPlaceId, Anchor> = {
   kitchen: { x: 8.6, z: 0.2, rotY: -0.38, markerY: 1.95 },
   city: { x: -7.2, z: 7.4, rotY: 0.4, markerY: 3.35 },
   yard: { x: 7.4, z: 7.2, rotY: -0.28, markerY: 1.85 },
-  stories: { x: 0.1, z: 3.6, rotY: 0.02, markerY: 1.65 },
+  // Far west lot (left of cast / south of Park) — never sits on the character circle.
+  stories: { x: -9.4, z: 5.5, rotY: 0.35, markerY: 1.85 },
 }
 
 /** World box the hub camera must keep on screen, including roofs. */
@@ -70,5 +71,5 @@ export const EXPLORE_CAM: Record<MapPlaceId, { pos: [number, number, number]; ta
   kitchen: { pos: [0.3, 4.6, 8.4], target: [0, 0.4, 1.1], fov: 38 },
   city: { pos: [6.8, 6.4, 11.4], target: [0, 0.45, 2.1], fov: 38 },
   yard: { pos: [5.6, 5.2, 9.4], target: [0, 0.25, 1.6], fov: 38 },
-  stories: { pos: [4.8, 5.0, 9.2], target: [0, 0.5, 1.4], fov: 40 },
+  stories: { pos: [-4.2, 5.4, 10.8], target: [-9.0, 0.45, 5.2], fov: 40 },
 }

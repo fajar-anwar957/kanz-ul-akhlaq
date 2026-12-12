@@ -1,5 +1,6 @@
-import { useRef, useState, type PointerEvent } from 'react'
+import { useRef, useState, type PointerEvent, type CSSProperties } from 'react'
 import { GameShell } from '../shell/GameShell'
+import { AmbientFx } from '../shell/AmbientFx'
 import { useT } from '../../i18n'
 import type { Stars } from '../../types'
 
@@ -55,6 +56,8 @@ export function LetterGame() {
   )
 }
 
+type Trail = { id: number; x: number; y: number }
+
 function Trace({
   count,
   running,
@@ -70,15 +73,26 @@ function Trace({
   const [index, setIndex] = useState(0)
   const [stroke, setStroke] = useState(0)
   const [bad, setBad] = useState(false)
+  const [success, setSuccess] = useState(false)
+  const [trail, setTrail] = useState<Trail[]>([])
   const seen = useRefCount()
+  const trailId = useRef(0)
   const letter = LETTERS[index]
   const path = letter.strokes[stroke] ?? []
+  const guidePoints = path.map((pair) => pair.join(',')).join(' ')
 
   function point(event: PointerEvent<SVGSVGElement>) {
     if (!running) return
     const rect = event.currentTarget.getBoundingClientRect()
     const x = ((event.clientX - rect.left) / rect.width) * 300
     const y = ((event.clientY - rect.top) / rect.height) * 300
+
+    const id = trailId.current++
+    setTrail((list) => [...list.slice(-18), { id, x, y }])
+    window.setTimeout(() => {
+      setTrail((list) => list.filter((item) => item.id !== id))
+    }, 450)
+
     if (!near(path, x, y)) {
       if (!bad) onFeedback(false)
       setBad(true)
@@ -90,6 +104,8 @@ function Trace({
     if (seen.current.size >= Math.ceil(path.length * 0.7)) {
       seen.current.clear()
       onFeedback(true)
+      setSuccess(true)
+      window.setTimeout(() => setSuccess(false), 500)
       if (stroke + 1 < letter.strokes.length) setStroke(stroke + 1)
       else if (index + 1 < count) {
         setIndex(index + 1)
@@ -99,7 +115,8 @@ function Trace({
   }
 
   return (
-    <div className="stack">
+    <div className="stack letters-stage">
+      <AmbientFx theme="letters" />
       <p>{t('trace_letter')} {letter.name} · {index + 1}/{count}</p>
       <div className="game-progress" aria-hidden>
         <span style={{ width: `${((index + stroke / Math.max(1, letter.strokes.length)) / count) * 100}%` }} />
@@ -107,12 +124,85 @@ function Trace({
       {bad ? <p className={`error${bad ? ' game-card-shake' : ''}`}>{t('stay_on_path')}</p> : null}
       <svg
         viewBox="0 0 300 300"
-        className={`play-area letter-trace${bad ? ' letter-trace--bad' : ''}`}
+        className={`play-area letter-trace${bad ? ' letter-trace--bad' : ''}${success ? ' letter-trace--success' : ''}`}
         onPointerMove={point}
         onPointerDown={point}
       >
-        <polyline points={path.map((pair) => pair.join(',')).join(' ')} fill="none" stroke="#A5C4FF" strokeWidth="18" strokeLinecap="round" />
-        {path.map(([x, y], i) => <circle key={i} cx={x} cy={y} r="6" fill="#3B2A6B" />)}
+        <defs>
+          <linearGradient id="letterPad" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="#e8f6ff" />
+            <stop offset="50%" stopColor="#fff8e8" />
+            <stop offset="100%" stopColor="#e8f8ee" />
+          </linearGradient>
+          <filter id="letterGlow" x="-20%" y="-20%" width="140%" height="140%">
+            <feGaussianBlur stdDeviation="3" result="blur" />
+            <feMerge>
+              <feMergeNode in="blur" />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
+        </defs>
+        <rect x="0" y="0" width="300" height="300" fill="url(#letterPad)" rx="18" />
+        {/* Decorative corner sparkles */}
+        <circle className="letter-pad-spark" cx="28" cy="28" r="3" fill="#f5c84c" />
+        <circle className="letter-pad-spark" cx="272" cy="36" r="2.5" fill="#4ba3e3" style={{ animationDelay: '0.4s' } as CSSProperties} />
+        <circle className="letter-pad-spark" cx="40" cy="270" r="2" fill="#2fae6c" style={{ animationDelay: '0.8s' } as CSSProperties} />
+
+        {/* Soft glow under guide */}
+        <polyline
+          points={guidePoints}
+          fill="none"
+          stroke="rgba(75, 163, 227, 0.35)"
+          strokeWidth="28"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          className="letter-guide-glow"
+        />
+        {/* Animated dashed guide */}
+        <polyline
+          points={guidePoints}
+          fill="none"
+          stroke="#4ba3e3"
+          strokeWidth="16"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeDasharray="12 10"
+          className="letter-guide-dash"
+          filter="url(#letterGlow)"
+          opacity="0.85"
+        />
+        <polyline
+          points={guidePoints}
+          fill="none"
+          stroke="#A5C4FF"
+          strokeWidth="10"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        {path.map(([x, y], i) => (
+          <g key={i}>
+            <circle cx={x} cy={y} r="10" fill="rgba(245, 200, 76, 0.35)" className="letter-node-pulse" style={{ animationDelay: `${i * 0.15}s`, transformOrigin: `${x}px ${y}px` } as CSSProperties} />
+            <circle cx={x} cy={y} r="5" fill="#163a5f" />
+            <circle cx={x} cy={y} r="2" fill="#f5c84c" className="letter-pad-spark" style={{ animationDelay: `${i * 0.2}s` } as CSSProperties} />
+          </g>
+        ))}
+        {/* Finger trail */}
+        {trail.map((dot, i) => (
+          <circle
+            key={dot.id}
+            cx={dot.x}
+            cy={dot.y}
+            r={6 - i * 0.2}
+            className="letter-trail-dot"
+            fill={`rgba(245, 200, 76, ${0.55 - i * 0.02})`}
+          />
+        ))}
+        {success ? (
+          <g className="letter-success-burst" aria-hidden>
+            <circle cx="150" cy="150" r="40" fill="rgba(47, 174, 108, 0.2)" />
+            <text x="150" y="160" textAnchor="middle" fontSize="36" fill="#2fae6c">★</text>
+          </g>
+        ) : null}
       </svg>
     </div>
   )

@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url'
 import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
+import { zuzuChatDevPlugin } from './vite.config.zuzu-chat'
 
 const appRoot = path.dirname(fileURLToPath(import.meta.url))
 const repoRoot = path.resolve(appRoot, '..')
@@ -154,6 +155,7 @@ function serveRootWorlds(): Plugin {
 
 export default defineConfig({
   plugins: [
+    zuzuChatDevPlugin(),
     serveRootModels(),
     serveRootWorlds(),
     react(),

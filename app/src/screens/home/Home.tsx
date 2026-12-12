@@ -3,7 +3,6 @@ import { useNavigate } from 'react-router-dom'
 import { ScreenShell } from '../../design/ScreenShell'
 import { WorldHUD } from '../../design/WorldHUD'
 import { Button } from '../../design/Button'
-import { MascotStage } from '../../three/MascotStage'
 import type { MascotGesture } from '../../three/Mascot3D'
 import { ZuzuStage } from '../../three/ZuzuStage'
 import { NeighbourhoodScene, WorldErrorBoundary, type NeighbourhoodPin } from '../../three/world/NeighbourhoodScene'
@@ -12,7 +11,6 @@ import { useDay } from '../../state/day'
 import { useSession } from '../../state/session'
 import { useRewards } from '../../state/rewards'
 import { useMood } from '../../state/mood'
-import { useWorld } from '../../state/world'
 import { useZuzuCompanion } from '../../state/zuzuCompanion'
 import { todayKey } from '../../lib/date'
 import { completeLibraryStory, ensureToday } from '../../logic/engine'
@@ -24,6 +22,7 @@ import { playCute } from '../../fxCute'
 import { MAP_PLACES, type MapPlace } from '../../data/mapPlaces'
 import { DAILY_REWARD } from '../../lib/dailyReward'
 import { useT } from '../../i18n'
+import { openZuzuChat } from '../../lib/openZuzuChat'
 
 export function Home() {
   const { t, lang } = useT()
@@ -34,7 +33,6 @@ export function Home() {
   const rawBag = useRewards((state) => state.byChild[activeId])
   const lastDaily = rawBag?.lastDaily ?? ''
   const claimDaily = useRewards((state) => state.claimDaily)
-  const world = useWorld((state) => state.byChild[activeId])
   const masha = useSession((state) => state.masha)
   const musicOn = useSettings((state) => state.music)
   const setHeroMood = useMood((state) => state.setHero)
@@ -173,9 +171,9 @@ export function Home() {
 
   // Steer Zuzu toward the chosen neighbourhood pin so pointing feels intentional.
   const zuzuDock =
-    selected?.id === 'park' || selected?.id === 'mosque' || selected?.id === 'city' ? 'left'
+    selected?.id === 'park' || selected?.id === 'mosque' || selected?.id === 'city' || selected?.id === 'stories' ? 'left'
       : selected?.id === 'school' || selected?.id === 'kitchen' || selected?.id === 'yard' ? 'right'
-        : selected?.id === 'home' || selected?.id === 'stories' ? 'mid' : 'home'
+        : selected?.id === 'home' ? 'mid' : 'home'
 
   return (
     <ScreenShell className="hub-shell" tabs>
@@ -212,17 +210,12 @@ export function Home() {
 
           {castFailed ? (
             <div className="hub-hero" onClick={pokeHero} role="button" tabIndex={0} onKeyDown={(event) => event.key === 'Enter' && pokeHero()}>
-              <MascotStage
-                hero={heroIsGirl ? 'mariyam' : 'yusuf'}
-                mood={mood}
-                billuMood="happy"
-                showBillu
+              <ZuzuStage
                 size="sm"
-                kurta={world?.kurta}
-                capColor={world?.capColor}
-                capOn={false}
-                gesture={gesture}
-                onMascotTap={pokeHero}
+                transparent
+                mood={zuzuSpeaking ? 'talk' : mood}
+                gesture={zuzuSpeaking ? 'talk' : gesture === 'wave' || gesture === 'cheer' ? gesture : zuzuGesture}
+                onTap={pokeHero}
               />
             </div>
           ) : null}
@@ -245,14 +238,14 @@ export function Home() {
             <button
               type="button"
               className="hub-buddy-zuzu"
-              onClick={() => reactZuzu(selected ? 'point' : 'wave')}
+              onClick={() => openZuzuChat(selected ? 'point' : 'wave')}
             >
               <ZuzuStage
                 size="lg"
                 transparent
                 mood={buddyMood}
                 gesture={buddyGesture}
-                onTap={() => reactZuzu(selected ? 'point' : 'wave')}
+                onTap={() => openZuzuChat(selected ? 'point' : 'wave')}
               />
             </button>
             <p className="hub-buddy-bubble">
