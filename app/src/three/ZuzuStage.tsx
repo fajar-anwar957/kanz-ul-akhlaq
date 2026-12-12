@@ -1,8 +1,12 @@
 import { ContactShadows } from '@react-three/drei'
 import { Canvas, useThree } from '@react-three/fiber'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import type { PerspectiveCamera } from 'three'
 import type { Mood } from '../types'
+import { AdaptiveQuality } from './AdaptiveQuality'
+import { ApplyRendererQuality } from './CanvasQuality'
+import { DemandInvalidate } from './DemandInvalidate'
+import { getQualityConfig, useActiveTier } from './quality'
 import { Zuzu3D, type ZuzuGesture } from './Zuzu3D'
 
 type Size = 'sm' | 'md' | 'lg' | 'face'
@@ -51,6 +55,13 @@ export function ZuzuStage({
   const [hidden, setHidden] = useState(typeof document !== 'undefined' ? document.hidden : false)
   const cam = CAMERA[size]
   const showPlate = !transparent && size !== 'face'
+  const tier = useActiveTier()
+  const quality = getQualityConfig(tier)
+  const animating = useMemo(
+    () => gesture !== 'none' || mood === 'talk' || mood === 'cheer',
+    [gesture, mood],
+  )
+  const frameloop = hidden ? 'never' : animating ? 'always' : 'demand'
 
   useEffect(() => {
     const onVis = () => setHidden(document.hidden)
@@ -62,10 +73,10 @@ export function ZuzuStage({
     <div className={`stage stage-${size} zuzu-stage${transparent ? ' zuzu-stage--clear' : ''} ${className}`.trim()}>
       <Canvas
         shadows={false}
-        dpr={[1, 1.5]}
-        frameloop={hidden ? 'never' : 'always'}
+        dpr={[quality.dprMin, quality.dprMax]}
+        frameloop={frameloop}
         gl={{
-          antialias: true,
+          antialias: quality.antialias,
           alpha: transparent,
           premultipliedAlpha: transparent,
           powerPreference: 'high-performance',
@@ -80,6 +91,9 @@ export function ZuzuStage({
         }}
         style={transparent ? { background: 'transparent' } : undefined}
       >
+        <AdaptiveQuality />
+        <ApplyRendererQuality />
+        <DemandInvalidate active={frameloop === 'demand'} />
         <CameraLock size={size} />
         {transparent ? null : <color attach="background" args={[size === 'face' ? '#fff1d8' : '#fff8ec']} />}
         <ambientLight intensity={transparent ? 1.35 : 1.6} />

@@ -37,15 +37,42 @@ function asError(error: unknown): Error {
   return error instanceof Error ? error : new Error(String(error))
 }
 
+export function modelUrl(fileName: string): string {
+  return `/models/opt/${fileName}`
+}
+
+/** Preferred optimized path, then original `/models/...` */
+export function resolveModelUrls(url: string): string[] {
+  if (url.includes('/models/opt/')) {
+    return [url, url.replace('/models/opt/', '/models/')]
+  }
+  const name = url.replace(/^\/models\//, '')
+  return [modelUrl(name), url]
+}
+
+async function fetchGlb(url: string): Promise<GLTF> {
+  await ensureMeshopt()
+  return getLoader().loadAsync(url)
+}
+
 /** Load a GLB once. Later callers share the same Promise and the parsed GLTF. */
 export function loadGlb(url: string): Promise<GLTF> {
   const hit = pending.get(url)
   if (hit) return hit
   const task = (async () => {
-    await ensureMeshopt()
-    const gltf = await getLoader().loadAsync(url)
-    ready.set(url, gltf)
-    return gltf
+    const candidates = resolveModelUrls(url)
+    let lastError: Error | undefined
+    for (const candidate of candidates) {
+      try {
+        const gltf = await fetchGlb(candidate)
+        ready.set(url, gltf)
+        if (candidate !== url) ready.set(candidate, gltf)
+        return gltf
+      } catch (error: unknown) {
+        lastError = asError(error)
+      }
+    }
+    throw lastError ?? new Error(`Could not load ${url}`)
   })().catch((error: unknown) => {
     pending.delete(url)
     ready.delete(url)

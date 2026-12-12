@@ -1,6 +1,7 @@
 import { useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import type { Group } from 'three'
+import { useActiveTier, getQualityConfig } from '../quality'
 import { paint } from './materials'
 import { SkyDome } from './props'
 
@@ -26,19 +27,28 @@ export function WorldAtmosphere() {
   const clouds = useRef<Group>(null)
   const birds = useRef<Group>(null)
   const plane = useRef<Group>(null)
+  const accum = useRef(0)
+  const tier = useActiveTier()
+  const bgFps = getQualityConfig(tier).bgAnimFps
 
   useFrame((_, delta) => {
+    accum.current += delta
+    const step = 1 / Math.max(1, bgFps)
+    if (accum.current < step) return
+    const frameDelta = accum.current
+    accum.current = 0
+
     const sky = clouds.current
     if (sky) {
       sky.children.forEach((cloud, index) => {
-        cloud.position.x += delta * (0.28 + index * 0.05)
+        cloud.position.x += frameDelta * (0.28 + index * 0.05)
         if (cloud.position.x > 40) cloud.position.x = -40
       })
     }
     const flock = birds.current
     if (flock) {
       flock.children.forEach((bird, index) => {
-        bird.position.x += delta * (1.1 + index * 0.25)
+        bird.position.x += frameDelta * (1.1 + index * 0.25)
         if (bird.position.x > 20) bird.position.x = -18
         const wings = bird.children
         const flap = Math.sin(performance.now() / 140 + index) * 0.6
@@ -50,7 +60,7 @@ export function WorldAtmosphere() {
     }
     const flyer = plane.current
     if (flyer) {
-      flyer.position.x += delta * 0.55
+      flyer.position.x += frameDelta * 0.55
       if (flyer.position.x > 26) flyer.position.x = -26
     }
   })

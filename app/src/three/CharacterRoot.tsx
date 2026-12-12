@@ -1,7 +1,8 @@
-import { useFrame } from '@react-three/fiber'
+import { useFrame, useThree } from '@react-three/fiber'
 import { Component, Suspense, useEffect, useMemo, useRef, type ReactNode } from 'react'
 import * as THREE from 'three'
 import { SkeletonUtils } from 'three-stdlib'
+import { useActiveTier } from './quality'
 import {
   AnimationController,
   type ClipResolve,
@@ -9,6 +10,12 @@ import {
   type MoodName,
 } from './AnimationController'
 import { useCachedGltf } from './AssetCache'
+import {
+  characterIdFromUrl,
+  classifyMeshPart,
+  colorForPart,
+  getCharacterPalette,
+} from './characterPalettes'
 
 export type GroundMetrics = {
   scale: number
@@ -28,6 +35,7 @@ export type CharacterHandle = {
 
 type Props = {
   url: string
+  characterId?: string
   targetHeight?: number
   logical?: LogicalAction | null
   mood?: MoodName | null
@@ -38,6 +46,9 @@ type Props = {
   clipNonce?: number
   aliases?: Partial<Record<string, string[]>>
   castShadow?: boolean
+  /** Hero, pets, or other interactives keep full animation rate. */
+  priority?: boolean
+  animFps?: number
   onReady?: (handle: CharacterHandle) => void
   onError?: (error: Error) => void
   onMetrics?: (metrics: GroundMetrics) => void
@@ -46,34 +57,78 @@ type Props = {
 
 type InnerProps = Omit<Props, 'onError'>
 
-function prepareModel(root: THREE.Object3D, castShadow: boolean): void {
+const materialCache = new Map<string, THREE.Material>()
+const _worldBox = new THREE.Box3()
+const _inverse = new THREE.Matrix4()
+const _localBox = new THREE.Box3()
+const _frustum = new THREE.Frustum()
+const _projScreen = new THREE.Matrix4()
+
+function cloneMaterialOnce(material: THREE.Material): THREE.Material {
+  const hit = materialCache.get(material.uuid)
+  if (hit) return hit
+  const mat = material.clone()
+  materialCache.set(material.uuid, mat)
+  return mat
+}
+
+function materialHasTexture(standard: THREE.MeshStandardMaterial): boolean {
+  return Boolean(standard.map || standard.lightMap || standard.aoMap || standard.emissiveMap || standard.normalMap)
+}
+
+function applyUntexturedMaterial(standard: THREE.MeshStandardMaterial, meshName: string, characterId?: string): void {
+  const palette = getCharacterPalette(characterId)
+  const part = classifyMeshPart(meshName, palette)
+  const hex = colorForPart(palette, part)
+  standard.color.set(hex)
+  standard.roughness = part === 'hair' ? 0.78 : part === 'skin' ? 0.62 : 0.7
+  standard.metalness = 0.02
+  if (part === 'skin') {
+    standard.emissive.set('#c47a4a')
+    standard.emissiveIntensity = 0.1
+  } else {
+    standard.emissive.set('#000000')
+    standard.emissiveIntensity = 0
+  }
+  standard.side = THREE.DoubleSide
+}
+
+function prepareModel(
+  root: THREE.Object3D,
+  castShadow: boolean,
+  lowTier: boolean,
+  disposed: THREE.BufferGeometry[],
+  characterId?: string,
+  url?: string,
+): void {
+  const id = characterId ?? (url ? characterIdFromUrl(url) : undefined)
   root.traverse((obj) => {
     const mesh = obj as THREE.Mesh
     if (mesh.isMesh) {
       mesh.castShadow = castShadow
-      mesh.receiveShadow = true
-      mesh.frustumCulled = false
+      mesh.receiveShadow = castShadow
+      const skinned = (obj as THREE.SkinnedMesh).isSkinnedMesh
+      mesh.frustumCulled = lowTier && !skinned
       if (!mesh.geometry.getAttribute('normal')) {
         const geo = mesh.geometry.clone()
         geo.computeVertexNormals()
+        disposed.push(geo)
         mesh.geometry = geo
       }
       const source = Array.isArray(mesh.material) ? mesh.material : [mesh.material]
       const clonedMats = source.map((material) => {
-        const mat = material.clone()
+        const mat = cloneMaterialOnce(material) as THREE.MeshStandardMaterial
         if ('roughness' in mat) {
           const standard = mat as THREE.MeshStandardMaterial
-          const hasMap = Boolean(standard.map)
+          const hasMap = materialHasTexture(standard)
           const bare = !hasMap && standard.color.r > 0.97 && standard.color.g > 0.97 && standard.color.b > 0.97
-          if (bare) {
-            // Shape-only GLBs (Mariyam) ship with no material. A warm lit surface
-            // reads as a character; the loader default is a flat grey mannequin.
-            standard.color.set('#f0c49a')
-            standard.roughness = 0.62
-            standard.metalness = 0.02
-            standard.emissive.set('#c47a4a')
-            standard.emissiveIntensity = 0.12
-            standard.side = THREE.DoubleSide
+          const beige =
+            !hasMap &&
+            Math.abs(standard.color.r - standard.color.g) < 0.06 &&
+            standard.color.r > 0.72 &&
+            standard.color.g > 0.68
+          if (bare || beige || !hasMap) {
+            applyUntexturedMaterial(standard, mesh.name || obj.name || id || 'mesh', id)
           } else {
             standard.roughness = Math.min(0.92, Math.max(0.35, standard.roughness ?? 0.7))
             // High metalness without an env map turns textured characters charcoal-dark.
@@ -132,6 +187,7 @@ export function measureGround(model: THREE.Object3D, targetHeight: number): Grou
 
 function GroundedModel({
   url,
+  characterId,
   targetHeight = 1.4,
   logical = null,
   mood = null,
@@ -140,11 +196,16 @@ function GroundedModel({
   clipNonce = 0,
   aliases,
   castShadow = true,
+  priority = false,
+  animFps,
   onReady,
   onMetrics,
   onClip,
 }: InnerProps) {
+  const tier = useActiveTier()
+  const lowTier = tier === 'low'
   const gltf = useCachedGltf(url)
+  const camera = useThree((state) => state.camera)
   const rootRef = useRef<THREE.Group>(null)
   const offsetRef = useRef<THREE.Group>(null)
   const onReadyRef = useRef(onReady)
@@ -156,6 +217,9 @@ function GroundedModel({
   const controllerRef = useRef<AnimationController | null>(null)
   const frameRef = useRef(0)
   const correctionRef = useRef(0)
+  const disposedGeometries = useRef<THREE.BufferGeometry[]>([])
+  const animRemainder = useRef(0)
+  const targetAnimFps = priority ? 60 : (animFps ?? (lowTier ? 20 : 60))
   onReadyRef.current = onReady
   onMetricsRef.current = onMetrics
   onClipRef.current = onClip
@@ -164,11 +228,19 @@ function GroundedModel({
   moodRef.current = mood
 
   const cloned = useMemo(() => {
+    disposedGeometries.current = []
     const next = SkeletonUtils.clone(gltf.scene) as THREE.Group
     next.name = 'GLBModel'
-    prepareModel(next, castShadow)
+    prepareModel(next, castShadow, lowTier, disposedGeometries.current, characterId, url)
     return next
-  }, [gltf.scene, castShadow])
+  }, [gltf.scene, castShadow, lowTier, characterId, url])
+
+  useEffect(() => {
+    return () => {
+      for (const geo of disposedGeometries.current) geo.dispose()
+      disposedGeometries.current = []
+    }
+  }, [cloned])
 
   const metrics = useMemo(() => measureGround(cloned, targetHeight), [cloned, targetHeight])
   const metricsRef = useRef(metrics)
@@ -225,7 +297,26 @@ function GroundedModel({
   }, [logical, mood, requestsKey, clipNonce])
 
   useFrame((_, delta) => {
-    controllerRef.current?.update(delta)
+    let animate = true
+    let step = delta
+    if (targetAnimFps < 60) {
+      const minStep = 1 / targetAnimFps
+      animRemainder.current += delta
+      if (animRemainder.current < minStep) animate = false
+      else {
+        step = animRemainder.current
+        animRemainder.current = 0
+      }
+    }
+
+    if (animate && !priority && lowTier) {
+      _projScreen.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
+      _frustum.setFromProjectionMatrix(_projScreen)
+      _worldBox.setFromObject(cloned)
+      if (!_frustum.intersectsBox(_worldBox)) animate = false
+    }
+
+    if (animate) controllerRef.current?.update(step)
     const root = rootRef.current
     const offset = offsetRef.current
     const measured = metricsRef.current
@@ -233,11 +324,11 @@ function GroundedModel({
     frameRef.current += 1
     if (frameRef.current === 2 && root) {
       root.updateWorldMatrix(true, true)
-      const worldBox = new THREE.Box3().setFromObject(cloned)
-      if (!worldBox.isEmpty()) {
-        const inverse = new THREE.Matrix4().copy(root.matrixWorld).invert()
-        const local = worldBox.clone().applyMatrix4(inverse)
-        const deltaY = local.min.y
+      _worldBox.setFromObject(cloned)
+      if (!_worldBox.isEmpty()) {
+        _inverse.copy(root.matrixWorld).invert()
+        _localBox.copy(_worldBox).applyMatrix4(_inverse)
+        const deltaY = _localBox.min.y
         correctionRef.current = Number.isFinite(deltaY) ? deltaY : 0
         onMetricsRef.current?.({
           ...measured,
@@ -246,7 +337,6 @@ function GroundedModel({
         })
       }
     }
-    // Re-apply every frame so a parent re-render cannot put the feet back in the air.
     offset.scale.setScalar(measured.scale)
     offset.position.set(measured.offsetX, measured.offsetY - correctionRef.current, measured.offsetZ)
   }, -1)

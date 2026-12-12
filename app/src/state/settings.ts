@@ -1,10 +1,13 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import type { RealReward } from '../types'
+import type { GraphicsMode, QualityTier } from '../three/qualityTypes'
 
 type SettingsState = {
   sound: boolean
   music: boolean
+  graphics: GraphicsMode
+  qualityTier: QualityTier
   city: string
   notifications: boolean
   gamesOn: boolean
@@ -15,6 +18,8 @@ type SettingsState = {
   realRewards: RealReward[]
   setSound: (on: boolean) => void
   setMusic: (on: boolean) => void
+  setGraphics: (mode: GraphicsMode) => void
+  setQualityTier: (tier: QualityTier) => void
   setCity: (city: string) => void
   setNotifications: (on: boolean) => void
   setGamesOn: (on: boolean) => void
@@ -28,6 +33,8 @@ type SettingsState = {
 const initial = {
   sound: true,
   music: true,
+  graphics: 'auto' as GraphicsMode,
+  qualityTier: 'medium' as QualityTier,
   city: 'gujranwala',
   notifications: false,
   gamesOn: true,
@@ -44,6 +51,19 @@ export const useSettings = create<SettingsState>()(
       ...initial,
       setSound: (sound) => set({ sound }),
       setMusic: (music) => set({ music }),
+      setGraphics: (graphics) =>
+        set((state) => ({
+          graphics,
+          qualityTier:
+            graphics === 'auto'
+              ? state.qualityTier || 'medium'
+              : graphics === 'high'
+                ? 'high'
+                : graphics === 'medium'
+                  ? 'medium'
+                  : 'low',
+        })),
+      setQualityTier: (qualityTier) => set({ qualityTier }),
       setCity: (city) => set({ city }),
       setNotifications: (notifications) => set({ notifications }),
       setGamesOn: (gamesOn) => set({ gamesOn }),

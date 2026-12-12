@@ -106,6 +106,7 @@ class TtsBody(BaseModel):
     text: str = Field(..., min_length=1, max_length=1200)
     voice: str | None = None
     speaker: str | None = None
+    language: str | None = None
 
 
 class DirectorEpisodeBody(BaseModel):
@@ -157,7 +158,7 @@ def tts_speak(body: TtsBody):
         from tts import resolve_voice, synthesize_sync
 
         voice = resolve_voice(body.speaker, body.voice)
-        path = synthesize_sync(body.text, voice)
+        path = synthesize_sync(body.text, voice, speaker=body.speaker, language=body.language)
         return FileResponse(
             path,
             media_type="audio/mpeg",

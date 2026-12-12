@@ -118,15 +118,29 @@ def localize_mission(mission: dict[str, Any], language: str) -> dict[str, Any]:
     return out
 
 
+BALANCED_FOCUS = ["kindness", "honesty", "helping", "sharing", "gratitude"]
+
+
+def _effective_focus(child: dict[str, Any]) -> list[str]:
+    raw = child.get("focus_values") or []
+    vals = [str(v).replace(" ", "_") for v in raw if str(v).strip()]
+    if vals:
+        return vals[:3]
+    cid = str(child.get("id") or child.get("child_id") or "child")
+    start = int(hashlib.sha1(cid.encode("utf-8")).hexdigest(), 16) % len(BALANCED_FOCUS)
+    n = len(BALANCED_FOCUS)
+    return [BALANCED_FOCUS[(start + i) % n] for i in range(3)]
+
+
 def _weakest_focus(child: dict[str, Any]) -> str:
-    focus = [str(v).replace(" ", "_") for v in (child.get("focus_values") or FOCUS_VALUES[:3])]
+    focus = _effective_focus(child)
     scores = child.get("value_scores") or {}
     ranked = sorted(focus, key=lambda v: float(scores.get(v, 0.5)))
     return ranked[0] if ranked else "kindness"
 
 
 def _variety_value(child: dict[str, Any], weak: str) -> str:
-    focus = [str(v).replace(" ", "_") for v in (child.get("focus_values") or FOCUS_VALUES)]
+    focus = _effective_focus(child) or [str(v).replace(" ", "_") for v in FOCUS_VALUES]
     for v in focus:
         if v != weak:
             return v

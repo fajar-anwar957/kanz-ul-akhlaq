@@ -36,6 +36,7 @@ import { clearTutorialDone, isTutorialDone } from './game/childProgress'
 import type { ChoiceDef, HeroId } from './types/data'
 import type { SceneRecipe } from './agent/types'
 import { buildActionTestRecipe } from './agent/actionTestRecipes'
+import { isAllowedReturnUrl, setKidsReturnUrl } from './game/kidsReturn'
 
 async function main(): Promise<void> {
   const canvas = document.querySelector<HTMLCanvasElement>('#game-canvas')
@@ -1084,12 +1085,37 @@ async function main(): Promise<void> {
   gameState.setPhase('intro')
   intro.start()
 
+  function readKanzEmbed(): { episode: string | null; returnUrl: string | null } {
+    const params = new URLSearchParams(window.location.search)
+    const episode = params.get('episode')
+    const ret = params.get('return')
+    const returnUrl = ret && isAllowedReturnUrl(ret) ? ret : null
+    setKidsReturnUrl(returnUrl)
+    return { episode, returnUrl }
+  }
+
+  async function playEpisodePath(episodePath: string): Promise<void> {
+    const res = await fetch(episodePath).catch(() => null)
+    if (!res || !res.ok) return
+    const recipe = (await res.json()) as SceneRecipe & { hero?: string }
+    const hero: HeroId =
+      String(recipe.hero || gameSettings.getSavedHero() || 'yusuf').toLowerCase() === 'mariyam'
+        ? 'mariyam'
+        : 'yusuf'
+    gameSettings.saveHero(hero)
+    await launchStory(hero, recipe)
+  }
+
   function finishIntroToHero(): void {
     intro?.dispose()
     intro = null
     sound.stopIntroTheme()
-    // Review desk ?recipe= / ?actiontest= — skip menu and start that adventure
     const params = new URLSearchParams(window.location.search)
+    const { episode, returnUrl } = readKanzEmbed()
+    if (returnUrl && episode) {
+      void playEpisodePath(episode)
+      return
+    }
     if (params.get('recipe') || params.get('actiontest')) {
       const hero = gameSettings.getSavedHero() ?? 'yusuf'
       void beginAdventure(hero)
@@ -2116,24 +2142,35 @@ async function main(): Promise<void> {
       }
     }
 
-    // Optional: ?episode=/test_episodes/pencil.json
+    async function waitUntilStoryBootReady(): Promise<void> {
+      const w = window as unknown as { __test?: { ready?: () => boolean } }
+      await new Promise<void>((resolve) => {
+        const tick = () => {
+          if (w.__test?.ready?.()) resolve()
+          else requestAnimationFrame(tick)
+        }
+        tick()
+      })
+    }
+
+    readKanzEmbed()
     const episodePath = new URLSearchParams(window.location.search).get('episode')
-    if (episodePath) {
+    const kanzReturn = new URLSearchParams(window.location.search).get('return')
+    if (episodePath && kanzReturn && isAllowedReturnUrl(kanzReturn)) {
       void (async () => {
+        await waitUntilStoryBootReady()
+        intro?.skip()
+        finishIntroToHero()
+      })()
+    } else if (episodePath) {
+      void (async () => {
+        await waitUntilStoryBootReady()
         const w = window as unknown as {
           __test?: {
-            ready?: () => boolean
             finishIntro?: () => void
             playEpisode?: (p?: string) => Promise<unknown>
           }
         }
-        await new Promise<void>((resolve) => {
-          const tick = () => {
-            if (w.__test?.ready?.()) resolve()
-            else requestAnimationFrame(tick)
-          }
-          tick()
-        })
         w.__test?.finishIntro?.()
         await w.__test?.playEpisode?.(episodePath)
       })()

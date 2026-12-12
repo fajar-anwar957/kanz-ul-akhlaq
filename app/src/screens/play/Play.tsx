@@ -72,6 +72,10 @@ export function PlayScreen() {
       <TopBar />
       <h2>{t('play_title')}</h2>
       <BilalTalk text={bilalStall('game', lang, 'play-open')} auto onceKey="play-open" />
+      <Card className="tile stories-tile" onClick={() => navigate('/stories')}>
+        <strong>{t('stories_title')}</strong>
+        <p className="tiny">{t('stories_play_blurb')}</p>
+      </Card>
       <div className="game-grid">
         {GAME_IDS.map((id) => {
           const locked = !open.includes(id)

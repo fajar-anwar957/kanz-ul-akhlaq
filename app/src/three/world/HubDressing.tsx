@@ -1,4 +1,5 @@
 import type { MapPlaceId } from '../../data/mapPlaces'
+import { useActiveTier } from '../quality'
 import { ANCHORS, PLACE_ORDER, ROAD_ELLIPSE } from './layout'
 import { paint } from './materials'
 import { BlossomTree, Bush, FlowerBed, PalmTree, PineTree, RoundTree } from './props'
@@ -11,6 +12,7 @@ const PLOT: Record<MapPlaceId, { color: string; radius: number }> = {
   kitchen: { color: '#f3ddb8', radius: 2.55 },
   city: { color: '#d5e0ea', radius: 3.7 },
   yard: { color: '#b6e48a', radius: 3.7 },
+  stories: { color: '#f8c4dc', radius: 2.35 },
 }
 
 const TREES: { kind: 'round' | 'palm' | 'pine' | 'blossom'; at: [number, number]; scale: number }[] = [
@@ -150,6 +152,7 @@ function ApproachPaths() {
 }
 
 export function HubDressing() {
+  const low = useActiveTier() === 'low'
   return (
     <group>
       {PLACE_ORDER.map((id) => {
@@ -180,6 +183,7 @@ export function HubDressing() {
       {BEDS.map((items, index) => (
         <FlowerBed
           key={index}
+          sway={!low}
           items={items.map((item) => ({ position: item.at, color: item.color }))}
         />
       ))}

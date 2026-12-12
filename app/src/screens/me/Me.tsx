@@ -1,6 +1,6 @@
 import { ZuzuAvatar } from '../../design/ZuzuAvatar'
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { ScreenShell } from '../../design/ScreenShell'
 import { TopBar } from '../../design/TopBar'
 import { Button } from '../../design/Button'
@@ -17,6 +17,7 @@ import { resetAll } from '../../logic/engine'
 import { PinPad } from '../../ui/PinPad'
 import { levelFromXp } from '../../lib/level'
 import type { Lang } from '../../types'
+import type { GraphicsMode } from '../../three/qualityTypes'
 
 export function MeScreen() {
   const { t, lang } = useT()
@@ -26,6 +27,7 @@ export function MeScreen() {
   const children = useProfile((state) => state.children)
   const sound = useSettings((state) => state.sound)
   const music = useSettings((state) => state.music)
+  const graphics = useSettings((state) => state.graphics)
   const bag = useRewards((state) => state.byChild[activeId])
   const online = useNet((state) => state.online)
   const checked = useNet((state) => state.checked)
@@ -57,6 +59,7 @@ export function MeScreen() {
       <div className="me-layout">
         <TopBar />
         <h2>{t('me_hello', { name: child.name })}</h2>
+        <Link to="/parent-setup" className="linkish for-parents-link">🔒 {t('for_parents')}</Link>
         <div className="me-profile">
           <Card className="me-id-card">
             <div className="me-id-row">
@@ -91,6 +94,18 @@ export function MeScreen() {
             <div className="row wrap">
               <Button variant={sound ? 'gold' : 'ghost'} onClick={() => useSettings.getState().setSound(!sound)}>{t('sound')}</Button>
               <Button variant={music ? 'gold' : 'ghost'} onClick={() => useSettings.getState().setMusic(!music)}>{t('music')}</Button>
+            </div>
+            <p className="tiny">{t('graphics')}</p>
+            <div className="row wrap">
+              {(['auto', 'low', 'medium', 'high'] as GraphicsMode[]).map((mode) => (
+                <Button
+                  key={mode}
+                  variant={graphics === mode ? 'gold' : 'ghost'}
+                  onClick={() => useSettings.getState().setGraphics(mode)}
+                >
+                  {t(`gfx_${mode}`)}
+                </Button>
+              ))}
             </div>
             <div className="row wrap">
               {(['en', 'ur', 'roman'] as Lang[]).map((code) => (

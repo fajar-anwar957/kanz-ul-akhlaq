@@ -1,4 +1,5 @@
 import type { LogicalAction, MoodName } from './AnimationController'
+import { modelUrl } from './AssetCache'
 
 export type CharacterGroup = 'kid' | 'family' | 'adult' | 'animal' | 'other'
 
@@ -30,7 +31,7 @@ export const CHARACTER_REGISTRY: CharacterEntry[] = [
   {
     id: 'zuzu',
     label: 'Zuzu',
-    url: '/models/zuzu.glb',
+    url: modelUrl('zuzu.glb'),
     targetHeight: 1.28,
     group: 'kid',
     expectedClips: ['Talking', 'Waving', 'Thinking', 'Pointing_Gesture', 'Jumping_Up', 'Excited', 'Surprised', 'Sad_Idle', 'Sitting_Victory', 'Walking_Left_Turn'],
@@ -41,7 +42,7 @@ export const CHARACTER_REGISTRY: CharacterEntry[] = [
   {
     id: 'bilal',
     label: 'Bilal',
-    url: '/models/bilal.glb',
+    url: modelUrl('bilal.glb'),
     targetHeight: 1.42,
     group: 'kid',
     expectedClips: ['Idle', 'Walk', 'Talking', 'Wave'],
@@ -52,7 +53,7 @@ export const CHARACTER_REGISTRY: CharacterEntry[] = [
   {
     id: 'yusuf',
     label: 'Yusuf',
-    url: '/models/yusuf.glb',
+    url: modelUrl('yusuf.glb'),
     targetHeight: 1.42,
     group: 'kid',
     expectedClips: ['Idle', 'Walk', 'Run', 'Sit'],
@@ -63,7 +64,7 @@ export const CHARACTER_REGISTRY: CharacterEntry[] = [
   {
     id: 'mariyam',
     label: 'Mariyam',
-    url: '/models/mariyam_shape.glb',
+    url: modelUrl('mariyam_shape.glb'),
     targetHeight: 1.42,
     group: 'kid',
     expectedClips: [],
@@ -74,7 +75,7 @@ export const CHARACTER_REGISTRY: CharacterEntry[] = [
   {
     id: 'shamma',
     label: 'Shamma',
-    url: '/models/shamma.glb',
+    url: modelUrl('shamma.glb'),
     targetHeight: 1.3,
     group: 'kid',
     expectedClips: ['Idle', 'Catwalk Walking', 'Standing Arguing', 'Waving Gesture'],
@@ -85,7 +86,7 @@ export const CHARACTER_REGISTRY: CharacterEntry[] = [
   {
     id: 'hamza',
     label: 'Hamza',
-    url: '/models/hamza.glb',
+    url: modelUrl('hamza.glb'),
     targetHeight: 1.4,
     group: 'family',
     expectedClips: familyClips,
@@ -96,7 +97,7 @@ export const CHARACTER_REGISTRY: CharacterEntry[] = [
   {
     id: 'ahmad',
     label: 'Ahmad',
-    url: '/models/ahmad.glb',
+    url: modelUrl('ahmad.glb'),
     targetHeight: 1.4,
     group: 'family',
     expectedClips: familyClips,
@@ -107,7 +108,7 @@ export const CHARACTER_REGISTRY: CharacterEntry[] = [
   {
     id: 'ammi',
     label: 'Ammi',
-    url: '/models/ammi.glb',
+    url: modelUrl('ammi.glb'),
     targetHeight: 1.7,
     group: 'family',
     expectedClips: familyClips,
@@ -118,7 +119,7 @@ export const CHARACTER_REGISTRY: CharacterEntry[] = [
   {
     id: 'abbu',
     label: 'Abbu',
-    url: '/models/abbu.glb',
+    url: modelUrl('abbu.glb'),
     targetHeight: 1.75,
     group: 'family',
     expectedClips: familyClips,
@@ -129,7 +130,7 @@ export const CHARACTER_REGISTRY: CharacterEntry[] = [
   {
     id: 'dada_jan',
     label: 'Dada Jan',
-    url: '/models/dada_jan.glb',
+    url: modelUrl('dada_jan.glb'),
     targetHeight: 1.7,
     group: 'family',
     expectedClips: familyClips,
@@ -140,7 +141,7 @@ export const CHARACTER_REGISTRY: CharacterEntry[] = [
   {
     id: 'dadi_jan',
     label: 'Dadi Jan',
-    url: '/models/dadi_jan.glb',
+    url: modelUrl('dadi_jan.glb'),
     targetHeight: 1.62,
     group: 'family',
     expectedClips: familyClips,
@@ -151,7 +152,7 @@ export const CHARACTER_REGISTRY: CharacterEntry[] = [
   {
     id: 'aunty_amina',
     label: 'Aunty Amina',
-    url: '/models/aunty_amina.glb',
+    url: modelUrl('aunty_amina.glb'),
     targetHeight: 1.7,
     group: 'adult',
     expectedClips: ['Idle', 'Walking', 'Talking', 'Waving'],
@@ -162,7 +163,7 @@ export const CHARACTER_REGISTRY: CharacterEntry[] = [
   {
     id: 'uncle_saeed',
     label: 'Uncle Saeed',
-    url: '/models/uncle_saeed.glb',
+    url: modelUrl('uncle_saeed.glb'),
     targetHeight: 1.75,
     group: 'adult',
     expectedClips: [
@@ -181,7 +182,7 @@ export const CHARACTER_REGISTRY: CharacterEntry[] = [
   {
     id: 'billu',
     label: 'Billu',
-    url: '/models/billu.glb',
+    url: modelUrl('billu.glb'),
     targetHeight: 0.62,
     group: 'animal',
     expectedClips: ['Idle', 'Walk', 'Trot', 'Run', 'Sit', 'Meow'],
@@ -202,7 +203,7 @@ export const CHARACTER_REGISTRY: CharacterEntry[] = [
   {
     id: 'doggi',
     label: 'Doggi',
-    url: '/models/doggi.glb',
+    url: modelUrl('doggi.glb'),
     targetHeight: 0.6,
     group: 'animal',
     expectedClips: ['Idle', 'Walk', 'Trot', 'Run', 'Sit', 'Bark'],
@@ -221,7 +222,7 @@ export const CHARACTER_REGISTRY: CharacterEntry[] = [
   {
     id: 'cow',
     label: 'Cow',
-    url: '/models/cow.glb',
+    url: modelUrl('cow.glb'),
     targetHeight: 1.1,
     group: 'animal',
     expectedClips: [],
@@ -232,7 +233,7 @@ export const CHARACTER_REGISTRY: CharacterEntry[] = [
   {
     id: 'chicken',
     label: 'Chicken',
-    url: '/models/chicken.glb',
+    url: modelUrl('chicken.glb'),
     targetHeight: 0.35,
     group: 'animal',
     expectedClips: [],
@@ -243,7 +244,7 @@ export const CHARACTER_REGISTRY: CharacterEntry[] = [
   {
     id: 'thief',
     label: 'Thief',
-    url: '/models/thief_animated.glb',
+    url: modelUrl('thief_animated.glb'),
     targetHeight: 1.75,
     group: 'other',
     expectedClips: ['Idle', 'LookAround', 'Running', 'SadIdle', 'SneakWalk'],
@@ -256,5 +257,7 @@ export const CHARACTER_REGISTRY: CharacterEntry[] = [
 export function characterById(id: string): CharacterEntry | undefined {
   return CHARACTER_REGISTRY.find((entry) => entry.id === id)
 }
+
+export { modelUrl } from './AssetCache'
 
 export const CHARACTER_URLS = CHARACTER_REGISTRY.map((entry) => entry.url)

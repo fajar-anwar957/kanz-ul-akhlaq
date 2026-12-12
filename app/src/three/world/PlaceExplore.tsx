@@ -14,11 +14,15 @@ import { MosqueBuilding, MosqueCourtyard } from './locations/MosqueBuilding'
 import { ParkArea, PARK_SPOTS } from './locations/ParkArea'
 import { SchoolBuilding, SCHOOL_SPOTS } from './locations/SchoolBuilding'
 import { YardArea, YARD_SPOTS } from './locations/YardArea'
+import { StoriesStall, STORIES_SPOTS } from './locations/StoriesStall'
 import { HOME_SPOTS } from './locations/HomeBuilding'
 import { KITCHEN_SPOTS } from './locations/KitchenCutaway'
 import { CITY_SPOTS } from './locations/CityBlock'
 import { MOSQUE_SPOTS } from './locations/MosqueBuilding'
 import { WorldAtmosphere } from './WorldAtmosphere'
+import { AdaptiveQuality } from '../AdaptiveQuality'
+import { ApplyRendererQuality } from '../CanvasQuality'
+import { getQualityConfig, useActiveTier } from '../quality'
 
 const SPOTS: Record<MapPlaceId, Record<string, [number, number, number]>> = {
   mosque: MOSQUE_SPOTS,
@@ -28,6 +32,7 @@ const SPOTS: Record<MapPlaceId, Record<string, [number, number, number]>> = {
   kitchen: KITCHEN_SPOTS,
   city: CITY_SPOTS,
   yard: YARD_SPOTS,
+  stories: STORIES_SPOTS,
 }
 
 const GROUND: Record<MapPlaceId, string> = {
@@ -38,6 +43,7 @@ const GROUND: Record<MapPlaceId, string> = {
   kitchen: '#7dce63',
   city: '#c9dcb4',
   yard: '#5fbe4e',
+  stories: '#f5d4e8',
 }
 
 type Spot = { id: string; label: string; reward: number }
@@ -149,6 +155,8 @@ function ExploreWorld({
   onSpot,
 }: Omit<Props, 'label' | 'scene'>) {
   const width = useThree((state) => state.size.width)
+  const tier = useActiveTier()
+  const quality = getQualityConfig(tier)
   const anchors = SPOTS[placeId]
   const [fitPlace, setFitPlace] = useState(placeId)
   const [fitScale, setFitScale] = useState(1)
@@ -166,9 +174,9 @@ function ExploreWorld({
         position={[6, 10, 5]}
         intensity={1.45}
         color="#fff3d4"
-        castShadow
-        shadow-mapSize-width={1024}
-        shadow-mapSize-height={1024}
+        castShadow={quality.shadows}
+        shadow-mapSize-width={quality.shadowMap}
+        shadow-mapSize-height={quality.shadowMap}
         shadow-camera-near={0.5}
         shadow-camera-far={24}
         shadow-camera-left={-8}
@@ -234,6 +242,7 @@ function ExploreWorld({
         />
       ) : null}
       {placeId === 'yard' ? <YardArea explore /> : null}
+      {placeId === 'stories' ? <StoriesStall explore /> : null}
       <PlaceCast placeId={placeId} cheering={cheering} fitScale={fitScale} />
       {spots.map((spot) => {
         const at = anchors[spot.id]
@@ -281,6 +290,8 @@ class StageBoundary extends Component<BoundaryProps, BoundaryState> {
 export function PlaceStage({ placeId, label, scene, spots, found, cheering, onSpot }: Props) {
   const [ready, setReady] = useState(false)
   const [hidden, setHidden] = useState(false)
+  const tier = useActiveTier()
+  const quality = getQualityConfig(tier)
   const cam = EXPLORE_CAM[placeId]
   const fallback = <img className="loc-bg" src={`/scenes/${scene}.svg`} alt="" />
 
@@ -299,18 +310,21 @@ export function PlaceStage({ placeId, label, scene, spots, found, cheering, onSp
           </div>
         ) : null}
         <Canvas
-          shadows
-          dpr={[1, 1.5]}
+          shadows={quality.shadows}
+          dpr={[quality.dprMin, quality.dprMax]}
           frameloop={hidden ? 'never' : 'always'}
           style={{ width: '100%', height: '100%', display: 'block' }}
-          gl={{ antialias: true, alpha: false, powerPreference: 'high-performance' }}
+          gl={{ antialias: quality.antialias, alpha: false, powerPreference: 'high-performance' }}
           camera={{ position: cam.pos, fov: cam.fov, near: 0.1, far: 80 }}
           onCreated={({ gl }) => {
             gl.toneMapping = THREE.ACESFilmicToneMapping
             gl.toneMappingExposure = 1.06
+            gl.shadowMap.enabled = quality.shadows
             setReady(true)
           }}
         >
+          <AdaptiveQuality />
+          <ApplyRendererQuality />
           <ExploreWorld placeId={placeId} spots={spots} found={found} cheering={cheering} onSpot={onSpot} />
         </Canvas>
       </div>

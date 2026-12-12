@@ -19,6 +19,7 @@ export const ANCHORS: Record<MapPlaceId, Anchor> = {
   kitchen: { x: 8.6, z: 0.2, rotY: -0.38, markerY: 1.95 },
   city: { x: -7.2, z: 7.4, rotY: 0.4, markerY: 3.35 },
   yard: { x: 7.4, z: 7.2, rotY: -0.28, markerY: 1.85 },
+  stories: { x: 0.1, z: 3.6, rotY: 0.02, markerY: 1.65 },
 }
 
 /** World box the hub camera must keep on screen, including roofs. */
@@ -30,7 +31,16 @@ export const HUB_FRAME = {
   roof: 6.6,
 }
 
-export const PLACE_ORDER: MapPlaceId[] = ['mosque', 'home', 'school', 'park', 'kitchen', 'city', 'yard']
+/** Family photo cast on the central green (matches HubCast group at z=0.15). */
+export const HUB_CAST_FRAME = {
+  minX: -3.05,
+  maxX: 2.25,
+  minZ: -0.92,
+  maxZ: 1.82,
+  headY: 1.88,
+}
+
+export const PLACE_ORDER: MapPlaceId[] = ['mosque', 'home', 'school', 'park', 'kitchen', 'city', 'yard', 'stories']
 
 function ellipse(rx: number, rz: number, cx: number, cz: number, count: number): [number, number, number][] {
   const points: [number, number, number][] = []
@@ -60,4 +70,5 @@ export const EXPLORE_CAM: Record<MapPlaceId, { pos: [number, number, number]; ta
   kitchen: { pos: [0.3, 4.6, 8.4], target: [0, 0.4, 1.1], fov: 38 },
   city: { pos: [6.8, 6.4, 11.4], target: [0, 0.45, 2.1], fov: 38 },
   yard: { pos: [5.6, 5.2, 9.4], target: [0, 0.25, 1.6], fov: 38 },
+  stories: { pos: [4.8, 5.0, 9.2], target: [0, 0.5, 1.4], fov: 40 },
 }

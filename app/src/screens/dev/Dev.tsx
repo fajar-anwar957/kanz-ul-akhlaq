@@ -18,6 +18,9 @@ import {
 } from '../../three/AnimationController'
 import { CharacterRoot, type CharacterHandle, type GroundMetrics } from '../../three/CharacterRoot'
 import { CHARACTER_REGISTRY, type CharacterEntry } from '../../three/characterRegistry'
+import { AdaptiveQuality } from '../../three/AdaptiveQuality'
+import { ApplyRendererQuality } from '../../three/CanvasQuality'
+import { getQualityConfig, useActiveTier } from '../../three/quality'
 
 type Mode =
   | { kind: 'action'; name: LogicalAction }
@@ -55,6 +58,8 @@ function FpsProbe({ onFps }: { onFps: (fps: number) => void }) {
 }
 
 export function DevLab() {
+  const tier = useActiveTier()
+  const quality = getQualityConfig(tier)
   const [id, setId] = useState(CHARACTER_REGISTRY[0]?.id ?? 'bilal')
   const [retry, setRetry] = useState(0)
   const [mode, setMode] = useState<Mode>({ kind: 'action', name: 'Idle' })
@@ -109,20 +114,22 @@ export function DevLab() {
       </p>
       <div className="lab-view">
         <Canvas
-          shadows
-          dpr={[1, 1.5]}
+          shadows={quality.shadows}
+          dpr={[quality.dprMin, quality.dprMax]}
           camera={{ position: [0.6, 1.1, 3.6], fov: 32, near: 0.05, far: 50 }}
-          gl={{ antialias: true, alpha: false }}
+          gl={{ antialias: quality.antialias, alpha: false }}
         >
+          <AdaptiveQuality />
+          <ApplyRendererQuality />
           <color attach="background" args={['#c5ecff']} />
           <hemisphereLight args={['#fff6df', '#7dcea0', 0.85]} />
           <ambientLight intensity={0.35} />
           <directionalLight
             position={[4.2, 7.5, 3.2]}
             intensity={1.55}
-            castShadow
-            shadow-mapSize-width={1024}
-            shadow-mapSize-height={1024}
+            castShadow={quality.shadows}
+            shadow-mapSize-width={quality.shadowMap}
+            shadow-mapSize-height={quality.shadowMap}
             shadow-camera-near={0.5}
             shadow-camera-far={24}
             shadow-camera-left={-6}

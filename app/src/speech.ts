@@ -28,8 +28,11 @@ export type SpeakOpts = {
   onBoundary?: (charIndex: number) => void
 }
 
+const MALE_VOICE_RE =
+  /david|mark|male|thomas|guy|ryan|steffan|brian|christopher|davis|connor|prabhat|james|george|aaron/i
+
 const CUTE_NAME_RE =
-  /samantha|karen|moira|tessa|fiona|veena|raveena|google us english|zira|jenny|aria|michelle|susan|kathy|princess|junior|flo|siri|female|girl|child|kid/i
+  /ana|child|kid|jenny|samantha|karen|moira|tessa|fiona|veena|raveena|google us english|zira|aria|michelle|susan|kathy|princess|junior|flo|siri|female|girl/i
 
 function pickCuteVoice(lang: Lang): SpeechSynthesisVoice | null {
   if (typeof window === 'undefined' || !window.speechSynthesis) return null
@@ -38,24 +41,59 @@ function pickCuteVoice(lang: Lang): SpeechSynthesisVoice | null {
   const want = lang === 'ur' ? 'ur' : 'en'
   const matched = voices.filter((v) => v.lang.toLowerCase().startsWith(want))
   const pool = matched.length ? matched : voices
-  const natural = pool.find((v) => /samantha|karen|moira|tessa|fiona|veena|raveena|aria|jenny|zira|google us english|microsoft.*(aria|jenny|zira)/i.test(v.name))
+  const filtered = pool.filter((v) => !MALE_VOICE_RE.test(v.name))
+  const use = filtered.length ? filtered : pool
+  const natural = use.find((v) => /ana|child|kid|jenny|samantha|karen|moira|tessa|fiona|veena|raveena|aria|zira|google us english|microsoft.*(aria|jenny|zira)/i.test(v.name))
   const cute = natural
-    ?? pool.find((v) => CUTE_NAME_RE.test(v.name) && !/junior|bad|robot|compact|eloquence/i.test(v.name))
-    ?? pool.find((v) => /female|woman/i.test(`${v.name} ${v.voiceURI}`))
-    ?? pool[0]
+    ?? use.find((v) => CUTE_NAME_RE.test(v.name) && !/junior|bad|robot|compact|eloquence/i.test(v.name))
+    ?? use.find((v) => /female|woman/i.test(`${v.name} ${v.voiceURI}`) && !MALE_VOICE_RE.test(v.name))
+    ?? use[0]
   return cute ?? null
 }
 
 let current: SpeechSynthesisUtterance | null = null
+let currentAudio: HTMLAudioElement | null = null
+const ttsCache = new Map<string, Blob>()
 
 /** Session-level keys that already played. Survives re-renders; resets on full reload. */
 const spokenKeys = new Set<string>()
 const failedKeys = new Set<string>()
 let welcomeSpoken = false
 
+function cacheKey(text: string, lang: Lang, speaker: string): string {
+  return `${speaker}:${lang}:${text}`
+}
+
+async function fetchZuzuTts(text: string, lang: Lang): Promise<Blob | null> {
+  const key = cacheKey(text, lang, 'zuzu')
+  const hit = ttsCache.get(key)
+  if (hit) return hit
+  try {
+    const res = await fetch('/agent-api/tts', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text, speaker: 'zuzu', language: lang }),
+    })
+    if (!res.ok) return null
+    const blob = await res.blob()
+    if (blob.size > 0) ttsCache.set(key, blob)
+    return blob
+  } catch {
+    return null
+  }
+}
+
+function stopAudioElement(): void {
+  if (!currentAudio) return
+  currentAudio.pause()
+  currentAudio.src = ''
+  currentAudio = null
+}
+
 export function stopSpeaking(): void {
-  if (typeof window === 'undefined' || !window.speechSynthesis) return
-  window.speechSynthesis.cancel()
+  if (typeof window === 'undefined') return
+  stopAudioElement()
+  if (window.speechSynthesis) window.speechSynthesis.cancel()
   current = null
   notifySpeechEnd()
 }
@@ -72,10 +110,12 @@ export function speak(text: string, langOrOpts: Lang | SpeakOpts = 'en'): void {
   if (!text || typeof window === 'undefined' || !window.speechSynthesis) return
   const opts: SpeakOpts = typeof langOrOpts === 'string' ? { lang: langOrOpts } : langOrOpts
   const lang = opts.lang ?? 'en'
+  stopAudioElement()
   const utter = new SpeechSynthesisUtterance(text)
   utter.lang = lang === 'ur' ? 'ur-PK' : 'en-US'
   utter.rate = opts.rate ?? (lang === 'ur' ? 0.92 : 0.96)
-  utter.pitch = opts.pitch ?? 1.05
+  const pitch = Math.min(opts.pitch ?? 1.05, 1.15)
+  utter.pitch = pitch
   utter.volume = 1
   const voice = pickCuteVoice(lang)
   if (voice) utter.voice = voice
@@ -103,12 +143,44 @@ export function speak(text: string, langOrOpts: Lang | SpeakOpts = 'en'): void {
   window.speechSynthesis.speak(utter)
 }
 
-/** Cute Bilal host voice — higher pitch, lively rate. */
+async function speakWithZuzuTts(text: string, lang: Lang, opts: SpeakOpts): Promise<boolean> {
+  const blob = await fetchZuzuTts(text, lang)
+  if (!blob || typeof window === 'undefined') return false
+  stopSpeaking()
+  const url = URL.createObjectURL(blob)
+  const audio = new Audio(url)
+  currentAudio = audio
+  audio.onplay = () => {
+    notifySpeechStart()
+    opts.onStart?.()
+  }
+  const finish = () => {
+    URL.revokeObjectURL(url)
+    if (currentAudio === audio) currentAudio = null
+    notifySpeechEnd()
+    opts.onEnd?.()
+  }
+  audio.onended = finish
+  audio.onerror = finish
+  try {
+    await audio.play()
+    return true
+  } catch {
+    finish()
+    return false
+  }
+}
+
+/** Zuzu host voice via agent TTS, with cute speechSynthesis fallback. */
 export function speakCute(text: string, opts: Omit<SpeakOpts, 'pitch' | 'rate'> & { lang?: Lang } = {}): void {
-  speak(text, {
-    ...opts,
-    pitch: 1.06,
-    rate: opts.lang === 'ur' ? 0.94 : 0.98,
+  const lang = opts.lang ?? 'en'
+  void speakWithZuzuTts(text, lang, opts).then((ok) => {
+    if (ok) return
+    speak(text, {
+      ...opts,
+      pitch: 1.12,
+      rate: lang === 'ur' ? 0.94 : 0.98,
+    })
   })
 }
 
@@ -158,5 +230,6 @@ export function primeVoices(): void {
 }
 
 export function isSpeaking(): boolean {
+  if (typeof window !== 'undefined' && currentAudio && !currentAudio.paused) return true
   return typeof window !== 'undefined' && !!window.speechSynthesis?.speaking
 }

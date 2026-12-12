@@ -216,6 +216,24 @@ export async function completeStory(score: number): Promise<void> {
   void postStory({ child_id: child.id, date, story_id: plan.story.story_id, choice: 0, quiz_score: score })
 }
 
+/** Return from the classic library game in the old 3D app. */
+export async function completeLibraryStory(episodeId: string): Promise<void> {
+  const child = activeChild()
+  if (!child || !episodeId) return
+  const date = todayKey()
+  await ensureToday(date)
+  const plan = readPlan(child.id, date)
+  if (!plan || plan.storyDone) return
+  const coins = 15
+  useDay.getState().patch(child.id, date, { storyDone: true, quizScore: 3 })
+  addReward(child.id, coins, coins)
+  grantBadge(child.id, 'story_heart')
+  play('success')
+  celebrate()
+  const storyId = plan.story?.story_id ?? episodeId
+  void postStory({ child_id: child.id, date, story_id: storyId, choice: 0, quiz_score: 3 })
+}
+
 export async function completeGame(gameId: string, stars: 0 | 1 | 2 | 3): Promise<void> {
   const child = activeChild()
   if (!child) return

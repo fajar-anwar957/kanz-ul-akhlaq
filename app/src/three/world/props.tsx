@@ -213,17 +213,22 @@ const FLOWER_COLORS = ['#ff5d8f', '#ffd23f', '#ff8a3d', '#fffaf0', '#d56bff', '#
 
 export function FlowerBed({
   items,
+  sway = true,
 }: {
   items: { position: Vec3; color?: string }[]
+  sway?: boolean
 }) {
   const ref = useRef<THREE.Group>(null)
   useFrame(({ clock }) => {
+    if (!sway) return
     const t = clock.elapsedTime
     const root = ref.current
     if (!root) return
-    root.children.forEach((child, index) => {
-      child.rotation.z = Math.sin(t * 1.35 + index * 0.8) * 0.08
-    })
+    const kids = root.children
+    for (let index = 0; index < kids.length; index += 1) {
+      const child = kids[index]
+      if (child) child.rotation.z = Math.sin(t * 1.35 + index * 0.8) * 0.08
+    }
   })
   return (
     <group ref={ref}>
@@ -259,6 +264,91 @@ export function Bench({ position, rotation = 0 }: { position: Vec3; rotation?: n
       <mesh position={[0, 0.62, -0.13]} material={wood}>
         <boxGeometry args={[0.95, 0.28, 0.06]} />
       </mesh>
+    </group>
+  )
+}
+
+type TreeInstance = { position: Vec3; scale?: number }
+type LampInstance = { position: Vec3 }
+
+/** Instanced round trees (trunk + foliage) for hub props. */
+export function InstancedRoundTrees({ trees }: { trees: TreeInstance[] }) {
+  const trunkRef = useRef<THREE.InstancedMesh>(null)
+  const foliageRef = useRef<THREE.InstancedMesh>(null)
+  const _mat = useMemo(() => new THREE.Matrix4(), [])
+  const _pos = useMemo(() => new THREE.Vector3(), [])
+  const _quat = useMemo(() => new THREE.Quaternion(), [])
+  const _scale = useMemo(() => new THREE.Vector3(), [])
+  useEffect(() => {
+    const trunk = trunkRef.current
+    const foliage = foliageRef.current
+    if (!trunk || !foliage) return
+    trees.forEach((tree, index) => {
+      const s = tree.scale ?? 1
+      _pos.set(tree.position[0], 0.45 * s, tree.position[2])
+      _scale.set(1 * s, 1 * s, 1 * s)
+      _mat.compose(_pos, _quat, _scale)
+      trunk.setMatrixAt(index, _mat)
+      _pos.set(tree.position[0], 1.15 * s, tree.position[2])
+      _scale.set(s, s, s)
+      _mat.compose(_pos, _quat, _scale)
+      foliage.setMatrixAt(index, _mat)
+    })
+    trunk.instanceMatrix.needsUpdate = true
+    foliage.instanceMatrix.needsUpdate = true
+  }, [trees, _mat, _pos, _quat, _scale])
+
+  if (!trees.length) return null
+  return (
+    <group>
+      <instancedMesh ref={trunkRef} args={[undefined, undefined, trees.length]} castShadow receiveShadow material={woodDark}>
+        <cylinderGeometry args={[0.09, 0.13, 0.9, 6]} />
+      </instancedMesh>
+      <instancedMesh ref={foliageRef} args={[undefined, undefined, trees.length]} castShadow material={leafMid}>
+        <sphereGeometry args={[0.55, 8, 6]} />
+      </instancedMesh>
+    </group>
+  )
+}
+
+export function InstancedLampPosts({ lamps }: { lamps: LampInstance[] }) {
+  const poleRef = useRef<THREE.InstancedMesh>(null)
+  const bulbRef = useRef<THREE.InstancedMesh>(null)
+  const _mat = useMemo(() => new THREE.Matrix4(), [])
+  const _pos = useMemo(() => new THREE.Vector3(), [])
+  const _quat = useMemo(() => new THREE.Quaternion(), [])
+  const _scale = useMemo(() => new THREE.Vector3(1, 1, 1), [])
+  const poleMat = useMemo(() => paint('#3d4a5c', { metalness: 0.35, roughness: 0.4 }), [])
+  const bulbMat = useMemo(
+    () => paint('#ffe9a8', { emissive: '#ffd36a', emissiveIntensity: 0.45, roughness: 0.35 }),
+    [],
+  )
+
+  useEffect(() => {
+    const pole = poleRef.current
+    const bulb = bulbRef.current
+    if (!pole || !bulb) return
+    lamps.forEach((lamp, index) => {
+      _pos.set(lamp.position[0], 0.7, lamp.position[2])
+      _mat.compose(_pos, _quat, _scale)
+      pole.setMatrixAt(index, _mat)
+      _pos.set(lamp.position[0], 1.45, lamp.position[2])
+      _mat.compose(_pos, _quat, _scale)
+      bulb.setMatrixAt(index, _mat)
+    })
+    pole.instanceMatrix.needsUpdate = true
+    bulb.instanceMatrix.needsUpdate = true
+  }, [lamps, _mat, _pos, _quat, _scale])
+
+  if (!lamps.length) return null
+  return (
+    <group>
+      <instancedMesh ref={poleRef} args={[undefined, undefined, lamps.length]} material={poleMat}>
+        <cylinderGeometry args={[0.04, 0.05, 1.4, 6]} />
+      </instancedMesh>
+      <instancedMesh ref={bulbRef} args={[undefined, undefined, lamps.length]} material={bulbMat}>
+        <sphereGeometry args={[0.12, 8, 8]} />
+      </instancedMesh>
     </group>
   )
 }
@@ -446,7 +536,7 @@ export function GrassCarpet() {
     <group>
       {/* Fills the camera footprint so the neighbourhood is not a disc floating in sky. */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.09, 2]} receiveShadow material={paint('#2f7a32', { roughness: 1 })}>
-        <planeGeometry args={[2400, 2400]} />
+        <planeGeometry args={[80, 80]} />
       </mesh>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.06, 4]} receiveShadow material={paint('#3c8c36', { roughness: 1 })}>
         <circleGeometry args={[150, 64]} />
