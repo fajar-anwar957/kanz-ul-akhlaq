@@ -482,12 +482,36 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
     return storyProps
   }
 
+  function storyWords(): string {
+    return JSON.stringify(episode || {}).toLowerCase()
+  }
+
+  function propsForThisStory(): NonNullable<typeof episode>['props'] {
+    const props = [...(episode?.props || [])]
+    const has = (kind: string) => props.some((item) => item.prop === kind)
+    const add = (kind: string, at: string) => {
+      if (has(kind)) return
+      props.push({ id: `story_${kind}`, prop: kind, at })
+    }
+    const words = storyWords()
+    if (/block|mess|clean|trash|dustbin|dust bin|litter|rubbish|basket/.test(words)) {
+      add('dustbin', 'door')
+      add('litter_paper', 'table')
+      add('litter_wrapper', 'sofa')
+      add('litter_bottle', 'chair')
+      add('toy_car', 'shelf')
+      add('egg_basket', 'rug')
+    }
+    if (/\bbag\b/.test(words)) add('school_bag', 'shelf')
+    return props
+  }
+
   async function spawnEpisodeProps(placeId: string): Promise<void> {
-    if (!episode?.props?.length) return
+    const list = propsForThisStory()
+    if (!list.length) return
     if (propsSpawnedFor === placeId && storyProps && storyProps.props.size > 0) return
     const runtime = ensureStoryProps()
-    await runtime.spawn(episode.props, placeId, (at) => {
-      // Nested prop ids resolve after parent spawn; world spots via resolveSpot
+    await runtime.spawn(list, placeId, (at) => {
       const nested = runtime.get(at)
       if (nested) {
         return {
@@ -500,23 +524,64 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
     })
     propsSpawnedFor = placeId
     settleStoryProps(placeId)
+    placeStoryBlocks(placeId)
   }
 
-  /** A mentioned bag should sit on the desk or shelf, small enough to see, not on the floor. */
+  /** A mentioned bag sits on a surface. Mess, blocks, and the bin sit on the floor where the child can see them. */
   function settleStoryProps(placeId: string): void {
     if (!storyProps) return
     const floorY = deps.worldManager.floorY
-    for (const prop of storyProps.props.values()) {
-      if (!prop.revealed || prop.prop !== 'school_bag') continue
-      const spot = resolveSpot(placeId, prop.at)
-      const x = spot?.x ?? prop.mesh.position.x
-      const z = spot?.z ?? prop.mesh.position.z
-      const top = desktopY(x, z, floorY, prop.mesh)
-      prop.mesh.position.set(x, top, z)
-      prop.mesh.rotation.set(0, 0.4, 0)
-      fitMeshLength(prop.mesh, 0.28)
-      prop.mesh.position.y = top
+    const fit: Record<string, number> = {
+      school_bag: 0.28,
+      dustbin: 0.42,
+      litter_paper: 0.14,
+      litter_wrapper: 0.12,
+      litter_bottle: 0.16,
+      toy_car: 0.2,
+      egg_basket: 0.32,
     }
+    const onFloor = new Set(['dustbin', 'litter_paper', 'litter_wrapper', 'litter_bottle', 'toy_car', 'egg_basket'])
+    let n = 0
+    for (const prop of storyProps.props.values()) {
+      if (!prop.revealed) continue
+      const metres = fit[prop.prop]
+      if (!metres) continue
+      const spot = resolveSpot(placeId, prop.at)
+      const x = (spot?.x ?? prop.mesh.position.x) + (n % 3) * 0.35
+      const z = (spot?.z ?? prop.mesh.position.z) + Math.floor(n / 3) * 0.35
+      n += 1
+      const y = onFloor.has(prop.prop) ? floorY : desktopY(x, z, floorY, prop.mesh)
+      prop.mesh.position.set(x, y, z)
+      prop.mesh.rotation.set(0, n * 0.6, 0)
+      fitMeshLength(prop.mesh, metres)
+      prop.mesh.position.y = y
+    }
+  }
+
+  function placeStoryBlocks(placeId: string): void {
+    if (!/block/.test(storyWords())) return
+    if (deps.scene.getObjectByName('story-blocks')) return
+    const origin = resolveSpot(placeId, 'table') || resolveSpot(placeId, 'sofa')
+    if (!origin) return
+    const group = new THREE.Group()
+    group.name = 'story-blocks'
+    const floorY = deps.worldManager.floorY
+    const colors = [0xe74c3c, 0xf1c40f, 0x3498db, 0x2ecc71]
+    colors.forEach((color, i) => {
+      const mesh = new THREE.Mesh(
+        new THREE.BoxGeometry(0.14, 0.14, 0.14),
+        new THREE.MeshStandardMaterial({ color, roughness: 0.55 }),
+      )
+      const ang = (i / colors.length) * Math.PI * 2
+      mesh.position.set(
+        origin.x + Math.cos(ang) * 0.7,
+        floorY + 0.07,
+        origin.z + Math.sin(ang) * 0.55,
+      )
+      mesh.rotation.y = ang
+      group.add(mesh)
+    })
+    deps.scene.add(group)
   }
 
   async function spawnCast(
@@ -725,17 +790,12 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
     actor: { id: string; face?: string },
     shot: CutsceneShot,
   ): string | undefined {
-    if (actor.face) return actor.face
     const speaker = shot.line?.speaker
     if (speaker && canonId(speaker) !== canonId(actor.id)) return speaker
-    if (speaker && canonId(speaker) === canonId(actor.id)) {
-      return (
-        shot.look_at_b ||
-        shot.actors?.find((x) => canonId(x.id) !== canonId(actor.id))?.id ||
-        (isHeroId(actor.id) ? shot.look_at : 'hero')
-      )
-    }
-    return shot.look_at
+    const other = shot.actors?.find((item) => canonId(item.id) !== canonId(actor.id))
+    if (other) return other.id
+    if (!isHeroId(actor.id)) return 'hero'
+    return actor.face
   }
 
   function heroActFromAnim(anim: string | undefined): HeroStoryEmotion | 'talk' | 'wave' | null {
@@ -4171,10 +4231,8 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
       const pos = player.getPosition()
 
       if (phase === 'playing' || phase === 'find' || phase === 'talk') {
-        // The search is the action part: drag the picture to look around, same as the rest of the game.
-        if ((phase === 'playing' || phase === 'find') && !cutsceneDrive) deps.camera.endCinematicMode()
-        else if (canRoam()) deps.camera.endCinematicMode()
-        else frameStoryStage(false)
+        // Action part: drag the picture to look around, even while a line is on screen.
+        deps.camera.endCinematicMode()
         lockStoryMotion()
         if (canRoam()) keepInRoom()
         if (!walkingToGoal) player.setScriptedWalk(0)

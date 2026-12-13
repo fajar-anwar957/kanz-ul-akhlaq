@@ -173,34 +173,45 @@ def assemble(
 
 
 def _ensure_visible_props(episode: dict[str, Any], catalog: dict[str, Any]) -> None:
-    """If the story talks about a bag, put the real bag on a shelf or desk the child can see."""
+    """Put the real objects the lines talk about into the room."""
     blob = json.dumps(episode, ensure_ascii=False).lower()
-    if "bag" not in blob:
-        return
     props = [p for p in (episode.get("props") or []) if isinstance(p, dict)]
-    if any(p.get("prop") == "school_bag" for p in props):
-        episode["props"] = props
-        return
     place = next((p for p in catalog["places"] if p.get("id") == episode.get("place")), None)
     objects = list((place or {}).get("objects") or [])
     spots = (place or {}).get("spots") or {}
 
-    def pick(kind: str) -> str:
-        for row in objects:
-            if not isinstance(row, dict):
-                continue
-            ident = str(row.get("id") or "")
-            if kind in ident.lower() or kind in str(row.get("type") or "").lower():
-                return ident
-        for key in spots:
-            if kind in str(key).lower():
-                return str(key)
-        return ""
+    def pick(*kinds: str) -> str:
+        for kind in kinds:
+            for row in objects:
+                if not isinstance(row, dict):
+                    continue
+                ident = str(row.get("id") or "")
+                if kind in ident.lower() or kind in str(row.get("type") or "").lower():
+                    return ident
+            for key in spots:
+                if kind in str(key).lower():
+                    return str(key)
+        return next(iter(spots), "") if spots else ""
 
-    at = pick("shelf") or pick("desk") or (next(iter(spots), "") if spots else "")
-    if not at:
-        return
-    props.append({"id": "story_school_bag", "prop": "school_bag", "at": at})
+    def add(kind: str, *at_kinds: str) -> None:
+        if kind not in {p["id"] for p in catalog.get("props") or []}:
+            return
+        if any(p.get("prop") == kind for p in props):
+            return
+        at = pick(*at_kinds)
+        if not at:
+            return
+        props.append({"id": f"story_{kind}", "prop": kind, "at": at})
+
+    if "bag" in blob:
+        add("school_bag", "shelf", "desk", "table")
+    if any(word in blob for word in ("trash", "dustbin", "dust bin", "litter", "rubbish", "mess", "clean", "block", "basket")):
+        add("dustbin", "door", "bin")
+        add("litter_paper", "table", "sofa")
+        add("litter_wrapper", "sofa", "floor")
+        add("litter_bottle", "chair", "floor")
+        add("toy_car", "table", "shelf")
+        add("egg_basket", "table", "sofa")
     episode["props"] = props
 
 

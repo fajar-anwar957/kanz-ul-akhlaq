@@ -190,7 +190,9 @@ export function createFollowCamera(): CameraRig {
 
   function pitchRange(): { min: number; max: number } {
     // A drag should be able to look around the room, not only a steep downward tilt.
-    if (manualLookTimer > 0) return { min: -0.2, max: 1.25 }
+    if (manualLookTimer > 0 || document.body.classList.contains('story-playing')) {
+      return { min: -0.35, max: 1.15 }
+    }
     if (playerView !== 'behind') return { min: -0.65, max: 1.0 }
     return indoor ? { min: 0.15, max: 1.15 } : { min: 0.22, max: 0.9 }
   }
@@ -213,6 +215,8 @@ export function createFollowCamera(): CameraRig {
     while (d < -Math.PI) d += Math.PI * 2
     return d
   }
+
+  let storyLookReady = false
 
   function computeIdeal(target: THREE.Object3D, out: THREE.Vector3): void {
     const lookH = lookHeight()
@@ -240,7 +244,8 @@ export function createFollowCamera(): CameraRig {
       pivot.z + cosY * cosP * distance,
     )
 
-    const minCamY = target.position.y + (indoor ? 1.35 : 1.1)
+    const storyLook = document.body.classList.contains('story-playing')
+    const minCamY = target.position.y + (storyLook ? 0.55 : indoor ? 1.35 : 1.1)
     const maxCamY = target.position.y + (indoor ? 3.4 : 5.0)
     out.y = THREE.MathUtils.clamp(out.y, minCamY, maxCamY)
   }
@@ -395,8 +400,11 @@ export function createFollowCamera(): CameraRig {
   }
 
   function updateTopDownState(followClear: number, dt: number): void {
-    // Looking around must not be pulled back to the overhead rescue shot.
-    if (manualLookTimer > 0) {
+    // A story room is tight. The overhead rescue shot made drag look like it did nothing.
+    if (
+      manualLookTimer > 0 ||
+      document.body.classList.contains('story-playing')
+    ) {
       topDown = false
       blockedTime = 0
       return
@@ -492,6 +500,12 @@ export function createFollowCamera(): CameraRig {
     pivot.y += lookHeight()
 
     if (playerView === 'behind') {
+      const inStory = document.body.classList.contains('story-playing')
+      if (!inStory) storyLookReady = false
+      else if (!storyLookReady) {
+        if (manualLookTimer <= 0) pitch = 0.28
+        storyLookReady = true
+      }
       const followClear = probeFollowClear(target)
       updateTopDownState(followClear, dt)
       computeIdeal(target, ideal)
@@ -503,7 +517,10 @@ export function createFollowCamera(): CameraRig {
           (indoor ? 2.8 : movementSettings.cameraTopDownHeight)
         ideal.y = Math.min(ideal.y, maxY)
         applyWallCollision(head, ideal)
-      } else if (manualLookTimer <= 0) {
+      } else if (
+        manualLookTimer <= 0 &&
+        !document.body.classList.contains('story-playing')
+      ) {
         applyWallCollision(head, ideal)
       }
       ideal.y = Math.max(ideal.y, target.position.y + 0.55)
@@ -655,6 +672,7 @@ export function createFollowCamera(): CameraRig {
       const dx = camera.position.x - currentLook.x
       const dz = camera.position.z - currentLook.z
       if (Math.hypot(dx, dz) > 0.05) yaw = Math.atan2(dx, dz)
+      pitch = 0.28
     }
     cinematic = false
     gliding = false

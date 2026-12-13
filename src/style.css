@@ -372,9 +372,22 @@ body.cutscene-active #joy-base {
 body.story-playing:not(.cutscene-active) #story-overlay-root .so-tap {
   pointer-events: none !important;
 }
-body.story-playing .look-pad {
+body.story-playing .look-pad,
+body.story-playing #btn-view,
+body.story-playing #hud-minimap,
+body.story-playing .hud-stars {
   display: none !important;
   pointer-events: none !important;
+}
+body.story-playing .hud-actions .btn {
+  box-shadow: none;
+}
+body.story-playing .hud-top {
+  max-width: min(360px, 52vw);
+  padding: 8px 14px;
+  background: rgba(255, 255, 255, 0.42);
+  border-color: rgba(255, 255, 255, 0.55);
+  box-shadow: none;
 }
 body.story-roam .mobile-pad,
 body.story-roam #joy-base {

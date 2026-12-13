@@ -1314,6 +1314,18 @@ textarea { min-height: 96px; }
 .themed-back-label {
   letter-spacing: 0.01em;
 }
+button.themed-back.story-embed-back {
+  box-shadow: none;
+  background: #2f6fed;
+  color: #fff;
+  border-color: #1d4ed8;
+}
+button.themed-back.story-embed-back .themed-back-arrow {
+  background: transparent;
+  width: auto;
+  height: auto;
+  font-size: 16px;
+}
 button.themed-back.story-embed-back,
 .app-frame > .themed-back,
 .app-frame .themed-back {
