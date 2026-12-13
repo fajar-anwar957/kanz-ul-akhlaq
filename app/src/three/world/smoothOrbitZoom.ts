@@ -2,6 +2,7 @@ import { useFrame, useThree } from '@react-three/fiber'
 import { useCallback, useEffect, useRef, type RefObject } from 'react'
 import * as THREE from 'three'
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib'
+import { subscribeWorldZoom } from './worldZoom'
 
 const _dir = new THREE.Vector3()
 
@@ -11,7 +12,7 @@ function wheelDeltaY(event: WheelEvent): number {
   if (event.deltaMode === 1) dy *= 16
   else if (event.deltaMode === 2) dy *= typeof window !== 'undefined' ? window.innerHeight : 800
   // Trackpads often send tiny pixel deltas; mouse wheels send larger notches.
-  return THREE.MathUtils.clamp(dy, -160, 160)
+  return THREE.MathUtils.clamp(dy, -240, 240)
 }
 
 type Options = {
@@ -31,7 +32,7 @@ export function useSmoothOrbitZoom({
   controls,
   onActivity,
   follow = 12,
-  sensitivity = 0.00105,
+  sensitivity = 0.003,
 }: Options) {
   const camera = useThree((state) => state.camera)
   const gl = useThree((state) => state.gl)
@@ -47,21 +48,31 @@ export function useSmoothOrbitZoom({
 
   useEffect(() => {
     const el = gl.domElement
+    const root = (el.closest('.loc-stage, .hub-map') as HTMLElement | null) ?? el
+
+    const applyScale = (scale: number) => {
+      const orbit = controls.current
+      if (!orbit || !Number.isFinite(scale) || scale <= 0) return
+      onActivityRef.current()
+      const current = radiusGoal.current ?? camera.position.distanceTo(orbit.target)
+      radiusGoal.current = THREE.MathUtils.clamp(current * scale, orbit.minDistance, orbit.maxDistance)
+    }
+
     const onWheel = (event: WheelEvent) => {
       const orbit = controls.current
       if (!orbit) return
+      const target = event.target
+      if (target instanceof HTMLElement && target.closest('input, textarea, select')) return
       event.preventDefault()
-      onActivityRef.current()
-      const current = radiusGoal.current ?? camera.position.distanceTo(orbit.target)
-      const next = THREE.MathUtils.clamp(
-        current * Math.exp(wheelDeltaY(event) * sensitivity),
-        orbit.minDistance,
-        orbit.maxDistance,
-      )
-      radiusGoal.current = next
+      applyScale(Math.exp(wheelDeltaY(event) * sensitivity))
     }
-    el.addEventListener('wheel', onWheel, { passive: false })
-    return () => el.removeEventListener('wheel', onWheel)
+
+    root.addEventListener('wheel', onWheel, { passive: false, capture: true })
+    const unsubscribe = subscribeWorldZoom(applyScale)
+    return () => {
+      root.removeEventListener('wheel', onWheel, { capture: true })
+      unsubscribe()
+    }
   }, [gl, camera, controls, sensitivity])
 
   // Priority must stay <= 0. Positive priority makes R3F skip auto-render (blank hub).

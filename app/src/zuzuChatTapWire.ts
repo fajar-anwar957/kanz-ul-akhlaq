@@ -11,19 +11,14 @@ export function wireZuzuChatTaps(): void {
       const target = event.target
       if (!(target instanceof Element)) return
 
-      if (target.closest('.zuzu-companion-stage, .loc-bubble-zuzu')) {
-        event.preventDefault()
-        event.stopImmediatePropagation()
-        void import('./lib/openZuzuChat').then((m) => m.openZuzuChat('wave'))
-        return
-      }
+      if (target.closest('.zuzu-nav-help, .zuzu-chat, .zuzu-chat-backdrop, .zuzu-chat-stage')) return
 
-      if (target.closest('.hub-buddy-zuzu')) {
-        event.preventDefault()
-        event.stopImmediatePropagation()
-        const pointing = document.querySelector('.hub-buddy.is-pointing')
-        void import('./lib/openZuzuChat').then((m) => m.openZuzuChat(pointing ? 'point' : 'wave'))
-      }
+      const companion = target.closest('.zuzu-companion, .zuzu-companion-stage, .loc-bubble-zuzu')
+      const buddy = target.closest('.hub-buddy-zuzu, .hub-buddy-bubble')
+      if (!companion && !buddy) return
+
+      const pointing = document.querySelector('.hub-buddy.is-pointing')
+      void import('./lib/openZuzuChat').then((m) => m.openZuzuChat(pointing ? 'point' : 'wave'))
     },
     true,
   )

@@ -691,3 +691,73 @@ def ask_llm(
     raise LLMError(
         f"LLM call failed for agent={agent_name} after providers {tried}: {last_error}"
     )
+
+
+def ask_gemini_vision(
+    system: str,
+    user: str,
+    image_b64: str,
+    *,
+    mime: str = "image/jpeg",
+    timeout: float = 8.0,
+    json_mode: bool = True,
+) -> str:
+    """Gemini vision for one photo. The image is not cached and not written to disk."""
+    api_key = (os.getenv("GEMINI_API_KEY") or "").strip()
+    if not api_key:
+        raise LLMError("GEMINI_API_KEY is missing")
+    if _dry_mode():
+        raise LLMError("LLM_DRY and vision is not cached")
+    model = (os.getenv("GEMINI_MODEL") or DEFAULT_GEMINI_MODEL).strip()
+    model_id = model if model.startswith("models/") else f"models/{model}"
+    raw = (image_b64 or "").strip()
+    if raw.startswith("data:") and "," in raw[:80]:
+        header, raw = raw.split(",", 1)
+        if "image/png" in header:
+            mime = "image/png"
+        elif "image/webp" in header:
+            mime = "image/webp"
+    raw = "".join(raw.split())
+    if not raw:
+        raise LLMError("empty image")
+    url = f"https://generativelanguage.googleapis.com/v1beta/{model_id}:generateContent?key={api_key}"
+    body: dict[str, Any] = {
+        "contents": [
+            {
+                "role": "user",
+                "parts": [
+                    {"text": user},
+                    {"inline_data": {"mime_type": mime, "data": raw}},
+                ],
+            }
+        ],
+        "generationConfig": {"temperature": 0.1, "maxOutputTokens": 300},
+    }
+    if system:
+        body["systemInstruction"] = {"parts": [{"text": system}]}
+    if json_mode:
+        body["generationConfig"]["responseMimeType"] = "application/json"
+    data = json.dumps(body).encode("utf-8")
+    # Drop the local copy of the photo before the request returns to the caller.
+    raw = ""
+    import urllib.error
+    import urllib.request
+
+    req = urllib.request.Request(url, data=data, headers={"Content-Type": "application/json"}, method="POST")
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            payload = json.loads(resp.read().decode("utf-8"))
+    except urllib.error.HTTPError as exc:
+        raise LLMError(f"gemini vision HTTP {exc.code}") from exc
+    except (TimeoutError, OSError) as exc:
+        raise LLMError("gemini vision timed out") from exc
+    text = ""
+    for cand in payload.get("candidates") or []:
+        content = cand.get("content") or {}
+        for part in content.get("parts") or []:
+            if part.get("text"):
+                text += part["text"]
+    text = text.strip()
+    if not text:
+        raise LLMError("gemini vision returned empty content")
+    return text

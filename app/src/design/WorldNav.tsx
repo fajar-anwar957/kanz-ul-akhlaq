@@ -34,6 +34,7 @@ export function WorldNav() {
           <small>{tab.label}</small>
         </NavLink>
       ))}
+      <div className="nav-zuzu-slot" />
     </nav>
   )
 }

@@ -185,7 +185,7 @@ export function createFollowCamera(): CameraRig {
   }
 
   function zoomRange(): { min: number; max: number } {
-    return indoor ? { min: 1.5, max: 3.6 } : { min: 2.6, max: 8.0 }
+    return indoor ? { min: 1.15, max: 4.4 } : { min: 1.45, max: 12 }
   }
 
   function pitchRange(): { min: number; max: number } {
@@ -626,7 +626,21 @@ export function createFollowCamera(): CameraRig {
 
   function applyZoom(delta: number): void {
     const { min, max } = zoomRange()
-    distance = THREE.MathUtils.clamp(distance + delta, min, max)
+    // One tap is a clear jump. Negative brings the camera closer.
+    const factor = delta < 0 ? 0.68 : 1.42
+    distance = THREE.MathUtils.clamp(distance * factor, min, max)
+    // Story shots lock the camera in place, so a distance change alone
+    // never moves the picture. Slide that locked shot in or out too.
+    if (cinematic && !gliding) {
+      const away = camera.position.clone().sub(currentLook)
+      const len = away.length()
+      if (len > 0.2) {
+        const next = THREE.MathUtils.clamp(len * factor, 1.35, 18)
+        away.multiplyScalar(next / len)
+        camera.position.copy(currentLook).add(away)
+        currentPos.copy(camera.position)
+      }
+    }
   }
 
   function getMoveYaw(): number {

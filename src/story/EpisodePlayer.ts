@@ -110,6 +110,10 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
   let points = 0
   /** Last moral choice. Negative means the child hid the truth or picked a wrong act. */
   let choiceDelta = 0
+  /** Stars taken away by wrong choices this story. */
+  let starsLost = 0
+  /** The wrong choice in the child's own words, such as keeping the extra money. */
+  let lostChoice = ''
   let chosenEnding: string | null = null
   let overlay: StoryOverlay | null = null
   let npcRoot = new THREE.Group()
@@ -1107,11 +1111,17 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
     warmSpokenLines(pack)
   }
 
-  /** Short on-screen hold — voice plays in parallel and must never stall the story. */
+  /** How long a spoken line may stay up if the audio never reports that it ended. */
+  function voiceSafetySeconds(text: string): number {
+    const words = text.trim().split(/\s+/).filter(Boolean).length
+    return THREE.MathUtils.clamp(4 + words * 0.7, 6, 16)
+  }
+
+  /** On-screen hold when a line has no voice clip. */
   function silentHoldSeconds(text: string, authored?: number): number {
     if (text.trim()) return readingSeconds(text)
     const raw = Number(authored)
-    return Number.isFinite(raw) && raw > 0 ? Math.min(raw, 1.6) : 1.1
+    return Number.isFinite(raw) && raw > 0 ? Math.min(raw, 2.4) : 1.4
   }
 
   function waitUntilVoiceOrHold(opts: {
@@ -1138,10 +1148,11 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
           frameShot(opts.shot, panT)
         }
         tickStoryCast(dt)
-        // Voice never gates advancement (opts.voiced kept for API compat).
         const shown = (now - lineShownAt) / 1000
-        // Hold for the whole line. The cap only stops a hang — it does not cut speech short.
-        if (shown >= opts.holdSeconds) resolve()
+        const finished = opts.voiced
+          ? (shotVoiceEnded && shown >= 0.3) || shown >= opts.holdSeconds
+          : shown >= opts.holdSeconds
+        if (finished) resolve()
         else requestAnimationFrame(tick)
       }
       requestAnimationFrame(tick)
@@ -1179,7 +1190,7 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
       warmSpokenLines([{ speaker: voiceWho, text: line.text }])
 
       // Line on screen first — camera work must never leave a silent frozen room.
-      shotVoiceEnded = true
+      shotVoiceEnded = false
       shotHasVoice = false
       lineShownAt = performance.now()
       const subtitleWho =
@@ -1189,7 +1200,7 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
       shotHasVoice = ov.showSubtitle(subtitleWho, line.text, line.portrait || line.speaker, true, () => {
         shotVoiceEnded = true
       })
-      shotVoiceEnded = !shotHasVoice
+      if (!shotHasVoice) shotVoiceEnded = true
       ov.showTapSkipHint()
 
       const beat = shotFocusedOn(
@@ -1218,7 +1229,9 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
 
       await waitUntilVoiceOrHold({
         voiced: shotHasVoice,
-        holdSeconds: silentHoldSeconds(line.text, shot.duration),
+        holdSeconds: shotHasVoice
+          ? voiceSafetySeconds(line.text)
+          : silentHoldSeconds(line.text, shot.duration),
         shot: beat,
       })
       if (cutsceneSkip || shotAdvance) {
@@ -2257,12 +2270,11 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
 
   function readingSeconds(text: string): number {
     const words = text.trim().split(/\s+/).filter(Boolean).length
-    // About 125 words a minute, with a short beat before the next line.
-    // Long enough to hear the sentence, short of the old 10–20s stalls.
-    return THREE.MathUtils.clamp(2.2 + words * 0.48, 3.6, 8.8)
+    // Text-only lines stay up long enough to read the whole sentence.
+    return THREE.MathUtils.clamp(1.8 + words * 0.42, 2.6, 9)
   }
 
-  /** One line. Advances on a short reading hold or tap — voice is never a gate. */
+  /** One line. Stays up until the voice finishes, or until the sentence can be read. */
   async function playSpokenLine(speaker: string | undefined, text: string): Promise<void> {
     const line = (text || '').replace(/\s*\n\s*/g, ' ').trim()
     if (!line || isStageDirection(line)) return
@@ -2272,12 +2284,15 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
     const who = displaySpeaker(speaker)
     warmSpokenLines([{ speaker: who, text: line }])
     const shownAt = performance.now()
-    ov.showSubtitle(who, line, who, true)
+    let voiceDone = false
+    const hasVoice = ov.showSubtitle(who, line, who, true, () => {
+      voiceDone = true
+    })
     ov.showTapSkipHint()
     ov.setCutsceneTap(() => {
       lineAdvance = true
     })
-    const dur = readingSeconds(line)
+    const dur = hasVoice ? voiceSafetySeconds(line) : readingSeconds(line)
     await new Promise<void>((resolve) => {
       const tick = (now: number) => {
         if (lineAdvance || cutsceneSkip) {
@@ -2285,7 +2300,11 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
           finish()
           return
         }
-        if ((now - shownAt) / 1000 >= dur) finish()
+        const shown = (now - shownAt) / 1000
+        const finished = hasVoice
+          ? (voiceDone && shown >= 0.3) || shown >= dur
+          : shown >= dur
+        if (finished) finish()
         else requestAnimationFrame(tick)
       }
       const finish = () => {
@@ -3779,16 +3798,28 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
     return 0
   }
 
-  function applyChoiceScore(opt: { points?: number; set?: Record<string, number> }): void {
+  function lossNotice(count: number, choiceText: string): string {
+    const stars = count === 1 ? '1 star' : `${count} stars`
+    const words = choiceText.toLowerCase()
+    if (/keep|hide|sweet|coin|money|change|wallet/.test(words) || !choiceText) {
+      return `You lost ${stars} for hiding the extra money.`
+    }
+    return `You lost ${stars}. That was not the right choice.`
+  }
+
+  function applyChoiceScore(opt: { text?: string; points?: number; set?: Record<string, number> }): void {
     const delta = choicePoints(opt)
     choiceDelta = delta
     points += delta
     gameState.addStars(delta)
-    deps.ui.setStars(gameState.stars, delta > 0)
+    if (delta < 0) {
+      starsLost += -delta
+      if (opt.text) lostChoice = opt.text
+    }
+    deps.ui.setStars(gameState.stars, delta > 0, delta)
     const honesty = Number(opt.set?.honesty || 0)
-    let note = 'No points. There is a kinder way to tell the truth.'
-    if (delta < 0 && honesty < 0) note = `${delta} point. Hiding the truth takes a point away.`
-    else if (delta < 0) note = `${delta} points. That was not the right choice.`
+    let note = 'No points this time. There is a kinder way.'
+    if (delta < 0) note = lossNotice(-delta, opt.text || (honesty < 0 ? '' : 'choice'))
     else if (delta > 0) note = `+${delta} points. That was the right choice.`
     if (delta > 0) sound.play('reward')
     else sound.play('wrong_soft')
@@ -3823,7 +3854,7 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
     el.style.display = 'block'
     window.setTimeout(() => {
       if (el) el.style.display = 'none'
-    }, 2600)
+    }, bad ? 4500 : 2200)
   }
 
   function pickEnding(id: string | null): EpisodeEnding | null {
@@ -3884,36 +3915,32 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
       log('value_scores', { detail: JSON.stringify(valueScores) })
     }
 
-    await deps.agent.sendEvents(episode.recipe_id, events)
-    const end = await deps.agent.endSession(episode.recipe_id)
-    const lost = choiceDelta < 0 || points < 0
-    const stars = lost ? 0 : Math.max(points > 0 ? 1 : 0, Math.min(5, Math.round(Math.max(points, 0) / 2)))
+    void deps.agent.sendEvents(episode.recipe_id, events)
+    void deps.agent.endSession(episode.recipe_id)
+    const lostStars = starsLost
+    const stars = lostStars > 0 ? 0 : Math.max(points > 0 ? 1 : 0, Math.min(5, Math.round(Math.max(points, 0) / 2)))
     gameState.setPhase('reward')
     deps.getPlayer()?.setMovementLocked(false)
     deps.ui.hideHud()
     getOverlay().dispose()
     overlay = null
-    const q = end.question || episode.reflection_question || ''
-    const mission = episode.real_life_mission ? `\n\nTry at home: ${episode.real_life_mission}` : ''
-    const pointLine = `Points: ${points > 0 ? '+' : ''}${points}`
-    const lesson = lost
-      ? `${pointLine}. Hiding the truth is not the right choice. Play again and tell the truth kindly.`
-      : points > 0
-        ? `${pointLine}. You chose the honest way.`
-        : `${pointLine}. The truth was told, but there was a kinder way.`
-    const body = q
-      ? `${lesson}\n\n${end.reflection_text}\n\n${q}${mission}`
-      : `${lesson}\n\n${end.reflection_text || ending?.text || ''}${mission}`
-    const headline = lost
-      ? 'A point was taken away'
+    const headline = lostStars > 0
+      ? `You lost ${lostStars} star${lostStars === 1 ? '' : 's'}`
       : points > 0
         ? ending?.title || 'You did it!'
-        : ending?.title || 'Try the kinder truth'
+        : ending?.title || 'Story finished'
+    const body = lostStars > 0
+      ? lossNotice(lostStars, lostChoice)
+      : points > 0
+        ? 'You chose the honest way.'
+        : 'The story is finished.'
     deps.ui.showReward(stars, episode.value ?? 'Honesty', headline, body, {
       points,
-      celebrate: !lost && points > 0,
+      starsLost: lostStars,
+      celebrate: lostStars === 0 && points > 0,
+      brief: true,
     })
-    if (lost || points <= 0) sound.play('wrong_soft')
+    if (lostStars > 0 || points <= 0) sound.play('wrong_soft')
   }
 
   function updateGuideArrow(dt: number): void {
@@ -4122,6 +4149,8 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
       events = []
       points = 0
       choiceDelta = 0
+      starsLost = 0
+      lostChoice = ''
       chosenEnding = null
       valueScores = {}
       sitHoldStep = null

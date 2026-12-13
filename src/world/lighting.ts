@@ -23,13 +23,13 @@ export function applyLightingPreset(game: GameScene, preset: LightingPreset): vo
 
   switch (preset) {
     case 'warm_day': {
-      game.setSky('#6BB8F0')
-      game.scene.fog = new THREE.Fog('#B8DFF5', 55, 145)
-      game.hemi.color.set('#FFF6E5')
-      game.hemi.groundColor.set('#8BC34A')
-      game.hemi.intensity = 1.2
-      game.sun.color.set('#FFD89A')
-      game.sun.intensity = 1.45
+      game.setSky('#7EC8FF')
+      game.scene.fog = new THREE.Fog('#D4EEFC', 120, 280)
+      game.hemi.color.set('#FFF8EC')
+      game.hemi.groundColor.set('#7CB342')
+      game.hemi.intensity = 1.45
+      game.sun.color.set('#FFE0A3')
+      game.sun.intensity = 1.85
       game.sun.position.set(30, 50, 18)
 
       // Soft bounce fill — cheap “AO-ish” contrast without SSAO
@@ -102,13 +102,13 @@ export function applyLightingPreset(game: GameScene, preset: LightingPreset): vo
     }
     case 'day':
     default: {
-      game.setSky('#6BB8F0')
-      game.scene.fog = new THREE.Fog('#B8DFF5', 50, 135)
-      game.hemi.color.set('#FFF8E8')
+      game.setSky('#7EC8FF')
+      game.scene.fog = new THREE.Fog('#D4EEFC', 120, 280)
+      game.hemi.color.set('#FFF8EC')
       game.hemi.groundColor.set('#7CB342')
-      game.hemi.intensity = 1.18
-      game.sun.color.set('#FFDFA8')
-      game.sun.intensity = 1.4
+      game.hemi.intensity = 1.4
+      game.sun.color.set('#FFE0A3')
+      game.sun.intensity = 1.75
       game.sun.position.set(22, 44, 12)
 
       const bounce = new THREE.HemisphereLight('#E1F5FE', '#C8E6C9', 0.22)

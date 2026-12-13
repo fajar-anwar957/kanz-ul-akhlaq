@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from typing import Any
 
 from kids.store import FOCUS_VALUES, append_log, day_key
@@ -239,19 +240,88 @@ def check_day(child: dict[str, Any], d: str | None = None) -> dict[str, Any]:
     return {"ok": True, "date": key, "done": len(done)}
 
 
-def maybe_photo_check(photo_b64: str | None) -> dict[str, Any]:
-    """Call tasks/photo_check when available; else accept."""
-    if not photo_b64:
-        return {"ok": True, "result": "accepted", "source": "none"}
-    try:
-        from tasks import photo_check  # type: ignore
+_FACE_WORDS = ("face", "faces", "person", "people", "boy", "girl", "child", "smile", "eyes", "handsome", "pretty")
 
-        # Prefer a simple accept path for kids missions without vision keys.
-        check = getattr(photo_check, "check_image_b64", None) or getattr(photo_check, "check", None)
-        if callable(check):
-            result = check(photo_b64)
-            if isinstance(result, dict):
-                return {"ok": True, "result": result.get("result") or "accepted", "source": "photo_check"}
+
+def _task_only(text: str) -> str:
+    """Keep the reason about the task. Drop comments about people."""
+    raw = (text or "").strip()
+    lowered = raw.lower()
+    if any(word in lowered for word in _FACE_WORDS):
+        return "Looking only at the task."
+    return raw[:140]
+
+
+def check_photo(photo_b64: str | None, mission_title: str, child: dict[str, Any] | None = None) -> dict[str, Any]:
+    """Look at a mission photo with Gemini, then drop the bytes. Never save the photo."""
+    title = (mission_title or "the task").strip()[:80]
+    fallback = {
+        "verdict": "yes",
+        "reason": "The photo could not be checked, so a parent can confirm.",
+        "child_line": "I could not see the picture clearly. A grown-up can say it is done.",
+        "parent_can_confirm": True,
+        "source": "fallback",
+    }
+    if not photo_b64:
+        return {
+            "verdict": "yes",
+            "reason": "No photo was sent.",
+            "child_line": "Marked done.",
+            "parent_can_confirm": False,
+            "source": "none",
+        }
+    image = photo_b64
+    result = dict(fallback)
+    try:
+        from shared.llm import ask_gemini_vision
+
+        raw = ask_gemini_vision(
+            system=(
+                "You check one photo for a children's chore. "
+                "Judge only whether the photo shows the task, for example watered plants or a tidy bed. "
+                "Never mention people, faces, bodies, clothes, or who is in the picture. "
+                'JSON only: {"verdict":"yes"|"unclear"|"no","reason":"short","child_line":"a kind short line"}.'
+            ),
+            user=f"Task: {title}. Does this photo show that task?",
+            image_b64=image,
+            timeout=8.0,
+            json_mode=True,
+        )
+        data = json.loads(raw)
+        verdict = str(data.get("verdict") or "").strip().lower()
+        if verdict not in {"yes", "unclear", "no"}:
+            raise ValueError("bad verdict")
+        reason = _task_only(str(data.get("reason") or "The task was checked."))
+        line = _task_only(str(data.get("child_line") or ""))
+        if not line:
+            line = {
+                "yes": "That looks done. Well done.",
+                "unclear": "I am not sure yet. Please take another photo of the task.",
+                "no": "I cannot see the task yet. A grown-up can check.",
+            }[verdict]
+        result = {
+            "verdict": verdict,
+            "reason": reason,
+            "child_line": line[:140],
+            "parent_can_confirm": False,
+            "source": "gemini",
+        }
     except Exception:
-        pass
-    return {"ok": True, "result": "accepted", "source": "fallback"}
+        result = dict(fallback)
+    image = ""
+    if child is not None:
+        if result.get("source") == "fallback":
+            append_log(child, "Checker", "Could not look at the photo. The mission is accepted and a parent can confirm.")
+        elif result["verdict"] == "yes":
+            reason = result.get("reason") or "the task looks done"
+            append_log(child, "Checker", f"Checker looked at the photo: {reason} Well done.")
+        elif result["verdict"] == "unclear":
+            append_log(child, "Checker", "Checker looked at the photo and was not sure, so Zuzu asked for another photo.")
+        else:
+            append_log(child, "Checker", "Checker looked at the photo and did not see the task yet. A parent can confirm.")
+    return result
+
+
+def maybe_photo_check(photo_b64: str | None, mission_title: str = "the task", child: dict[str, Any] | None = None) -> dict[str, Any]:
+    """Backwards-compatible name. The photo is judged, then dropped."""
+    return check_photo(photo_b64, mission_title, child)

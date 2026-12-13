@@ -10,6 +10,8 @@ export interface TaskDayState {
   status: TaskStatus
   /** local object URL or data URL for preview only */
   photoPreview?: string
+  /** afternoon, dinner, or bed — set when a child schedules the deed */
+  scheduled?: string
 }
 
 export interface DayRecord {

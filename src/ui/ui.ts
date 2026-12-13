@@ -15,7 +15,7 @@ import {
 } from '../look'
 import { fetchNotedHadith, peekStoryQuestion, type NotedHadith } from '../agent/AgentClient'
 import type { AreaDef, ChoiceDef, DialogueLine, HeroId } from '../types/data'
-import { getKidsReturnUrl, goKidsReturn } from '../game/kidsReturn'
+import { getKidsReturnUrl, goKidsReturn, openKidsApp } from '../game/kidsReturn'
 import { mountProgress } from '../progress/main'
 
 export interface LibraryEpisodeSummary {
@@ -41,6 +41,8 @@ export interface UICallbacks {
   onHint: () => void
   /** Cycle Behind / Shoulder / Ahead. */
   onCycleView?: () => void
+  /** Positive zooms out, negative zooms in. */
+  onZoom?: (delta: number) => void
   onDialogueNext: () => void
   onChoice: (choice: ChoiceDef) => void
   onRewardContinue: () => void
@@ -106,7 +108,7 @@ export interface UIController {
     doors?: { x: number; z: number }[]
     span?: number
   } | null): void
-  setStars(n: number, pop?: boolean): void
+  setStars(n: number, pop?: boolean, delta?: number): void
   showHint(text: string): void
   showTutorialHost(html: string): void
   hideTutorialHost(): void
@@ -121,7 +123,7 @@ export interface UIController {
     value: string,
     headline: string,
     message: string,
-    outcome?: { points?: number; celebrate?: boolean },
+    outcome?: { points?: number; celebrate?: boolean; starsLost?: number; brief?: boolean },
   ): void
   hideAllScreens(): void
   bindMobilePad(handlers: {
@@ -342,6 +344,16 @@ export function createUI(host: HTMLElement, cb: UICallbacks): UIController {
   }
 
   function showMenu(): void {
+    const params = new URLSearchParams(window.location.search)
+    const devTool = params.get('characters') === '1' || params.has('recipe') || params.has('actiontest')
+    if (getKidsReturnUrl()) {
+      goKidsReturn()
+      return
+    }
+    if (!devTool) {
+      openKidsApp()
+      return
+    }
     show('#screen-menu')
     syncKidsReturnButtons()
   }
@@ -554,15 +566,28 @@ export function createUI(host: HTMLElement, cb: UICallbacks): UIController {
     window.setTimeout(() => el.classList.add('hidden'), 1400)
   }
 
-  function setStars(n: number, pop = false): void {
+  function setStars(n: number, pop = false, delta = 0): void {
     const el = host.querySelector<HTMLElement>('#hud-stars')
     const count = host.querySelector('#hud-star-count')
-    if (count) count.textContent = String(n)
+    if (count) count.textContent = String(Math.max(0, n))
     if (pop && el) {
       flyStarToCounter(host)
       el.classList.remove('pop')
       void el.offsetWidth
       el.classList.add('pop')
+    }
+    if (el && delta < 0) {
+      let badge = el.querySelector<HTMLElement>('.star-loss')
+      if (!badge) {
+        badge = document.createElement('span')
+        badge.className = 'star-loss'
+        el.appendChild(badge)
+      }
+      badge.textContent = `−${-delta}`
+      badge.classList.remove('show')
+      void badge.offsetWidth
+      badge.classList.add('show')
+      window.setTimeout(() => badge?.classList.remove('show'), 4200)
     }
   }
 
@@ -653,7 +678,7 @@ export function createUI(host: HTMLElement, cb: UICallbacks): UIController {
     value: string,
     headline: string,
     message: string,
-    outcome?: { points?: number; celebrate?: boolean },
+    outcome?: { points?: number; celebrate?: boolean; starsLost?: number; brief?: boolean },
   ): void {
     if (skipNextReward) {
       skipNextReward = false
@@ -675,16 +700,21 @@ export function createUI(host: HTMLElement, cb: UICallbacks): UIController {
     const pointsEl = $('#reward-points')
     if (typeof outcome?.points === 'number') {
       const n = outcome.points
-      pointsEl.textContent = `Points: ${n > 0 ? '+' : ''}${n}`
+      const lost = outcome.starsLost ?? 0
+      const pointLine = `Points: ${n > 0 ? '+' : ''}${n}`
+      pointsEl.textContent = lost > 0
+        ? `${pointLine}\nStars lost: ${lost}`
+        : pointLine
       pointsEl.classList.remove('hidden', 'up', 'down')
-      pointsEl.classList.add(n < 0 ? 'down' : 'up')
+      pointsEl.classList.add(lost > 0 || n < 0 ? 'down' : 'up')
     } else {
       pointsEl.classList.add('hidden')
     }
     $('#reward-value').textContent = value
     $('#reward-headline').textContent = headline
     const captured = takeCapturedReward()
-    const question = captured.question || peekStoryQuestion()
+    const brief = outcome?.brief === true
+    const question = brief ? '' : captured.question || peekStoryQuestion()
     const blurb = reflectionBlurb(message, question)
     const msgEl = $('#reward-msg')
     msgEl.textContent = blurb
@@ -693,7 +723,9 @@ export function createUI(host: HTMLElement, cb: UICallbacks): UIController {
     qEl.textContent = question
     qEl.classList.toggle('hidden', !question)
     const hadithEl = $('#reward-hadith')
-    if (captured.hadith) paintHadith(captured.hadith)
+    if (brief) {
+      hadithEl.classList.add('hidden')
+    } else if (captured.hadith) paintHadith(captured.hadith)
     else {
       hadithEl.classList.add('hidden')
       const token = ++rewardToken
@@ -905,6 +937,26 @@ function wait(ms: number): Promise<void> {
   return new Promise((r) => setTimeout(r, ms))
 }
 
+function bindZoomHold(host: HTMLElement, sel: string, fire: () => void): void {
+  const el = host.querySelector<HTMLElement>(sel)
+  if (!el) return
+  let timer = 0
+  const end = () => {
+    if (timer) window.clearInterval(timer)
+    timer = 0
+  }
+  el.addEventListener('pointerdown', (e) => {
+    e.preventDefault()
+    e.stopPropagation()
+    sound.play('click')
+    fire()
+    timer = window.setInterval(fire, 150)
+  })
+  el.addEventListener('pointerup', end)
+  el.addEventListener('pointercancel', end)
+  el.addEventListener('pointerleave', end)
+}
+
 function wire(host: HTMLElement, cb: UICallbacks): void {
   const click = (sel: string, fn: () => void) => {
     host.querySelector(sel)?.addEventListener('click', () => {
@@ -929,6 +981,8 @@ function wire(host: HTMLElement, cb: UICallbacks): void {
   click('#btn-pause', () => cb.onPause())
   click('#btn-hint', () => cb.onHint())
   click('#btn-view', () => cb.onCycleView?.())
+  bindZoomHold(host, '#zoom-in', () => cb.onZoom?.(-0.95))
+  bindZoomHold(host, '#zoom-out', () => cb.onZoom?.(0.95))
   click('#btn-back-map', () => cb.onBackToMap())
   click('#btn-resume', () => cb.onResume())
   click('#btn-pause-settings', () => cb.onOpenSettings())
@@ -1152,7 +1206,7 @@ function buildMarkup(): string {
       <div id="hud-task" class="hud-task-goal"></div>
       <div id="hud-task-step" class="hud-task-step hidden"></div>
     </div>
-    <div id="hud-minimap" class="hud-minimap hidden" aria-hidden="true">
+    <div id="hud-minimap" class="hud-minimap hidden" aria-label="Where you are">
       <div class="mm-doors"></div>
       <i class="mm-goal hidden"></i>
       <i class="mm-hero"></i>
@@ -1172,12 +1226,17 @@ function buildMarkup(): string {
         <div id="joy-knob" class="joy-knob"></div>
       </div>
     </div>
-    <div class="look-pad" aria-label="Look around">
+    <div class="look-pad" aria-label="Turn to look around">
       <button id="look-up" class="look-btn" type="button" aria-label="Look up">▲</button>
       <button id="look-left" class="look-btn" type="button" aria-label="Turn left">◀</button>
-      <span class="look-pad-label">Look</span>
+      <span class="look-pad-label">Turn</span>
       <button id="look-right" class="look-btn" type="button" aria-label="Turn right">▶</button>
       <button id="look-down" class="look-btn" type="button" aria-label="Look down">▼</button>
+    </div>
+    <div class="zoom-pad" aria-label="Zoom">
+      <span class="zoom-pad-label">Zoom</span>
+      <button id="zoom-in" class="zoom-btn" type="button" aria-label="Zoom in, come closer">+</button>
+      <button id="zoom-out" class="zoom-btn" type="button" aria-label="Zoom out, step back">−</button>
     </div>
   </div>
 

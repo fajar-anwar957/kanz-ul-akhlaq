@@ -187,8 +187,8 @@ function CameraRig({
 
   const { clearZoom, isZooming } = useSmoothOrbitZoom({
     controls,
-    follow: 13,
-    sensitivity: 0.00095,
+    follow: 16,
+    sensitivity: 0.003,
     onActivity: () => {
       userMoved.current = true
       settleTimer.current = 0

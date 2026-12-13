@@ -15,7 +15,7 @@ import { uid, todayKey } from '../../lib/date'
 import { loadStore } from '../../lib/dailyTasks/storage'
 import { DEFAULT_TASKS } from '../../lib/dailyTasks/types'
 import { addCustomMission, completeMission, plansThisWeek, runDemo, tellAgent } from '../../logic/engine'
-import { fetchReport } from '../../agent/client'
+import { fetchReport, fetchReportPdf, postWhatsAppContact } from '../../agent/client'
 import { VALUES, type AgeGroup, type Hero, type Lang, type ValueId } from '../../types'
 
 type ValueStanding = 'growing' | 'steady' | 'practice'
@@ -78,11 +78,13 @@ export function ParentScreen() {
   const plan = useDay((state) => state.byChild[activeId]?.[todayKey()])
   const bag = useRewards((state) => state.byChild[activeId])
   const [error, setError] = useState('')
+  const [waNumber, setWaNumber] = useState('')
+  const [waConsent, setWaConsent] = useState(false)
+  const [waNote, setWaNote] = useState('')
   const [note, setNote] = useState('')
   const [sent, setSent] = useState(false)
   const [title, setTitle] = useState('')
   const [value, setValue] = useState('kindness')
-  const [report, setReport] = useState('')
   const [bars, setBars] = useState<{ value: string; count: number }[]>([])
   const [rewardTitle, setRewardTitle] = useState('Trip to the park')
   const [rewardCost, setRewardCost] = useState(500)
@@ -97,10 +99,8 @@ export function ParentScreen() {
   useEffect(() => {
     if (!open || !child) return
     void fetchReport(child, plansThisWeek(child.id), lang).then((result) => {
-      setReport(result?.text || '')
       setBars(Array.isArray(result?.bars) ? result.bars : [])
     }).catch(() => {
-      setReport('')
       setBars([])
     })
   }, [open, child, lang])
@@ -162,13 +162,61 @@ export function ParentScreen() {
     navigate('/stories/today')
   }
 
+  async function saveWhatsApp() {
+    if (!child || !waConsent) return
+    const ok = await postWhatsAppContact(child.id, waNumber.trim(), true)
+    setWaNote(ok ? t('whatsapp_saved') : t('whatsapp_failed'))
+  }
+
+  async function downloadPdf() {
+    if (!child) return
+    const blob = await fetchReportPdf(child.id)
+    if (!blob) {
+      setWaNote(t('report_failed'))
+      return
+    }
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = 'kanz-week.pdf'
+    link.click()
+    URL.revokeObjectURL(url)
+  }
+
+  async function sharePdf() {
+    if (!child) return
+    const blob = await fetchReportPdf(child.id)
+    const message = t('share_report_text', { name: child.name })
+    if (!blob) {
+      window.open(`https://wa.me/?text=${encodeURIComponent(message)}`, '_blank', 'noopener')
+      return
+    }
+    const file = new File([blob], 'kanz-week.pdf', { type: 'application/pdf' })
+    const nav = navigator as Navigator & { canShare?: (data: ShareData) => boolean }
+    if (nav.share && nav.canShare?.({ files: [file] })) {
+      try {
+        await nav.share({ files: [file], text: message, title: 'Kanz AI' })
+        return
+      } catch {
+        /* parent cancelled or the phone refused the file */
+      }
+    }
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = 'kanz-week.pdf'
+    link.click()
+    URL.revokeObjectURL(url)
+    window.open(`https://wa.me/?text=${encodeURIComponent(message)}`, '_blank', 'noopener')
+  }
+
   if (!open) {
     return (
-      <ScreenShell tabs={false} className="parent-dash-screen">
+      <ScreenShell tabs={false} className="parent-dash-screen parent-pin-screen">
+        <button type="button" className="parent-inline-back" onClick={() => navigate('/')}>
+          <span aria-hidden>←</span> Back
+        </button>
         <div className="parent-pin-wrap">
-          <button type="button" className="parent-inline-back" onClick={() => navigate('/')}>
-            <span aria-hidden>←</span> Back
-          </button>
           <PinPad title="Parent PIN" error={error} onDone={unlock} />
         </div>
       </ScreenShell>
@@ -236,24 +284,61 @@ export function ParentScreen() {
             <span className="practice">Needs practice</span>
           </div>
           <div
-            className="parent-bar-plot"
+            className="parent-chart"
             role="img"
-            aria-label={`${child.name}'s values as a bar chart`}
+            aria-label={`${child.name}'s values as one bar chart`}
           >
-            {rows.map((row) => {
-              const pct = Math.round(Math.min(1, Math.max(0.05, row.score)) * 100)
-              return (
-                <div className="parent-bar" key={row.id} title={`${row.label}: ${pct}% · ${STANDING_LABEL[row.standing]}`}>
-                  <span className="parent-bar-pct">{pct}%</span>
-                  <div className="parent-bar-track">
-                    <i className={row.standing} style={{ height: `${pct}%` }} />
+            <div className="parent-chart-rows">
+              {rows.map((row) => {
+                const pct = Math.round(Math.min(1, Math.max(0, row.score)) * 100)
+                return (
+                  <div className="parent-chart-row" key={row.id} title={`${row.label}: ${pct}% · ${STANDING_LABEL[row.standing]}`}>
+                    <span className="parent-chart-name">{row.label}</span>
+                    <div className="parent-chart-track">
+                      <span className="parent-chart-levels" aria-hidden>
+                        <i /><i /><i /><i /><i />
+                      </span>
+                      <span className={`parent-chart-fill ${row.standing}`} style={{ width: `${Math.max(pct, 2)}%` }} />
+                    </div>
+                    <span className="parent-chart-pct">{pct}%</span>
                   </div>
-                  <span className="parent-bar-label">{row.label}</span>
-                </div>
+                )
+              })}
+            </div>
+            <div className="parent-chart-axis" aria-hidden>
+              <span />
+              <span className="parent-chart-ticks">
+                <span>0</span>
+                <span>25</span>
+                <span>50</span>
+                <span>75</span>
+                <span>100</span>
+              </span>
+              <span />
+            </div>
+          </div>
+          <div className="parent-standings">
+            {(['growing', 'steady', 'practice'] as const).map((key) => {
+              const items = rows.filter((row) => row.standing === key)
+              return (
+                <section key={key} className={`parent-standing parent-standing--${key}`}>
+                  <header>
+                    <strong>{STANDING_LABEL[key]}</strong>
+                    <span>{items.length}</span>
+                  </header>
+                  {items.length ? (
+                    <ul>
+                      {items.map((item) => (
+                        <li key={item.id}>{item.label}</li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p>None yet</p>
+                  )}
+                </section>
               )
             })}
           </div>
-          <p>{report || 'This fills in as stories and little jobs are finished.'}</p>
         </Card>
         ) : null}
 
@@ -350,10 +435,34 @@ export function ParentScreen() {
             }}>{t('redeem')}</Button>
           </Card>
           <Card>
+            <h3>{t('weekly_report')}</h3>
+            <div className="row">
+              <Button onClick={() => { void downloadPdf() }}>{t('download_report')}</Button>
+              <Button variant="ghost" onClick={() => { void sharePdf() }}>{t('share_whatsapp')}</Button>
+            </div>
+            <h3>{t('whatsapp_parent')}</h3>
+            <input className="field" inputMode="tel" autoComplete="tel" placeholder={t('whatsapp_placeholder')} value={waNumber} onChange={(event) => setWaNumber(event.target.value)} />
+            <label className="tiny">
+              <input type="checkbox" checked={waConsent} onChange={(event) => setWaConsent(event.target.checked)} /> {t('whatsapp_consent')}
+            </label>
+            <Button disabled={!waConsent || waNumber.trim().length < 8} onClick={() => { void saveWhatsApp() }}>{t('whatsapp_save')}</Button>
+            {waNote ? <p className="tiny">{waNote}</p> : null}
             <Button variant={settings.gamesOn ? 'gold' : 'ghost'} onClick={() => useSettings.getState().setGamesOn(!settings.gamesOn)}>{t('games_toggle')}</Button>
-            <p>{t('screen_time')}</p>
-            <input className="field" inputMode="numeric" value={settings.screenLimitMin} onChange={(event) => useSettings.getState().setScreenLimit(Number(event.target.value) || 0)} />
-            <Button variant="ghost" onClick={() => useSettings.getState().allowMore(600)}>{t('allow_time')}</Button>
+            <label className="tiny" htmlFor="screen-limit">{t('screen_time')}</label>
+            <select
+              id="screen-limit"
+              className="field"
+              value={[0, 20, 30, 45, 60, 90].includes(settings.screenLimitMin) ? settings.screenLimitMin : 0}
+              onChange={(event) => useSettings.getState().setScreenLimit(Number(event.target.value) || 0)}
+            >
+              <option value={0}>{t('screen_off')}</option>
+              <option value={20}>{t('screen_minutes', { n: 20 })}</option>
+              <option value={30}>{t('screen_minutes', { n: 30 })}</option>
+              <option value={45}>{t('screen_minutes', { n: 45 })}</option>
+              <option value={60}>{t('screen_minutes', { n: 60 })}</option>
+              <option value={90}>{t('screen_minutes', { n: 90 })}</option>
+            </select>
+            <p className="tiny">{t('screen_used', { n: Math.floor(settings.screenUsedSec / 60) })}</p>
             <Button variant={settings.notifications ? 'gold' : 'ghost'} onClick={() => {
               const next = !settings.notifications
               useSettings.getState().setNotifications(next)

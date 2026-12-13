@@ -136,7 +136,7 @@ function ZuzuModel({ mood = 'idle', gesture = 'none', onTap }: Props) {
       mouth.scale.set(1.15, 0.18, 0.55)
       mouth.visible = false
       head.add(mouth)
-      mouthRef.current = mouth
+      ;(mouthRef as { current: THREE.Mesh | null }).current = mouth
     }
 
     const controller = new AnimationController(model, gltf.animations, {
@@ -156,7 +156,7 @@ function ZuzuModel({ mood = 'idle', gesture = 'none', onTap }: Props) {
       if (controllerRef.current === controller) controllerRef.current = null
       const mouth = mouthRef.current
       if (mouth?.parent) mouth.parent.remove(mouth)
-      mouthRef.current = null
+      ;(mouthRef as { current: THREE.Mesh | null }).current = null
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [model, gltf.animations])

@@ -1,7 +1,7 @@
 {
   "child_id": "c_14fb73d18f",
   "scores": {
-    "honesty": 83,
+    "honesty": 90,
     "respect_for_elders": 54,
     "kindness": 46,
     "sharing": 82,
@@ -279,7 +279,29 @@
       "reason": "Chose “opt_2”.",
       "recipe_id": "lib_001_missing_pencil",
       "event_type": "choice_made"
+    },
+    {
+      "at": "2026-12-13T09:33:35.826831+00:00",
+      "value": "honesty",
+      "label": "Honesty",
+      "before": 83,
+      "after": 87,
+      "delta": 4,
+      "reason": "Chose “opt_0”.",
+      "recipe_id": "lib_004_too_much_change",
+      "event_type": "choice_made"
+    },
+    {
+      "at": "2026-12-13T09:33:44.141463+00:00",
+      "value": "honesty",
+      "label": "Honesty",
+      "before": 87,
+      "after": 90,
+      "delta": 3,
+      "reason": "Finished “Too Much Change” practising Honesty.",
+      "recipe_id": "lib_004_too_much_change",
+      "event_type": "finished"
     }
   ],
-  "updated_at": "2026-12-12T19:25:50.843614+00:00"
+  "updated_at": "2026-12-13T09:33:44.142436+00:00"
 }

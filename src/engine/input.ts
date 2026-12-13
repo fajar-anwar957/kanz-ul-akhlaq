@@ -263,7 +263,7 @@ export function createInput(): InputController {
       const pts = [...pinches.values()]
       const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y)
       if (lastPinchDist > 0) {
-        zoomDelta += (lastPinchDist - dist) * 0.02
+        zoomDelta += (lastPinchDist - dist) * 0.045
       }
       lastPinchDist = dist
       return
@@ -293,7 +293,7 @@ export function createInput(): InputController {
 
   const onWheel = (e: WheelEvent): void => {
     e.preventDefault()
-    zoomDelta += e.deltaY * 0.004
+    zoomDelta += e.deltaY * 0.014
   }
 
   return {

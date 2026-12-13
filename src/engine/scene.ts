@@ -48,16 +48,16 @@ export function createGameScene(canvas: HTMLCanvasElement): GameScene {
 
   const scene = new THREE.Scene()
   scene.background = new THREE.Color('#87CEEB')
-  scene.fog = new THREE.Fog('#C9E4F5', 38, 120)
+  scene.fog = new THREE.Fog('#D4EEFC', 110, 260)
 
   const softSky = createSoftSky(quality.skyClouds)
   scene.add(softSky.root)
 
   // Warm sun + gentle sky fill — bright kids-game lighting baseline
-  const hemi = new THREE.HemisphereLight('#FFF6E8', '#8BC34A', 1.05)
+  const hemi = new THREE.HemisphereLight('#FFF6E8', '#8BC34A', 1.35)
   scene.add(hemi)
 
-  const sun = new THREE.DirectionalLight('#FFE4B5', 1.25)
+  const sun = new THREE.DirectionalLight('#FFE4B5', 1.7)
   sun.position.set(24, 48, 14)
   sun.castShadow = false
   scene.add(sun)

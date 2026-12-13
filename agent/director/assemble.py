@@ -15,6 +15,18 @@ from director.llm_call import thinking_line
 from director.shots import is_stage_direction
 
 _FEEL = {"cry", "worried", "happy", "angry", "thinking", "sad"}
+
+
+def _pad_short_intro(shots: list[dict[str, Any]]) -> None:
+    """The story schema wants 12 to 30 opening shots. Hold on the last frame if writers sent fewer."""
+    if not shots or len(shots) >= 12:
+        return
+    last = shots[-1]
+    while len(shots) < 12:
+        hold = json.loads(json.dumps(last))
+        hold["lines"] = []
+        hold["duration_s"] = 2
+        shots.append(hold)
 _SACRED = re.compile(r"prophet|messenger of allah|ﷺ|قال\s+رسول|sahih\s+", re.I)
 
 
@@ -33,6 +45,7 @@ def assemble(
     names = _speech_names(plan)
     intro = [_public_shot(s, names) for s in (act1.get("shots") or [])]
     _keep_emotion(intro, plan["cast"])
+    _pad_short_intro(intro)
     moved = sum(1 for s in (act1.get("shots") or []) for a in s.get("actors") or [] if a.get("spot_invalid"))
     for ending in act3.get("endings") or []:
         moved += sum(1 for s in ending.get("shots") or [] for a in s.get("actors") or [] if a.get("spot_invalid"))

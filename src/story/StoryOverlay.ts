@@ -340,12 +340,9 @@ export function createStoryOverlay(): StoryOverlay {
       subs.classList.add('on')
       const canSpeak = speak && !isNarrator && isVoiceEnabled() && !!line
       if (canSpeak) {
-        // Never block story timing on voice. TTS is slow and iframe autoplay is flaky —
-        // play audio as a bonus; callers advance on a short reading hold / tap.
-        const played = playCachedLine(line, who)
-        if (!played) speakLine(line, who)
-        onVoiceEnd?.()
-        return false
+        const played = playCachedLine(line, who, onVoiceEnd)
+        if (!played) speakLine(line, who, onVoiceEnd)
+        return true
       }
       stopVoice()
       stopCachedVoice()

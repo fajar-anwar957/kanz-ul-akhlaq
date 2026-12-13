@@ -14,6 +14,8 @@ if str(AGENT_ROOT) not in sys.path:
 
 # Must be set before shared.llm imports in app code paths.
 os.environ["LLM_DRY"] = "1"
+os.environ["WHATSAPP_SCHEDULER"] = "0"
+os.environ["WHATSAPP_DRY_RUN"] = "1"
 os.environ.pop("GROQ_API_KEY", None)
 os.environ.pop("GEMINI_API_KEY", None)
 os.environ.pop("CF_ACCOUNT_ID", None)

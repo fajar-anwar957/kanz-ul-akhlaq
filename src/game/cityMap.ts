@@ -130,7 +130,11 @@ export function createCityMap(
   overlay.innerHTML = `
     <div class="city-map-chrome">
       <p class="city-map-title">Our City</p>
-      <p class="city-map-hint">Drag to look · scroll to zoom · tap a place</p>
+      <p class="city-map-hint">Drag to look · + − or scroll to zoom · tap a place</p>
+    </div>
+    <div class="city-zoom" aria-label="Zoom">
+      <button type="button" class="city-zoom-btn" data-zoom="in" aria-label="Zoom in">+</button>
+      <button type="button" class="city-zoom-btn" data-zoom="out" aria-label="Zoom out">−</button>
     </div>
     <div id="city-map-stickers" class="city-map-stickers"></div>
     <div id="city-map-card" class="city-map-card hidden" role="dialog">
@@ -184,8 +188,8 @@ export function createCityMap(
   const yawMax = 0.75
   const pitchMin = 0.95
   const pitchMax = 1.28
-  const distMin = 85
-  const distMax = 160
+  const distMin = 46
+  const distMax = 170
   let dragging = false
   let lastX = 0
   let lastY = 0
@@ -622,9 +626,37 @@ export function createCityMap(
     }
   }
 
+  function setDist(next: number): void {
+    dist = THREE.MathUtils.clamp(next, distMin, distMax)
+  }
+
+  function bindCityZoom(btn: Element | null, closer: boolean): void {
+    if (!btn) return
+    let timer = 0
+    const step = () => {
+      if (!active) return
+      setDist(dist * (closer ? 0.74 : 1.32))
+    }
+    const end = () => {
+      if (timer) window.clearInterval(timer)
+      timer = 0
+    }
+    btn.addEventListener('pointerdown', (e) => {
+      e.preventDefault()
+      e.stopPropagation()
+      step()
+      timer = window.setInterval(step, 150)
+    })
+    btn.addEventListener('pointerup', end)
+    btn.addEventListener('pointercancel', end)
+    btn.addEventListener('pointerleave', end)
+  }
+  bindCityZoom(overlay.querySelector('[data-zoom="in"]'), true)
+  bindCityZoom(overlay.querySelector('[data-zoom="out"]'), false)
+
   function onPointerDown(e: PointerEvent): void {
     if (!active) return
-    if ((e.target as HTMLElement).closest('.city-map-card, .city-sticker')) return
+    if ((e.target as HTMLElement).closest('.city-map-card, .city-sticker, .city-zoom')) return
     dragging = true
     lastX = e.clientX
     lastY = e.clientY
@@ -645,7 +677,7 @@ export function createCityMap(
   function onWheel(e: WheelEvent): void {
     if (!active) return
     e.preventDefault()
-    dist = THREE.MathUtils.clamp(dist + e.deltaY * 0.045, distMin, distMax)
+    setDist(dist + e.deltaY * 0.16)
   }
 
   let pinch0 = 0

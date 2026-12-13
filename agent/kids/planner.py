@@ -9,7 +9,18 @@ from pathlib import Path
 from typing import Any
 
 from kids import coach
-from kids.store import FOCUS_VALUES, append_log, day_key, recent_days
+from kids.adaptive import method_for
+from kids.guardian import guard_text
+from kids.store import (
+    FOCUS_VALUES,
+    append_log,
+    day_key,
+    favourite_character,
+    methods_that_worked,
+    recent_days,
+    remember_miss,
+    snapshot_scores,
+)
 from shared.llm import LLMError, ask_llm
 
 BANK_PATH = Path(__file__).resolve().parent / "mission_bank.json"
@@ -115,6 +126,8 @@ def localize_mission(mission: dict[str, Any], language: str) -> dict[str, Any]:
     }
     if mission.get("together"):
         out["together"] = True
+    if mission.get("method"):
+        out["method"] = str(mission.get("method"))
     return out
 
 
@@ -172,6 +185,19 @@ def _stable_pick(seed: str, items: list[dict[str, Any]], n: int) -> list[dict[st
     return [t[1] for t in scored[:n]]
 
 
+_OUTDOOR_NEEDS = {"garden", "goat", "hens", "cow"}
+
+
+def _is_indoor(mission: dict[str, Any]) -> bool:
+    if "indoor" in mission:
+        return bool(mission.get("indoor"))
+    needs = {str(n).strip().lower() for n in (mission.get("needs") or [])}
+    if needs & _OUTDOOR_NEEDS:
+        return False
+    title = str(mission.get("title_en") or mission.get("title") or "").lower()
+    return not any(word in title for word in ("park", "outside", "street"))
+
+
 def _filter_candidates(
     bank: list[dict[str, Any]],
     *,
@@ -179,6 +205,7 @@ def _filter_candidates(
     value: str | None = None,
     together: bool | None = None,
     exclude: set[str] | None = None,
+    indoor_only: bool = False,
 ) -> list[dict[str, Any]]:
     age = normalize_age(str(child.get("age_group") or "7-8"))
     tags = home_tags(child)
@@ -198,11 +225,49 @@ def _filter_candidates(
             continue
         if not needs_met(m, tags):
             continue
+        if indoor_only and not _is_indoor(m):
+            continue
         out.append(m)
     return out
 
 
-def _mission_for_parent_message(text: str, bank: list[dict[str, Any]], child: dict[str, Any], exclude: set[str]) -> dict[str, Any] | None:
+def value_hint(text: str) -> str:
+    """Best-guess value named in a parent's note."""
+    lowered = (text or "").lower()
+    for needle, val in (
+        ("fight", "kindness"),
+        ("brother", "sharing"),
+        ("sister", "sharing"),
+        ("lie", "honesty"),
+        ("truth", "honesty"),
+        ("angry", "patience"),
+        ("mess", "cleanliness"),
+        ("dirty", "cleanliness"),
+        ("elder", "respect_for_elders"),
+        ("dada", "respect_for_elders"),
+        ("dadi", "respect_for_elders"),
+        ("animal", "kindness_to_animals"),
+        ("cat", "kindness_to_animals"),
+        ("thank", "gratitude"),
+        ("promise", "keeping_promises"),
+        ("help", "helping"),
+        ("jummah", "respect_for_elders"),
+        ("ramadan", "gratitude"),
+        ("eid", "kindness"),
+    ):
+        if needle in lowered:
+            return val
+    return "kindness"
+
+
+def _mission_for_parent_message(
+    text: str,
+    bank: list[dict[str, Any]],
+    child: dict[str, Any],
+    exclude: set[str],
+    *,
+    indoor_only: bool = False,
+) -> dict[str, Any] | None:
     lowered = (text or "").lower()
     value_hints = [
         ("fight", "kindness"),
@@ -228,9 +293,11 @@ def _mission_for_parent_message(text: str, bank: list[dict[str, Any]], child: di
         if needle in lowered:
             chosen_value = val
             break
-    pool = _filter_candidates(bank, child=child, value=chosen_value, together=False, exclude=exclude)
+    pool = _filter_candidates(
+        bank, child=child, value=chosen_value, together=False, exclude=exclude, indoor_only=indoor_only
+    )
     if not pool:
-        pool = _filter_candidates(bank, child=child, together=False, exclude=exclude)
+        pool = _filter_candidates(bank, child=child, together=False, exclude=exclude, indoor_only=indoor_only)
     if not pool:
         return None
     return _stable_pick(f"parent:{text[:40]}", pool, 1)[0]
@@ -278,9 +345,74 @@ def _enrich_titles_with_llm(missions: list[dict[str, Any]], child: dict[str, Any
         return missions
 
 
-def plan_day(child: dict[str, Any], d: date | str) -> dict[str, Any]:
+def _record_past_skips(child: dict[str, Any], before: str) -> None:
+    """Missions left undone on earlier days are remembered once."""
+    days = dict(child.get("days") or {})
+    for key in list(days.keys()):
+        day = days.get(key)
+        if not isinstance(day, dict) or not isinstance(key, str) or key >= before:
+            continue
+        if day.get("skips_recorded"):
+            continue
+        done = {str(item) for item in (day.get("done") or [])}
+        swapped = {str(item) for item in (day.get("swapped") or [])}
+        skipped: list[dict[str, str]] = []
+        for mission in day.get("missions") or []:
+            if not isinstance(mission, dict):
+                continue
+            mid = str(mission.get("id") or "")
+            if not mid or mid in done or mid in swapped:
+                continue
+            remember_miss(child, str(mission.get("value") or "kindness"), "skipped", mid)
+            skipped.append({"id": mid, "value": str(mission.get("value") or "")})
+        day["skipped"] = skipped
+        day["skips_recorded"] = True
+        days[key] = day
+    child["days"] = days
+
+
+def _take_ids(
+    bank: list[dict[str, Any]],
+    child: dict[str, Any],
+    ids: list[str],
+    chosen: list[dict[str, Any]],
+    exclude: set[str],
+    *,
+    indoor_only: bool,
+) -> None:
+    by_id = {str(m.get("id")): m for m in bank}
+    for mid in ids:
+        if len(chosen) >= 3 or mid in exclude:
+            continue
+        hit = by_id.get(mid)
+        if not hit:
+            continue
+        if not age_ok(hit, normalize_age(str(child.get("age_group") or "7-8"))):
+            continue
+        if not needs_met(hit, home_tags(child)):
+            continue
+        if indoor_only and not _is_indoor(hit):
+            continue
+        chosen.append(dict(hit))
+        exclude.add(mid)
+
+
+def plan_day(child: dict[str, Any], d: date | str, *, context: dict[str, Any] | None = None) -> dict[str, Any]:
     """Plan three missions that fit the home, plus story/game/mascot lines."""
     key = day_key(d)
+    _record_past_skips(child, key)
+    try:
+        d_obj = date.fromisoformat(key)
+    except ValueError:
+        d_obj = date.today()
+    if context is None:
+        from kids.context import gather_context
+
+        context = gather_context(child, d_obj)
+    moments = set(context.get("moments") or [])
+    weather = str((context.get("weather") or {}).get("condition") or "normal")
+    indoor_only = weather in {"rain", "very_hot"}
+    child["plan_indoor_only"] = indoor_only
     bank = _load_bank()
     language = str(child.get("language") or "en")
     weak = _weakest_focus(child)
@@ -298,7 +430,7 @@ def plan_day(child: dict[str, Any], d: date | str) -> dict[str, Any]:
             break
     if unhandled_idx is not None:
         msg = messages[unhandled_idx]
-        hit = _mission_for_parent_message(str(msg.get("text") or ""), bank, child, exclude)
+        hit = _mission_for_parent_message(str(msg.get("text") or ""), bank, child, exclude, indoor_only=indoor_only)
         if hit:
             chosen_raw.append(hit)
             exclude.add(str(hit["id"]))
@@ -306,8 +438,29 @@ def plan_day(child: dict[str, Any], d: date | str) -> dict[str, Any]:
             child["parent_messages"] = messages
             logs.append(f"Answered parent note with mission {hit['id']} ({hit.get('value')}).")
 
+    if "jummah" in moments:
+        _take_ids(bank, child, ["ctx_jummah_ready"], chosen_raw, exclude, indoor_only=indoor_only)
+        logs.append("Friday gives one get-ready-for-Jummah mission.")
+    if "ramadan" in moments:
+        _take_ids(
+            bank,
+            child,
+            ["ctx_ramadan_suhoor", "ctx_ramadan_iftar", "ctx_ramadan_share"],
+            chosen_raw,
+            exclude,
+            indoor_only=indoor_only,
+        )
+        logs.append("Ramadan gives suhoor, iftar and sharing missions.")
+    if "eid_fitr_eve" in moments or "eid_adha_eve" in moments:
+        eid_ids = ["ctx_eid_card_dadi", "ctx_eid_card_home"] if "dadi" in home_tags(child) else ["ctx_eid_card_home"]
+        _take_ids(bank, child, eid_ids, chosen_raw, exclude, indoor_only=indoor_only)
+        logs.append("The eve of Eid gives a mission like making an Eid card for Dadi.")
+    if "islamic_new_year" in moments:
+        _take_ids(bank, child, ["ctx_new_year_thanks"], chosen_raw, exclude, indoor_only=indoor_only)
+        logs.append("Islamic New Year gives a gratitude mission.")
+
     # Together mission (one of the three when possible)
-    together_pool = _filter_candidates(bank, child=child, together=True, exclude=exclude)
+    together_pool = _filter_candidates(bank, child=child, together=True, exclude=exclude, indoor_only=indoor_only)
     together_pick = _stable_pick(f"{key}:together:{child.get('child_id')}", together_pool, 1)
     if together_pick and len(chosen_raw) < 3:
         chosen_raw.append(together_pick[0])
@@ -316,17 +469,70 @@ def plan_day(child: dict[str, Any], d: date | str) -> dict[str, Any]:
 
     # Two for weakest focus (or fill remaining)
     need_weak = 2 if not any(str(m.get("value")) == weak for m in chosen_raw) else 1
-    weak_pool = _filter_candidates(bank, child=child, value=weak, together=False, exclude=exclude)
+    adapt_method = method_for(child, weak, key)
+    child["adapt_method"] = adapt_method
+    weak_label = weak.replace("_", " ")
+    if adapt_method == "story":
+        append_log(
+            child,
+            "Planner",
+            f"{weak_label[:1].upper()}{weak_label[1:]} missions were skipped 3 times. Trying a story first, then an easier mission.",
+        )
+    elif adapt_method == "easy":
+        append_log(child, "Planner", f"{weak_label[:1].upper()}{weak_label[1:]} still needs a gentler mission, so this one is easier.")
+    elif adapt_method == "family":
+        append_log(child, "Planner", f"{weak_label[:1].upper()}{weak_label[1:]} needs a grown-up now, so today's mission is with a parent.")
+    elif adapt_method == "harder":
+        append_log(child, "Planner", f"{weak_label[:1].upper()}{weak_label[1:]} keeps succeeding, so today's mission is a little harder.")
+    weak_pool = _filter_candidates(bank, child=child, value=weak, together=False, exclude=exclude, indoor_only=indoor_only)
+    if adapt_method == "easy":
+        easier = [m for m in weak_pool if int(m.get("coins") or 10) <= 14]
+        if easier:
+            weak_pool = easier
+    elif adapt_method == "harder":
+        harder = [m for m in weak_pool if int(m.get("coins") or 10) >= 18]
+        if harder:
+            weak_pool = harder
+    elif adapt_method == "family":
+        family_pool = _filter_candidates(
+            bank, child=child, value=weak, together=True, exclude=exclude, indoor_only=indoor_only
+        )
+        if family_pool and len(chosen_raw) < 3:
+            chosen_raw.append(dict(family_pool[0]))
+            exclude.add(str(family_pool[0]["id"]))
+    worked = methods_that_worked(child, weak)
+    if "easy" in worked or "story" in worked:
+        easier = [m for m in weak_pool if int(m.get("coins") or 10) <= 12]
+        if easier:
+            weak_pool = easier
+            logs.append(f"Preferred an easier {weak.replace('_', ' ')} mission because that method worked before.")
+    if "family" in worked and not any(m.get("together") for m in chosen_raw):
+        family_pool = _filter_candidates(
+            bank, child=child, value=weak, together=True, exclude=exclude, indoor_only=indoor_only
+        )
+        if family_pool:
+            chosen_raw.append(family_pool[0])
+            exclude.add(str(family_pool[0]["id"]))
+            logs.append(f"Chose a family {weak.replace('_', ' ')} mission because that worked before.")
     for m in _stable_pick(f"{key}:weak:{weak}", weak_pool, need_weak):
         if len(chosen_raw) >= 3:
             break
-        chosen_raw.append(m)
+        picked = dict(m)
+        if "easy" in worked or "story" in worked:
+            picked["method"] = "easy"
+        elif "family" in worked:
+            picked["method"] = "family"
+        else:
+            picked["method"] = "practice"
+        chosen_raw.append(picked)
         exclude.add(str(m["id"]))
     logs.append(f"Focused on weakest value {weak} (score {float((child.get('value_scores') or {}).get(weak, 0.5)):.2f}).")
 
     # Variety fill
     if len(chosen_raw) < 3:
-        var_pool = _filter_candidates(bank, child=child, value=variety, together=False, exclude=exclude)
+        var_pool = _filter_candidates(
+            bank, child=child, value=variety, together=False, exclude=exclude, indoor_only=indoor_only
+        )
         for m in _stable_pick(f"{key}:var:{variety}", var_pool, 3 - len(chosen_raw)):
             chosen_raw.append(m)
             exclude.add(str(m["id"]))
@@ -334,29 +540,31 @@ def plan_day(child: dict[str, Any], d: date | str) -> dict[str, Any]:
 
     # Absolute fill from any fitting mission
     if len(chosen_raw) < 3:
-        any_pool = _filter_candidates(bank, child=child, together=False, exclude=exclude)
+        any_pool = _filter_candidates(bank, child=child, together=False, exclude=exclude, indoor_only=indoor_only)
         for m in _stable_pick(f"{key}:any", any_pool, 3 - len(chosen_raw)):
             chosen_raw.append(m)
             exclude.add(str(m["id"]))
         if len(chosen_raw) < 3:
             # last resort: ignore recent exclude but still respect needs/age
-            any_pool2 = _filter_candidates(bank, child=child, together=False, exclude={c["id"] for c in chosen_raw})
+            any_pool2 = _filter_candidates(
+                bank, child=child, together=False, exclude={c["id"] for c in chosen_raw}, indoor_only=indoor_only
+            )
             for m in _stable_pick(f"{key}:fill", any_pool2, 3 - len(chosen_raw)):
                 chosen_raw.append(m)
 
     chosen_raw = chosen_raw[:3]
     missions = [localize_mission(m, language) for m in chosen_raw]
     missions = _enrich_titles_with_llm(missions, child)
+    for mission in missions:
+        mission["title"] = guard_text(str(mission.get("title") or ""), "mission", child)
+        mission["why"] = guard_text(str(mission.get("why") or ""), "coach", child)
 
     age = normalize_age(str(child.get("age_group") or "7-8"))
     game_ids = list(GAMES_BY_AGE.get(age, GAMES_BY_AGE["7-8"]))[:2]
-    # Friday jumuah hint in story value
-    try:
-        d_obj = date.fromisoformat(key)
-    except ValueError:
-        d_obj = date.today()
-    story_value = weak
-    if d_obj.weekday() == 4:  # Friday
+    story_value = str(child.get("force_story_value") or "") or weak
+    if child.get("adapt_method") == "story":
+        story_value = weak
+    if d_obj.weekday() == 4 and child.get("adapt_method") != "story":  # Friday
         story_value = "respect_for_elders" if "respect_for_elders" in (child.get("focus_values") or []) else weak
         logs.append("Friday plan leans toward calm respect and Jumuah mood.")
 
@@ -377,8 +585,18 @@ def plan_day(child: dict[str, Any], d: date | str) -> dict[str, Any]:
         "night": coach.mascot_lines(child, "night"),
     }
 
-    for line in logs[:4]:
+    fav = favourite_character(child)
+    name = str(child.get("name") or "Friend")
+    memory_line = ""
+    if fav:
+        child["story_star"] = fav
+        memory_line = f"{name} loves {fav}, so today's {story_value.replace('_', ' ')} story stars {fav}."
+
+    for line in logs[:5]:
         append_log(child, "Planner", line)
+    if memory_line:
+        append_log(child, "Planner", memory_line)
+    snapshot_scores(child, key)
 
     return {
         "missions": missions,
@@ -408,7 +626,15 @@ def swap_mission(child: dict[str, Any], d: date | str, mission_id: str) -> dict[
     old = missions[idx]
     value = str(old.get("value") or "")
     together = bool(old.get("together"))
-    pool = _filter_candidates(bank, child=child, value=value or None, together=together if together else False, exclude=exclude)
+    indoor_only = bool(child.get("plan_indoor_only"))
+    pool = _filter_candidates(
+        bank,
+        child=child,
+        value=value or None,
+        together=together if together else False,
+        exclude=exclude,
+        indoor_only=indoor_only,
+    )
     if not pool:
         pool = _filter_candidates(bank, child=child, together=False, exclude=exclude)
     if not pool:

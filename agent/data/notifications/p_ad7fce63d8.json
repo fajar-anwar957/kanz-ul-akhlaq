@@ -2,6 +2,18 @@
   "parent_id": "p_ad7fce63d8",
   "items": [
     {
+      "id": "n_3055edb9dd",
+      "kind": "story_finished",
+      "title": "Story finished",
+      "body": "Yusuf finished “Too Much Change”.",
+      "child_id": "c_14fb73d18f",
+      "photo_id": null,
+      "task_id": null,
+      "description": null,
+      "read": false,
+      "created_at": "2026-12-13T09:33:44.153517+00:00"
+    },
+    {
       "id": "n_ee07c93dd2",
       "kind": "story_finished",
       "title": "Story finished",

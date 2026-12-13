@@ -4,11 +4,12 @@ import { motion } from 'framer-motion'
 import { ScreenShell } from '../../design/ScreenShell'
 import { WorldHUD } from '../../design/WorldHUD'
 import { Button } from '../../design/Button'
+import { WorldZoom } from '../../design/WorldZoom'
 import { PlaceStage } from '../../three/world/PlaceExplore'
 import { ZuzuStage } from '../../three/ZuzuStage'
 import { placeById } from '../../data/mapPlaces'
 import { useProfile } from '../../state/profile'
-import { emptyBag, useRewards } from '../../state/rewards'
+import { useRewards } from '../../state/rewards'
 import { useMood } from '../../state/mood'
 import { useZuzuCompanion } from '../../state/zuzuCompanion'
 import { speakCute } from '../../speech'
@@ -27,8 +28,6 @@ export function LocationScreen() {
   const activeId = useProfile((state) => state.activeId)
   const markVisited = useRewards((state) => state.markVisited)
   const addCoins = useRewards((state) => state.addCoins)
-  const rawBag = useRewards((state) => state.byChild[activeId])
-  const bag = useMemo(() => ({ ...emptyBag(), ...rawBag }), [rawBag])
   const setHeroMood = useMood((state) => state.setHero)
   const reactZuzu = useZuzuCompanion((state) => state.react)
   const zuzuSpeaking = useZuzuCompanion((state) => state.speaking)
@@ -153,6 +152,20 @@ export function LocationScreen() {
             <strong>{place.label}</strong>
           </motion.div>
 
+          <div className="loc-quests">
+            {place.spots.map((spot) => (
+              <button
+                key={spot.id}
+                type="button"
+                className={`loc-spot${found.includes(spot.id) ? ' done' : ''}`}
+                onClick={() => tapSpot(spot.id, spot.label, spot.reward)}
+              >
+                <span aria-hidden>{found.includes(spot.id) ? '✓' : '✨'}</span>
+                <span>{spot.label}</span>
+              </button>
+            ))}
+          </div>
+
           <div className={`loc-bubble${zuzuSpeaking ? ' is-talking' : ''}`} aria-label="Zuzu">
             <div className="loc-bubble-zuzu">
               <ZuzuStage
@@ -170,29 +183,7 @@ export function LocationScreen() {
             </p>
           </div>
 
-          <div className="loc-spots">
-            {place.spots.map((spot) => (
-              <button
-                key={spot.id}
-                type="button"
-                className={`loc-spot${found.includes(spot.id) ? ' done' : ''}`}
-                onClick={() => tapSpot(spot.id, spot.label, spot.reward)}
-              >
-                {found.includes(spot.id) ? '✓' : '✨'} {spot.label}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="loc-panel">
-          <h2>What can we do?</h2>
-          <p className="loc-desc">{place.description}</p>
-          <div className="loc-npc-row">
-            {place.npcs.map((npc) => (
-              <span key={npc} className="loc-npc">{npc}</span>
-            ))}
-          </div>
-          <div className="loc-acts">
+          <div className="loc-actions" aria-label="Things to do here">
             {place.activities.map((act) => (
               <button
                 key={act.id}
@@ -200,16 +191,15 @@ export function LocationScreen() {
                 className="loc-act"
                 onClick={() => { play('tap'); haptic(8); navigate(act.to) }}
               >
-                <span className="loc-act-icon">{act.icon}</span>
-                <strong>{act.title}</strong>
-                <small>{act.blurb}</small>
+                <span className="loc-act-icon" aria-hidden>{act.icon}</span>
+                <span className="loc-act-copy">
+                  <strong>{act.title}</strong>
+                </span>
               </button>
             ))}
           </div>
-          <div className="loc-footer">
-            <p>Visited places: {bag.visitedPlaces.length}/8 · Coins {bag.coins}</p>
-            <Button variant="ghost" onClick={backToMap}>Back to neighbourhood</Button>
-          </div>
+
+          <WorldZoom />
         </div>
       </motion.div>
     </ScreenShell>

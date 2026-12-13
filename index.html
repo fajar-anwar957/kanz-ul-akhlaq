@@ -4,6 +4,19 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Kanz ul Akhlaq — كنز الأخلاق</title>
+    <script>
+      (function () {
+        var q = new URLSearchParams(location.search)
+        var story =
+          q.get('embed') === '1' ||
+          q.has('episode') ||
+          q.has('recipe') ||
+          q.has('actiontest') ||
+          q.get('characters') === '1' ||
+          q.get('inspector') === '1'
+        if (!story) location.replace('http://localhost:5180/')
+      })()
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link

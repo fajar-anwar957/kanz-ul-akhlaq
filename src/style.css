@@ -373,6 +373,7 @@ body.story-playing:not(.cutscene-active) #story-overlay-root .so-tap {
   pointer-events: none !important;
 }
 body.story-playing .look-pad,
+body.story-playing .zoom-pad,
 body.story-playing #btn-view,
 body.story-playing #hud-minimap,
 body.story-playing .hud-stars {
@@ -383,11 +384,25 @@ body.story-playing .hud-actions .btn {
   box-shadow: none;
 }
 body.story-playing .hud-top {
-  max-width: min(360px, 52vw);
-  padding: 8px 14px;
-  background: rgba(255, 255, 255, 0.42);
-  border-color: rgba(255, 255, 255, 0.55);
-  box-shadow: none;
+  max-width: min(440px, 88vw);
+  padding: 12px 18px;
+  background: rgba(255, 252, 245, 0.97);
+  border: 3px solid #ffffff;
+  box-shadow: 0 8px 22px rgba(13, 71, 161, 0.32);
+}
+body.story-playing .hud-task-title {
+  color: #00695c;
+  font-size: 1rem;
+  font-weight: 800;
+}
+body.story-playing .hud-task-goal {
+  color: #0d47a1;
+  font-size: 1.22rem;
+  font-weight: 800;
+}
+body.story-playing .hud-task-step {
+  color: #263238;
+  font-weight: 800;
 }
 body.story-roam .mobile-pad,
 body.story-roam #joy-base {
@@ -877,6 +892,19 @@ body.city-map-active #btn-action-prompt {
   pointer-events: none;
 }
 
+.hud-stars .star-loss {
+  display: none;
+  margin-left: 6px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #b71c1c;
+  color: #fff;
+  font-size: 0.95rem;
+  font-weight: 800;
+}
+.hud-stars .star-loss.show {
+  display: inline-block;
+}
 .hud-stars .star-icon {
   display: inline-block;
   animation: none;
@@ -1036,6 +1064,55 @@ body.city-map-active #btn-action-prompt {
 #look-left { grid-column: 1; grid-row: 2; }
 #look-right { grid-column: 3; grid-row: 2; }
 #look-down { grid-column: 2; grid-row: 3; }
+
+.zoom-pad {
+  position: absolute;
+  right: calc(158px + var(--safe-right));
+  bottom: calc(46px + var(--safe-bottom));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  z-index: 60;
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+}
+
+.zoom-pad-label {
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: #01579b;
+  background: rgba(255, 255, 255, 0.88);
+  border-radius: 999px;
+  padding: 2px 8px;
+  pointer-events: none;
+}
+
+.zoom-btn {
+  width: 52px;
+  height: 52px;
+  border: 0;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.72);
+  color: #01579b;
+  font-size: 1.7rem;
+  font-weight: 800;
+  line-height: 1;
+  box-shadow: 0 3px 0 rgba(1, 87, 155, 0.18);
+  cursor: pointer;
+  touch-action: none;
+}
+
+.zoom-btn:active {
+  transform: translateY(1px);
+  background: #fff8e1;
+}
+
+body.story-roam .zoom-pad {
+  display: flex !important;
+  pointer-events: auto !important;
+}
 
 .look-pad-label {
   grid-column: 2;
@@ -1371,6 +1448,8 @@ body.story-talking .action-prompt {
   margin: 0 0 8px;
   font-size: 1.7rem;
   font-weight: 800;
+  white-space: pre-line;
+  line-height: 1.25;
 }
 
 .reward-points.up {
@@ -1490,6 +1569,38 @@ body.story-talking .action-prompt {
   color: rgba(255,255,255,0.92);
   text-shadow: 0 1px 6px rgba(0,0,0,0.35);
 }
+.city-zoom {
+  position: absolute;
+  right: calc(16px + env(safe-area-inset-right, 0px));
+  top: 42%;
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  z-index: 8;
+  pointer-events: auto;
+}
+
+.city-zoom-btn {
+  width: 56px;
+  height: 56px;
+  border-radius: 18px;
+  border: 3px solid #01579b;
+  background: rgba(255, 248, 230, 0.94);
+  color: #01579b;
+  font-size: 30px;
+  font-weight: 900;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: 0 4px 0 #01579b;
+  touch-action: none;
+}
+
+.city-zoom-btn:active {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 #01579b;
+}
+
 .city-map-stickers {
   position: absolute;
   inset: 0;
@@ -1645,6 +1756,18 @@ body.story-talking .action-prompt {
   z-index: 4;
 }
 .hud-minimap.hidden { display: none !important; }
+.hud-minimap::after {
+  content: "Map";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 4px;
+  text-align: center;
+  font-size: 0.68rem;
+  font-weight: 800;
+  color: #01579b;
+  pointer-events: none;
+}
 .mm-hero, .mm-goal, .mm-doors i {
   position: absolute;
   width: 10px;
@@ -1805,6 +1928,15 @@ body.story-talking .action-prompt {
     width: 108px;
     height: 108px;
     bottom: calc(10px + var(--safe-bottom));
+  }
+  .zoom-pad {
+    right: calc(128px + var(--safe-right));
+    bottom: calc(28px + var(--safe-bottom));
+  }
+  .zoom-btn {
+    width: 44px;
+    height: 44px;
+    font-size: 1.4rem;
   }
   .joy-base { width: 100px; height: 100px; }
   .dialogue {

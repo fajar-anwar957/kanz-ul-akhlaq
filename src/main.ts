@@ -366,6 +366,9 @@ async function main(): Promise<void> {
       ui.setCameraViewLabel(PLAYER_VIEW_LABEL[next])
       camera.endCinematicMode()
     },
+    onZoom: (delta) => {
+      camera.applyZoom(delta)
+    },
     onHint: () => {
       if (recipePlayer?.isActive()) {
         ui.showHint(recipePlayer.currentHint() || 'Drag the yellow circle to walk.')
@@ -1206,7 +1209,7 @@ async function main(): Promise<void> {
     if (character) character.root.visible = true
     if (worldManager?.current?.root) worldManager.current.root.visible = true
     gameScene.postFx.setMapLook(false)
-    gameScene.scene.fog = new THREE.Fog('#C9E4F5', 28, 90)
+    gameScene.scene.fog = new THREE.Fog('#D4EEFC', 110, 260)
     mapOpenedFlag = true
     tutorial?.notify('map')
 
@@ -1517,7 +1520,7 @@ async function main(): Promise<void> {
     if (character) character.root.visible = true
     if (worldManager.current?.root) worldManager.current.root.visible = true
     gameScene.postFx.setMapLook(false)
-    gameScene.scene.fog = new THREE.Fog('#C9E4F5', 28, 90)
+    gameScene.scene.fog = new THREE.Fog('#D4EEFC', 110, 260)
     endCinematic(camera)
     playing = false
     const resolved = worldManager.loader.resolveView(areaId)

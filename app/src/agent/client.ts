@@ -2,6 +2,7 @@ import type { Child, DayPlan, HadithView, Lang, Mission, Story } from '../types'
 import { useNet } from '../state/net'
 import { emptyPlan, hadithFor, normalizeMission, planDraft, swapOne, weekReport, type PlanDraft } from './offline'
 import { sanitizeStory } from '../story/sanitize'
+import { todayPath } from './planContext'
 
 const TIMEOUT = 6000
 
@@ -86,7 +87,7 @@ export async function fetchToday(child: Child, lang: Lang, date: string): Promis
     return { plan: emptyPlan(child, lang, date, draft), logs: draft.logs, handledMessage: draft.handledMessage }
   }
   try {
-    const res = await call(`/kids/today?child_id=${encodeURIComponent(child.id)}&date=${encodeURIComponent(date)}`)
+    const res = await call(todayPath(child.id, date))
     if (!res.ok) throw new Error(String(res.status))
     const data = await res.json() as unknown
     online(true)
@@ -105,7 +106,7 @@ export async function fetchToday(child: Child, lang: Lang, date: string): Promis
   }
 }
 
-export async function postMissionDone(body: Record<string, unknown>): Promise<void> {
+export async function postMissionDone(body: Record<string, unknown>): Promise<Record<string, unknown> | null> {
   try {
     const res = await call('/kids/mission/done', {
       method: 'POST',
@@ -113,8 +114,11 @@ export async function postMissionDone(body: Record<string, unknown>): Promise<vo
       body: JSON.stringify(body),
     })
     online(res.ok)
+    if (!res.ok) return null
+    return (await res.json()) as Record<string, unknown>
   } catch {
     online(false)
+    return null
   }
 }
 
@@ -153,6 +157,55 @@ export async function postStory(body: Record<string, unknown>): Promise<void> {
 export async function postGame(body: Record<string, unknown>): Promise<void> {
   try {
     const res = await call('/kids/game/done', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    })
+    online(res.ok)
+  } catch {
+    online(false)
+  }
+}
+
+export async function postWhatsAppContact(childId: string, number: string, consent: boolean): Promise<boolean> {
+  try {
+    const res = await call('/kids/whatsapp/contact', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ child_id: childId, number, consent }),
+    })
+    online(res.ok)
+    if (!res.ok) return false
+    const data = (await res.json()) as { ok?: boolean }
+    return data.ok === true
+  } catch {
+    online(false)
+    return false
+  }
+}
+
+export async function fetchReportPdf(childId: string): Promise<Blob | null> {
+  try {
+    const res = await call(`/kids/report.pdf?child_id=${encodeURIComponent(childId)}&days=7`, undefined, 20000)
+    if (!res.ok) return null
+    online(true)
+    return await res.blob()
+  } catch {
+    online(false)
+    return null
+  }
+}
+
+export async function postScreenTime(body: {
+  child_id: string
+  date: string
+  minutes: number
+  limit_minutes: number
+  reached: boolean
+}): Promise<void> {
+  if (!body.child_id) return
+  try {
+    const res = await call('/kids/screen-time', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),

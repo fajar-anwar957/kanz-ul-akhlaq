@@ -36,7 +36,7 @@ export const CHARACTER_VOICES: Record<string, string> = {
   Ali: 'en-GB-MaisieNeural',
   Hiba: 'en-GB-MaisieNeural',
   Ammi: 'en-IN-NeerjaNeural',
-  Abbu: 'en-IN-PrabhatNeural',
+  Abbu: 'en-GB-ThomasNeural',
   'Dada Jan': 'en-GB-RyanNeural',
   'Dadi Jan': 'en-GB-SoniaNeural',
   'Teacher Amina': 'en-GB-LibbyNeural',

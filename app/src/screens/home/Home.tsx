@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
 import { ScreenShell } from '../../design/ScreenShell'
 import { WorldHUD } from '../../design/WorldHUD'
+import { WorldZoom } from '../../design/WorldZoom'
 import { Button } from '../../design/Button'
 import type { MascotGesture } from '../../three/Mascot3D'
 import { ZuzuStage } from '../../three/ZuzuStage'
@@ -213,6 +214,7 @@ export function Home() {
               onCastError={() => setCastFailed(true)}
             />
           </WorldErrorBoundary>
+          <WorldZoom />
 
           {castFailed ? (
             <div className="hub-hero" onClick={pokeHero} role="button" tabIndex={0} onKeyDown={(event) => event.key === 'Enter' && pokeHero()}>
@@ -255,10 +257,10 @@ export function Home() {
                 onTap={() => openZuzuChat(selected ? 'point' : 'wave')}
               />
             </button>
-            <p className="hub-buddy-bubble">
+            <button type="button" className="hub-buddy-bubble" onClick={() => openZuzuChat(selected ? 'point' : 'wave')}>
               <strong>Zuzu</strong>
               <span>{buddyCaption}</span>
-            </p>
+            </button>
           </div>
 
           <div className={`hub-enter-shade${entering ? ' on' : ''}`} />

@@ -915,6 +915,12 @@ def parent_delete_photo(photo_id: str, parent_id: str | None = None) -> dict[str
 from kids.router import router as kids_router  # noqa: E402
 app.include_router(kids_router, prefix="/kids")
 try:
+    from channels.whatsapp import router as whatsapp_router
+
+    app.include_router(whatsapp_router)
+except Exception as exc:
+    print(f"[whatsapp] routes unavailable: {exc}")
+try:
     from progress.routes import router as progress_router
 
     app.include_router(progress_router)
@@ -931,6 +937,12 @@ def _start_progress_scheduler() -> None:
         start_scheduler()
     except Exception as exc:
         print(f"[progress] scheduler not started: {exc}")
+    try:
+        from channels.scheduler import start_scheduler as start_whatsapp
+
+        start_whatsapp()
+    except Exception as exc:
+        print(f"[whatsapp] scheduler not started: {exc}")
 
 
 if __name__ == "__main__":

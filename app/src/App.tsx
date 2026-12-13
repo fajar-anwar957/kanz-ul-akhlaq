@@ -10,11 +10,9 @@ import { useBillu } from './state/billu'
 import { useHydrated } from './hooks/useHydrated'
 import { applyLang } from './i18n'
 import { primeVoices } from './speech'
-import { ping } from './agent/client'
+import { ping, postScreenTime } from './agent/client'
 import { todayKey } from './lib/date'
-import { hashPin } from './lib/pin'
-import { useT } from './i18n'
-import { Button } from './design/Button'
+import { MovementBreak, RestGate } from './screens/rest/RestGate'
 import { Onboarding } from './screens/onboarding/Onboarding'
 import { ChooseHeroScreen } from './screens/hero/ChooseHero'
 import { Home } from './screens/home/Home'
@@ -35,31 +33,6 @@ import { LocationScreen } from './screens/world/Location'
 import { FriendsScreen } from './screens/friends/Friends'
 import { DevLab, DevMascot, DevShots } from './screens/dev/Dev'
 
-function Lock() {
-  const { t } = useT()
-  const limit = useSettings((state) => state.screenLimitMin)
-  const used = useSettings((state) => state.screenUsedSec)
-  const extra = useSettings((state) => state.screenAllowanceSec)
-  const locked = limit > 0 && used >= limit * 60 + extra
-  if (!locked) return null
-  return (
-    <div className="lock">
-      <h2>{t('time_to_rest')}</h2>
-      <Button
-        onClick={() => {
-          const pin = window.prompt(t('enter_pin')) ?? ''
-          if (!/^\d{4}$/.test(pin)) return
-          void hashPin(pin).then((hash) => {
-            if (hash === useProfile.getState().pinHash) useSettings.getState().allowMore(600)
-          })
-        }}
-      >
-        {t('allow_time')}
-      </Button>
-    </div>
-  )
-}
-
 function HomeGate() {
   const onboarded = useProfile((state) => state.onboarded)
   if (!onboarded) return <Navigate to="/onboarding" replace />
@@ -75,12 +48,28 @@ export function App() {
   useEffect(() => {
     primeVoices()
     void ping()
+    let sentMinute = -1
     const id = window.setInterval(() => {
-      if (document.hidden) return
+      if (document.hidden || !document.hasFocus()) return
       const day = todayKey()
-      if (useSettings.getState().screenLimitMin > 0) useSettings.getState().tickScreen(15, day)
+      const before = useSettings.getState()
+      const limit = before.screenLimitMin
+      const unlocked = before.screenUnlockDay === day && Boolean(before.screenUnlockDay)
+      const alreadyLocked = limit > 0 && !unlocked && before.screenUsedSec >= limit * 60 + before.screenAllowanceSec
+      if (!alreadyLocked) useSettings.getState().tickScreen(15, day)
       const childId = useProfile.getState().activeId
       if (childId) useBillu.getState().tick(childId)
+      const minutes = Math.floor(useSettings.getState().screenUsedSec / 60)
+      if (childId && minutes !== sentMinute) {
+        sentMinute = minutes
+        void postScreenTime({
+          child_id: childId,
+          date: day,
+          minutes,
+          limit_minutes: useSettings.getState().screenLimitMin,
+          reached: false,
+        })
+      }
     }, 15000)
     return () => window.clearInterval(id)
   }, [])
@@ -136,7 +125,8 @@ export function App() {
           <ThemedBack />
           <ZuzuCompanion />
           <ZuzuChatTab />
-          <Lock />
+          <MovementBreak />
+          <RestGate />
         </RouteErrorBoundary>
       </div>
     </BrowserRouter>

@@ -7,14 +7,15 @@ import { bilalStall } from '../../data/bilalTour'
 import { Button } from '../../design/Button'
 import { Card } from '../../design/Card'
 import { ReadAloud } from '../../design/ReadAloud'
+import { QuestFlow, questTimeLabel, type QuestStep } from '../../design/QuestFlow'
 import { DailyTaskBoard } from '../dailyTasks/DailyTasks'
 import { haptic } from '../../haptics'
 import { useT } from '../../i18n'
 import { useProfile } from '../../state/profile'
 import { useDay } from '../../state/day'
 import { todayKey } from '../../lib/date'
-import { coachLine, completeMission, ensureToday, loadHadith, swapMission } from '../../logic/engine'
-import type { HadithView, Mission } from '../../types'
+import { completeMission, ensureToday } from '../../logic/engine'
+import type { Mission } from '../../types'
 import { hashPin } from '../../lib/pin'
 import { play } from '../../sound'
 
@@ -38,24 +39,49 @@ export function Missions() {
   const activeId = useProfile((state) => state.activeId)
   const pinHash = useProfile((state) => state.pinHash)
   const plan = useDay((state) => state.byChild[activeId]?.[todayKey()])
-  const [open, setOpen] = useState<string | null>(null)
-  const [feeling, setFeeling] = useState('happy')
+  const [openId, setOpenId] = useState<string | null>(null)
+  const [step, setStep] = useState<QuestStep | null>(null)
   const [pin, setPin] = useState('')
   const [pinError, setPinError] = useState('')
-  const [hadith, setHadith] = useState<HadithView | null>(null)
   const [fly, setFly] = useState('')
+  const [zuzuLine, setZuzuLine] = useState('')
+  const [scheduled, setScheduled] = useState<Record<string, string>>(() => {
+    try {
+      const raw = localStorage.getItem(`kanz.questSchedule.${activeId}.${todayKey()}`)
+      return raw ? (JSON.parse(raw) as Record<string, string>) : {}
+    } catch {
+      return {}
+    }
+  })
 
   useEffect(() => { void ensureToday() }, [])
 
-  async function openCard(mission: Mission) {
-    setOpen(mission.id)
+  function rememberSchedule(missionId: string, slot: string) {
+    setScheduled((prev) => {
+      const next = { ...prev, [missionId]: slot }
+      try {
+        localStorage.setItem(`kanz.questSchedule.${activeId}.${todayKey()}`, JSON.stringify(next))
+      } catch {
+        /* private mode */
+      }
+      return next
+    })
+  }
+
+  function openCard(mission: Mission) {
+    if (openId === mission.id) {
+      setOpenId(null)
+      setStep(null)
+      return
+    }
+    setOpenId(mission.id)
+    setStep('do')
     setPin('')
     setPinError('')
     play('page')
-    setHadith(await loadHadith(mission.value))
   }
 
-  async function didIt(mission: Mission, asParent = false) {
+  async function didIt(mission: Mission, photo?: string, asParent = false) {
     if (asParent) {
       const hash = await hashPin(pin)
       if (hash !== pinHash) {
@@ -63,9 +89,19 @@ export function Missions() {
         return
       }
     }
-    const result = await completeMission(mission.id, feeling, undefined, asParent)
-    if (result === 'done') setFly(mission.icon)
-    setOpen(null)
+    const result = await completeMission(mission.id, 'happy', photo, asParent)
+    if (result.line) setZuzuLine(result.line)
+    if (result.status === 'unclear') {
+      setStep('photo')
+      return
+    }
+    if (result.status === 'parent') {
+      setStep('photo')
+      return
+    }
+    if (result.status === 'done') setFly(mission.icon)
+    setOpenId(null)
+    setStep(null)
   }
 
   function goBack() {
@@ -110,52 +146,42 @@ export function Missions() {
             const parentDone = plan.parentDone.includes(mission.id)
             const finished = mission.together ? childDone && parentDone : childDone
             return (
-              <Card key={mission.id}>
-                <button type="button" className="quest-title" onClick={() => void openCard(mission)}>
+              <Card key={mission.id} className="quest-card">
+                <button type="button" className="quest-title" onClick={() => openCard(mission)}>
                   <ReadAloud text={`${mission.title}. ${mission.why}`}>
                     <strong>{mission.icon} {mission.title}</strong>
                   </ReadAloud>
                 </button>
                 <p>{mission.why}</p>
                 <p className="tiny">{t(`val_${mission.value}`)} · {mission.coins} {t('coins')} {mission.together ? `· ${withWho}` : ''}</p>
-                {finished ? <p>{t('done')}</p> : null}
-                {mission.together && childDone && !parentDone ? <p>{t('child_tick')}</p> : null}
-                {open === mission.id && !finished ? (
-                  <div className="stack">
-                    <p>{t('feeling_title')}</p>
-                    <div className="grid-2">
-                      {(['happy', 'proud', 'tired'] as const).map((item) => (
-                        <Button key={item} variant={feeling === item ? 'gold' : 'ghost'} onClick={() => setFeeling(item)}>{t(`feeling_${item}`)}</Button>
-                      ))}
-                    </div>
-                    {mission.proof === 'photo' ? (
-                      <label className="btn ghost">
-                        {t('take_photo')}
-                        <input type="file" accept="image/*" capture="environment" hidden onChange={(event) => {
-                          const file = event.target.files?.[0]
-                          if (!file) return
-                          void compress(file).then((photo) => completeMission(mission.id, feeling, photo))
-                        }} />
-                      </label>
-                    ) : null}
-                    <Button onClick={() => void didIt(mission, false)}>{t('i_did_it')}</Button>
-                    {(mission.proof === 'parent' || mission.together) ? (
-                      <>
-                        <input className="field" inputMode="numeric" maxLength={4} placeholder={t('parent_check')} value={pin} onChange={(event) => setPin(event.target.value.replace(/\D/g, '').slice(0, 4))} />
-                        {pinError ? <p className="error">{pinError}</p> : null}
-                        <Button variant="gold" onClick={() => void didIt(mission, true)}>{t('parent_check')}</Button>
-                      </>
-                    ) : null}
-                    {!mission.together && !plan.swapUsed ? <Button variant="ghost" onClick={() => void swapMission(mission.id)}>{t('cant_today')}</Button> : null}
-                    <button type="button" className="quest-why" onClick={() => navigate(`/thinking?mission=${mission.id}`)}>{t('why_mission')}</button>
-                  </div>
+                {finished ? <p className="quest-chip is-done">{t('done')}</p> : null}
+                {!finished && scheduled[mission.id] ? (
+                  <p className="quest-chip">Scheduled · {questTimeLabel(scheduled[mission.id])}</p>
                 ) : null}
-                {open === mission.id && hadith ? (
-                  <div className="card">
-                    <p className="tiny">{t('hadith')}</p>
-                    {hadith.arabic ? <p className="arabic">{hadith.arabic}</p> : null}
-                    <p>{hadith.english}</p>
-                    <p className="tiny">{hadith.reference}</p>
+                {mission.together && childDone && !parentDone ? <p className="tiny">{t('child_tick')}</p> : null}
+                {!finished && openId === mission.id ? (
+                  <QuestFlow
+                    step={step}
+                    onDo={() => setStep('choose')}
+                    onSchedule={() => setStep('schedule')}
+                    onPickTime={(slot) => {
+                      rememberSchedule(mission.id, slot)
+                      setOpenId(null)
+                      setStep(null)
+                      play('success')
+                    }}
+                    onMarkDone={() => setStep('photo')}
+                    onPhoto={(file) => {
+                      void compress(file).then((photo) => didIt(mission, photo, false))
+                    }}
+                  />
+                ) : null}
+                {!finished && openId === mission.id && zuzuLine ? <p className="tiny">{zuzuLine}</p> : null}
+                {!finished && openId === mission.id && step === 'photo' && (mission.proof === 'parent' || mission.together || mission.proof === 'photo') ? (
+                  <div className="stack">
+                    <input className="field" inputMode="numeric" maxLength={4} placeholder={t('parent_check')} value={pin} onChange={(event) => setPin(event.target.value.replace(/\D/g, '').slice(0, 4))} />
+                    {pinError ? <p className="error">{pinError}</p> : null}
+                    <Button variant="gold" onClick={() => void didIt(mission, undefined, true)}>{t('parent_check')}</Button>
                   </div>
                 ) : null}
               </Card>

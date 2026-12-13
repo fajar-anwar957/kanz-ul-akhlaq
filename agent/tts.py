@@ -89,14 +89,14 @@ STYLES: dict[str, VoiceStyle] = {
     "zara": VoiceStyle(_CHILD_GIRL_US, rate=0, pitch=2, volume=0),
     "ali": VoiceStyle(_CHILD_BOY_GB, rate=14, pitch=-3, volume=2),
     "hiba": VoiceStyle(_CHILD_GIRL_GB, rate=0, pitch=6, volume=2),
-    "zuzu": VoiceStyle(_CHILD_GIRL_US, rate=2, pitch=4, volume=3),
+    "zuzu": VoiceStyle(_CHILD_GIRL_US, rate=6, pitch=4, volume=3),
     # Story ending storyteller — ElevenLabs Blondie when keyed; else soft narrative neural.
     "blondie": VoiceStyle("en-GB-SoniaNeural", rate=-2, pitch=2, volume=2),
     "storyteller": VoiceStyle("en-GB-SoniaNeural", rate=-2, pitch=2, volume=2),
     "ending": VoiceStyle("en-GB-SoniaNeural", rate=-2, pitch=2, volume=2),
     # Parents — warm adults, unhurried.
     "ammi": VoiceStyle("en-IN-NeerjaNeural", rate=-4, pitch=3, volume=0),
-    "abbu": VoiceStyle("en-IN-PrabhatNeural", rate=-4, pitch=-2, volume=0),
+    "abbu": VoiceStyle("en-GB-ThomasNeural", rate=-6, pitch=-3, volume=0),
     # Grandparents — slower, softer, a little lower.
     "dada jan": VoiceStyle("en-GB-RyanNeural", rate=-14, pitch=-6, volume=-8),
     "dadi jan": VoiceStyle("en-GB-SoniaNeural", rate=-12, pitch=-4, volume=-6),

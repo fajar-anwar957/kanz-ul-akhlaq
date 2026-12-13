@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 from typing import Any
 
+from kids.guardian import guard_text
 from kids.store import FOCUS_VALUES, append_log, recent_days
 from shared.llm import LLMError, ask_llm
 
@@ -55,7 +56,7 @@ def mascot_lines(child: dict[str, Any], moment: str) -> str:
             timeout=6.0,
         )
         data = json.loads(raw)
-        line = str(data.get("line") or "").strip()
+        line = guard_text(str(data.get("line") or "").strip(), "coach", child)
         if line:
             append_log(child, "Coach", f"Line for {moment}: {line[:60]}")
             return line[:140]
@@ -79,7 +80,7 @@ def mascot_lines(child: dict[str, Any], moment: str) -> str:
     line = str(bucket[idx])
     if "{name}" in line:
         line = line.replace("{name}", name)
-    return line
+    return guard_text(line, "coach", child)
 
 
 def week_report(child: dict[str, Any]) -> dict[str, Any]:
@@ -121,11 +122,11 @@ def week_report(child: dict[str, Any]) -> dict[str, Any]:
             timeout=8.0,
         )
         data = json.loads(raw)
-        tips = [str(t) for t in (data.get("tips") or []) if str(t).strip()][:2]
+        tips = [guard_text(str(t), "coach", child) for t in (data.get("tips") or []) if str(t).strip()][:2]
         while len(tips) < 2:
             tips.append("Notice one good deed out loud each evening.")
         report = {
-            "summary": str(data.get("summary") or f"{child.get('name')} practised {missions_done} missions this week."),
+            "summary": guard_text(str(data.get("summary") or f"{child.get('name')} practised {missions_done} missions this week."), "pdf", child),
             "grew": str(data.get("grew") or strong),
             "weak": str(data.get("weak") or weak),
             "tips": tips,
@@ -138,11 +139,11 @@ def week_report(child: dict[str, Any]) -> dict[str, Any]:
         pass
 
     tips = [
-        f"Practise a tiny daily act for {weak.replace('_', ' ')} together.",
-        f"Praise {child.get('name')}'s progress in {strong.replace('_', ' ')} when you notice it.",
+        guard_text(f"Practise a tiny daily act for {weak.replace('_', ' ')} together.", "coach", child),
+        guard_text(f"Praise {child.get('name')}'s progress in {strong.replace('_', ' ')} when you notice it.", "coach", child),
     ]
     report = {
-        "summary": f"{child.get('name')} completed {missions_done} missions across the last days.",
+        "summary": guard_text(f"{child.get('name')} completed {missions_done} missions across the last days.", "pdf", child),
         "grew": strong.replace("_", " "),
         "weak": weak.replace("_", " "),
         "tips": tips,

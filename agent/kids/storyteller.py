@@ -7,8 +7,9 @@ from pathlib import Path
 from typing import Any
 
 from kids.checker import sanitize_story
+from kids.guardian import guard_story
 from kids.hadith import attach_hadith_id
-from kids.store import append_log
+from kids.store import append_log, favourite_character
 from shared.llm import LLMError, ask_llm
 
 EPISODES_DIR = Path(__file__).resolve().parent.parent / "library" / "episodes"
@@ -262,11 +263,28 @@ def library_fallback(child: dict[str, Any], value: str) -> dict[str, Any]:
     return episode_to_story(ep, child)
 
 
+def _star_story(story: dict[str, Any], child: dict[str, Any], value: str) -> dict[str, Any]:
+    """Put a favourite character into the opening line when memory has one."""
+    fav = str(child.get("story_star") or favourite_character(child) or "")
+    if not fav or not isinstance(story, dict):
+        return story
+    pages = story.get("pages")
+    if not isinstance(pages, list) or not pages or not isinstance(pages[0], dict):
+        return story
+    line = str(pages[0].get("line") or "")
+    if fav.lower() not in line.lower():
+        pages[0]["line"] = f"{fav} is part of this story. {line}".strip()[:140]
+    name = str(child.get("name") or "Friend")
+    append_log(child, "Memory", f"Storyteller used memory: {name} loves {fav}, so the {value.replace('_', ' ')} story includes {fav}.")
+    return story
+
+
 def story_for(child: dict[str, Any], value: str) -> dict[str, Any]:
     """Write a Motion Story for the child and value."""
     value = (value or "kindness").replace(" ", "_")
     name = str(child.get("name") or "Friend")
     family = list(child.get("family") or [])
+    fav = str(child.get("story_star") or favourite_character(child) or "")
     try:
         raw = ask_llm(
             system=(
@@ -287,6 +305,8 @@ def story_for(child: dict[str, Any], value: str) -> dict[str, Any]:
                 {
                     "name": name,
                     "family": family,
+                    "favourite": fav,
+                    "likes": (child.get("memory") or {}).get("likes") if isinstance(child.get("memory"), dict) else {},
                     "value": value,
                     "language": child.get("language") or "en",
                     "hero": child.get("hero") or "yusuf",
@@ -305,11 +325,11 @@ def story_for(child: dict[str, Any], value: str) -> dict[str, Any]:
         cleaned = sanitize_story(data)
         if cleaned:
             append_log(child, "Storyteller", f"Wrote story {cleaned.get('story_id')} for {value}.")
-            return cleaned
+            return guard_story(_star_story(cleaned, child, value), child)
         append_log(child, "Checker", "Story failed shape checks; using library fallback.")
     except (LLMError, json.JSONDecodeError, TypeError, ValueError) as exc:
         append_log(child, "Storyteller", f"LLM unavailable ({type(exc).__name__}); library fallback.")
 
     story = library_fallback(child, value)
     append_log(child, "Storyteller", f"Fallback story {story.get('story_id')} for {value}.")
-    return story
+    return guard_story(_star_story(story, child, value), child)

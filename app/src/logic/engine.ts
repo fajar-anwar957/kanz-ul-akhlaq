@@ -11,6 +11,7 @@ import { useMood } from '../state/mood'
 import { useSession } from '../state/session'
 import { useSettings } from '../state/settings'
 import { fetchHadith, fetchToday, postDemo, postGame, postMissionDone, postParentMessage, postPrayer, postStory, postSwap, saveProfile } from '../agent/client'
+import { t as translate } from '../i18n'
 import { buildDemo, lineFor, planDraft } from '../agent/offline'
 import { badgeForValue } from '../data/badges'
 import { MIRROR } from '../data/mirror'
@@ -94,14 +95,19 @@ export async function ensureToday(date = todayKey()): Promise<void> {
   }
 }
 
-export async function completeMission(missionId: string, mood: string, photo?: string, asParent = false): Promise<'partial' | 'done' | 'noop'> {
+export type MissionOutcome = {
+  status: 'partial' | 'done' | 'noop' | 'unclear' | 'parent'
+  line?: string
+}
+
+export async function completeMission(missionId: string, mood: string, photo?: string, asParent = false): Promise<MissionOutcome> {
   const child = activeChild()
-  if (!child) return 'noop'
+  if (!child) return { status: 'noop' }
   const date = todayKey()
   const plan = readPlan(child.id, date)
-  if (!plan) return 'noop'
+  if (!plan) return { status: 'noop' }
   const mission = [...plan.missions, plan.together].find((item) => item && item.id === missionId) as Mission | undefined
-  if (!mission) return 'noop'
+  if (!mission) return { status: 'noop' }
   const done = new Set(plan.done)
   const parentDone = new Set(plan.parentDone)
   if (asParent) {
@@ -110,16 +116,60 @@ export async function completeMission(missionId: string, mood: string, photo?: s
   } else done.add(missionId)
   const togetherReady = mission.together && done.has(missionId) && parentDone.has(missionId)
   const alreadyPaid = mission.together ? plan.done.includes(missionId) && plan.parentDone.includes(missionId) : plan.done.includes(missionId)
-  const photos = { ...plan.photos }
-  if (photo && photo.length < 400000) photos[missionId] = photo
+  let photoLine = ''
+  let parentCanConfirm = false
+  if (photo) {
+    const remote = await postMissionDone({
+      child_id: child.id,
+      date,
+      mission_id: missionId,
+      proof: 'photo',
+      mood,
+      photo_b64: photo,
+    })
+    const verdict = typeof remote?.verdict === 'string' ? remote.verdict : typeof remote?.waiting === 'string' ? remote.waiting : remote ? 'yes' : 'yes'
+    photoLine = typeof remote?.child_line === 'string' ? remote.child_line : ''
+    parentCanConfirm = !remote || remote.parent_can_confirm === true
+    const lang = useProfile.getState().language
+    if (!remote) {
+      photoLine = photoLine || translate(lang, 'photo_fallback')
+      useLog.getState().add(child.id, {
+        at: new Date().toISOString(),
+        role: 'Checker',
+        text: 'Could not look at the photo. The mission is accepted and a parent can confirm.',
+        day: date,
+        missionId,
+      })
+    }
+    if (verdict === 'unclear') {
+      useLog.getState().add(child.id, {
+        at: new Date().toISOString(),
+        role: 'Checker',
+        text: photoLine || 'Checker looked at the photo and asked for another one.',
+        day: date,
+        missionId,
+      })
+      return { status: 'unclear', line: photoLine || translate(useProfile.getState().language, 'photo_unclear') }
+    }
+    if (verdict === 'no') {
+      useLog.getState().add(child.id, {
+        at: new Date().toISOString(),
+        role: 'Checker',
+        text: photoLine || 'Checker did not see the task yet. A parent can confirm.',
+        day: date,
+        missionId,
+      })
+      return { status: 'parent', line: photoLine || translate(useProfile.getState().language, 'photo_parent') }
+    }
+  }
   useDay.getState().patch(child.id, date, {
     done: [...done],
     parentDone: [...parentDone],
     moods: { ...plan.moods, [missionId]: mood },
-    photos,
+    photos: plan.photos,
   })
-  if (mission.together && !togetherReady) return 'partial'
-  if (alreadyPaid && !(asParent && mission.proof === 'parent' && !mission.together)) return 'noop'
+  if (mission.together && !togetherReady) return { status: 'partial', line: photoLine }
+  if (alreadyPaid && !(asParent && mission.proof === 'parent' && !mission.together)) return { status: 'noop', line: photoLine }
   let coins = mission.coins
   if (mission.together) coins += 5
   if (asParent && mission.proof === 'parent') coins = mission.together ? coins : mission.coins
@@ -145,10 +195,13 @@ export async function completeMission(missionId: string, mood: string, photo?: s
   const icon = MIRROR[mission.value] ?? '✨'
   useWorld.getState().write(child.id, { ...world, mirror: [...world.mirror, icon].slice(-12) })
   useMood.getState().setBoth('cheer')
+  const doneLine = photoLine
+    ? photoLine
+    : `${mission.title} is done. ${mission.value.split('_').join(' ')} grows a little.`
   useLog.getState().add(child.id, {
     at: new Date().toISOString(),
     role: 'Checker',
-    text: `${mission.title} is done. ${mission.value.split('_').join(' ')} grows a little.`,
+    text: parentCanConfirm ? `${doneLine} A parent can confirm.` : doneLine,
     day: date,
     missionId,
   })
@@ -168,15 +221,16 @@ export async function completeMission(missionId: string, mood: string, photo?: s
     writeBag(child.id, { ...bagOf(child.id), partyDone: true })
     celebrate()
   }
-  void postMissionDone({
-    child_id: child.id,
-    date,
-    mission_id: missionId,
-    proof: photo ? 'photo' : asParent ? 'parent' : mission.proof,
-    mood,
-    photo_b64: photo,
-  })
-  return 'done'
+  if (!photo) {
+    void postMissionDone({
+      child_id: child.id,
+      date,
+      mission_id: missionId,
+      proof: asParent ? 'parent' : mission.proof,
+      mood,
+    })
+  }
+  return { status: 'done', line: photoLine || undefined }
 }
 
 export async function swapMission(missionId: string): Promise<boolean> {

@@ -1870,6 +1870,26 @@ button.themed-back.story-embed-back,
   display: flex; flex-direction: column; justify-content: center; gap: 12px; padding: 24px;
   width: min(480px, 100%); margin: 0 auto;
 }
+.rest-gate, .movement-break {
+  position: fixed; inset: 0; z-index: 60;
+  display: flex; align-items: center; justify-content: center;
+  padding: 20px; width: 100%; max-width: none; margin: 0;
+  background: rgba(255, 244, 220, 0.94); color: #1a2744;
+}
+.rest-card {
+  width: min(420px, 100%);
+  background: #fffaf2;
+  border: 4px solid #1a2744;
+  border-radius: 28px;
+  padding: 18px 18px 22px;
+  text-align: center;
+  box-shadow: 0 8px 0 #1a2744;
+}
+.rest-card h2 { margin: 4px 0 8px; font-family: Fredoka, Nunito, sans-serif; }
+.rest-card p { margin: 0 0 12px; }
+.rest-zuzu { height: 180px; margin: 0 auto 4px; }
+.rest-zuzu .stage, .rest-zuzu .stage-md, .rest-zuzu .stage-sm { height: 180px !important; border: 0; background: transparent; }
+.move-count { font-size: 28px; font-weight: 800; font-family: Fredoka, Nunito, sans-serif; }
 .masha {
   position: fixed; inset: 0; background: rgba(246, 195, 67, 0.94); z-index: 15;
   display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; padding: 24px;
@@ -1880,6 +1900,16 @@ button.themed-back.story-embed-back,
 .role.Storyteller { background: #e0567a; }
 .role.Checker { background: #2fbf71; }
 .role.Coach { background: #c48a12; }
+.role.Guardian { background: #5b3a8c; }
+.role.Tools { background: #2b7eb8; }
+.role.Memory { background: #0d6b3a; }
+.role.WhatsApp { background: #128c7e; }
+.think-filters { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 12px; }
+.think-filters button {
+  border: 3px solid #1a2744; border-radius: 999px; background: #fff; color: #1a2744;
+  font-family: Fredoka, Nunito, sans-serif; font-weight: 700; padding: 4px 10px; cursor: pointer;
+}
+.think-filters button.on { background: #ffe08a; }
 .chart { display: flex; align-items: flex-end; gap: 8px; height: 120px; }
 .chart i { display: block; width: 28px; background: var(--pink); border-radius: 8px 8px 0 0; }
 .skeleton { height: 18px; border-radius: 9px; background: linear-gradient(90deg, #efe7ff, #fff, #efe7ff); background-size: 200% 100%; animation: sheen 1.2s infinite; }
@@ -3019,6 +3049,7 @@ button.themed-back.story-embed-back,
   .world-nav {
     left: 0; top: 0; bottom: 0; right: auto; width: var(--sidebar-w);
     grid-template-columns: 1fr; align-content: start; padding-top: 24px;
+    padding-right: 12px;
     background: #fff;
   }
   /* Stories / missions / play etc. — let the colorful world bg run under the sidebar */
@@ -3528,6 +3559,140 @@ button.themed-back.story-embed-back,
   }
 }
 
+/* Place controls in the margins so the building stays clear and the wheel can zoom. */
+.loc-shell .loc-quests {
+  position: absolute;
+  z-index: 6;
+  left: 12px;
+  top: calc(env(safe-area-inset-top) + 124px);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  width: min(640px, calc(100% - 90px));
+  pointer-events: none;
+}
+.loc-shell .loc-quests .loc-spot {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: auto;
+  max-width: 100%;
+  white-space: nowrap;
+  line-height: 1.2;
+  font-size: 13px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  background: rgba(255, 252, 245, 0.78);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 3px 0 rgba(22, 58, 95, 0.16);
+}
+.loc-shell .loc-bubble {
+  position: absolute !important;
+  left: 12px !important;
+  right: auto !important;
+  top: auto !important;
+  bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 10px) !important;
+  max-width: min(240px, 34vw) !important;
+  z-index: 6;
+}
+.loc-shell .loc-bubble-zuzu {
+  width: 72px;
+  height: 92px;
+}
+.loc-shell .loc-actions {
+  position: absolute;
+  z-index: 6;
+  left: 272px;
+  right: 78px;
+  bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 12px);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  padding: 0;
+  margin: 0;
+  background: none;
+  box-shadow: none;
+  overflow: visible;
+  pointer-events: none;
+}
+.loc-shell .loc-actions .loc-act {
+  pointer-events: auto;
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  width: auto;
+  min-height: 0;
+  padding: 6px 14px 6px 6px;
+  border-radius: 999px;
+  border-bottom-width: 4px;
+  background: rgba(255, 252, 245, 0.86);
+  backdrop-filter: blur(8px);
+}
+.loc-shell .loc-act-icon {
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  font-size: 18px;
+  background: rgba(255, 255, 255, 0.7);
+  border: 2px solid rgba(22, 58, 95, 0.2);
+  border-radius: 50%;
+}
+.loc-shell .loc-act-copy strong {
+  font-size: 14px;
+  line-height: 1.1;
+}
+.world-zoom {
+  position: absolute;
+  z-index: 8;
+  right: 14px;
+  top: 46%;
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.loc-shell .world-zoom {
+  top: auto;
+  bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 72px);
+  transform: none;
+}
+.world-zoom button {
+  width: 52px;
+  height: 52px;
+  border-radius: 18px;
+  border: 3px solid #163a5f;
+  background: rgba(255, 248, 230, 0.92);
+  color: #163a5f;
+  font-size: 28px;
+  font-weight: 900;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: 0 4px 0 #163a5f;
+}
+.world-zoom button:hover { transform: translateY(-1px); }
+.world-zoom button:active { transform: translateY(2px); box-shadow: 0 2px 0 #163a5f; }
+
+@media (max-width: 900px) {
+  .loc-shell .loc-actions {
+    left: 12px;
+    right: 72px;
+  }
+  .loc-shell .loc-bubble {
+    max-width: min(200px, 52vw) !important;
+  }
+  .loc-shell .loc-bubble-zuzu {
+    width: 56px;
+    height: 72px;
+  }
+  .world-zoom { right: 8px; }
+  .world-zoom button { width: 44px; height: 44px; font-size: 24px; }
+}
+
 .hub-boot,
 .loc-boot {
   position: absolute;
@@ -3859,6 +4024,40 @@ button.themed-back.story-embed-back,
   text-transform: uppercase;
 }
 
+.nav-zuzu-slot {
+  display: flex;
+  position: absolute;
+  right: 4px;
+  bottom: calc(4px + env(safe-area-inset-bottom));
+  width: 64px;
+  height: 72px;
+  align-items: flex-end;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 6;
+}
+.world-nav { padding-right: 70px; }
+.nav-zuzu-slot .zuzu-companion--in-nav {
+  position: relative;
+  inset: auto;
+  left: auto;
+  right: auto;
+  top: auto;
+  bottom: auto;
+  width: 64px;
+  z-index: 6;
+  transform: none;
+  animation: none;
+  filter: none;
+  pointer-events: auto;
+}
+.nav-zuzu-slot .zuzu-companion--in-nav .zuzu-companion-stage,
+.nav-zuzu-slot .zuzu-companion--in-nav .zuzu-companion-stage .stage,
+.nav-zuzu-slot .zuzu-companion--in-nav .zuzu-companion-stage .stage-lg {
+  height: 72px !important;
+  width: 64px;
+}
+
 /* Dedicated Zuzu companion — peeks / hangs / sneaks (big enough to read clearly) */
 .zuzu-companion {
   position: fixed;
@@ -4016,14 +4215,14 @@ button.themed-back.story-embed-back,
 .screen.companion-rail .missions-layout {
   padding-left: max(var(--content-pad), env(safe-area-inset-left)) !important;
   padding-right: max(var(--content-pad), env(safe-area-inset-right)) !important;
-  padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 260px) !important;
+  padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 28px) !important;
 }
 .screen.companion-rail .game-grid,
 .screen.companion-rail .missions-list {
   max-width: 100%;
   min-width: 0;
-  padding-left: max(0px, calc(168px - var(--content-pad)));
-  scroll-padding-bottom: 260px;
+  padding-left: 0;
+  scroll-padding-bottom: 80px;
 }
 .screen.companion-rail.play-screen .game-grid,
 .screen.companion-rail.play-screen .play-stories {
@@ -4071,11 +4270,11 @@ button.themed-back.story-embed-back,
   }
   .screen.companion-rail.with-tabs .screen-body,
   .screen.companion-rail .missions-layout {
-    padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 220px) !important;
+    padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 28px) !important;
   }
   .screen.companion-rail .game-grid,
   .screen.companion-rail .missions-list {
-    padding-left: max(0px, calc(148px - var(--content-pad)));
+    padding-left: 0;
   }
   .screen.companion-rail.play-screen .game-grid,
   .screen.companion-rail.play-screen .play-stories {
@@ -4095,11 +4294,66 @@ button.themed-back.story-embed-back,
 }
 
 @media (min-width: 1024px) {
+  /* Stand in the empty lower part of the sidebar, in front of the drawer. */
   .zuzu-companion--peek-left,
   .zuzu-companion--rail {
-    left: calc(var(--sidebar-w) + 4px);
+    left: calc((100vw - min(100vw, var(--app-max))) / 2 + 8px);
     right: auto;
-    bottom: 28px;
+    bottom: 10px;
+    width: calc(var(--sidebar-w) - 16px);
+    z-index: 45;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+  .zuzu-companion--peek-left .zuzu-companion-stage,
+  .zuzu-companion--peek-left .zuzu-companion-stage .stage,
+  .zuzu-companion--peek-left .zuzu-companion-stage .stage-lg,
+  .zuzu-companion--peek-left .zuzu-companion-stage .stage-md,
+  .zuzu-companion--peek-left .zuzu-companion-stage .stage-sm,
+  .zuzu-companion--rail .zuzu-companion-stage,
+  .zuzu-companion--rail .zuzu-companion-stage .stage,
+  .zuzu-companion--rail .zuzu-companion-stage .stage-lg {
+    height: 168px !important;
+  }
+  .zuzu-companion--peek-left .zuzu-companion-subs,
+  .zuzu-companion--rail .zuzu-companion-subs,
+  .zuzu-companion--peek-left .zuzu-subs,
+  .zuzu-companion--rail .zuzu-subs {
+    width: 100%;
+    max-width: 100%;
+    font-size: 12px;
+    padding: 8px 10px;
+  }
+  /* Child of the drawer, so the glass cannot blur him. */
+  .screen:not(.hub-shell):not(.loc-shell) .nav-zuzu-slot {
+    display: flex;
+    position: absolute;
+    z-index: 8;
+    left: 8px;
+    right: 8px;
+    bottom: 8px;
+    align-items: flex-end;
+    justify-content: center;
+    pointer-events: none;
+  }
+  .nav-zuzu-slot .zuzu-companion--in-nav {
+    position: relative !important;
+    inset: auto !important;
+    left: auto !important;
+    right: auto !important;
+    top: auto !important;
+    bottom: auto !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    z-index: 8 !important;
+    transform: none !important;
+    animation: none !important;
+    filter: none;
+    margin: 0;
+    flex-direction: column !important;
+    pointer-events: auto !important;
+    cursor: pointer;
   }
   .zuzu-companion--hang-top,
   .zuzu-companion--world {
@@ -4202,26 +4456,12 @@ button.themed-back.story-embed-back,
   }
 }
 
-/* Location: keep bubble above panel; spots scroll safely */
-.loc:has(canvas) .loc-bubble {
-  bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + min(40dvh, 340px) + 10px) !important;
-  max-width: min(58%, 280px);
-  z-index: 7;
-}
-.loc:has(canvas) .loc-spots {
-  max-height: calc(100% - min(40dvh, 340px) - 160px);
-  overflow: auto;
-  padding-right: 4px;
-}
-.loc-panel {
-  overflow-x: hidden;
-}
-.loc-acts {
-  min-width: 0;
-}
-.loc-act {
-  min-width: 0;
-  overflow-wrap: anywhere;
+/* Keep Zuzu in the corner. Older rules tried to float the bubble over the building. */
+.loc-shell .loc-bubble {
+  position: absolute !important;
+  inset: auto !important;
+  left: 12px !important;
+  bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 10px) !important;
 }
 
 /* World nav: one coherent stacking layer; safe click targets */
@@ -4892,21 +5132,27 @@ button.themed-back.story-embed-back,
 }
 
 
-/* Keep Zuzu planted above the nav (feet visible, no clip into tab bar) */
+/* Keep Zuzu planted above the nav so a tap hits him, not the tab bar. */
 .hub-shell .hub-buddy.hub-buddy--free {
-  bottom: calc(var(--tabbar-h, 112px) + env(safe-area-inset-bottom) + 4px) !important;
+  bottom: calc(var(--tabbar-h, 112px) + env(safe-area-inset-bottom) + 8px) !important;
   overflow: visible !important;
+  max-height: none !important;
+  z-index: 45 !important;
 }
 .hub-shell .hub-buddy.hub-buddy--free .hub-buddy-zuzu {
   width: min(210px, 30vw) !important;
   height: min(270px, 40vh) !important;
   min-width: 160px !important;
   min-height: 200px !important;
-  margin-bottom: -28px !important;
+  margin-bottom: 0 !important;
 }
 .hub-shell .hub-buddy.hub-buddy--free .hub-buddy-bubble {
   margin-top: -18px !important;
   z-index: 2;
+  font: inherit;
+  color: inherit;
+  text-align: start;
+  cursor: pointer;
 }
 .hub-shell .hub-buddy.hub-buddy--free.is-pointing .hub-buddy-zuzu {
   animation: zuzuPointPulse 1.1s ease-in-out infinite;
@@ -5776,6 +6022,91 @@ body.zuzu-asking .hub-buddy {
   color: #1f3a8a;
   font-weight: 700;
 }
+.parent-pin-screen .pinpad {
+  width: 100%;
+}
+.parent-pin-screen .pinpad .title,
+.parent-pin-screen .pin-dots,
+.parent-pin-screen .error {
+  text-align: center;
+}
+
+/* Laptop: a centered card, not a phone keypad lost in the sky. */
+@media (min-width: 1024px) {
+  .parent-pin-screen.screen .screen-body {
+    position: relative;
+    max-width: none;
+    width: 100%;
+    min-height: 100dvh;
+    margin: 0;
+    padding: 28px 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    overflow: auto;
+  }
+  .parent-pin-screen .parent-inline-back {
+    position: absolute;
+    top: 24px;
+    left: 32px;
+    z-index: 2;
+  }
+  .parent-pin-screen .parent-pin-wrap {
+    width: min(440px, 100%);
+    max-width: 440px;
+    margin: 0;
+    padding: 28px 28px 24px;
+    border-radius: 28px;
+    border: 3px solid #1f3a8a;
+    background: rgba(255, 253, 246, 0.96);
+    box-shadow: 0 16px 0 rgba(31, 58, 138, 0.08), 0 24px 48px rgba(20, 50, 90, 0.16);
+  }
+  .parent-pin-screen .pinpad .title {
+    font-size: clamp(1.7rem, 2.4vw, 2.1rem);
+    margin-bottom: 12px;
+  }
+  .parent-pin-screen .pin-dots {
+    gap: 14px;
+    margin: 4px 0 18px;
+  }
+  .parent-pin-screen .dot {
+    width: 20px;
+    height: 20px;
+  }
+  .parent-pin-screen .pin-grid {
+    gap: 12px;
+  }
+  .parent-pin-screen .pin-key {
+    min-height: clamp(64px, 9vh, 80px);
+    border-radius: 20px;
+    font-size: clamp(22px, 2vw, 28px);
+    cursor: pointer;
+    box-shadow: 0 4px 0 #d7e3f8;
+  }
+  .parent-pin-screen .pin-key:hover {
+    background: #fff6df;
+  }
+  .parent-pin-screen .pin-key:active {
+    transform: translateY(2px);
+    box-shadow: 0 2px 0 #d7e3f8;
+  }
+}
+@media (min-width: 1024px) and (max-height: 760px) {
+  .parent-pin-screen .parent-pin-wrap {
+    padding: 18px 22px 16px;
+  }
+  .parent-pin-screen .pin-key {
+    min-height: 56px;
+    font-size: 22px;
+  }
+  .parent-pin-screen .pinpad .title {
+    margin-bottom: 6px;
+  }
+  .parent-pin-screen .pin-dots {
+    margin-bottom: 10px;
+  }
+}
 
 .parent-dash {
   display: flex;
@@ -5824,61 +6155,161 @@ body.zuzu-asking .hub-buddy {
 .parent-legend .growing { background: #d8f5e4; color: #146c43; }
 .parent-legend .steady { background: #e4edff; color: #1f3a8a; }
 .parent-legend .practice { background: #ffe1d6; color: #9a3412; }
-.parent-bar-plot {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 10px 8px;
-  align-items: end;
-  min-height: 220px;
-  padding: 12px 4px 4px;
+.parent-chart {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
   margin: 4px 0 12px;
+  padding: 14px 14px 10px;
   border-radius: 18px;
   background: linear-gradient(180deg, #f7fbff, #eef4ff);
   border: 2px solid rgba(31, 58, 138, 0.12);
 }
-.parent-bar {
+.parent-chart-rows {
   display: flex;
   flex-direction: column;
+  gap: 8px;
+}
+.parent-chart-row,
+.parent-chart-axis {
+  display: grid;
+  grid-template-columns: minmax(108px, 168px) minmax(0, 1fr) 42px;
+  gap: 8px 10px;
   align-items: center;
-  gap: 6px;
-  min-width: 0;
 }
-.parent-bar-pct {
-  font-size: 11px;
-  font-weight: 900;
-  color: #1f3a8a;
-}
-.parent-bar-track {
-  width: 100%;
-  max-width: 42px;
-  height: 150px;
-  border-radius: 12px 12px 8px 8px;
-  background: rgba(31, 58, 138, 0.08);
-  display: flex;
-  align-items: flex-end;
-  overflow: hidden;
-}
-.parent-bar-track i {
-  display: block;
-  width: 100%;
-  min-height: 8px;
-  border-radius: 10px 10px 6px 6px;
-}
-.parent-bar-track i.growing { background: linear-gradient(180deg, #5ee09a, #2fbf71); }
-.parent-bar-track i.steady { background: linear-gradient(180deg, #8eb6ff, #5b8def); }
-.parent-bar-track i.practice { background: linear-gradient(180deg, #ffb08a, #f08a5d); }
-.parent-bar-label {
-  font-size: 11px;
+.parent-chart-name {
+  font-size: 13px;
   font-weight: 800;
   color: #1f3a8a;
-  text-align: center;
   line-height: 1.2;
-  max-width: 100%;
-  overflow-wrap: anywhere;
+}
+.parent-chart-track {
+  position: relative;
+  height: 22px;
+  border-radius: 999px;
+  background: rgba(31, 58, 138, 0.08);
+  overflow: hidden;
+}
+.parent-chart-levels {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  justify-content: space-between;
+  pointer-events: none;
+}
+.parent-chart-levels i {
+  width: 1px;
+  background: rgba(31, 58, 138, 0.18);
+}
+.parent-chart-fill {
+  position: relative;
+  z-index: 1;
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  min-width: 8px;
+}
+.parent-chart-fill.growing { background: linear-gradient(90deg, #5ee09a, #2fbf71); }
+.parent-chart-fill.steady { background: linear-gradient(90deg, #8eb6ff, #5b8def); }
+.parent-chart-fill.practice { background: linear-gradient(90deg, #ffb08a, #f08a5d); }
+.parent-chart-pct {
+  font-size: 12px;
+  font-weight: 900;
+  color: #1f3a8a;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.parent-chart-ticks {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  font-weight: 800;
+  color: #4a5f8f;
+}
+@media (max-width: 640px) {
+  .parent-chart-row,
+  .parent-chart-axis {
+    grid-template-columns: minmax(0, 1fr) 40px;
+  }
+  .parent-chart-name {
+    grid-column: 1 / -1;
+  }
+  .parent-chart-axis > :first-child { display: none; }
+}
+.parent-standings {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 4px;
+}
+.parent-standing {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 12px;
+  border-radius: 16px;
+  border: 2px solid transparent;
+}
+.parent-standing header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.parent-standing header strong {
+  font-size: 13px;
+}
+.parent-standing header span {
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 900;
+  background: #fff;
+}
+.parent-standing ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.parent-standing li {
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: #fff;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.3;
+}
+.parent-standing p {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  opacity: 0.7;
+}
+.parent-standing--growing {
+  background: #e7fff3;
+  border-color: #9ee0be;
+  color: #146c43;
+}
+.parent-standing--steady {
+  background: #eef3ff;
+  border-color: #c5d4ff;
+  color: #1f3a8a;
+}
+.parent-standing--practice {
+  background: #fff1ea;
+  border-color: #ffc7ad;
+  color: #9a3412;
 }
 @media (max-width: 720px) {
-  .parent-bar-plot { grid-template-columns: repeat(2, minmax(0, 1fr)); min-height: 0; }
-  .parent-bar-track { height: 120px; max-width: 56px; }
+  .parent-standings { grid-template-columns: 1fr; }
 }
 .parent-split {
   display: grid;
@@ -6021,6 +6452,46 @@ body.zuzu-asking .hub-buddy {
   cursor: pointer;
   text-decoration: none;
 }
+.quest-card .btn {
+  text-transform: none;
+  letter-spacing: 0;
+  margin-bottom: 0;
+}
+.quest-do,
+.quest-photo,
+.quest-choices { margin-top: 10px; }
+.quest-choices {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.quest-photo {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.quest-photo input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.quest-photo.is-busy { opacity: 0.7; pointer-events: none; }
+.quest-chip {
+  display: inline-flex;
+  align-self: flex-start;
+  margin: 0;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #fff4d2;
+  color: #6a4a00;
+  font-size: 13px;
+  font-weight: 800;
+}
+.quest-chip.is-done { background: #d4f5e4; color: #1d6b48; }
+.quest-progress { margin: 0; }
 .quests-page .daily-tasks--embedded {
   margin: 4px 0 0;
   min-height: 0;

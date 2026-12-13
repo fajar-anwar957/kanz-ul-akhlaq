@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { ZuzuStage } from '../three/ZuzuStage'
 import { useZuzuCompanion } from '../state/zuzuCompanion'
@@ -34,6 +35,17 @@ export function ZuzuCompanion() {
   const lastEnterMode = useRef<string | null>(null)
   const [tip, setTip] = useState('')
   const [showTip, setShowTip] = useState(false)
+  const [dock, setDock] = useState<HTMLElement | null>(null)
+
+  useLayoutEffect(() => {
+    const sync = () => {
+      const slot = document.querySelector('.screen:not(.hub-shell):not(.loc-shell) .nav-zuzu-slot')
+      setDock(slot instanceof HTMLElement ? slot : null)
+    }
+    sync()
+    const frame = window.requestAnimationFrame(sync)
+    return () => window.cancelAnimationFrame(frame)
+  }, [location.pathname])
 
   const placement = useMemo((): Placement => {
     const path = location.pathname
@@ -46,6 +58,8 @@ export function ZuzuCompanion() {
     if (path.startsWith('/missions') || path === '/daily-tasks' || path === '/play') return 'peek-left'
     return 'peek-left'
   }, [location.pathname])
+
+  useEffect(() => () => stopSpeaking(), [])
 
   useEffect(() => {
     if (placement === 'hidden') {
@@ -92,19 +106,18 @@ export function ZuzuCompanion() {
   }
 
   function onZuzuTap() {
-    if (placement === 'peek-back') {
-      helpNavigate()
-      return
-    }
     openZuzuChat('wave')
   }
 
-  useEffect(() => () => stopSpeaking(), [])
-
-  return (
+  const tree = (
     <aside
-      className={`zuzu-companion zuzu-companion--${placement}${flash !== 'none' ? ` flash-${flash}` : ''}${speaking ? ' is-talking' : ''}`}
+      className={`zuzu-companion zuzu-companion--${placement}${dock ? ' zuzu-companion--in-nav' : ''}${flash !== 'none' ? ` flash-${flash}` : ''}${speaking ? ' is-talking' : ''}`}
       aria-label="Zuzu companion"
+      onClick={(event) => {
+        const target = event.target
+        if (target instanceof Element && target.closest('.zuzu-nav-help')) return
+        onZuzuTap()
+      }}
     >
       <div className="zuzu-companion-stage">
         <ZuzuStage
@@ -125,4 +138,6 @@ export function ZuzuCompanion() {
       ) : null}
     </aside>
   )
+
+  return dock ? createPortal(tree, dock) : tree
 }

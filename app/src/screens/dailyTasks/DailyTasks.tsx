@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { play } from '../../sound'
 import { haptic } from '../../haptics'
+import { Card } from '../../design/Card'
+import { ReadAloud } from '../../design/ReadAloud'
+import { QuestFlow, questTimeLabel, type QuestStep } from '../../design/QuestFlow'
 import {
   computeStreak,
   countDone,
   getDayRecord,
-  lastSevenDays,
   loadStore,
   saveStore,
   setTaskState,
@@ -16,6 +18,7 @@ import {
   STATUS_LABEL,
   type DailyTaskDef,
   type DailyTasksStore,
+  type DayRecord,
   type TaskStatus,
 } from '../../lib/dailyTasks/types'
 
@@ -70,13 +73,17 @@ export function DailyTaskBoard() {
   const [banner, setBanner] = useState<Banner | null>(null)
   const [verifyingId, setVerifyingId] = useState<string | null>(null)
   const [bounceId, setBounceId] = useState<string | null>(null)
+  const [openId, setOpenId] = useState<string | null>(null)
+  const [step, setStep] = useState<QuestStep | null>(null)
 
   const date = todayKey()
   const day = useMemo(() => {
     try {
       return getDayRecord(store, date)
     } catch {
-      return { tasks: Object.fromEntries(DEFAULT_TASKS.map((t) => [t.id, { status: 'todo' as TaskStatus }])) }
+      const tasks: DayRecord['tasks'] = {}
+      for (const task of DEFAULT_TASKS) tasks[task.id] = { status: 'todo' }
+      return { tasks }
     }
   }, [store, date])
   const done = countDone(day)
@@ -89,14 +96,6 @@ export function DailyTaskBoard() {
       return 0
     }
   }, [store])
-  const week = useMemo(() => {
-    try {
-      return lastSevenDays(store)
-    } catch {
-      return []
-    }
-  }, [store])
-
   useEffect(() => {
     const urls = objectUrls.current
     return () => {
@@ -124,7 +123,7 @@ export function DailyTaskBoard() {
   }, [bounceId])
 
   const patchTask = useCallback(
-    (taskId: string, patch: { status?: TaskStatus; photoPreview?: string }) => {
+    (taskId: string, patch: { status?: TaskStatus; photoPreview?: string; scheduled?: string }) => {
       setStore((prev) => {
         const next: DailyTasksStore = { byDate: { ...prev.byDate } }
         // deep-ish copy of today's day so React sees a change
@@ -219,7 +218,7 @@ export function DailyTaskBoard() {
           <div className="dt-top">
             <div className="dt-brand">
               <h2>Every day</h2>
-              <p>Little kind deeds for today — snap a photo when you finish!</p>
+              <p>Little kind deeds. Tap one, then do it the same way as today’s quests.</p>
             </div>
           </div>
 
@@ -229,87 +228,63 @@ export function DailyTaskBoard() {
             </div>
           ) : null}
 
-          <div className="dt-progress-card">
-            <div className="dt-progress-label">
-              <span>
-                {done} of {total} done today
-              </span>
-              <span>{pct}%</span>
-            </div>
-            <div
-              className="dt-bar"
-              role="progressbar"
-              aria-valuenow={done}
-              aria-valuemin={0}
-              aria-valuemax={total}
-            >
-              <span style={{ width: `${pct}%` }} />
-            </div>
-          </div>
+          <p className="tiny quest-progress">
+            {done} of {total} done today · {pct}%
+            {streak > 0 ? ` · ${streak} day streak` : ''}
+          </p>
 
-          <div className="dt-streak-card">
-            <div className="dt-streak-row">
-              <span className="dt-flame" aria-hidden>
-                🔥
-              </span>
-              <div>
-                <div className="dt-streak-text">{streak} day streak</div>
-                <div className="dt-streak-sub">A day counts when you finish at least one task</div>
-              </div>
-            </div>
-            <div className="dt-week">
-              {week.map((d) => (
-                <div
-                  key={d.key}
-                  className={`dt-day${d.done ? ' done' : ''}${d.isToday ? ' today' : ''}`}
-                  title={d.key}
-                >
-                  {d.label}
-                  <span className="dot" />
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div className="dt-list">
+          <div className="missions-list">
             {DEFAULT_TASKS.map((task) => {
               const state = day.tasks[task.id] || { status: 'todo' as TaskStatus }
               const status = state.status
               const busy = verifyingId === task.id
-              const disabled = status === 'done' || busy
+              const finished = status === 'done'
+              const when = questTimeLabel(state.scheduled)
               return (
-                <article
-                  key={task.id}
-                  className={`dt-card${bounceId === task.id ? ' bounce' : ''}`}
-                  data-status={status}
-                >
-                  <div className="dt-emoji" aria-hidden>
-                    {task.emoji}
-                  </div>
-                  <div className="dt-card-main">
-                    <h2 className="dt-card-title">{task.title}</h2>
-                    <span className={`dt-status ${status}`}>{STATUS_LABEL[status] || 'To do'}</span>
-                  </div>
-                  <div className="dt-actions">
-                    <label className={`dt-photo-btn${busy ? ' busy' : ''}`}>
-                      {busy ? '⏳ Checking…' : '📷 Add photo'}
-                      <input
-                        type="file"
-                        accept="image/*"
-                        capture="environment"
-                        disabled={disabled}
-                        onChange={(e) => {
-                          const file = e.target.files?.[0]
-                          e.target.value = ''
-                          if (file) void onPhoto(task, file)
-                        }}
-                      />
-                    </label>
-                    {state.photoPreview ? (
-                      <img className="dt-preview" src={state.photoPreview} alt={`Photo for ${task.title}`} />
-                    ) : null}
-                  </div>
-                </article>
+                <Card key={task.id} className={`quest-card${bounceId === task.id ? ' bounce' : ''}`}>
+                  <button
+                    type="button"
+                    className="quest-title"
+                    onClick={() => {
+                      if (finished) return
+                      if (openId === task.id) {
+                        setOpenId(null)
+                        setStep(null)
+                        return
+                      }
+                      setOpenId(task.id)
+                      setStep('do')
+                      play('page')
+                    }}
+                  >
+                    <ReadAloud text={task.title}>
+                      <strong>{task.emoji} {task.title}</strong>
+                    </ReadAloud>
+                  </button>
+                  <p>A little kind deed for today.</p>
+                  <p className="tiny">Every day</p>
+                  {finished ? <p className="quest-chip is-done">{STATUS_LABEL.done}</p> : null}
+                  {!finished && when ? <p className="quest-chip">Scheduled · {when}</p> : null}
+                  {state.photoPreview && !finished ? (
+                    <img className="dt-preview" src={state.photoPreview} alt="" />
+                  ) : null}
+                  {!finished && openId === task.id ? (
+                    <QuestFlow
+                      step={step}
+                      busy={busy}
+                      onDo={() => setStep('choose')}
+                      onSchedule={() => setStep('schedule')}
+                      onPickTime={(slot) => {
+                        patchTask(task.id, { scheduled: slot })
+                        setOpenId(null)
+                        setStep(null)
+                        play('success')
+                      }}
+                      onMarkDone={() => setStep('photo')}
+                      onPhoto={(file) => void onPhoto(task, file)}
+                    />
+                  ) : null}
+                </Card>
               )
             })}
           </div>

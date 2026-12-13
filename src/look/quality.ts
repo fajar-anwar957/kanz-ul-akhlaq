@@ -28,7 +28,7 @@ const PROFILES: Record<Exclude<QualityLevel, 'auto'>, QualityProfile> = {
     softAo: false,
     skyClouds: false,
     exposure: 1.08,
-    saturationBoost: 1.08,
+    saturationBoost: 1.22,
   },
   medium: {
     level: 'medium',
@@ -41,7 +41,7 @@ const PROFILES: Record<Exclude<QualityLevel, 'auto'>, QualityProfile> = {
     softAo: false,
     skyClouds: true,
     exposure: 1.08,
-    saturationBoost: 1.16,
+    saturationBoost: 1.32,
   },
   high: {
     level: 'high',
@@ -54,7 +54,7 @@ const PROFILES: Record<Exclude<QualityLevel, 'auto'>, QualityProfile> = {
     softAo: true,
     skyClouds: true,
     exposure: 1.1,
-    saturationBoost: 1.2,
+    saturationBoost: 1.38,
   },
 }
 

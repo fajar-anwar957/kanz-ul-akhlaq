@@ -11,7 +11,7 @@ export type AgeGroup = '5-6' | '7-8' | '9-10' | '11-12'
 export type Proof = 'self' | 'photo' | 'parent'
 export type Mood = 'idle' | 'happy' | 'cheer' | 'talk' | 'think' | 'sad' | 'sleep'
 export type Stars = 0 | 1 | 2 | 3
-export type Role = 'Planner' | 'Storyteller' | 'Checker' | 'Coach'
+export type Role = 'Planner' | 'Storyteller' | 'Checker' | 'Coach' | 'Guardian' | 'Tools' | 'Memory' | 'WhatsApp'
 
 export const VALUES = [
   'honesty',

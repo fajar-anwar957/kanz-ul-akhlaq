@@ -223,8 +223,8 @@ function ExploreCamera({
 
   const { clearZoom, isZooming } = useSmoothOrbitZoom({
     controls,
-    follow: 13,
-    sensitivity: 0.00095,
+    follow: 16,
+    sensitivity: 0.003,
     onActivity: () => {
       settleTimer.current = 0
       setBusy(true)
@@ -276,8 +276,8 @@ function ExploreCamera({
       autoRotateSpeed={frame.wide ? 0.1 : 0.22}
       minPolarAngle={0.45}
       maxPolarAngle={1.28}
-      minDistance={frame.phone ? 2.15 : 3.4}
-      maxDistance={frame.phone ? 11 : 16}
+      minDistance={frame.phone ? 1.7 : 2.2}
+      maxDistance={frame.phone ? 14 : 22}
       onStart={() => {
         dragging.current = true
         settleTimer.current = 0

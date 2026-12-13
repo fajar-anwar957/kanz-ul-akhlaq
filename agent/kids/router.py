@@ -12,7 +12,7 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
 from kids import checker, coach, hadith, planner, scenes, storyteller, store
-from kids.store import FOCUS_VALUES, append_log, day_key, ensure_day
+from kids.store import FOCUS_VALUES, append_log, day_key, ensure_day, remember_like, remember_miss, remember_worked
 
 ROOT = Path(__file__).resolve().parent.parent
 ERROR_FILE = ROOT / "output" / "last_error.txt"
@@ -103,6 +103,20 @@ class DemoSeedBody(BaseModel):
     child_id: str = Field(..., min_length=1, max_length=80)
 
 
+class WhatsAppContactBody(BaseModel):
+    child_id: str = Field(..., min_length=1, max_length=80)
+    number: str = Field(..., min_length=8, max_length=20)
+    consent: bool = False
+
+
+class ScreenTimeBody(BaseModel):
+    child_id: str = Field(..., min_length=1, max_length=80)
+    date: str | None = None
+    minutes: int = Field(default=0, ge=0, le=24 * 60)
+    limit_minutes: int | None = Field(default=None, ge=0, le=180)
+    reached: bool = False
+
+
 @router.post("/profile")
 def kids_profile(body: ProfileBody) -> dict[str, Any]:
     def run() -> dict[str, Any]:
@@ -143,7 +157,16 @@ def kids_profile(body: ProfileBody) -> dict[str, Any]:
 
 
 @router.get("/today")
-def kids_today(child_id: str, date: str | None = None) -> dict[str, Any]:
+def kids_today(
+    child_id: str,
+    date: str | None = None,
+    hijri: str | None = None,
+    lat: float | None = None,
+    lon: float | None = None,
+    city: str | None = None,
+    tz: str | None = None,
+    prayers: str | None = None,
+) -> dict[str, Any]:
     def run() -> dict[str, Any]:
         child = store.get_or_create(child_id)
         key = day_key(date)
@@ -163,7 +186,25 @@ def kids_today(child_id: str, date: str | None = None) -> dict[str, Any]:
                 "created": False,
             }
 
-        plan = planner.plan_day(child, key)
+        from kids.context import context_from_request
+        from kids.store import parse_date
+
+        if city:
+            child["city"] = city.strip()[:40]
+        if tz in {"Asia/Karachi", "Asia/Dubai"}:
+            whatsapp = child.get("whatsapp") if isinstance(child.get("whatsapp"), dict) else {}
+            whatsapp["timezone"] = tz
+            child["whatsapp"] = whatsapp
+        ctx = context_from_request(
+            child,
+            parse_date(key),
+            hijri=hijri,
+            lat=lat,
+            lon=lon,
+            city=city,
+            prayers_raw=prayers,
+        )
+        plan = planner.plan_day(child, key, context=ctx)
         story_value = (plan.get("story") or {}).get("value") or "kindness"
         story = storyteller.story_for(child, str(story_value))
         day["missions"] = plan.get("missions") or []
@@ -228,14 +269,32 @@ def kids_mission_done(body: MissionDoneBody) -> dict[str, Any]:
         value = str((mission or {}).get("value") or "kindness")
         proof = (body.proof or (mission or {}).get("proof") or "self").lower()
         parent_confirmed = proof == "parent"
+        photo_result = None
         if body.photo_b64:
-            checker.maybe_photo_check(body.photo_b64)
+            photo_result = checker.check_photo(body.photo_b64, str((mission or {}).get("title") or mid), child)
+            body.photo_b64 = None
+        if photo_result and photo_result.get("verdict") in {"unclear", "no"}:
+            child["days"][key] = day
+            store.save_child(child)
+            return {
+                "ok": True,
+                "waiting": photo_result["verdict"],
+                "verdict": photo_result["verdict"],
+                "child_line": photo_result.get("child_line") or "",
+                "needs_parent": photo_result.get("verdict") == "no",
+                "done": list(day.get("done") or []),
+            }
+        if photo_result and photo_result.get("parent_can_confirm"):
+            flags = dict(day.get("parent_can_confirm") or {})
+            flags[mid] = True
+            day["parent_can_confirm"] = flags
         checker.update_value_scores(
             child,
             value=value,
             done=True,
             parent_confirmed=parent_confirmed,
         )
+        remember_worked(child, value, str((mission or {}).get("method") or "practice"))
         append_log(child, "Checker", f"Mission {mid} marked done ({proof}).")
         line = coach.mascot_lines(child, "mission_done" if len(done) < len(day.get("missions") or []) else "all_done")
         child["days"][key] = day
@@ -245,6 +304,9 @@ def kids_mission_done(body: MissionDoneBody) -> dict[str, Any]:
             "done": done,
             "value_scores": child.get("value_scores"),
             "mascot_line": line,
+            "verdict": (photo_result or {}).get("verdict") or "yes",
+            "child_line": (photo_result or {}).get("child_line") or line,
+            "parent_can_confirm": bool((photo_result or {}).get("parent_can_confirm")),
             "coins": int((mission or {}).get("coins") or 10) * (2 if parent_confirmed else 1),
         }
 
@@ -276,6 +338,7 @@ def kids_mission_swap(body: MissionSwapBody) -> dict[str, Any]:
                 "swapped": day.get("swapped") or [],
             }
         checker.update_value_scores(child, value=old_value, swapped=True)
+        remember_miss(child, old_value, "swapped", body.mission_id)
         store.save_child(child)
         day = ensure_day(child, key)
         return {
@@ -301,6 +364,18 @@ def kids_story_done(body: StoryDoneBody) -> dict[str, Any]:
         day["quiz_score"] = int(body.quiz_score or 0)
         child["days"][key] = day
         append_log(child, "Storyteller", f"Story {day['story_id']} finished, quiz={day['quiz_score']}.")
+        story = day.get("story") if isinstance(day.get("story"), dict) else {}
+        pages = story.get("pages") if isinstance(story, dict) else None
+        place = ""
+        if isinstance(pages, list) and pages and isinstance(pages[0], dict):
+            place = str(pages[0].get("place") or "").replace("_", " ")
+        if place:
+            remember_like(child, "places", place)
+        remember_like(child, "activities", "stories")
+        star = str(child.get("story_star") or "")
+        if star:
+            remember_like(child, "characters", star)
+        append_log(child, "Memory", f"Story finished, so {place or 'home'} stays in memory.")
         store.save_child(child)
         return {"ok": True, "story_done": True, "quiz_score": day["quiz_score"]}
 
@@ -317,8 +392,54 @@ def kids_game_done(body: GameDoneBody) -> dict[str, Any]:
         games.append({"id": body.game_id, "stars": int(body.stars)})
         day["games"] = games
         child["days"][key] = day
+        label = str(body.game_id or "play").replace("_", " ")
+        remember_like(child, "activities", label)
+        append_log(child, "Memory", f"Game {label} finished, so that activity is remembered.")
         store.save_child(child)
         return {"ok": True, "games": games}
+
+    return _safe(run, {"ok": False, "fallback": True})
+
+
+@router.post("/whatsapp/contact")
+def kids_whatsapp_contact(body: WhatsAppContactBody) -> dict[str, Any]:
+    def run() -> dict[str, Any]:
+        if not body.consent:
+            return {"ok": False, "error": "consent_required"}
+        digits = "".join(ch for ch in body.number if ch.isdigit())
+        if len(digits) < 8:
+            return {"ok": False, "error": "bad_number"}
+        child = store.get_or_create(body.child_id)
+        whatsapp = child.get("whatsapp") if isinstance(child.get("whatsapp"), dict) else {}
+        whatsapp["number"] = digits[:16]
+        whatsapp["consent"] = True
+        whatsapp.setdefault("stopped", False)
+        whatsapp.setdefault("timezone", "Asia/Karachi")
+        child["whatsapp"] = whatsapp
+        append_log(child, "WhatsApp", "Parent saved a WhatsApp number with consent.")
+        store.save_child(child)
+        return {"ok": True}
+
+    return _safe(run, {"ok": False, "fallback": True})
+
+
+@router.post("/screen-time")
+def kids_screen_time(body: ScreenTimeBody) -> dict[str, Any]:
+    def run() -> dict[str, Any]:
+        child = store.get_or_create(body.child_id)
+        key = day_key(body.date)
+        day = ensure_day(child, key)
+        day["screen_minutes"] = int(body.minutes)
+        if body.limit_minutes is not None:
+            day["screen_limit"] = int(body.limit_minutes)
+        child["days"][key] = day
+        if body.reached and not day.get("screen_rest_logged"):
+            limit = int(body.limit_minutes if body.limit_minutes is not None else day.get("screen_limit") or body.minutes)
+            append_log(child, "Coach", f"Screen time reached {limit} minutes. Time to rest.")
+            day["screen_rest_logged"] = True
+            child["days"][key] = day
+        store.save_child(child)
+        return {"ok": True, "date": key, "minutes": int(body.minutes)}
 
     return _safe(run, {"ok": False, "fallback": True})
 
@@ -362,6 +483,24 @@ def kids_parent_message(body: ParentMessageBody) -> dict[str, Any]:
         return {"ok": True, "job_id": job_id, "messages": child["parent_messages"]}
 
     return _safe(run, {"ok": False, "fallback": True})
+
+
+@router.get("/report.pdf")
+def kids_report_pdf(child_id: str, days: int = 7) -> Response:
+    def run() -> Response:
+        from kids.report_pdf import build_pdf
+
+        child = store.get_or_create(child_id)
+        data = build_pdf(child, days)
+        store.save_child(child)
+        filename = "kanz-week.pdf"
+        return Response(
+            content=data,
+            media_type="application/pdf",
+            headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+        )
+
+    return _safe(run, Response(status_code=204))
 
 
 @router.get("/report")

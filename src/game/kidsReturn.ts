@@ -1,5 +1,8 @@
 /** Allowed return URL from Kanz app when embedding library episodes. */
 
+/** The kids app replaced the old 5173 menu. */
+export const KIDS_APP_URL = 'http://localhost:5180/'
+
 let kidsReturnUrl: string | null = null
 
 export function isAllowedReturnUrl(url: string): boolean {
@@ -21,6 +24,15 @@ export function setKidsReturnUrl(url: string | null): void {
 
 export function getKidsReturnUrl(): string | null {
   return kidsReturnUrl
+}
+
+/** Leave the old game menu for the kids app. */
+export function openKidsApp(): void {
+  if (kidsReturnUrl) {
+    goKidsReturn()
+    return
+  }
+  window.location.replace(KIDS_APP_URL)
 }
 
 export function goKidsReturn(): void {
