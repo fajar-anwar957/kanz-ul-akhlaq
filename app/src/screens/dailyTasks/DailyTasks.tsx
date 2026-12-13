@@ -1,6 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { ScreenShell } from '../../design/ScreenShell'
 import { play } from '../../sound'
 import { haptic } from '../../haptics'
 import {
@@ -56,8 +54,7 @@ function celebrate(host: HTMLElement | null) {
   window.setTimeout(() => layer.remove(), 2200)
 }
 
-export function DailyTasksScreen() {
-  const navigate = useNavigate()
+export function DailyTaskBoard() {
   const rootRef = useRef<HTMLDivElement>(null)
   const objectUrls = useRef(new Set<string>())
   const [store, setStore] = useState<DailyTasksStore>(() => {
@@ -217,23 +214,11 @@ export function DailyTasksScreen() {
   }
 
   return (
-    <ScreenShell className="daily-tasks-shell companion-rail" tabs>
-      <div className="daily-tasks" ref={rootRef}>
+      <div className="daily-tasks daily-tasks--embedded" ref={rootRef}>
         <div className="dt-shell">
           <div className="dt-top">
             <div className="dt-brand">
-              <button
-                type="button"
-                className="dt-back"
-                onClick={() => {
-                  play('tap')
-                  haptic(8)
-                  navigate('/')
-                }}
-              >
-                ← Back
-              </button>
-              <h1>Daily Tasks</h1>
+              <h2>Every day</h2>
               <p>Little kind deeds for today — snap a photo when you finish!</p>
             </div>
           </div>
@@ -330,6 +315,5 @@ export function DailyTasksScreen() {
           </div>
         </div>
       </div>
-    </ScreenShell>
   )
 }

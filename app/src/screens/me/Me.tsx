@@ -100,7 +100,7 @@ export function MeScreen() {
           <section className="me-section">
             <h3 className="me-section-title">{t('me_places')}</h3>
             <div className="me-actions">
-              <Button variant="ghost" onClick={() => navigate('/daily-tasks')}>Daily Tasks</Button>
+              <Button variant="ghost" onClick={() => navigate('/missions')}>Quests</Button>
               <Button variant="ghost" onClick={() => navigate('/stories')}>Library</Button>
               <Button variant="ghost" onClick={() => navigate('/parent')}>{t('parent_area')}</Button>
               <Button variant="ghost" onClick={() => navigate('/thinking')}>{t('thinking_title')}</Button>

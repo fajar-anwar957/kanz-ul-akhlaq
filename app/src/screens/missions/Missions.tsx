@@ -7,6 +7,8 @@ import { bilalStall } from '../../data/bilalTour'
 import { Button } from '../../design/Button'
 import { Card } from '../../design/Card'
 import { ReadAloud } from '../../design/ReadAloud'
+import { DailyTaskBoard } from '../dailyTasks/DailyTasks'
+import { haptic } from '../../haptics'
 import { useT } from '../../i18n'
 import { useProfile } from '../../state/profile'
 import { useDay } from '../../state/day'
@@ -66,29 +68,50 @@ export function Missions() {
     setOpen(null)
   }
 
-  if (!plan) {
-    return <ScreenShell><TopBar /><div className="skeleton" /><div className="skeleton" /></ScreenShell>
+  function goBack() {
+    play('tap')
+    haptic(8)
+    const idx = (window.history.state as { idx?: number } | null)?.idx
+    const canGoBack = typeof idx === 'number' ? idx > 0 : window.history.length > 1
+    if (canGoBack) navigate(-1)
+    else navigate('/')
   }
 
-  const cards = [...plan.missions, ...(plan.together ? [plan.together] : [])]
-  const withWho = plan.together && (useProfile.getState().children.find((item) => item.id === activeId)?.family.includes('abbu') && !useProfile.getState().children.find((item) => item.id === activeId)?.family.includes('ammi'))
+  const cards = plan ? [...plan.missions, ...(plan.together ? [plan.together] : [])] : []
+  const withWho = plan?.together && (useProfile.getState().children.find((item) => item.id === activeId)?.family.includes('abbu') && !useProfile.getState().children.find((item) => item.id === activeId)?.family.includes('ammi'))
     ? t('with_abbu')
     : t('with_ammi')
 
   return (
-    <ScreenShell className="companion-rail">
-      <div className="missions-layout">
-        <TopBar />
-        <BilalTalk text={bilalStall('missions', lang, 'missions-open')} auto onceKey="missions-open" />
+    <ScreenShell className="companion-rail quests-screen">
+      <div className="missions-layout quests-page">
+        <header className="quests-header">
+          <button type="button" className="quests-back" onClick={goBack}>
+            <span className="themed-back-arrow" aria-hidden>←</span>
+            <span>{t('back')}</span>
+          </button>
+          <h1>Quests</h1>
+          <TopBar />
+        </header>
+        {plan ? <BilalTalk text={bilalStall('missions', lang, 'missions-open')} auto onceKey="missions-open" /> : null}
         {flow ? <p className="tiny">{t('step_of', { n: 1, total: 4 })}</p> : null}
+        <section className="quests-section" aria-label="Today">
+          <h2>Today</h2>
+          {!plan ? (
+            <>
+              <div className="skeleton" />
+              <div className="skeleton" />
+            </>
+          ) : null}
         <div className="missions-list">
           {cards.map((mission) => {
+            if (!plan) return null
             const childDone = plan.done.includes(mission.id)
             const parentDone = plan.parentDone.includes(mission.id)
             const finished = mission.together ? childDone && parentDone : childDone
             return (
               <Card key={mission.id}>
-                <button type="button" className="linkish" onClick={() => void openCard(mission)}>
+                <button type="button" className="quest-title" onClick={() => void openCard(mission)}>
                   <ReadAloud text={`${mission.title}. ${mission.why}`}>
                     <strong>{mission.icon} {mission.title}</strong>
                   </ReadAloud>
@@ -124,7 +147,7 @@ export function Missions() {
                       </>
                     ) : null}
                     {!mission.together && !plan.swapUsed ? <Button variant="ghost" onClick={() => void swapMission(mission.id)}>{t('cant_today')}</Button> : null}
-                    <button type="button" className="linkish" onClick={() => navigate(`/thinking?mission=${mission.id}`)}>{t('why_mission')}</button>
+                    <button type="button" className="quest-why" onClick={() => navigate(`/thinking?mission=${mission.id}`)}>{t('why_mission')}</button>
                   </div>
                 ) : null}
                 {open === mission.id && hadith ? (
@@ -139,6 +162,8 @@ export function Missions() {
             )
           })}
         </div>
+        </section>
+        <DailyTaskBoard />
         {flow ? <Button onClick={() => navigate('/story?flow=1')}>{t('next_story')}</Button> : null}
       </div>
       {fly ? <div className="masha"><div className="layered">{fly}</div><p>{t('mirror_added')}</p><Button onClick={() => setFly('')}>{t('continue')}</Button></div> : null}

@@ -6,8 +6,9 @@ import { useT } from '../../i18n'
 import { useProfile } from '../../state/profile'
 import { useDay } from '../../state/day'
 import { useSettings } from '../../state/settings'
-import { todayKey } from '../../lib/date'
+import { dayOfYear, todayKey } from '../../lib/date'
 import { ensureToday } from '../../logic/engine'
+import { LIBRARY_STORIES, type LibraryStory } from '../../data/libraryStories'
 import { GAME_IDS, isGameId, unlockedGames, type GameId } from '../../games/unlock'
 import { FindBilluGame } from '../../games/find-billu/Game'
 import { GoodOrNotGame } from '../../games/good-or-not/Game'
@@ -73,13 +74,34 @@ function Stars({ count }: { count: number }) {
   )
 }
 
+function StoryArt({ story, size }: { story: LibraryStory; size: number }) {
+  if (String(story.picture || '').startsWith('/')) {
+    return <img src={story.picture} alt="" width={size} height={size} />
+  }
+  return (
+    <span className="play-story-art__emoji" aria-hidden>
+      {story.picture || '📖'}
+    </span>
+  )
+}
+
+function storiesForToday(key: string) {
+  const count = LIBRARY_STORIES.length
+  const start = dayOfYear(key) % count
+  const featured = LIBRARY_STORIES[start]
+  const picks = [1, 2, 3].map((step) => LIBRARY_STORIES[(start + step) % count])
+  return { featured, picks }
+}
+
 export function PlayScreen() {
   const { t, lang } = useT()
   const navigate = useNavigate()
   const activeId = useProfile((state) => state.activeId)
   const plan = useDay((state) => state.byChild[activeId]?.[todayKey()])
   const gamesOn = useSettings((state) => state.gamesOn)
-  const open = unlockedGames(todayKey(), plan?.done.length ?? 0)
+  const today = todayKey()
+  const open = unlockedGames(today, plan?.done.length ?? 0)
+  const { featured, picks } = storiesForToday(today)
   useEffect(() => {
     void ensureToday()
   }, [])
@@ -87,6 +109,12 @@ export function PlayScreen() {
   function label(key: string, fallback: string) {
     const value = t(key)
     return !value || value === key ? fallback : value
+  }
+
+  function openStory(id: string) {
+    play('tap')
+    haptic(10)
+    navigate(`/stories/${encodeURIComponent(id)}`)
   }
 
   if (!gamesOn) {
@@ -107,26 +135,53 @@ export function PlayScreen() {
       </header>
       <BilalTalk text={bilalStall('game', lang, 'play-open')} auto onceKey="play-open" />
 
-      <button
-        type="button"
-        className="stories-play-cta"
-        onClick={() => {
-          play('tap')
-          haptic(10)
-          navigate('/stories')
-        }}
-      >
-        <span className="stories-play-cta__icon" aria-hidden>
-          📖
-        </span>
-        <span className="stories-play-cta__copy">
-          <strong>{t('stories_title')}</strong>
-          <span>{label('stories_play_blurb', 'Open the library and play a kind story.')}</span>
-        </span>
-        <span className="stories-play-cta__go" aria-hidden>
-          ▶
-        </span>
-      </button>
+      <section className="play-stories" aria-label={label('stories_title', 'Story time')}>
+        <button type="button" className="play-story-feature" onClick={() => openStory(featured.id)}>
+          <span className="play-story-art play-story-art--feature">
+            <StoryArt story={featured} size={72} />
+          </span>
+          <span className="play-story-feature__copy">
+            <span className="play-story-kicker">{label('story_today_kicker', "Today's tale")}</span>
+            <strong>{featured.title}</strong>
+            <span className="play-story-hook">{featured.hook}</span>
+            <span className="play-story-value">{label(`val_${featured.value}`, featured.value)}</span>
+          </span>
+          <span className="play-story-go">
+            <span aria-hidden>▶</span>
+            <span>{label('story_play', 'Play this story')}</span>
+          </span>
+        </button>
+        <div className="play-story-picks">
+          {picks.map((story) => (
+            <button key={story.id} type="button" className="play-story-pick" onClick={() => openStory(story.id)}>
+              <span className="play-story-art play-story-art--pick">
+                <StoryArt story={story} size={44} />
+              </span>
+              <span className="play-story-pick__copy">
+                <strong>{story.title}</strong>
+                <span>{story.hook}</span>
+              </span>
+            </button>
+          ))}
+          <button
+            type="button"
+            className="play-story-pick play-story-pick--all"
+            onClick={() => {
+              play('tap')
+              haptic(8)
+              navigate('/stories')
+            }}
+          >
+            <span className="play-story-art play-story-art--pick" aria-hidden>
+              <span className="play-story-art__emoji">📚</span>
+            </span>
+            <span className="play-story-pick__copy">
+              <strong>{label('stories_all', 'All stories')}</strong>
+              <span>{label('stories_pick', 'Tap a story. Listen, choose, and see what a kind heart does.')}</span>
+            </span>
+          </button>
+        </div>
+      </section>
 
       <h3 className="play-section-title">{label('games', 'Games')}</h3>
       <div className="game-grid">
@@ -148,20 +203,27 @@ export function PlayScreen() {
                 navigate(`/play/${id}`)
               }}
             >
-              <span className="game-tile__icon" aria-hidden>
-                {ICON[id]}
-              </span>
-              <strong className="game-tile__title">{t(TITLE[id])}</strong>
-              {locked ? null : <Stars count={stars} />}
-              {freeToday && !locked ? <span className="game-tile__badge">{t('free_today')}</span> : null}
-              {locked ? (
-                <span className="game-tile__lock" aria-label={t('locked')}>
-                  <span className="lock-badge" aria-hidden>
+              <span className="game-tile__top">
+                <span className="game-tile__icon" aria-hidden>
+                  {ICON[id]}
+                </span>
+                {locked ? (
+                  <span className="game-tile__lock" aria-label={label('locked', 'Locked')}>
                     🔒
                   </span>
-                  <span className="game-tile__lock-label">{label('finish_missions_unlock', 'Do missions to unlock')}</span>
-                </span>
-              ) : null}
+                ) : null}
+              </span>
+              <strong className="game-tile__title">{t(TITLE[id])}</strong>
+              <span className="game-tile__foot">
+                {locked ? (
+                  <span className="game-tile__hint">{label('finish_missions_unlock', 'Finish a quest to play')}</span>
+                ) : (
+                  <>
+                    <Stars count={stars} />
+                    {freeToday ? <span className="game-tile__badge">{t('free_today')}</span> : null}
+                  </>
+                )}
+              </span>
             </button>
           )
         })}

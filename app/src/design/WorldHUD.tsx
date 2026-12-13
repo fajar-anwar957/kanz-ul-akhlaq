@@ -90,7 +90,7 @@ export function WorldHUD() {
       </div>
 
       <div className="world-menu">
-        <button type="button" className="world-icon-btn" data-label="Daily Tasks" title="Daily Tasks" onClick={() => go('/daily-tasks')} aria-label="Daily Tasks">✅</button>
+        <button type="button" className="world-icon-btn" data-label="Quests" title="Quests" onClick={() => go('/missions')} aria-label="Quests">📋</button>
         <button type="button" className="world-icon-btn" data-label="Library" title="Library" onClick={() => go('/stories')} aria-label="Library">📚</button>
         <button type="button" className="world-icon-btn" data-label="Inventory" title="Inventory" onClick={() => go('/room')} aria-label="Inventory">🎒</button>
         <button type="button" className="world-icon-btn" data-label="Trophies" title="Trophies" onClick={() => go('/badges')} aria-label={`Trophies, ${trophies}`}>

@@ -69,8 +69,8 @@ export function LibraryStoriesScreen() {
               )}
               <div>
                 <strong>{story.title}</strong>
+                <p className="tiny">{story.hook}</p>
                 <p className="tiny">{t(`val_${story.value}`)}</p>
-                <p className="tiny">{story.place}</p>
               </div>
             </div>
           </Card>
