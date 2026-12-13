@@ -67,13 +67,13 @@ def mascot_lines(child: dict[str, Any], moment: str) -> str:
     bucket = (bank.get(moment) or {}).get(language) or (bank.get(moment) or {}).get("en") or []
     if not bucket:
         fallback = {
-            "morning": f"Salam {name}! Ready for a kind day?",
-            "mission_done": f"MashaAllah {name}! Mission done.",
+            "morning": f"Hello {name}! Ready for a kind day?",
+            "mission_done": f"Well done {name}! Mission done.",
             "all_done": f"All done, {name}. Beautiful work today.",
             "streak_lost": f"It's okay {name}. We can start a new streak.",
             "night": f"Good night {name}. Sleep with a soft heart.",
         }
-        return fallback.get(moment, f"Salam {name}!")
+        return fallback.get(moment, f"Hello {name}!")
     # stable-ish pick from child id + moment
     seed = f"{child.get('child_id')}:{moment}:{language}"
     idx = abs(hash(seed)) % len(bucket)

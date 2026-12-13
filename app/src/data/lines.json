@@ -1,7 +1,7 @@
 {
   "morning": {
     "en": [
-      "Assalamu alaikum. A small good thing is enough today.",
+      "Hello. A small good thing is enough today.",
       "Billu yawned. He is ready when you are.",
       "The day is a clear page. We can write kindly.",
       "I saved a smile for you.",
@@ -11,7 +11,7 @@
       "Today we practice, we do not rush."
     ],
     "ur": [
-      "السلام علیکم۔ آج ایک چھوٹی اچھی بات کافی ہے۔",
+      "ہیلو۔ آج ایک چھوٹی اچھی بات کافی ہے۔",
       "بلو نے جمائی لی۔ وہ تیار ہے جب تم تیار ہو۔",
       "دن ایک صاف صفحہ ہے۔ ہم مہربانی سے لکھ سکتے ہیں۔",
       "میں نے تمہارے لیے مسکراہٹ بچا کر رکھی۔",
@@ -21,7 +21,7 @@
       "آج ہم مشق کریں گے، جلدی نہیں۔"
     ],
     "roman": [
-      "Assalamu alaikum. Aaj ek chhoti achi baat kafi hai.",
+      "Hello. Aaj ek chhoti achi baat kafi hai.",
       "Billu ne jamai li. Woh tayyar hai jab tum tayyar ho.",
       "Din ek saaf safha hai. Hum meherbani se likh sakte hain.",
       "Maine tumhare liye muskuraahat bacha kar rakhi.",
@@ -33,7 +33,7 @@
   },
   "mission_done": {
     "en": [
-      "MashaAllah. That was a real good deed.",
+      "Well done. That was a real good deed.",
       "Billu saw you. His tail is happy.",
       "You did the kind thing. I am proud in a quiet way.",
       "One more bright mark on today.",
@@ -43,7 +43,7 @@
       "Good work. Rest your hands a second."
     ],
     "ur": [
-      "ماشاء اللہ۔ یہ سچی نیکی تھی۔",
+      "شاباش۔ یہ سچی نیکی تھی۔",
       "بلو نے دیکھا۔ اس کی دم خوش ہے۔",
       "تم نے مہربان کام کیا۔ میں خاموش فخر محسوس کرتا ہوں۔",
       "آج پر ایک اور روشن نشان۔",
@@ -53,7 +53,7 @@
       "شاباش۔ ہاتھ ایک سیکنڈ آرام کریں۔"
     ],
     "roman": [
-      "MashaAllah. Yeh sachi neki thi.",
+      "Shabash. Yeh sachi neki thi.",
       "Billu ne dekha. Us ki dum khush hai.",
       "Tum ne meherban kaam kiya. Main khamosh fakhar mehsoos karta hoon.",
       "Aaj par ek aur roshan nishan.",
@@ -65,7 +65,7 @@
   },
   "all_done": {
     "en": [
-      "All three missions are done. MashaAllah.",
+      "All three missions are done. Well done.",
       "The day looks golden from here.",
       "Billu wants a tiny party in his bowl.",
       "You finished the plan. That is brave and gentle.",
@@ -75,7 +75,7 @@
       "Tomorrow can be smaller. Today was enough."
     ],
     "ur": [
-      "تینوں مشن ہو گئے۔ ماشاء اللہ۔",
+      "تینوں مشن ہو گئے۔ شاباش۔",
       "یہاں سے دن سنہرا لگتا ہے۔",
       "بلو اپنے پیالے میں چھوٹی پارٹی چاہتا ہے۔",
       "تم نے منصوبہ پورا کیا۔ یہ بہادر اور نرم ہے۔",
@@ -85,7 +85,7 @@
       "کل چھوٹا ہو سکتا ہے۔ آج کافی تھا۔"
     ],
     "roman": [
-      "Teenon mission ho gaye. MashaAllah.",
+      "Teenon mission ho gaye. Shabash.",
       "Yahan se din sunhra lagta hai.",
       "Billu apne pyale mein chhoti party chahta hai.",
       "Tum ne plan poora kiya. Yeh bahadur aur narm hai.",
@@ -118,7 +118,7 @@
     ],
     "roman": [
       "Ek din reh gaya. Koi baat nahi. Main ab bhi yahan hoon.",
-      "Billu thora khamosh laga. Ek chhota salam madad kare ga.",
+      "Billu thora khamosh laga. Ek chhota hello madad kare ga.",
       "Koi daant nahi. Bas nai shuruat.",
       "Ek meherban kaam se shola phir jal sakta hai.",
       "Aao hamare paas baitho. Hum narmi se shuru karen.",
@@ -136,7 +136,7 @@
       "Sleep with a light heart.",
       "I liked walking beside you today.",
       "The lamps can rest. So can you.",
-      "Assalamu alaikum, until morning."
+      "Hello, until morning."
     ],
     "ur": [
       "دن اپنی چادر موڑ رہا ہے۔",
@@ -146,7 +146,7 @@
       "ہلکے دل کے ساتھ سو جاؤ۔",
       "آج تمہارے ساتھ چلنا اچھا لگا۔",
       "چراغ آرام کر سکتے ہیں۔ تم بھی۔",
-      "السلام علیکم، صبح تک۔"
+      "ہیلو، صبح تک۔"
     ],
     "roman": [
       "Din apni chadar mor raha hai.",
@@ -156,7 +156,7 @@
       "Halke dil ke sath so jao.",
       "Aaj tumhare sath chalna acha laga.",
       "Chiragh aaram kar sakte hain. Tum bhi.",
-      "Assalamu alaikum, subah tak."
+      "Hello, subah tak."
     ]
   }
 }

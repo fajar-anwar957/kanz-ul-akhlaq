@@ -97,6 +97,10 @@ def tool_islamic_moments(today: dict[str, Any], d: date) -> dict[str, Any]:
     month = int(today.get("hijri_month") or 0)
     day = int(today.get("hijri_day") or 0)
     moments: list[str] = []
+    from kids.faith import faith_on
+
+    if not faith_on():
+        return {"ok": True, "moments": moments}
     try:
         if d.weekday() == 4:
             moments.append("jummah")

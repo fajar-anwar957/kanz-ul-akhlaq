@@ -6,6 +6,7 @@ from datetime import date, timedelta
 from typing import Any
 
 from kids import coach, hadith
+from kids.faith import faith_on
 from kids.guardian import guard_text
 from kids.store import FOCUS_VALUES, append_log, recent_days
 
@@ -104,7 +105,7 @@ def _fallback_pdf(facts: dict[str, Any]) -> bytes:
         f"{facts['start']} to {facts['end']}",
         f"Missions done: {facts['missions_done']}",
         f"Stories played: {facts['stories']}",
-        f"Prayer streak: {facts['prayer_streak']}",
+        *([f"Prayer streak: {facts['prayer_streak']}"] if faith_on() else []),
         "Screen time: " + ", ".join(f"{day} {mins}m" for day, mins in facts["screen"]),
         "Highlights:",
         *facts["highlights"],
@@ -180,7 +181,7 @@ def _reportlab_pdf(facts: dict[str, Any]) -> bytes:
     for line in (
         f"Missions done: {facts['missions_done']}",
         f"Stories played: {facts['stories']}",
-        f"Prayer streak: {facts['prayer_streak']}",
+        *([f"Prayer streak: {facts['prayer_streak']}"] if faith_on() else []),
         f"Daily screen time: {screen_bits}",
     ):
         pdf.drawString(40, y, line[:110])

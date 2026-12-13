@@ -1,3 +1,4 @@
+import { faithOn } from '../faith'
 export type TaskStatus = 'todo' | 'waiting' | 'done'
 
 export interface DailyTaskDef {
@@ -33,7 +34,9 @@ export const DEFAULT_TASKS: DailyTaskDef[] = [
   { id: 'help_mama', title: 'Help Mama today', emoji: '💛' },
   { id: 'water_plants', title: 'Water the plants', emoji: '🌱' },
   { id: 'tidy_bedroom', title: 'Tidy your bedroom', emoji: '🛏️' },
-  { id: 'say_bismillah', title: 'Say Bismillah before eating', emoji: '🍽️' },
+  faithOn()
+    ? { id: 'say_bismillah', title: 'Say Bismillah before eating', emoji: '🍽️' }
+    : { id: 'thank_for_food', title: 'Say thank you for your food', emoji: '🍽️' },
   { id: 'feed_hens', title: 'Feed the hens', emoji: '🐔' },
   { id: 'kind_words', title: 'Use kind words today', emoji: '🗣️' },
 ]

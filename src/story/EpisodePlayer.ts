@@ -3934,7 +3934,9 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
     }
 
     // Reflection moment: verified hadith card (skip silently if none verified)
-    const hadith = await fetchFirstVerifiedHadith(deps.agent, episode.hadith_ids)
+    // Faith features are off unless the app opens the player with faith=1.
+    const faithOn = new URLSearchParams(window.location.search).get('faith') === '1'
+    const hadith = faithOn ? await fetchFirstVerifiedHadith(deps.agent, episode.hadith_ids) : null
     await showHadithAndReflection({
       hadith,
       reflectionQuestion: episode.reflection_question,

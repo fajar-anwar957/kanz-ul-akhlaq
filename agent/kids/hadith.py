@@ -13,6 +13,10 @@ def _norm(value: str) -> str:
 
 def verified_for_value(value: str) -> dict[str, Any] | None:
     """Return one verified bank entry matching value, or None."""
+    from kids.faith import faith_on
+
+    if not faith_on():
+        return None
     from library import loader as lib
 
     load_library()

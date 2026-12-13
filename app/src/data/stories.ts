@@ -89,7 +89,7 @@ const STORIES: Record<string, Pack> = {
       en: [
         'Dada came in slowly. His chair was full of toys.',
         '{name} heard the soft steps and looked up.',
-        '{name} stood up, said salam, and cleared the chair.',
+        '{name} stood up, said hello, and cleared the chair.',
         '{name} sat on the floor so Dada could have the soft seat.',
         'Dada told a tiny story. Respect made room for it.',
       ],
@@ -103,7 +103,7 @@ const STORIES: Record<string, Pack> = {
       roman: [
         'Dada ahista andar aaye. Un ki kursi par khilone the.',
         '{name} ne halkay qadam sune aur upar dekha.',
-        '{name} khara hua, salam kiya, aur kursi saaf ki.',
+        '{name} khara hua, hello kaha, aur kursi saaf ki.',
         '{name} farsh par baith gaya taake Dada narm nishast lein.',
         'Dada ne chhoti si kahani sunai. Izzat ne us ke liye jagah banai.',
       ],

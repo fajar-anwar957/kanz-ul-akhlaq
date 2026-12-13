@@ -1,3 +1,4 @@
+import { FAITH_PLACES, faithOn } from '../lib/faith'
 /** Interactive neighbourhood hubs: positions tuned to world_hub.jpg */
 
 export type MapPlaceId = 'mosque' | 'home' | 'school' | 'park' | 'kitchen' | 'city' | 'yard' | 'stories'
@@ -239,6 +240,11 @@ export const MAP_PLACES: MapPlace[] = [
   },
 ]
 
+/** Places shown in this build. The mosque only appears when faith features are on. */
+export function visiblePlaces(): MapPlace[] {
+  return MAP_PLACES.filter((p) => faithOn() || !FAITH_PLACES.has(p.id))
+}
+
 export function placeById(id: string): MapPlace | undefined {
-  return MAP_PLACES.find((p) => p.id === id)
+  return visiblePlaces().find((p) => p.id === id)
 }

@@ -27,7 +27,7 @@ const PLAN_WEEKS = ['plan_week_1', 'plan_week_2', 'plan_week_3'] as const
 
 /** Soft spoken lines — cute Zuzu coaching (display + TTS). */
 const LINES = {
-  splash: 'Assalamu alaikum! I am Zuzu. I am so happy you are here. Tap Continue when you are ready, little friend.',
+  splash: 'Hello! I am Zuzu. I am so happy you are here. Tap Continue when you are ready, little friend.',
   name: 'What is your name? Type it in the box, then tap Continue.',
   welcome: (name: string) => `Nice to meet you, ${name}! You have a lovely name. Ready for a few easy questions?`,
   age: 'How old are you? Tap one age group — I am pointing right at them!',
@@ -149,7 +149,7 @@ function OnboardZuzu({
     setHeard(false)
     setLiveMood('talk')
     setGesture('talk')
-    speakCute(line || 'Assalamu alaikum! I am Zuzu!', {
+    speakCute(line || 'Hello! I am Zuzu!', {
       lang: 'en',
       onStart: () => {
         spokenOk.current = true

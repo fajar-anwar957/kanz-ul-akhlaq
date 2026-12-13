@@ -128,7 +128,7 @@ def _value_from_message(message: str, catalog: dict[str, Any]) -> str | None:
 # Parent notes say what the child did. These pairs can share one place when no name was written.
 _CAST_HINTS: tuple[tuple[tuple[str, ...], str, tuple[str, str]], ...] = (
     (("school", "class", "teacher", "pencil", "homework", "desk", "classmate"), "school", ("Bilal", "Teacher Amina")),
-    (("mosque", "prayer", "salah", "wudu"), "mosque", ("Dada Jan", "Abbu")),
+    (("mosque", "prayer", "salah", "wudu"), "home", ("Dada Jan", "Abbu")),
     (("shop", "market", "street"), "city", ("Uncle Saeed", "Zara")),
     (("dog", "doggi"), "outdoor", ("Doggi", "Abbu")),
     (("hen", "egg", "eggs", "calf"), "outdoor", ("Hen", "Dadi Jan")),

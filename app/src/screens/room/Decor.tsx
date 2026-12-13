@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { faithOn } from '../../lib/faith'
 import { useNavigate } from 'react-router-dom'
 import { ScreenShell } from '../../design/ScreenShell'
 import { TopBar } from '../../design/TopBar'
@@ -321,7 +322,7 @@ export function GardenScreen() {
       <div className="slot-row">
         {GARDEN_SLOTS.map((slot) => <div key={slot} className="slot">{emoji(world?.garden[slot]) || '🔒'}</div>)}
       </div>
-      {night ? <p>{t('prayer_done')}</p> : null}
+      {night && faithOn() ? <p>{t('prayer_done')}</p> : null}
       <Button onClick={() => navigate('/shop')}>{t('shop')}</Button>
     </ScreenShell>
   )

@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo
 
+from kids.faith import faith_on
 from kids.guardian import guard_many, guard_text
 from kids.store import FOCUS_VALUES, append_log, ensure_day, load_child, save_child
 import kids.store as store
@@ -208,7 +209,7 @@ def _digest(child: dict[str, Any], today: date) -> dict[str, str]:
     coach = echo_safe or f"{name} had a gentle day. One kind step is enough."
     # Fixed lines written by the app only need the fast rules.
     tip = guard_text("One small honest moment with the family is enough.", "coach", child, use_model=False)
-    greeting = guard_text(f"Assalamu alaikum! Here is {name}'s day.", "line", child, use_model=False)
+    greeting = guard_text(f"Hello! Here is {name}'s day.", "line", child, use_model=False)
     subject = guard_text(f"Kanz AI: {name}'s day, {_pretty(today)}", "line", child, use_model=False)
     button = guard_text(f"Tell Zuzu how {name} did today", "line", child, use_model=False)
     link = feedback_link(str(child.get("child_id") or ""), key)
@@ -279,7 +280,7 @@ def render_email(child: dict[str, Any], today: date, family: dict[str, Any] | No
             f"Missions: {parts['done']}",
             f"Story: {parts['story']}",
             f"Games: {parts['games']}",
-            f"Prayer streak: {parts['streak']}",
+            *([f"Prayer streak: {parts['streak']}"] if faith_on() else []),
             f"Screen time today: {parts['minutes']} minutes",
             "",
             parts["coach"],
@@ -305,8 +306,8 @@ def render_email(child: dict[str, Any], today: date, family: dict[str, Any] | No
       <strong>Games</strong><p style="margin:6px 0 0">{html.escape(parts['games'])}</p>
     </div>
     <div style="background:#fff4d2;border:3px solid #1f3a8a;border-radius:18px;padding:12px 14px;margin:10px 0">
-      <p style="margin:0">Prayer streak: {html.escape(parts['streak'])}</p>
-      <p style="margin:6px 0 0">Screen time today: {html.escape(parts['minutes'])} minutes</p>
+      {f'<p style="margin:0 0 6px">Prayer streak: {html.escape(parts["streak"])}</p>' if faith_on() else ''}
+      <p style="margin:0">Screen time today: {html.escape(parts['minutes'])} minutes</p>
     </div>
     <div style="margin:12px 0">{_bars(child, today.isoformat())}</div>
     <div style="background:#f3e8ff;border:3px solid #1f3a8a;border-radius:18px;padding:12px 14px;margin:10px 0">
@@ -497,11 +498,11 @@ def send_test(child: dict[str, Any]) -> dict[str, Any]:
     link = feedback_link(str(child.get("child_id") or ""), today.isoformat())
     subject = guard_text(f"Kanz AI test for {name}", "line", child, use_model=False)
     button = guard_text(f"Tell Zuzu how {name} did today", "line", child, use_model=False)
-    plain = f"Assalamu alaikum! This is a test email for {name}.\n{button}: {link}\nMade by Kanz AI"
+    plain = f"Hello! This is a test email for {name}.\n{button}: {link}\nMade by Kanz AI"
     html_body = (
         "<div style=\"font-family:Nunito,Trebuchet MS,sans-serif;background:#fff6e8;color:#1a2744;padding:24px\">"
         "<div style=\"max-width:560px;margin:0 auto;background:#fffdf8;border:4px solid #1f3a8a;border-radius:28px;padding:22px\">"
-        f"<h1 style=\"color:#1f3a8a\">Assalamu alaikum! This is a test email for {html.escape(name)}.</h1>"
+        f"<h1 style=\"color:#1f3a8a\">Hello! This is a test email for {html.escape(name)}.</h1>"
         f"<p style=\"text-align:center\"><a href=\"{html.escape(link)}\" style=\"display:inline-block;background:#1f3a8a;color:#fff;text-decoration:none;font-weight:800;padding:14px 22px;border-radius:999px\">{html.escape(button)}</a></p>"
         "<p style=\"text-align:center;color:#1f3a8a\">Made by Kanz AI</p></div></div>"
     )

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { faithOn } from '../../lib/faith'
 import { useNavigate, useParams } from 'react-router-dom'
 import { ScreenShell } from '../../design/ScreenShell'
 import { TopBar } from '../../design/TopBar'
@@ -75,6 +76,7 @@ export function LibraryStoryPlayScreen() {
     url.searchParams.set('episode', episode)
     url.searchParams.set('return', returnUrl)
     url.searchParams.set('embed', '1')
+    if (faithOn()) url.searchParams.set('faith', '1')
     return url.toString()
   }, [storyId, isToday, child?.id, child?.hero])
 

@@ -1,4 +1,5 @@
 import { dayOfYear } from '../lib/date'
+import { FAITH_GAMES, faithOn } from '../lib/faith'
 
 export const GAME_IDS = [
   'find-billu',
@@ -15,11 +16,17 @@ export const GAME_IDS = [
 
 export type GameId = (typeof GAME_IDS)[number]
 
+/** Games shown in this build. Faith games (wudu, salah, dua) only when faith features are on. */
+export function playableGames(): GameId[] {
+  return GAME_IDS.filter((id) => faithOn() || !FAITH_GAMES.has(id))
+}
+
 export function unlockedGames(date: string, missionsDone: number): GameId[] {
-  const start = dayOfYear(date) % GAME_IDS.length
-  const count = Math.max(1, Math.min(GAME_IDS.length, 1 + missionsDone))
+  const list = playableGames()
+  const start = dayOfYear(date) % list.length
+  const count = Math.max(1, Math.min(list.length, 1 + missionsDone))
   const ids: GameId[] = []
-  for (let i = 0; i < count; i += 1) ids.push(GAME_IDS[(start + i) % GAME_IDS.length])
+  for (let i = 0; i < count; i += 1) ids.push(list[(start + i) % list.length])
   return ids
 }
 

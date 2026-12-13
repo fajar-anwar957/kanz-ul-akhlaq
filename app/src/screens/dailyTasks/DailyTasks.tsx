@@ -189,7 +189,7 @@ export function DailyTaskBoard() {
         const before = day.tasks[task.id]?.status
         patchTask(task.id, { status: 'done' })
         setBanner({
-          text: String(data.message || 'MashaAllah — that looks done!').trim() || 'MashaAllah — that looks done!',
+          text: String(data.message || 'Well done, that looks done!').trim() || 'Well done, that looks done!',
           tone: 'ok',
         })
         setBounceId(task.id)

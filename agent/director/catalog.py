@@ -53,6 +53,10 @@ def load_catalog() -> dict[str, Any]:
     for key, row in (menu.get("values") or {}).items():
         meaning = row.get("meaning") if isinstance(row, dict) else ""
         values.append({"id": key, "meaning": meaning})
+    from kids.faith import FAITH_PLACES, faith_on
+
+    if not faith_on():
+        places = [p for p in places if str(p.get("id") or "") not in FAITH_PLACES]
     return {
         "places": places,
         "place_ids": [p["id"] for p in places],
@@ -398,6 +402,10 @@ def content_words(text: str) -> list[str]:
 
 def pick_hadith_ids(value: str, catalog: dict[str, Any]) -> list[str]:
     """Verified lines from ahadees.pdf only. The model never writes the text."""
+    from kids.faith import faith_on
+
+    if not faith_on():
+        return []
     rows = [r for r in (catalog.get("hadith") or []) if r.get("verified")]
     value = (value or "").lower()
     exact = [r["id"] for r in rows if value in [v.lower() for v in r.get("values") or []]]

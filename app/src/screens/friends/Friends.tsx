@@ -26,7 +26,7 @@ export function FriendsScreen() {
       <WorldHUD />
       <div className="friends">
         <h2>Friends</h2>
-        <p>Say salam and visit together.</p>
+        <p>Say hello and visit together.</p>
         <div className="friends-grid">
           {FRIENDS.map((friend) => (
             <button

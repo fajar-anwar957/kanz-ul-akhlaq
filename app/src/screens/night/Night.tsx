@@ -11,6 +11,7 @@ import { useWorld } from '../../state/world'
 import { todayKey } from '../../lib/date'
 import { coachLine } from '../../logic/engine'
 import { duaOfDay } from '../../data/duas'
+import { useFaithOn } from '../../lib/faith'
 import { dayOfYear } from '../../lib/date'
 import { useRewards } from '../../state/rewards'
 
@@ -21,6 +22,7 @@ export function NightScreen() {
   const plan = useDay((state) => state.byChild[activeId]?.[todayKey()])
   const world = useWorld((state) => state.byChild[activeId])
   const dua = duaOfDay(dayOfYear(todayKey()) + 3)
+  const faith = useFaithOn()
   useEffect(() => {
     const bag = useRewards.getState().byChild[activeId]
     if (!bag || bag.badges.includes('night')) return
@@ -37,12 +39,12 @@ export function NightScreen() {
       <Card>
         {done.length === 0 ? <p>{t('nothing_yet')}</p> : done.map((item) => item ? <p key={item.id}>{item.icon} {item.title}</p> : null)}
       </Card>
-      <Card>
+      {faith ? <Card>
         <p className="tiny">{t('sleep_dua')}</p>
         <p className="arabic">{dua.arabic}</p>
         <p>{dua.translit}</p>
         <p>{dua.meaning[lang]}</p>
-      </Card>
+      </Card> : null}
       <Card>
         <p className="tiny">{t('tomorrow')}</p>
         <p>{plan?.lines[1] ?? coachLine('morning')}</p>

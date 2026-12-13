@@ -3,17 +3,17 @@
   "moments": {
     "morning": {
       "en": [
-        "Assalamu alaikum! A new day is ready for good deeds.",
+        "Hello! A new day is ready for good deeds.",
         "Good morning! Yusuf is happy to see you.",
         "Rise and shine. Small kindnesses make a bright day.",
-        "Salam! Billu stretched. Time for today's plan.",
+        "Hello! Billu stretched. Time for today's plan.",
         "A fresh morning means fresh chances to help.",
-        "Hello friend! Let's start with a smile and a salam.",
+        "Hello friend! Let's start with a smile and a hello.",
         "The sun is up. So is your courage for good choices.",
         "Morning hugs from Billu. Ready when you are."
       ],
       "ur": [
-        "السلام علیکم! نیا دن اچھی باتوں کے لیے تیار ہے۔",
+        "ہیلو! نیا دن اچھی باتوں کے لیے تیار ہے۔",
         "صبح بخیر! یوسف تمہیں دیکھ کر خوش ہے۔",
         "اٹھو اور چمکو۔ چھوٹی مہربانی دن روشن کرتی ہے۔",
         "سلام! بلو نے انگڑائی لی۔ آج کا منصوبہ شروع کریں۔",
@@ -23,19 +23,19 @@
         "بلو کی صبح کی پیار بھری سلام۔ جب چاہو شروع کرو।"
       ],
       "roman": [
-        "Assalamu alaikum! Naya din achhi baaton ke liye taiyar hai.",
+        "Hello! Naya din achhi baaton ke liye taiyar hai.",
         "Subah bakhair! Yusuf tumhein dekh kar khush hai.",
         "Utho aur chamko. Chhoti meharbani din roshan karti hai.",
-        "Salam! Billu ne ungrai li. Aaj ka plan shuru karein.",
+        "Hello! Billu ne ungrai li. Aaj ka plan shuru karein.",
         "Taza subah ka matlab madad ke naye mauqe hain.",
-        "Hello dost! Muskurahat aur salam se shuru karein.",
+        "Hello dost! Muskurahat aur hello se shuru karein.",
         "Suraj nikal aaya. Tumhari achhi himmat bhi.",
-        "Billu ki subah ki pyar bhari salam. Jab chaho shuru karo."
+        "Billu ka subah ka pyar bhara hello. Jab chaho shuru karo."
       ]
     },
     "mission_done": {
       "en": [
-        "MashaAllah! That mission is done.",
+        "Well done! That mission is done.",
         "You did it! Billu is purring with pride.",
         "Great work. Kindness grew a little more.",
         "Yes! Coins earned the honest way.",
@@ -45,7 +45,7 @@
         "Mission complete. Soft high five!"
       ],
       "ur": [
-        "ماشاءاللہ! مشن مکمل ہو گیا۔",
+        "شاباش! مشن مکمل ہو گیا۔",
         "تم نے کر دکھایا! بلو فخر سے گرج رہا ہے۔",
         "شاباش۔ مہربانی تھوڑی اور بڑھ گئی۔",
         "ہاں! کوائنز ایمانداری سے ملے۔",
@@ -55,7 +55,7 @@
         "مشن مکمل۔ نرم ہائی فائیو!"
       ],
       "roman": [
-        "MashaAllah! Mission mukammal ho gaya.",
+        "Shabash! Mission mukammal ho gaya.",
         "Tum ne kar dikhaya! Billu fakhr se purr kar raha hai.",
         "Shabash. Meharbani thodi aur barh gayi.",
         "Haan! Coins imandari se mile.",
@@ -103,7 +103,7 @@
         "It's okay. One kind act restarts the flame.",
         "Missed a day. Yusuf still believes in you.",
         "Flame went soft. Blow gently with a mission.",
-        "No worry. Fresh start after salam.",
+        "No worry. Fresh start after a hello.",
         "Streaks bend, they do not break hearts.",
         "We begin again with one small deed.",
         "Billu waits patiently. You can too."
@@ -123,7 +123,7 @@
         "Theek hai. Ek meharbani shola dobara jalayegi.",
         "Ek din chhoot gaya. Yusuf ab bhi yaqeen rakhta hai.",
         "Shola madham hua. Ek mission se dobara jalao.",
-        "Fikr nahi. Salam ke baad nayi shuruat.",
+        "Fikr nahi. Hello ke baad nayi shuruat.",
         "Silsile mur sakte hain, dil nahi tootte.",
         "Ek chhote amal se phir shuru karte hain.",
         "Billu sabr se intezar kar raha hai. Tum bhi kar sakte ho."
@@ -133,7 +133,7 @@
       "en": [
         "Good night. May your sleep be soft.",
         "Isha light is glowing. Rest well.",
-        "Yusuf whispers a quiet dua for you.",
+        "Yusuf whispers a quiet good-night wish for you.",
         "Billu is sleepy. Sweet dreams ahead.",
         "Today's kindness can sleep with you.",
         "Close the day with thanks and calm.",
@@ -143,7 +143,7 @@
       "ur": [
         "شب بخیر۔ نیند نرم ہو۔",
         "عشاء کا چراغ جل رہا ہے۔ اچھا آرام کرو۔",
-        "یوسف تمہارے لیے خاموش دعا کہہ رہا ہے۔",
+        "یوسف تمہارے لیے خاموش نیک تمنا کہہ رہا ہے۔",
         "بلو نیند سے بھرا ہے۔ میٹھے خواب۔",
         "آج کی مہربانی تمہارے ساتھ سو سکتی ہے۔",
         "دن شکریہ اور سکون سے بند کرو۔",
@@ -153,7 +153,7 @@
       "roman": [
         "Shab bakhair. Neend narm ho.",
         "Isha ka chiragh jal raha hai. Achha aaram karo.",
-        "Yusuf tumhare liye khamosh dua keh raha hai.",
+        "Yusuf tumhare liye khamosh nek tamanna keh raha hai.",
         "Billu neend se bhara hai. Meethe khwab.",
         "Aaj ki meharbani tumhare sath so sakti hai.",
         "Din shukriya aur sukoon se band karo.",
