@@ -85,9 +85,10 @@ function StoryArt({ story, size }: { story: LibraryStory; size: number }) {
   )
 }
 
-function storiesForToday(key: string) {
+function storiesForToday(key: string, readyId?: string) {
   const count = LIBRARY_STORIES.length
-  const start = dayOfYear(key) % count
+  const ready = readyId ? LIBRARY_STORIES.findIndex((story) => story.id === readyId) : -1
+  const start = ready >= 0 ? ready : dayOfYear(key) % count
   const featured = LIBRARY_STORIES[start]
   const picks = [1, 2, 3].map((step) => LIBRARY_STORIES[(start + step) % count])
   return { featured, picks }
@@ -101,7 +102,8 @@ export function PlayScreen() {
   const gamesOn = useSettings((state) => state.gamesOn)
   const today = todayKey()
   const open = unlockedGames(today, plan?.done.length ?? 0)
-  const { featured, picks } = storiesForToday(today)
+  const readyId = useProfile((state) => state.children.find((c) => c.id === state.activeId)?.readyStory?.id)
+  const { featured, picks } = storiesForToday(today, readyId)
   useEffect(() => {
     void ensureToday()
   }, [])

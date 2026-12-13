@@ -13,6 +13,7 @@ import { useDay } from '../../state/day'
 import { useRewards } from '../../state/rewards'
 import { useLog } from '../../state/log'
 import { drawCelebrationCard } from '../../lib/celebrationCard'
+import { LIBRARY_STORIES, type LibraryStory } from '../../data/libraryStories'
 import { uid, todayKey } from '../../lib/date'
 import { loadStore } from '../../lib/dailyTasks/storage'
 import { DEFAULT_TASKS } from '../../lib/dailyTasks/types'
@@ -111,6 +112,7 @@ export function ParentScreen() {
   const [practiceValues, setPracticeValues] = useState<string[]>([])
   const [practiceHow, setPracticeHow] = useState('')
   const [practiceSaved, setPracticeSaved] = useState(false)
+  const [readyStory, setReadyStory] = useState<LibraryStory | null>(null)
   const [tab, setTab] = useState<DashTab>('today')
 
   useEffect(() => {
@@ -188,6 +190,18 @@ export function ParentScreen() {
       focusValues: [...new Set([...(child.focusValues ?? []), ...practiceValues])],
     })
     const names = practiceValues.map((id) => t(`val_${id as ValueId}`)).join(', ')
+    // A ready story for the same value, so the child can play now while the new one is written.
+    const match = LIBRARY_STORIES.find((story) => practiceValues.includes(story.value)) ?? null
+    setReadyStory(match)
+    if (match) {
+      useProfile.getState().patchActive({ readyStory: { id: match.id, value: match.value, at: new Date().toISOString() } })
+      useLog.getState().add(child.id, {
+        at: new Date().toISOString(),
+        role: 'Storyteller',
+        text: `Matched the parent's note to a ready ${t(`val_${match.value as ValueId}`)} story, ${match.title}, so ${child.name} can play now. The writers' room is also writing a new story from the note.`,
+        day: todayKey(),
+      })
+    }
     await tellAgent(`Values to practice: ${practiceValues.join(', ')} (${names}). What the parent saw: ${practiceHow.trim()}`)
     setPracticeSaved(true)
     setPracticeHow('')
@@ -586,6 +600,13 @@ export function ParentScreen() {
             <Button variant="gold" onClick={() => void openTodaysStory()}>Play today's story</Button>
           </div>
           {practiceSaved ? <p>Saved. The graph marks those values as needing practice, and the story creator can read the note.</p> : null}
+          {practiceSaved && readyStory ? (
+            <div className="pd-ready-story">
+              <p className="pd-strong">📖 Ready now: {readyStory.title}</p>
+              <p className="pd-lead">A story about {t(`val_${readyStory.value as ValueId}`).toLowerCase()} that {child.name} can play right away. The writers&apos; room is also writing a new story from your note. It will be in Today&apos;s story in a few minutes.</p>
+              <Button variant="gold" className="pd-btn" onClick={() => navigate(`/stories/${encodeURIComponent(readyStory.id)}`)}>Play {readyStory.title}</Button>
+            </div>
+          ) : null}
         </Card>
         ) : null}
 

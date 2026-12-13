@@ -123,6 +123,8 @@ export type Child = {
   created: string
   parentMessage: { text: string; at: string; handled: boolean } | null
   customMissions: BankMission[]
+  /** A ready library story the agent matched to the parent's latest practice note. */
+  readyStory?: { id: string; value: string; at: string } | null
 }
 
 export type HadithView = {
