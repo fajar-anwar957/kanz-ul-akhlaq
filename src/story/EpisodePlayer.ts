@@ -1059,6 +1059,15 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
     }
   }
 
+  /** "Yusuf sits on the sofa while Dada Jan looks at his book" is a camera note, not a line. */
+  function isStageDirection(text: string): boolean {
+    const line = text.trim()
+    if (/^(i|i'm|i am|we|let's|please|oh|no|wait)\b/i.test(line)) return false
+    return /^(?:[A-Z][\w'’]*(?:\s+[A-Z][\w'’]*){0,3})\s+(?:sits?|stands?|walks?|looks?|goes?|runs?|holds?|picks?|turns?|watches?|enters?|leaves?|gives?|puts?|nods?|waves?|cries|smiles?|shouts?|yells?|reads?|opens?|closes?|prepares?)\b/.test(
+      line,
+    )
+  }
+
   function shotLines(shot: CutsceneShot): Array<{ speaker: string; text: string; portrait?: string }> {
     if (shot.lines?.length) {
       return shot.lines
@@ -1067,13 +1076,15 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
           text: (l.text || '').replace(/\s*\n\s*/g, ' ').trim(),
           portrait: l.portrait,
         }))
-        .filter((l) => l.text)
+        .filter((l) => l.text && !isStageDirection(l.text))
     }
     if (shot.line?.text) {
+      const text = shot.line.text.replace(/\s*\n\s*/g, ' ').trim()
+      if (!text || isStageDirection(text)) return []
       return [
         {
           speaker: displaySpeaker(shot.line.speaker),
-          text: shot.line.text.replace(/\s*\n\s*/g, ' ').trim(),
+          text,
           portrait: shot.line.portrait,
         },
       ]
@@ -2254,7 +2265,7 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
   /** One line. Advances on a short reading hold or tap — voice is never a gate. */
   async function playSpokenLine(speaker: string | undefined, text: string): Promise<void> {
     const line = (text || '').replace(/\s*\n\s*/g, ' ').trim()
-    if (!line) return
+    if (!line || isStageDirection(line)) return
     const ov = getOverlay()
     deps.ui.hideDialogue()
     lineAdvance = false
@@ -2471,7 +2482,7 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
     if (/talk|tell|say|honest|truth|ask/.test(s)) return 'talk'
     if (/wave|hello/.test(s)) return 'wave'
     if ((points ?? 0) > 0) return 'happy'
-    return 'wave'
+    return 'talk'
   }
 
   async function playHeroChoiceAction(
@@ -3272,6 +3283,17 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
     return raw.replace(/[_-]+/g, ' ').trim()
   }
 
+  /** A camera note such as "Yusuf sits beside Grandpa and says, '...'" is not the task. */
+  function taskPrompt(goal: string | undefined): string {
+    const line = (goal || '').replace(/\s+/g, ' ').trim()
+    if (!line || isStageDirection(line)) {
+      const quoted = line.match(/[“"]([^”"]{4,})[”"]/)
+      if (quoted) return quoted[1].trim()
+      return 'What will you do?'
+    }
+    return line
+  }
+
   function mainCardFor(step: EpisodeStep): { label: string; icon: string } | null {
     const who = castDisplay(stepCharacter(step))
     const where = spotDisplay(step.object || step.spot || step.at || stepTarget(step))
@@ -3468,7 +3490,7 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
       const prompt =
         step.type === 'find'
           ? findPrompt(step)
-          : (step.lesson ? scene?.goal : step.hint) || scene?.goal || 'What will you do?'
+          : taskPrompt((step.lesson ? scene?.goal : step.hint) || scene?.goal)
       const pick = await getOverlay().showActionCards(prompt, cards)
       if (!pick || !isCurrentStep(step) || token !== cardsToken) return
       log('action_card', { choice_id: pick, step: step.type })
@@ -3555,7 +3577,7 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
     if (lesson === 'sit_with' || step.type === 'sit') {
       deps.heroActions.tryInteract()
     } else {
-      hero?.character.playAction(lesson === 'comfort' || lesson === 'talk' ? 'wave' : 'talk')
+      hero?.character.playAction('talk')
     }
     if (npc) applyAnim(npc, lesson === 'comfort' || lesson === 'give' || lesson === 'sit_with' ? 'happy' : 'thinking')
     sound.play('chime', 0.4)
@@ -3998,7 +4020,7 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
     const out: Array<{ speaker: string; text: string }> = []
     const add = (speaker: string | undefined, text: string | undefined, asEnding = false) => {
       const line = (text || '').trim()
-      if (!line) return
+      if (!line || isStageDirection(line)) return
       let who = displaySpeaker(speaker || '')
       if (asEnding && (!who || /^narrator$/i.test(who))) who = 'blondie'
       if (!who || /^narrator$/i.test(who)) return

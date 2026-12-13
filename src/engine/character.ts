@@ -424,46 +424,24 @@ export class Character {
       }
       return
     }
+    // Head and neck only. Arm overrides snap Mixamo hands off the wrist.
     if (emotion === 'cry') {
-      if (r.head) r.head.bone.rotation.x = r.head.bind.x + 0.35
-      if (r.neck) r.neck.bone.rotation.x = r.neck.bind.x + 0.12
-      const shake = Math.sin(tLeft * 14) * 0.12
-      if (r.leftShoulder) r.leftShoulder.bone.rotation.z = r.leftShoulder.bind.z - 0.25 + shake
-      if (r.rightShoulder) r.rightShoulder.bone.rotation.z = r.rightShoulder.bind.z + 0.25 - shake
+      if (r.head) r.head.bone.rotation.x = r.head.bind.x + 0.28
+      if (r.neck) r.neck.bone.rotation.x = r.neck.bind.x + 0.1
     } else if (emotion === 'worried') {
       if (r.head) {
-        r.head.bone.rotation.y = r.head.bind.y + Math.sin(tLeft * 2.2) * 0.55
-        r.head.bone.rotation.x = r.head.bind.x + 0.1
+        r.head.bone.rotation.y = r.head.bind.y + Math.sin(tLeft * 2.2) * 0.35
+        r.head.bone.rotation.x = r.head.bind.x + 0.08
       }
-      if (r.rightArm) {
-        r.rightArm.bone.rotation.x = r.rightArm.bind.x - 1.4
-        r.rightArm.bone.rotation.z = (r.rightArm.bind.z || 0) - 0.5
-      }
-      if (r.rightForeArm) r.rightForeArm.bone.rotation.x = r.rightForeArm.bind.x - 0.9
     } else if (emotion === 'happy') {
-      if (r.leftArm) r.leftArm.bone.rotation.z = (r.leftArm.bind.z || 0) + 0.35
-      if (r.rightArm) r.rightArm.bone.rotation.z = (r.rightArm.bind.z || 0) - 0.35
+      if (r.head) r.head.bone.rotation.x = r.head.bind.x - 0.06
     } else if (emotion === 'angry') {
-      if (r.leftArm) {
-        r.leftArm.bone.rotation.x = r.leftArm.bind.x - 1.1
-        r.leftArm.bone.rotation.z = (r.leftArm.bind.z || 0) + 0.85
-      }
-      if (r.rightArm) {
-        r.rightArm.bone.rotation.x = r.rightArm.bind.x - 1.1
-        r.rightArm.bone.rotation.z = (r.rightArm.bind.z || 0) - 0.85
-      }
-      if (r.leftForeArm) r.leftForeArm.bone.rotation.x = -1.2
-      if (r.rightForeArm) r.rightForeArm.bone.rotation.x = -1.2
+      if (r.head) r.head.bone.rotation.x = r.head.bind.x - 0.08
     } else if (emotion === 'thinking') {
       if (r.head) {
-        r.head.bone.rotation.x = r.head.bind.x + 0.15
-        r.head.bone.rotation.y = r.head.bind.y + 0.2
+        r.head.bone.rotation.x = r.head.bind.x + 0.12
+        r.head.bone.rotation.y = r.head.bind.y + 0.12
       }
-      if (r.rightArm) {
-        r.rightArm.bone.rotation.x = r.rightArm.bind.x - 1.55
-        r.rightArm.bone.rotation.z = (r.rightArm.bind.z || 0) - 0.35
-      }
-      if (r.rightForeArm) r.rightForeArm.bone.rotation.x = r.rightForeArm.bind.x - 1.35
     }
   }
 

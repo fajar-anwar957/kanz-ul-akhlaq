@@ -12,6 +12,7 @@ from shared.episode_v3 import ensure_ids, is_two_way_talk, lesson_verb, v3_act_p
 
 from director.catalog import pick_hadith_ids
 from director.llm_call import thinking_line
+from director.shots import is_stage_direction
 
 _FEEL = {"cry", "worried", "happy", "angry", "thinking", "sad"}
 _SACRED = re.compile(r"prophet|messenger of allah|ﷺ|قال\s+رسول|sahih\s+", re.I)
@@ -218,8 +219,9 @@ def _ensure_visible_props(episode: dict[str, Any], catalog: dict[str, Any]) -> N
 def _play_goal(act2: dict[str, Any], plan: dict[str, Any], listener: dict[str, Any]) -> str:
     """What the child is trying to do on the play scene, not a line from Act 1."""
     for action in act2.get("actions") or plan.get("actions") or []:
-        if isinstance(action, dict) and str(action.get("text") or "").strip():
-            return str(action["text"]).strip()
+        text = str(action.get("text") or "").strip() if isinstance(action, dict) else ""
+        if text and not is_stage_direction(text):
+            return text
     hurt = str(listener.get("hurt_or_sad") or "").strip()
     return f"Help make it right. {hurt}".strip() if hurt else "Help make it right."
 
@@ -229,10 +231,13 @@ def _public_shot(shot: dict[str, Any], names: dict[str, str] | None = None) -> d
     for line in shot.get("lines") or []:
         if not isinstance(line, dict):
             continue
+        text = _plain_speech(str(line.get("text") or ""), names or {}).strip()
+        if not text or is_stage_direction(text):
+            continue
         spoken.append(
             {
                 "speaker": line.get("speaker"),
-                "text": _plain_speech(str(line.get("text") or ""), names or {}),
+                "text": text,
                 "emotion": line.get("emotion"),
             }
         )
@@ -333,7 +338,7 @@ def _play_steps(
                 continue
             text = _plain_speech(str(line.get("text") or ""), names).strip()
             speaker = str(line.get("speaker") or hero_name)
-            if not text:
+            if not text or is_stage_direction(text):
                 continue
             if speaker not in {hero_name, "hero"} and not with_id:
                 with_id = speaker

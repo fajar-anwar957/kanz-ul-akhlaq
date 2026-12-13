@@ -352,8 +352,6 @@ export async function createNpcActor(
   let behavior: NpcBehavior = { kind: 'idle' }
   let patrolIndex = 0
   let patrolWait = 0
-  let waveCooldown = 0
-  let wavedOnce = false
   let nodTimer = 0
   let walkToTarget: { x: number; y: number; z: number } | null = null
   let walkToDone: (() => void) | null = null
@@ -369,7 +367,6 @@ export async function createNpcActor(
   let activityTimer = 1.5 + Math.random() * 2
   let procEmotion: StoryEmotion | null = null
   let procEmotionT = 0
-  let procWaveT = 0
   let sobCooldown = 0
   let pendingActivity: { activity: AmbientActivity; phase: number; phaseT: number } | null =
     null
@@ -413,7 +410,7 @@ export async function createNpcActor(
       anim = actions.has('walk') ? 'walk' : 'run'
     }
     if (anim === 'surprised' && !actions.has('surprised')) {
-      anim = actions.has('wave') ? 'wave' : actions.has('talk') ? 'talk' : 'idle'
+      anim = actions.has('talk') ? 'talk' : 'idle'
       reactTimer = 1.2
     }
     if (anim === 'laugh' && !actions.has('laugh')) {
@@ -431,7 +428,8 @@ export async function createNpcActor(
       holdEmotion = performing || holdEmotion
     }
     if (anim === 'wave' && !actions.has('wave')) {
-      procWaveT = 0.9
+      // No authored wave. Do not bend the arm by hand — that snaps Mixamo
+      // wrists off the sleeve and looks like a broken hand.
       playClip('idle', fade)
       return
     }
@@ -575,21 +573,16 @@ export async function createNpcActor(
     root.position.z += (dz / dist) * push
   }
 
-  function maybeGreetHero(hero: THREE.Vector3, dt: number, shouldAnimate: boolean): boolean {
+  function maybeGreetHero(hero: THREE.Vector3, dt: number): boolean {
     const distHero = root.position.distanceTo(hero)
     if (distHero >= 4.2) return false
     faceToward(hero.x, hero.z, dt, 7)
-    if (!wavedOnce && waveCooldown <= 0 && !animal) {
-      wavedOnce = true
-      waveCooldown = 12
-      if (shouldAnimate) play('wave')
-      return true
-    }
-    return currentAction === 'wave'
+    return false
   }
 
   function resetProcBones(): void {
-    for (const ref of Object.values(rig)) {
+    // Arms stay on the playing clip. Resetting them to the bind pose is a T-pose.
+    for (const ref of [rig.head, rig.neck, rig.spine]) {
       if (!ref) continue
       ref.bone.rotation.set(ref.bind.x, ref.bind.y, ref.bind.z)
     }
@@ -610,72 +603,33 @@ export async function createNpcActor(
     sobCooldown = Math.max(0, sobCooldown - dt)
 
     // Keep a base idle clip under procedural overlays
+    // Head and spine only. Writing arm, forearm, or hand angles on these
+    // Mixamo rigs throws the limb back to the T-pose, so a worried or angry
+    // line looks like a wave and the hand tears off the wrist.
     if (e === 'cry') {
-      // Sad pose: head down, shoulders shake
       if (rig.head) rig.head.bone.rotation.x = rig.head.bind.x + 0.35
       if (rig.neck) rig.neck.bone.rotation.x = rig.neck.bind.x + 0.12
-      const shake = Math.sin(t * 14) * 0.12
-      if (rig.leftShoulder) {
-        rig.leftShoulder.bone.rotation.z = rig.leftShoulder.bind.z - 0.25 + shake
-      }
-      if (rig.rightShoulder) {
-        rig.rightShoulder.bone.rotation.z = rig.rightShoulder.bind.z + 0.25 - shake
-      }
       if (rig.spine) rig.spine.bone.rotation.x = rig.spine.bind.x + 0.08
       if (sobCooldown <= 0) {
         playSoftSob()
         sobCooldown = 0.85
       }
     } else if (e === 'worried') {
-      // Looks around, hand to head
-      const look = Math.sin(t * 2.2) * 0.55
+      const look = Math.sin(t * 2.2) * 0.35
       if (rig.head) {
         rig.head.bone.rotation.y = rig.head.bind.y + look
         rig.head.bone.rotation.x = rig.head.bind.x + 0.1
       }
-      if (rig.rightArm) {
-        rig.rightArm.bone.rotation.x = rig.rightArm.bind.x - 1.4
-        rig.rightArm.bone.rotation.z = (rig.rightArm.bind.z || 0) - 0.5
-      }
-      if (rig.rightForeArm) {
-        rig.rightForeArm.bone.rotation.x = rig.rightForeArm.bind.x - 0.9
-      }
     } else if (e === 'happy') {
-      if (rig.leftArm) rig.leftArm.bone.rotation.z = (rig.leftArm.bind.z || 0) + 0.35
-      if (rig.rightArm) rig.rightArm.bone.rotation.z = (rig.rightArm.bind.z || 0) - 0.35
+      if (rig.head) rig.head.bone.rotation.x = rig.head.bind.x - 0.06
       root.position.y = homePos.y
     } else if (e === 'angry') {
-      // Arms crossed
       if (rig.spine) rig.spine.bone.rotation.x = rig.spine.bind.x - 0.06
-      if (rig.leftArm) {
-        rig.leftArm.bone.rotation.x = rig.leftArm.bind.x - 1.1
-        rig.leftArm.bone.rotation.z = (rig.leftArm.bind.z || 0) + 0.85
-        rig.leftArm.bone.rotation.y = (rig.leftArm.bind.y || 0) + 0.4
-      }
-      if (rig.rightArm) {
-        rig.rightArm.bone.rotation.x = rig.rightArm.bind.x - 1.1
-        rig.rightArm.bone.rotation.z = (rig.rightArm.bind.z || 0) - 0.85
-        rig.rightArm.bone.rotation.y = (rig.rightArm.bind.y || 0) - 0.4
-      }
-      if (rig.leftForeArm) rig.leftForeArm.bone.rotation.x = -1.2
-      if (rig.rightForeArm) rig.rightForeArm.bone.rotation.x = -1.2
       if (rig.head) rig.head.bone.rotation.x = rig.head.bind.x - 0.08
     } else if (e === 'thinking') {
-      // Hand on chin
       if (rig.head) {
-        rig.head.bone.rotation.x = rig.head.bind.x + 0.15
-        rig.head.bone.rotation.y = rig.head.bind.y + 0.2
-      }
-      if (rig.rightArm) {
-        rig.rightArm.bone.rotation.x = rig.rightArm.bind.x - 1.55
-        rig.rightArm.bone.rotation.z = (rig.rightArm.bind.z || 0) - 0.35
-        rig.rightArm.bone.rotation.y = (rig.rightArm.bind.y || 0) + 0.25
-      }
-      if (rig.rightForeArm) {
-        rig.rightForeArm.bone.rotation.x = rig.rightForeArm.bind.x - 1.35
-      }
-      if (rig.rightHand) {
-        rig.rightHand.bone.rotation.x = (rig.rightHand.bind.x || 0) - 0.3
+        rig.head.bone.rotation.x = rig.head.bind.x + 0.12
+        rig.head.bone.rotation.y = rig.head.bind.y + 0.15
       }
     }
 
@@ -686,20 +640,6 @@ export async function createNpcActor(
     }
   }
 
-  function applyProcWave(dt: number): void {
-    if (procWaveT <= 0) return
-    procWaveT -= dt
-    const w = Math.sin((0.9 - procWaveT) * 10) * 0.55
-    if (rig.rightArm) {
-      rig.rightArm.bone.rotation.z = (rig.rightArm.bind.z || 0) - 1.4
-      rig.rightArm.bone.rotation.x = (rig.rightArm.bind.x || 0) - 0.3 + w * 0.4
-    }
-    if (rig.rightForeArm) {
-      rig.rightForeArm.bone.rotation.x = (rig.rightForeArm.bind.x || 0) - 0.4
-    }
-    if (procWaveT <= 0) resetProcBones()
-  }
-
   function queueActivityPose(activity: AmbientActivity, phase: number, phaseT: number): void {
     if (animal) return
     pendingActivity = { activity, phase, phaseT }
@@ -707,72 +647,24 @@ export async function createNpcActor(
 
   function applyActivityPose(activity: AmbientActivity, phase: number, phaseT: number): void {
     if (animal) return
+    // Head only. Arm angles here used the T-pose and broke wrists.
     if (activity === 'shop') {
-      // Arrange shelf (reach) then serve (talk-ish)
-      if (phase % 2 === 0) {
-        if (rig.rightArm) {
-          rig.rightArm.bone.rotation.x = -1.2 - Math.sin(phaseT * 3) * 0.25
-          rig.rightArm.bone.rotation.z = -0.4
-        }
-        if (rig.leftArm) {
-          rig.leftArm.bone.rotation.x = -0.8
-        }
-      } else {
-        if (rig.rightArm) {
-          rig.rightArm.bone.rotation.x = -0.6
-          rig.rightArm.bone.rotation.z = -0.2 + Math.sin(phaseT * 5) * 0.15
-        }
-        if (rig.head) rig.head.bone.rotation.y = Math.sin(phaseT * 1.5) * 0.2
-      }
+      if (phase % 2 === 1 && rig.head) rig.head.bone.rotation.y = Math.sin(phaseT * 1.5) * 0.2
     } else if (activity === 'read') {
       if (rig.head) {
-        rig.head.bone.rotation.x = 0.35
-        rig.head.bone.rotation.y = Math.sin(phaseT * 0.4) * 0.08
+        rig.head.bone.rotation.x = rig.head.bind.x + 0.2
+        rig.head.bone.rotation.y = rig.head.bind.y + Math.sin(phaseT * 0.4) * 0.08
       }
-      if (rig.leftArm) {
-        rig.leftArm.bone.rotation.x = -1.0
-        rig.leftArm.bone.rotation.z = 0.35
-      }
-      if (rig.rightArm) {
-        rig.rightArm.bone.rotation.x = -1.05
-        rig.rightArm.bone.rotation.z = -0.3
-      }
-      if (rig.spine) rig.spine.bone.rotation.x = 0.12
     } else if (activity === 'kitchen') {
-      const stir = Math.sin(phaseT * 4) * 0.35
-      if (rig.rightArm) {
-        rig.rightArm.bone.rotation.x = -1.0 + stir
-        rig.rightArm.bone.rotation.z = -0.35
-      }
-      if (rig.leftArm) {
-        rig.leftArm.bone.rotation.x = -0.7
-      }
-      if (rig.head) rig.head.bone.rotation.x = 0.18
+      if (rig.head) rig.head.bone.rotation.x = rig.head.bind.x + 0.12
     } else if (activity === 'sweep') {
-      const sweep = Math.sin(phaseT * 2.8) * 0.7
-      if (rig.rightArm) {
-        rig.rightArm.bone.rotation.x = -0.9
-        rig.rightArm.bone.rotation.y = sweep
-        rig.rightArm.bone.rotation.z = -0.5
-      }
-      if (rig.spine) rig.spine.bone.rotation.y = sweep * 0.25
-      if (rig.head) rig.head.bone.rotation.x = 0.2
-    } else if (activity === 'play_ball') {
-      // reach / kick hint while pausing
-      if (rig.rightArm) {
-        rig.rightArm.bone.rotation.x = -1.3 + Math.sin(phaseT * 6) * 0.2
-      }
-      if (rig.leftArm) {
-        rig.leftArm.bone.rotation.x = -0.5
-      }
+      const sweep = Math.sin(phaseT * 2.8) * 0.15
+      if (rig.spine) rig.spine.bone.rotation.y = rig.spine.bind.y + sweep
+      if (rig.head) rig.head.bone.rotation.x = rig.head.bind.x + 0.12
     } else if (activity === 'bench_talk') {
       if (rig.head) {
-        rig.head.bone.rotation.y = Math.sin(phaseT * 1.2) * 0.25
-        rig.head.bone.rotation.x = 0.05
-      }
-      if (rig.rightArm) {
-        rig.rightArm.bone.rotation.x = -0.4 + Math.sin(phaseT * 3) * 0.2
-        rig.rightArm.bone.rotation.z = -0.25
+        rig.head.bone.rotation.y = rig.head.bind.y + Math.sin(phaseT * 1.2) * 0.2
+        rig.head.bone.rotation.x = rig.head.bind.x + 0.05
       }
     }
   }
@@ -912,7 +804,6 @@ export async function createNpcActor(
     const shouldAnimate = distCam < 18 && opts.animateBudget.used < opts.animateBudget.max
 
     if (!performing) stepAside(opts.heroPos, dt)
-    waveCooldown = Math.max(0, waveCooldown - dt)
     soundCooldown = Math.max(0, soundCooldown - dt)
 
     if (animal && distHero < 4.5 && soundCooldown <= 0) {
@@ -924,8 +815,7 @@ export async function createNpcActor(
     const mode: NpcBehavior =
       opts.follow || behavior.kind === 'follow' ? { kind: 'follow' } : behavior
 
-    const greeting =
-      !performing && !opts.talking && maybeGreetHero(opts.heroPos, dt, shouldAnimate)
+    const greeting = !performing && !opts.talking && maybeGreetHero(opts.heroPos, dt)
 
     if (performing) {
       if (walkToTarget) stepWalk(dt, true)
@@ -1032,22 +922,20 @@ export async function createNpcActor(
       if (hips) hips.position.copy(hipsBind)
       // Procedural overlays after mixer so they stick this frame
       if (!animal) {
-        if (pendingActivity && !procEmotion && procWaveT <= 0) {
+        if (pendingActivity && !procEmotion) {
           const p = pendingActivity
           pendingActivity = null
           applyActivityPose(p.activity, p.phase, p.phaseT)
         }
         applyProcEmotion(dt)
-        applyProcWave(dt)
       }
-    } else if (!animal && (procEmotion || procWaveT > 0 || pendingActivity)) {
-      if (pendingActivity && !procEmotion && procWaveT <= 0) {
+    } else if (!animal && (procEmotion || pendingActivity)) {
+      if (pendingActivity && !procEmotion) {
         const p = pendingActivity
         pendingActivity = null
         applyActivityPose(p.activity, p.phase, p.phaseT)
       }
       applyProcEmotion(dt)
-      applyProcWave(dt)
     }
 
     if (npcBody) {

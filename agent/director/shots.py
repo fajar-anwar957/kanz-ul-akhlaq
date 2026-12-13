@@ -55,6 +55,25 @@ def _anim(raw: Any) -> str:
     return _ANIM_MAP.get(text, "worried")
 
 
+# "Yusuf sits on the sofa while Dada Jan looks at his book" is a camera note, not speech.
+_STAGE_DIRECTION = re.compile(
+    r"^(?:[A-Z][\w'’]*(?:\s+[A-Z][\w'’]*){0,3})\s+"
+    r"(?:sits?|stands?|walks?|looks?|goes?|runs?|holds?|picks?|turns?|watches?|"
+    r"enters?|leaves?|gives?|puts?|nods?|waves?|cries|smiles?|shouts?|yells?|"
+    r"reads?|opens?|closes?|prepares?)\b"
+)
+
+
+def is_stage_direction(text: str) -> bool:
+    """True when the sentence describes what people do, instead of what they say."""
+    line = re.sub(r"\s+", " ", str(text or "")).strip()
+    if not line:
+        return False
+    if re.match(r"^(i|i'm|i am|we|let's|please|oh|no|wait)\b", line, re.I):
+        return False
+    return bool(_STAGE_DIRECTION.match(line))
+
+
 def _emotion(raw: Any) -> str:
     text = str(raw or "").strip().lower()
     if text in EMOTIONS:
@@ -140,7 +159,7 @@ def coerce_shot(raw: Any, hero_name: str) -> dict[str, Any] | None:
         if not isinstance(line, dict):
             continue
         text = re.sub(r"\s+", " ", str(line.get("text") or "")).strip()
-        if not text:
+        if not text or is_stage_direction(text):
             continue
         speaker = str(line.get("speaker") or (actors[0]["id"] if actors else "Narrator"))
         if speaker.lower() in {hero_name.lower(), "player", "hero"}:

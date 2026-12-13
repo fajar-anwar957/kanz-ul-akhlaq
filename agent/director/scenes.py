@@ -20,7 +20,7 @@ Never use focus center, centre, all, family, everyone, room, group, or both.
 Anim and line emotion are only: cry, worried, happy, angry, thinking, surprised, sad, laugh
 (plus idle, talk, sit, wave, point, walk for anim if nobody is feeling something yet).
 duration_s is only a silent fallback (about 2 to 3.5). The player advances when speech ends — never pad empty time between shots.
-Every spoken line is plain English, 6 to 18 words. Do not use Hindi, Urdu, or Roman Urdu. Do not say beta, yaar, shukriya, mashaAllah, inshaAllah, jazakAllah, or subhanAllah. Names such as Ammi and Abbu stay, because those are people.
+Every spoken line is plain English, 6 to 18 words, and it is only words a person says out loud. Never write a stage direction as a line. Do not write "Yusuf sits on the sofa while Dada Jan looks at his book" or "Yusuf walks to the kitchen." Show sitting and walking with the actor anim, not with speech. Do not use Hindi, Urdu, or Roman Urdu. Do not say beta, yaar, shukriya, mashaAllah, inshaAllah, jazakAllah, or subhanAllah. Names such as Ammi and Abbu stay, because those are people.
 A single word is only Oh, No, or Wait.
 Prefer one speaker per shot. If two people speak in one camera setup, put both lines in lines[] in order.
 focus must be the person who is speaking. Keep the other cast members in actors[] on every dialogue shot so the camera can frame the speaker WITH friends (never leave a speaking child alone in an empty closeup).
