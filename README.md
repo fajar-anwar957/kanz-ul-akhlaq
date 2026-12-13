@@ -60,12 +60,25 @@ npm run dev
 
 Set `VITE_AGENT_URL=http://localhost:8000` in a root `.env` if you need to override the default.
 
+### Fetching Poly Haven models
+
+Use the asset ID from Poly Haven (for example, `rubber_duck_toy`) to download a glTF model and all files it references:
+
+```bash
+npm run polyhaven:fetch -- rubber_duck_toy 1k
+```
+
+The `.gltf`, `.bin`, and texture files are saved under `public/models/polyhaven_story_props/<asset-id>/` and can be loaded by Three.js with the printed `/models/polyhaven_story_props/...` URL. This is an explicit command rather than part of `dev` or `build`, so ordinary development and production builds do not need network access.
+
+The [manifest](./public/models/polyhaven_story_props/manifest.json) is kept alongside the downloaded pack for reference. The game and story director do not read this pack, so it does not change existing stories or gameplay.
+
 ### Useful scripts
 
 | Command | What it does |
 |---------|----------------|
 | `npm run export-menu` | Build `agent/shared/menu.json` from `public/worlds/places.json` |
 | `npm run sync-fallbacks` | Copy agent fallbacks into `public/recipes/fallback/` |
+| `npm run polyhaven:fetch -- <asset-id> [resolution]` | Download a Poly Haven model and its glTF dependencies into `public/models/polyhaven_story_props/` (defaults to 1k) |
 | `npm run build` | Typecheck + production build |
 | `cd agent && python -m pytest` | Agent unit tests |
 | `cd agent && python tools/eval_games.py --games 3` | Generate a few eval games |

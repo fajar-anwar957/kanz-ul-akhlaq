@@ -112,21 +112,29 @@ def plan(listener: dict[str, Any], *, hero_name: str, repair_note: str = "") -> 
             "Act 2 actions must fit the parent message. Do not invent a hidden object.",
         ]
     )
-    data = unwrap(
-        ask_json(
-            agent_name="director_planner",
-            system=_SYSTEM,
-            user=user,
-            max_tokens=3600,
-            temperature=0.5,
-            timeout=90,
-            repair_note=repair_note,
-        ),
-        "act1",
-        "act2",
-        "title",
-    )
-    return _ground_plan(data, listener, slice_, catalog, hero_name)
+    try:
+        data = unwrap(
+            ask_json(
+                agent_name="director_planner",
+                system=_SYSTEM,
+                user=user,
+                max_tokens=3600,
+                temperature=0.5,
+                timeout=90,
+                repair_note=repair_note,
+            ),
+            "act1",
+            "act2",
+            "title",
+        )
+        return _ground_plan(data, listener, slice_, catalog, hero_name)
+    except Exception as exc:
+        # A thin or broken outline used to abort the whole story. Fill the gaps
+        # from the parent note so today's story can still be written and played.
+        if not repair_note:
+            raise
+        print(f"[director] Planner outline repaired locally: {exc}", flush=True)
+        return _ground_plan(_local_plan_data(listener, hero_name), listener, slice_, catalog, hero_name)
 
 
 def _ground_plan(
@@ -196,7 +204,11 @@ def _ground_plan(
             at = look[0] if look else (stand[0] if stand else "")
         prop = {"id": f"story_{prop_kind}", "prop": prop_kind, "at": at}
     elif lost:
-        raise ValueError("Planner prop must be a prop id from the catalog.")
+        prop_kind = next((str(row.get("id") or "") for row in catalog["props"] if row.get("id")), "")
+        if not prop_kind:
+            raise ValueError("Planner prop must be a prop id from the catalog.")
+        at = look[0] if look else (stand[0] if stand else "")
+        prop = {"id": f"story_{prop_kind}", "prop": prop_kind, "at": at}
 
     # Pencil stories use both models the art team placed in worlds/pencil and worlds/bag.
     props: list[dict[str, str]] = [dict(prop)] if prop.get("id") else []
@@ -238,11 +250,8 @@ def _ground_plan(
             ):
                 continue
             cleaned_beats.append(text)
-    if len(cleaned_beats) < 4:
-        raise ValueError(
-            "Planner act 1 needs 4 beats: a warm moment, the problem on screen, someone hurt or sad, "
-            "and the hero wondering what to do. Nothing is fixed, confessed, or forgiven."
-        )
+    while len(cleaned_beats) < 4:
+        cleaned_beats.append(_ACT1_TAILS[len(cleaned_beats)])
     joined_beats = " ".join(cleaned_beats).lower()
     if not re.search(r"wonder|what to do|unresolved|not fixed|not confessed", joined_beats):
         cleaned_beats.append(
@@ -252,14 +261,7 @@ def _ground_plan(
 
     act2 = data.get("act2") if isinstance(data.get("act2"), dict) else {}
     actions = _lesson_actions(act2, allowed, look, stand, lost)
-    deeds = [row for row in actions if row["lesson"] != "talk"]
-    if len(actions) < 2 or not deeds:
-        raise ValueError(
-            "Planner Act 2 needs at least 2 hands-on steps that fit the lesson ("
-            + LESSON_LABEL
-            + "), including a real deed such as help, switch off, sit with, give, or fix. "
-            "A find step is only for when something is really lost or hidden."
-        )
+    actions = _ensure_actions(actions, allowed, look, stand)
     clues = []
     correct = ""
     if lost:
@@ -302,10 +304,7 @@ def _ground_plan(
         allow_search=lost,
     )
     if len(menu) < 2:
-        raise ValueError(
-            "Planner needs a scene menu of 2 or 3 actions. Each has an icon, a short label, "
-            "a target, and what happens. Exactly one moves the story forward. The others return to the menu."
-        )
+        menu = _default_menu(partner, hero_name, stand, look)
     choice_menu = ground_scene_actions(
         act2.get("choice_menu"),
         targets=targets,
@@ -322,19 +321,25 @@ def _ground_plan(
         hero_name=hero_name,
     )
     if len(say_options) < 2:
-        raise ValueError(
-            "Planner needs 2 or 3 say_options on the important talk: kind, curious, and unkind. "
-            "The unkind reply gets a gentle sad reaction, then the hero can try again."
-        )
+        say_options = _default_say(partner, hero_name)
     title = _clean(data.get("title"), 80)
     banned = load_catalog()["style"]["titles"]
     if not title or title.lower() in banned:
-        raise ValueError("Planner title is missing or copies a library episode. Write a new title.")
-    reflection = _not_copied(data.get("reflection_question"), "reflections", "Planner reflection_question")
-    parent_note = _not_copied(data.get("parent_note"), "notes", "Planner parent_note")
+        title = _fresh_title(listener)
+    what = _clean(listener.get("what_happened"), 160)
+    reflection = _or_fresh(
+        data.get("reflection_question"),
+        "reflections",
+        f"What is the kind thing to do about this: {what}",
+    )
+    parent_note = _or_fresh(
+        data.get("parent_note"),
+        "notes",
+        f"Today's story practices {str(listener.get('value') or 'kindness').replace('_', ' ')}. {what}",
+    )
     mission = _clean(data.get("real_life_mission"), 240)
     if len(mission) < 8:
-        raise ValueError("Planner needs a real_life_mission the child can do at home today.")
+        mission = "Today, do the kind thing once and tell someone you trust."
 
     thinking = thinking_line(
         "Planner",
@@ -368,6 +373,25 @@ def _ground_plan(
         "value": listener["value"],
     }
 
+
+_ACT1_TAILS = (
+    "A warm ordinary moment shows who each person is.",
+    "Then the problem happens on screen, and the hero sees it.",
+    "Someone is hurt or sad because of what happened.",
+    "The hero notices and wonders what to do. Nothing is fixed, confessed, or forgiven.",
+)
+
+_DEFAULT_OPTION_TEXT = {
+    "kind": "I will tell the truth and help make this right.",
+    "tempting": "I will stay quiet and keep this a secret.",
+    "half": "I will help a little, but I will not say what really happened.",
+}
+
+_ENDING_FEELINGS = {
+    "kind": "Everyone feels lighter because the hero told the truth.",
+    "tempting": "The hero feels sad and learns that keeping a secret can hurt someone.",
+    "half": "Things are a little better, but someone is still waiting for the whole truth.",
+}
 
 _TEMPTING = (
     "pretend",
@@ -405,16 +429,10 @@ def _options(raw: Any, value: str) -> list[dict[str, Any]]:
                     if kind:
                         break
             rows.append({"kind": kind, "text": text})
-    rows = rows[:3]
-    if len(rows) < 3:
-        raise ValueError("Planner choice needs 3 different options: one kind, one tempting, one half-right.")
-    if len({r["kind"] for r in rows}) < 3 or any(r["kind"] not in _KINDS for r in rows):
-        rows = _fill_kinds(rows)
+    rows = _complete_option_rows(rows[:3])
     found: dict[str, dict[str, Any]] = {}
     for row in rows:
         kind = row["kind"]
-        if kind not in _KINDS or kind in found:
-            continue
         delta = 2 if kind == "kind" else (-1 if kind == "tempting" else 1)
         found[kind] = {
             "kind": kind,
@@ -422,17 +440,7 @@ def _options(raw: Any, value: str) -> list[dict[str, Any]]:
             "next": _KINDS[kind],
             "set": {value: delta},
         }
-    order = ["kind", "tempting", "half"]
-    if any(k not in found for k in order):
-        raise ValueError("Planner choice needs 3 options with kind kind, tempting, and half — different actions, not the same sentence.")
-    options = [found[k] for k in order]
-    texts = [o["text"].lower() for o in options]
-    if len(set(texts)) < 3:
-        raise ValueError("The 3 choice texts must be different.")
-    close = _choices_too_close(options)
-    if close:
-        raise ValueError(close)
-    return options
+    return [found[k] for k in ("kind", "tempting", "half")]
 
 
 def _choices_too_close(options: list[dict[str, Any]]) -> str:
@@ -535,11 +543,14 @@ def _endings(act3: Any, options: list[dict[str, Any]]) -> list[dict[str, str]]:
         if not feelings and len(title) > len(opt["kind"]) + 2:
             feelings = title
         if not feelings:
-            raise ValueError(f"Planner ending {opt['next']} must say how the characters feel.")
+            feelings = _ENDING_FEELINGS.get(opt["kind"]) or "They feel the weight of what happened."
         out.append({"id": opt["next"], "title": title, "feelings": feelings, "kind": opt["kind"]})
-    titles = [e["title"].lower() for e in out]
-    if len(set(titles)) < 3:
-        raise ValueError("The 3 endings need different titles.")
+    seen: set[str] = set()
+    for ending in out:
+        key = ending["title"].lower()
+        if key in seen:
+            ending["title"] = f"{ending['title']} ({ending['kind']})"
+        seen.add(ending["title"].lower())
     return out
 
 
@@ -648,6 +659,228 @@ def _prop_from_text(text: str, catalog: dict[str, Any]) -> str:
 
 def _clean(raw: Any, limit: int) -> str:
     return re.sub(r"\s+", " ", str(raw or "")).strip()[:limit]
+
+
+def _complete_option_rows(rows: list[dict[str, str]]) -> list[dict[str, str]]:
+    """Always return kind, tempting, and half. A missing choice must not stop the story."""
+    defaults = _DEFAULT_OPTION_TEXT
+    cleaned = [dict(row) for row in rows if row.get("text")]
+    if len(cleaned) >= 3 and (
+        len({row["kind"] for row in cleaned}) < 3 or any(row["kind"] not in _KINDS for row in cleaned)
+    ):
+        cleaned = _fill_kinds(cleaned)
+    picked: dict[str, dict[str, str]] = {}
+    for row in cleaned:
+        kind = row["kind"] if row["kind"] in _KINDS else ""
+        if not kind or kind in picked:
+            continue
+        picked[kind] = {"kind": kind, "text": row["text"]}
+    for kind, text in defaults.items():
+        picked.setdefault(kind, {"kind": kind, "text": text})
+    ordered = [dict(picked[kind]) for kind in ("kind", "tempting", "half")]
+    if not any(word in ordered[1]["text"].lower() for word in _TEMPTING):
+        ordered[1]["text"] = defaults["tempting"]
+    seen: set[str] = set()
+    for row in ordered:
+        key = row["text"].lower()
+        if key in seen:
+            row["text"] = defaults[row["kind"]]
+        seen.add(row["text"].lower())
+    probe = [{"kind": row["kind"], "text": row["text"]} for row in ordered]
+    if _choices_too_close(probe):
+        for row in ordered:
+            if row["kind"] != "kind":
+                row["text"] = defaults[row["kind"]]
+        probe = [{"kind": row["kind"], "text": row["text"]} for row in ordered]
+        if _choices_too_close(probe):
+            for row in ordered:
+                row["text"] = defaults[row["kind"]]
+    return ordered
+
+
+def _ensure_actions(
+    actions: list[dict[str, str]],
+    allowed: list[str],
+    look: list[str],
+    stand: list[str],
+) -> list[dict[str, str]]:
+    partner = allowed[0] if allowed else ""
+    pool = list(dict.fromkeys([*stand, *look]))
+    spot = pool[0] if pool else ""
+    sit = _spot_for("sit_with", "", pool)
+    extras = [
+        {
+            "lesson": "comfort",
+            "at": sit,
+            "with": partner,
+            "text": f"Sit with {partner or 'them'} and listen to how they feel.",
+        },
+        {
+            "lesson": "help",
+            "at": spot,
+            "with": partner,
+            "text": "Help with one small kind step before choosing what to do.",
+        },
+    ]
+    merged = list(actions)
+    have = {row["lesson"] for row in merged}
+    for extra in extras:
+        if extra["lesson"] in have and len(merged) >= 2:
+            continue
+        if len([row for row in merged if row["lesson"] != "talk"]) >= 1 and len(merged) >= 2:
+            break
+        merged.append(extra)
+        have.add(extra["lesson"])
+    deeds = [row for row in merged if row["lesson"] != "talk"]
+    if len(merged) < 2 or not deeds:
+        merged = extras
+    return merged[:4]
+
+
+def _default_menu(
+    partner: str,
+    hero_name: str,
+    stand: list[str],
+    look: list[str],
+) -> list[dict[str, Any]]:
+    spot = stand[0] if stand else (look[0] if look else partner)
+    return [
+        {
+            "icon": "talk",
+            "label": f"Talk with {partner}",
+            "target": partner,
+            "forward": True,
+            "returns_to_menu": False,
+            "happens": {
+                "lines": [
+                    {
+                        "speaker": partner,
+                        "text": "I am still sad. Please stay with me.",
+                        "emotion": "sad",
+                    }
+                ]
+            },
+        },
+        {
+            "icon": "look",
+            "label": "Look around first",
+            "target": spot,
+            "forward": False,
+            "returns_to_menu": True,
+            "happens": {
+                "lines": [
+                    {
+                        "speaker": hero_name,
+                        "text": "I will look around before I decide.",
+                        "emotion": "thinking",
+                    }
+                ]
+            },
+        },
+    ]
+
+
+def _default_say(partner: str, hero_name: str) -> list[dict[str, Any]]:
+    del hero_name
+    return [
+        {
+            "kind": "kind",
+            "text": "I am here with you. We can talk about it.",
+            "reaction": {"speaker": partner, "text": "Thank you for staying with me.", "emotion": "happy"},
+            "try_again": False,
+        },
+        {
+            "kind": "curious",
+            "text": "Can you tell me what happened just now?",
+            "reaction": {"speaker": partner, "text": "I will try to tell you.", "emotion": "thinking"},
+            "try_again": False,
+        },
+        {
+            "kind": "unkind",
+            "text": "That is your problem, not mine.",
+            "reaction": {"speaker": partner, "text": "That makes me feel even sadder.", "emotion": "sad"},
+            "try_again": True,
+        },
+    ]
+
+
+def _fresh_title(listener: dict[str, Any]) -> str:
+    raw = _clean(listener.get("what_happened"), 42)
+    title = " ".join(raw.split()[:6]).rstrip(".,") or "A story for today"
+    banned = load_catalog()["style"]["titles"]
+    if title.lower() in banned:
+        title = f"{title} today"
+    return title[:80]
+
+
+def _or_fresh(raw: Any, bank_key: str, fallback: str) -> str:
+    try:
+        return _not_copied(raw, bank_key, bank_key)
+    except ValueError:
+        text = _clean(fallback, 400)
+        bank = load_catalog()["style"].get(bank_key) or set()
+        if len(text) < 8 or text.lower() in bank:
+            text = f"{text} This note is for this family."
+        return text[:400]
+
+
+def _local_plan_data(listener: dict[str, Any], hero_name: str) -> dict[str, Any]:
+    """A complete outline from the parent note when the model reply cannot be used."""
+    who = [str(cid) for cid in (listener.get("who") or []) if cid]
+    partner = who[0] if who else hero_name
+    what = _clean(listener.get("what_happened"), 180) or "Something hard happened, and someone is sad."
+    hurt = _clean(listener.get("hurt_or_sad"), 180) or what
+    value = str(listener.get("value") or "kindness").replace("_", " ")
+    return {
+        "thinking": f"Planner: three acts about {value}, following the parent note.",
+        "title": _fresh_title(listener),
+        "zone": listener.get("zone") or "",
+        "cast": [
+            {
+                "id": cid,
+                "role_in_story": f"part of what happened: {what[:80]}",
+                "feeling": "worried",
+                "secret_or_reason": "",
+            }
+            for cid in who
+        ],
+        "act1": [
+            "A warm ordinary moment shows who each person is.",
+            f"Then this happens on screen: {what}",
+            f"Someone is hurt or sad: {hurt}",
+            "The hero notices and wonders what to do. Nothing is fixed, confessed, or forgiven.",
+        ],
+        "act2": {
+            "actions": [
+                {
+                    "lesson": "comfort",
+                    "with": partner,
+                    "text": f"Sit with {partner} and listen to how they feel.",
+                },
+                {
+                    "lesson": "help",
+                    "with": partner,
+                    "text": "Help with one small kind step before choosing what to do.",
+                },
+            ],
+            "choice": {
+                "prompt": "What should I do?",
+                "options": [
+                    {"kind": kind, "text": text} for kind, text in _DEFAULT_OPTION_TEXT.items()
+                ],
+            },
+        },
+        "act3": {
+            "endings": [
+                {"id": "end_kind", "title": "The kind truth", "feelings": _ENDING_FEELINGS["kind"]},
+                {"id": "end_tempting", "title": "The quiet secret", "feelings": _ENDING_FEELINGS["tempting"]},
+                {"id": "end_half", "title": "Only half the truth", "feelings": _ENDING_FEELINGS["half"]},
+            ]
+        },
+        "reflection_question": f"What is the kind thing to do about this: {what}",
+        "parent_note": f"Today's story practices {value}. {what}",
+        "real_life_mission": "Today, do the kind thing once and tell someone you trust.",
+    }
 
 
 def _not_copied(raw: Any, bank_key: str, label: str) -> str:

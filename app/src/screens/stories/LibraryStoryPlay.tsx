@@ -124,6 +124,7 @@ export function LibraryStoryPlayScreen() {
         return
       }
       let jobId = ''
+      let reused = false
       if (attempt === 0) {
         try {
           const saved = JSON.parse(localStorage.getItem('kanz.directorJob') || '{}') as {
@@ -131,7 +132,10 @@ export function LibraryStoryPlayScreen() {
             childId?: string
             note?: string
           }
-          if (saved.childId === childId && saved.note === note) jobId = saved.jobId || ''
+          if (saved.childId === childId && saved.note === note && saved.jobId) {
+            jobId = saved.jobId
+            reused = true
+          }
         } catch {
           jobId = ''
         }
@@ -177,6 +181,23 @@ export function LibraryStoryPlayScreen() {
           return
         }
         if (data.done) {
+          try {
+            localStorage.removeItem('kanz.directorJob')
+          } catch {
+            /* ignore */
+          }
+          // A saved job that already failed must not stick the page on the error.
+          // Start a fresh build once. A second failure still shows Try again.
+          if (reused) {
+            reused = false
+            jobId = (await postParentMessage(childId, note, hero)) || ''
+            if (!jobId) {
+              setWriter('The story writer did not answer. Check that the Kanz Agent window is open, then try again.')
+              setMode('error')
+              return
+            }
+            continue
+          }
           setWriter('The story could not be finished. Tap Try again.')
           setMode('error')
           return

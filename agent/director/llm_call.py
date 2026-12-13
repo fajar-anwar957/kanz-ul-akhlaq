@@ -14,9 +14,50 @@ def _loads(text: str) -> dict[str, Any]:
     if cleaned.startswith("```"):
         cleaned = re.sub(r"^```(?:json)?\s*", "", cleaned, flags=re.IGNORECASE)
         cleaned = re.sub(r"\s*```$", "", cleaned)
-    data = json.loads(cleaned)
+    try:
+        data = json.loads(cleaned)
+    except json.JSONDecodeError:
+        data = _extract_json(cleaned)
+    data = _as_object(data)
     if not isinstance(data, dict):
         raise ValueError("LLM JSON was not an object")
+    return data
+
+
+def _extract_json(text: str) -> Any:
+    start = text.find("{")
+    end = text.rfind("}")
+    if start >= 0 and end > start:
+        try:
+            return json.loads(text[start : end + 1])
+        except json.JSONDecodeError:
+            pass
+    start = text.find("[")
+    end = text.rfind("]")
+    if start >= 0 and end > start:
+        return json.loads(text[start : end + 1])
+    raise ValueError("LLM JSON was not an object")
+
+
+def _as_object(data: Any) -> Any:
+    """Models sometimes return a list, or one object wrapped in a list."""
+    if isinstance(data, str):
+        stripped = data.strip()
+        if stripped.startswith("{") or stripped.startswith("["):
+            try:
+                return _as_object(json.loads(stripped))
+            except json.JSONDecodeError:
+                return data
+        return data
+    if isinstance(data, list):
+        dicts = [row for row in data if isinstance(row, dict)]
+        for row in dicts:
+            if any(key in row for key in ("act1", "act2", "act3", "title", "shots", "thinking")):
+                return row
+        if len(dicts) == 1:
+            return dicts[0]
+        if dicts and all(any(key in row for key in ("kind", "text", "label")) for row in dicts):
+            return {"act2": {"choice": {"options": dicts}}}
     return data
 
 

@@ -1,0 +1,66 @@
+{
+  "version": 1,
+  "note": "Curated CC0 Poly Haven props for story episodes. File paths are relative to public/.",
+  "props": [
+    {
+      "id": "rubber_duck_toy",
+      "name": "Rubber duck",
+      "aliases": ["duck", "toy"],
+      "file": "models/polyhaven_story_props/rubber_duck_toy/rubber_duck_toy_1k.gltf",
+      "found_in": "bathroom, home, a child's room",
+      "actions": ["pick_up", "carry", "give", "place", "look"],
+      "source_url": "https://polyhaven.com/a/rubber_duck_toy",
+      "license": "CC0"
+    },
+    {
+      "id": "football",
+      "name": "Football",
+      "aliases": ["ball", "soccer ball"],
+      "file": "models/polyhaven_story_props/football/football_1k.gltf",
+      "found_in": "park, yard, school yard",
+      "actions": ["pick_up", "carry", "give", "place", "look"],
+      "source_url": "https://polyhaven.com/a/football",
+      "license": "CC0"
+    },
+    {
+      "id": "plastic_thermos",
+      "name": "Thermos flask",
+      "aliases": ["thermos", "flask", "water bottle"],
+      "file": "models/polyhaven_story_props/plastic_thermos/plastic_thermos_1k.gltf",
+      "found_in": "kitchen, home, school",
+      "actions": ["pick_up", "carry", "give", "place", "look"],
+      "source_url": "https://polyhaven.com/a/plastic_thermos",
+      "license": "CC0"
+    },
+    {
+      "id": "wooden_bowl_02",
+      "name": "Wooden fruit bowl",
+      "aliases": ["bowl", "fruit bowl"],
+      "file": "models/polyhaven_story_props/wooden_bowl_02/wooden_bowl_02_1k.gltf",
+      "found_in": "kitchen, home",
+      "actions": ["pick_up", "carry", "give", "place", "look"],
+      "source_url": "https://polyhaven.com/a/wooden_bowl_02",
+      "license": "CC0"
+    },
+    {
+      "id": "planter_pot_clay",
+      "name": "Clay flower pot",
+      "aliases": ["flower pot", "plant pot"],
+      "file": "models/polyhaven_story_props/planter_pot_clay/planter_pot_clay_1k.gltf",
+      "found_in": "garden, yard, home",
+      "actions": ["pick_up", "carry", "give", "place", "look"],
+      "source_url": "https://polyhaven.com/a/planter_pot_clay",
+      "license": "CC0"
+    },
+    {
+      "id": "food_lychee_01",
+      "name": "Lychee",
+      "aliases": ["fruit"],
+      "file": "models/polyhaven_story_props/food_lychee_01/food_lychee_01_1k.gltf",
+      "found_in": "kitchen, home, fruit bowl",
+      "actions": ["pick_up", "carry", "give", "place", "look"],
+      "source_url": "https://polyhaven.com/a/food_lychee_01",
+      "license": "CC0"
+    }
+  ]
+}
