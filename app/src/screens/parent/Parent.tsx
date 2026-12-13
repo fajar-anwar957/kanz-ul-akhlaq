@@ -11,6 +11,8 @@ import { useSession } from '../../state/session'
 import { useSettings } from '../../state/settings'
 import { useDay } from '../../state/day'
 import { useRewards } from '../../state/rewards'
+import { useLog } from '../../state/log'
+import { drawCelebrationCard } from '../../lib/celebrationCard'
 import { uid, todayKey } from '../../lib/date'
 import { loadStore } from '../../lib/dailyTasks/storage'
 import { DEFAULT_TASKS } from '../../lib/dailyTasks/types'
@@ -93,6 +95,9 @@ export function ParentScreen() {
   const [emailBusy, setEmailBusy] = useState(false)
   const [emailTone, setEmailTone] = useState<'' | 'ok' | 'bad'>('')
   const [reportNote, setReportNote] = useState('')
+  const [cardUrl, setCardUrl] = useState('')
+  const [cardBlob, setCardBlob] = useState<Blob | null>(null)
+  const [cardNote, setCardNote] = useState('')
   const [note, setNote] = useState('')
   const [sent, setSent] = useState(false)
   const [title, setTitle] = useState('')
@@ -305,6 +310,63 @@ export function ParentScreen() {
     window.open(`https://wa.me/?text=${encodeURIComponent(message)}`, '_blank', 'noopener')
   }
 
+  /** Coach picks the value that grew most and makes a card the parent can share. */
+  function pickCelebration() {
+    const ranked = [...rows].sort((a, b) => {
+      const growA = a.standing === 'growing' ? 1 : 0
+      const growB = b.standing === 'growing' ? 1 : 0
+      return growB - growA || b.score - a.score
+    })
+    return ranked[0]
+  }
+
+  async function makeCard() {
+    if (!child) return
+    const best = pickCelebration()
+    if (!best) return
+    setCardNote('Making the card...')
+    const pct = Math.round(best.score * 100)
+    const line = best.standing === 'growing'
+      ? `${child.name} has been practising ${best.label.toLowerCase()} with small good deeds at home. Well done!`
+      : `${child.name} is working on ${best.label.toLowerCase()}, one small good deed at a time.`
+    const blob = await drawCelebrationCard({ name: child.name, valueLabel: best.label, percent: pct, line })
+    if (!blob) {
+      setCardNote('The card could not be made on this device.')
+      return
+    }
+    if (cardUrl) URL.revokeObjectURL(cardUrl)
+    setCardBlob(blob)
+    setCardUrl(URL.createObjectURL(blob))
+    setCardNote('')
+    useLog.getState().add(child.id, {
+      at: new Date().toISOString(),
+      role: 'Coach',
+      text: `Made a celebration card for ${best.label} (${pct}%), the value that grew the most. Ready to share with the family.`,
+      day: todayKey(),
+    })
+  }
+
+  async function shareCard() {
+    if (!child || !cardBlob) return
+    const file = new File([cardBlob], `${child.name}-kanz-card.png`, { type: 'image/png' })
+    const text = `${child.name} is growing in good values with Kanz AI!`
+    const nav = navigator as Navigator & { canShare?: (data: ShareData) => boolean }
+    if (nav.share && nav.canShare?.({ files: [file] })) {
+      try {
+        await nav.share({ files: [file], text, title: 'Kanz AI' })
+        return
+      } catch {
+        /* cancelled */
+      }
+    }
+    const link = document.createElement('a')
+    link.href = cardUrl
+    link.download = file.name
+    link.click()
+    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener')
+    setCardNote('The card was saved. Attach it in the WhatsApp chat that just opened.')
+  }
+
   if (!open) {
     return (
       <ScreenShell tabs={false} className="parent-dash-screen parent-pin-screen">
@@ -435,6 +497,24 @@ export function ParentScreen() {
               )
             })}
           </div>
+        </Card>
+        ) : null}
+
+        {tab === 'growing' ? (
+        <Card className="pd-card">
+          <header className="pd-card-head">
+            <span className="pd-icon" aria-hidden>🎉</span>
+            <div>
+              <h3>Celebrate with the family</h3>
+              <p className="pd-lead">The Coach picks the value {child.name} grew in most and makes a card to share in the family WhatsApp group.</p>
+            </div>
+          </header>
+          {cardUrl ? <img className="pd-card-preview" src={cardUrl} alt={`Celebration card for ${child.name}`} /> : null}
+          <div className="pd-actions">
+            <Button className="pd-btn" variant={cardUrl ? 'ghost' : 'gold'} onClick={() => { void makeCard() }}>{cardUrl ? 'Make it again' : 'Make a celebration card'}</Button>
+            {cardUrl ? <Button className="pd-btn" variant="gold" onClick={() => { void shareCard() }}>{t('share_whatsapp')}</Button> : null}
+          </div>
+          {cardNote ? <p className="pd-note">{cardNote}</p> : null}
         </Card>
         ) : null}
 

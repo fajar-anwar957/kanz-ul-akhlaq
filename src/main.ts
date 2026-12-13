@@ -206,6 +206,8 @@ async function main(): Promise<void> {
     if (ev.type === 'talk') tutorial?.notify('talk')
   })
   const groundRay = new THREE.Raycaster()
+  // A camera lets sprites (markers, labels) be hit-tested without crashing.
+  groundRay.camera = new THREE.PerspectiveCamera()
   const groundNdc = new THREE.Vector2()
   input.bindLookCanvas(
     canvas,
@@ -2404,6 +2406,8 @@ const OCCLUDE_NAME =
 const occludePrev = new WeakMap<THREE.Material, { transparent: boolean; opacity: number; depthWrite: boolean }>()
 const occludeActive = new Set<THREE.Material>()
 const occludeRay = new THREE.Raycaster()
+// A camera lets sprites (markers, labels) be hit-tested without crashing.
+occludeRay.camera = new THREE.PerspectiveCamera()
 // Sprites crash a raycast that has no camera, so give it one.
 occludeRay.camera = new THREE.PerspectiveCamera()
 const occludeDir = new THREE.Vector3()

@@ -358,7 +358,7 @@
   "room_lead": "Make your room cosy and your own.",
   "games": "Games",
   "email_parent": "Daily email to parents",
-  "email_lead": "Every evening Kanz AI emails a short report about {name}, with the weekly PDF attached. One tap lets you tell Zuzu how the day went.",
+  "email_lead": "Every evening Kanz AI emails a short report about {name}, with the weekly PDF attached. One tap lets you tell Zuzu how the day went. It also puts tomorrow's family mission in your calendar.",
   "email_placeholder": "Your email address",
   "email_consent": "I agree to get Kanz AI emails about my child.",
   "email_save": "Save email",
