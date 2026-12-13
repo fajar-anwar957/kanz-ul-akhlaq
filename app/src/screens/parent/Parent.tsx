@@ -18,7 +18,7 @@ import { uid, todayKey } from '../../lib/date'
 import { loadStore } from '../../lib/dailyTasks/storage'
 import { DEFAULT_TASKS } from '../../lib/dailyTasks/types'
 import { addCustomMission, completeMission, plansThisWeek, runDemo, tellAgent } from '../../logic/engine'
-import { fetchChannels, fetchReport, fetchReportPdf, postEmailContact, postEmailDisconnect, postEmailTest, postEmailToday, postTelegramDisconnect, postTelegramLink, postWhatsAppContact, type EmailSendResult } from '../../agent/client'
+import { fetchChannels, fetchReport, fetchReportPdf, postEmailContact, postEmailDisconnect, postEmailTest, postEmailToday, postWhatsAppContact, type EmailSendResult } from '../../agent/client'
 import { timezoneForCity } from '../../agent/planContext'
 import { VALUES, type AgeGroup, type Hero, type Lang, type ValueId } from '../../types'
 
@@ -86,9 +86,6 @@ export function ParentScreen() {
   const [waConsent, setWaConsent] = useState(false)
   const [waNote, setWaNote] = useState('')
   const [waDry, setWaDry] = useState(true)
-  const [tgConsent, setTgConsent] = useState(false)
-  const [tgConnected, setTgConnected] = useState(false)
-  const [tgNote, setTgNote] = useState('')
   const [emailAddress, setEmailAddress] = useState('')
   const [emailConsent, setEmailConsent] = useState(false)
   const [emailConnected, setEmailConnected] = useState(false)
@@ -122,9 +119,7 @@ export function ParentScreen() {
       void fetchChannels(child.id).then((status) => {
         if (stop || !status) return
         setWaDry(status.whatsapp_dry_run !== false)
-        setTgConnected(status.telegram_connected === true)
         setEmailConnected(status.email_connected === true)
-        if (status.telegram_connected) setTgNote(t('telegram_done'))
       })
     }
     loadChannels()
@@ -217,29 +212,6 @@ export function ParentScreen() {
     if (!child || !waConsent) return
     const ok = await postWhatsAppContact(child.id, waNumber.trim(), true)
     setWaNote(ok ? t('whatsapp_saved') : t('whatsapp_failed'))
-  }
-
-  async function connectTelegram() {
-    if (!child || !tgConsent) return
-    const result = await postTelegramLink(child.id, true)
-    if (!result.ok || !result.url) {
-      setTgNote(t('telegram_failed'))
-      return
-    }
-    window.open(result.url, '_blank', 'noopener,noreferrer')
-    setTgNote(t('telegram_opening'))
-  }
-
-  async function disconnectTelegram() {
-    if (!child) return
-    const ok = await postTelegramDisconnect(child.id)
-    if (!ok) {
-      setTgNote(t('telegram_failed'))
-      return
-    }
-    setTgConnected(false)
-    setTgConsent(false)
-    setTgNote('')
   }
 
   async function saveEmail() {
@@ -692,32 +664,12 @@ export function ParentScreen() {
             <header className="pd-card-head">
               <span className="pd-icon" aria-hidden>📱</span>
               <div>
-                <h3>Other ways to reach parents</h3>
-                <p className="pd-lead">Built in, and switched on when they are available.</p>
+                <h3>WhatsApp</h3>
+                <p className="pd-lead">Parent notes on WhatsApp switch on once the business account is verified.</p>
               </div>
             </header>
             <div className="pd-channel">
-              <strong>{t('telegram_parent')}</strong>
-              {settings.city === 'dubai' || settings.city === 'abu_dhabi' ? (
-                tgConnected ? (
-                  <div className="pd-channel-end">
-                    <span className="pd-pill on">{t('telegram_connected')}</span>
-                    <button type="button" className="pd-link" onClick={() => { void disconnectTelegram() }}>{t('telegram_disconnect')}</button>
-                  </div>
-                ) : (
-                  <div className="pd-channel-end">
-                    <label className="pd-check">
-                      <input type="checkbox" checked={tgConsent} onChange={(event) => setTgConsent(event.target.checked)} />
-                      <span>{t('telegram_consent')}</span>
-                    </label>
-                    <Button className="pd-btn pd-btn-small" disabled={!tgConsent} onClick={() => { void connectTelegram() }}>{t('telegram_connect')}</Button>
-                  </div>
-                )
-              ) : <span className="pd-pill off">{t('telegram_pakistan')}</span>}
-            </div>
-            {tgNote && (settings.city === 'dubai' || settings.city === 'abu_dhabi') ? <p className="pd-note">{tgNote}</p> : null}
-            <div className="pd-channel">
-              <strong>{t('whatsapp_parent')}</strong>
+              <strong>Daily parent notes</strong>
               {waDry ? <span className="pd-pill wait">{t('whatsapp_coming_soon')}</span> : (
                 <div className="pd-channel-end">
                   <input className="field" inputMode="tel" autoComplete="tel" placeholder={t('whatsapp_placeholder')} value={waNumber} onChange={(event) => setWaNumber(event.target.value)} />

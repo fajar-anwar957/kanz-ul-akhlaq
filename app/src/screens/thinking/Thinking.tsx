@@ -10,7 +10,7 @@ import { fetchLog } from '../../agent/client'
 import type { LogItem, Role } from '../../types'
 import { EMPTY_ARRAY } from '../../lib/empty'
 
-const ROLES: Role[] = ['Planner', 'Storyteller', 'Checker', 'Coach', 'Guardian', 'Tools', 'Memory', 'WhatsApp', 'Telegram', 'Feedback']
+const ROLES: Role[] = ['Planner', 'Storyteller', 'Checker', 'Coach', 'Guardian', 'Tools', 'Memory', 'WhatsApp', 'Feedback']
 
 function asRole(value: string): Role {
   return ROLES.includes(value as Role) ? (value as Role) : 'Coach'
