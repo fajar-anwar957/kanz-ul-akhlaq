@@ -1545,7 +1545,15 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
   /** Top of the desk under (x, z). Falls back to a classroom desktop height. */
   function desktopY(x: number, z: number, floorY: number, skip: THREE.Object3D): number {
     const ray = new THREE.Raycaster(new THREE.Vector3(x, floorY + 2.4, z), new THREE.Vector3(0, -1, 0), 0, 3)
-    const hits = ray.intersectObjects(deps.scene.children, true)
+    // Sprites (the glowing pencil marker) need a camera to be hit-tested; without one
+    // three.js throws and the whole story stops right after "Let's go".
+    ray.camera = deps.camera.camera
+    let hits: THREE.Intersection[] = []
+    try {
+      hits = ray.intersectObjects(deps.scene.children, true)
+    } catch {
+      return floorY + 0.74
+    }
     for (const hit of hits) {
       let node: THREE.Object3D | null = hit.object
       let blocked = false

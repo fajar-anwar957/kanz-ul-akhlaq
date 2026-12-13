@@ -207,7 +207,7 @@ def _digest(child: dict[str, Any], today: date) -> dict[str, str]:
     minutes = int(day.get("screen_minutes") or 0)
     coach = echo_safe or f"{name} had a gentle day. One kind step is enough."
     # Fixed lines written by the app only need the fast rules.
-    tip = guard_text("Tomorrow, one small honest moment with the family is enough.", "coach", child, use_model=False)
+    tip = guard_text("One small honest moment with the family is enough.", "coach", child, use_model=False)
     greeting = guard_text(f"Assalamu alaikum! Here is {name}'s day.", "line", child, use_model=False)
     subject = guard_text(f"Kanz AI: {name}'s day, {_pretty(today)}", "line", child, use_model=False)
     button = guard_text(f"Tell Zuzu how {name} did today", "line", child, use_model=False)
@@ -249,8 +249,29 @@ def _bars(child: dict[str, Any], today: str) -> str:
     return "".join(chunks)
 
 
-def render_email(child: dict[str, Any], today: date) -> dict[str, str]:
+def _family_block(family: dict[str, Any] | None) -> tuple[str, str]:
+    """HTML card and plain text for tomorrow's family mission, with calendar links."""
+    if not family:
+        return "", ""
+    title = html.escape(str(family.get("title") or "Family time"))
+    icon = html.escape(str(family.get("icon") or ""))
+    when = html.escape(str(family.get("when") or ""))
+    link = html.escape(str(family.get("google") or ""))
+    card = f"""
+    <div style="background:#fff0ea;border:3px solid #1f3a8a;border-radius:18px;padding:14px;margin:10px 0">
+      <strong>Tomorrow's family mission</strong>
+      <p style="margin:6px 0 0;font-size:17px;font-weight:800;color:#1f3a8a">{icon} {title}</p>
+      <p style="margin:4px 0 10px">{when} · 30 minutes, all together</p>
+      <a href="{link}" style="display:inline-block;background:#c45c26;color:#fff;text-decoration:none;font-weight:800;padding:11px 18px;border-radius:999px">Add to Google Calendar</a>
+      <p style="margin:8px 0 0;font-size:12px">A calendar invite (invite.ics) is attached too, for iPhone and Outlook.</p>
+    </div>"""
+    plain = f"Tomorrow's family mission: {family.get('title')} ({family.get('when')}). Add to Google Calendar: {family.get('google')}"
+    return card, plain
+
+
+def render_email(child: dict[str, Any], today: date, family: dict[str, Any] | None = None) -> dict[str, str]:
     parts = _digest(child, today)
+    family_html, family_plain = _family_block(family)
     plain = "\n".join(
         [
             parts["greeting"],
@@ -263,6 +284,7 @@ def render_email(child: dict[str, Any], today: date) -> dict[str, str]:
             "",
             parts["coach"],
             f"Tomorrow: {parts['tip']}",
+            family_plain,
             "",
             f"{parts['button']}: {parts['link']}",
             "",
@@ -291,6 +313,7 @@ def render_email(child: dict[str, Any], today: date) -> dict[str, str]:
       <p style="margin:0">{html.escape(parts['coach'])}</p>
       <p style="margin:8px 0 0"><strong>Tomorrow: </strong>{html.escape(parts['tip'])}</p>
     </div>
+    {family_html}
     <p style="text-align:center;margin:18px 0">
       <a href="{html.escape(parts['link'])}" style="display:inline-block;background:#1f3a8a;color:#fff;text-decoration:none;font-weight:800;padding:14px 22px;border-radius:999px">{html.escape(parts['button'])}</a>
     </p>
@@ -312,6 +335,10 @@ def _outbox_write(record: dict[str, Any], html_body: str) -> None:
     (OUTBOX / html_name).write_text(html_body, encoding="utf-8")
     record = dict(record)
     record["html_file"] = html_name
+    invite = record.pop("_invite", None)
+    if invite:
+        (OUTBOX / f"{stamp}.ics").write_bytes(invite)
+        record["invite_file"] = f"{stamp}.ics"
     (OUTBOX / f"{stamp}.json").write_text(json.dumps(record, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 
@@ -324,6 +351,7 @@ def deliver(
     *,
     pdf: bytes | None = None,
     filename: str = "kanz-week.pdf",
+    invite: bytes | None = None,
 ) -> dict[str, Any]:
     """Send one email, or file it when dry-run or the Gmail settings are missing."""
     record = {
@@ -333,7 +361,9 @@ def deliver(
         "text": plain,
         "pdf_bytes": len(pdf or b""),
         "filename": filename if pdf else "",
+        "invite_bytes": len(invite or b""),
         "child_id": (child or {}).get("child_id") or "",
+        "_invite": invite or None,
     }
     if dry_run():
         try:
@@ -359,6 +389,14 @@ def deliver(
     message.add_alternative(html_body, subtype="html")
     if pdf and pdf.startswith(b"%PDF"):
         message.add_attachment(pdf, maintype="application", subtype="pdf", filename=filename)
+    if invite:
+        method = "REQUEST" if b"METHOD:REQUEST" in invite else "PUBLISH"
+        message.add_attachment(
+            invite.decode("utf-8"),
+            subtype="calendar",
+            filename="invite.ics",
+            params={"method": method},
+        )
     try:
         with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=20) as smtp:
             smtp.login(address, password)
@@ -384,8 +422,10 @@ def send_today(child: dict[str, Any], when: datetime | None = None, *, kind: str
     local = when or datetime.now(ZoneInfo(_zone(child)))
     if local.tzinfo is None:
         local = local.replace(tzinfo=ZoneInfo(_zone(child)))
-    today = local.astimezone(ZoneInfo(_zone(child))).date()
-    rendered = render_email(child, today)
+    zone = _zone(child)
+    today = local.astimezone(ZoneInfo(zone)).date()
+    family, invite = _family_mission(child, today + timedelta(days=1), zone, target)
+    rendered = render_email(child, today, family)
     pdf = _report_pdf(child)
     result = deliver(
         target,
@@ -395,7 +435,18 @@ def send_today(child: dict[str, Any], when: datetime | None = None, *, kind: str
         child,
         pdf=pdf or None,
         filename="kanz-week.pdf",
+        invite=invite,
     )
+    if result.get("ok") and family:
+        append_log(
+            child,
+            "Planner",
+            f"Put tomorrow's family mission in the parent's calendar: {family['title']} at {family['when']}. {family['reason']}",
+        )
+        try:
+            save_child(child)
+        except Exception:
+            pass
     if result.get("ok") and child.get("feedback_echo"):
         child["feedback_echo"] = ""
         try:
@@ -403,6 +454,27 @@ def send_today(child: dict[str, Any], when: datetime | None = None, *, kind: str
         except Exception:
             pass
     return result
+
+
+def _family_mission(child: dict[str, Any], day: date, zone: str, parent: str) -> tuple[dict[str, Any] | None, bytes | None]:
+    """Planner: pick tomorrow's family mission, a time, and build the calendar invite."""
+    try:
+        from channels.calendar_invite import google_link, ics_invite, pick_family_mission, pretty_time
+
+        mission = pick_family_mission(child, day)
+        if not mission:
+            return None, None
+        mission = dict(mission)
+        mission["title"] = guard_text(str(mission.get("title") or ""), "mission", child, use_model=False)
+        name = _first_name(child)
+        weekday = day.strftime("%A")
+        mission["when"] = f"{weekday} {pretty_time(mission['at'])}"
+        mission["google"] = google_link(mission, day, zone, name)
+        sender = (os.getenv("GMAIL_ADDRESS") or "").strip()
+        invite = ics_invite(mission, day, zone, name, organizer=sender, attendee=parent)
+        return mission, invite
+    except Exception:
+        return None, None
 
 
 def _report_pdf(child: dict[str, Any]) -> bytes:

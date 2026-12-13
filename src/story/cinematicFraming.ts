@@ -14,6 +14,8 @@ function easeInOutCubic(t: number): number {
 }
 
 const fadeRay = new THREE.Raycaster()
+// A camera lets sprites (markers, labels) be hit-tested without crashing.
+fadeRay.camera = new THREE.PerspectiveCamera()
 // Sprites (name labels, icons) crash a raycast that has no camera, so give it one.
 const fadeRayCam = new THREE.PerspectiveCamera()
 fadeRay.camera = fadeRayCam
