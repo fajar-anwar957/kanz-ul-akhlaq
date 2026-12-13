@@ -15,7 +15,7 @@ import { uid, todayKey } from '../../lib/date'
 import { loadStore } from '../../lib/dailyTasks/storage'
 import { DEFAULT_TASKS } from '../../lib/dailyTasks/types'
 import { addCustomMission, completeMission, plansThisWeek, runDemo, tellAgent } from '../../logic/engine'
-import { fetchChannels, fetchReport, fetchReportPdf, postEmailContact, postEmailDisconnect, postEmailTest, postEmailToday, postTelegramDisconnect, postTelegramLink, postWhatsAppContact } from '../../agent/client'
+import { fetchChannels, fetchReport, fetchReportPdf, postEmailContact, postEmailDisconnect, postEmailTest, postEmailToday, postTelegramDisconnect, postTelegramLink, postWhatsAppContact, type EmailSendResult } from '../../agent/client'
 import { timezoneForCity } from '../../agent/planContext'
 import { VALUES, type AgeGroup, type Hero, type Lang, type ValueId } from '../../types'
 
@@ -33,7 +33,7 @@ const STANDING_LABEL: Record<ValueStanding, string> = {
   practice: 'Needs practice',
 }
 
-type DashTab = 'growing' | 'today' | 'practice' | 'tools'
+type DashTab = 'growing' | 'today' | 'practice' | 'reports' | 'settings'
 
 const STORY_FOR_PARENTS: Record<string, string> = {
   'The Missing Pencil': 'At school, Shamma loses the new pencil her teacher gave her. {name} helps look, and it turns up in Bilal\'s bag. Bilal had borrowed it to sharpen it as a surprise, then forgot to give it back. The story is about telling the truth without embarrassing a friend.',
@@ -90,6 +90,9 @@ export function ParentScreen() {
   const [emailConsent, setEmailConsent] = useState(false)
   const [emailConnected, setEmailConnected] = useState(false)
   const [emailNote, setEmailNote] = useState('')
+  const [emailBusy, setEmailBusy] = useState(false)
+  const [emailTone, setEmailTone] = useState<'' | 'ok' | 'bad'>('')
+  const [reportNote, setReportNote] = useState('')
   const [note, setNote] = useState('')
   const [sent, setSent] = useState(false)
   const [title, setTitle] = useState('')
@@ -224,6 +227,7 @@ export function ParentScreen() {
     if (!child || !emailConsent) return
     const ok = await postEmailContact(child.id, emailAddress.trim(), true, timezoneForCity(settings.city))
     setEmailNote(ok ? t('email_saved') : t('email_failed'))
+    setEmailTone(ok ? 'ok' : 'bad')
     if (ok) setEmailConnected(true)
   }
 
@@ -239,25 +243,33 @@ export function ParentScreen() {
     setEmailNote('')
   }
 
-  async function sendTestEmail() {
-    if (!child) return
-    const ok = await postEmailTest(child.id)
-    setEmailNote(ok ? t('email_sent') : t('email_failed'))
+  function emailMessage(result: EmailSendResult): string {
+    if (result.ok) return result.dryRun ? t('email_dry') : t('email_sent')
+    if (result.error === 'login') return t('email_failed_login')
+    if (result.error === 'network') return t('email_failed_network')
+    if (result.error === 'no_email') return t('email_failed_none')
+    return t('email_failed')
   }
 
-  async function sendTodayEmail() {
-    if (!child) return
-    const ok = await postEmailToday(child.id)
-    setEmailNote(ok ? t('email_sent') : t('email_failed'))
+  async function sendEmail(kind: 'test' | 'today') {
+    if (!child || emailBusy) return
+    setEmailBusy(true)
+    setEmailTone('')
+    setEmailNote(t('email_sending'))
+    const result = kind === 'test' ? await postEmailTest(child.id) : await postEmailToday(child.id)
+    setEmailBusy(false)
+    setEmailTone(result.ok ? (result.dryRun ? '' : 'ok') : 'bad')
+    setEmailNote(emailMessage(result))
   }
 
   async function downloadPdf() {
     if (!child) return
     const blob = await fetchReportPdf(child.id)
     if (!blob) {
-      setWaNote(t('report_failed'))
+      setReportNote(t('report_failed'))
       return
     }
+    setReportNote('')
     const url = URL.createObjectURL(blob)
     const link = document.createElement('a')
     link.href = url
@@ -322,7 +334,8 @@ export function ParentScreen() {
     { id: 'today', label: 'Today' },
     { id: 'growing', label: 'Growing' },
     { id: 'practice', label: 'Practice' },
-    { id: 'tools', label: 'Tools' },
+    { id: 'reports', label: 'Reports and messages' },
+    { id: 'settings', label: 'Settings' },
   ]
 
   return (
@@ -448,6 +461,24 @@ export function ParentScreen() {
         </Card>
         ) : null}
 
+        {tab === 'today' ? (
+        <Card className="pd-card">
+          <header className="pd-card-head">
+            <span className="pd-icon" aria-hidden>🧺</span>
+            <div>
+              <h3>{t('together')}</h3>
+              <p className="pd-lead">A mission the whole family does together. Tick it when it is done.</p>
+            </div>
+          </header>
+          {plan?.together ? (
+            <div className="pd-row">
+              <p className="pd-strong">{plan.together.icon} {plan.together.title}</p>
+              <Button className="pd-btn" onClick={() => void completeMission(plan.together!.id, 'proud', undefined, true)}>{t('parent_tick')}</Button>
+            </div>
+          ) : <p>{t('empty_missions')}</p>}
+        </Card>
+        ) : null}
+
         {tab === 'practice' ? (
         <Card>
           <h3>Values that need practice</h3>
@@ -478,137 +509,257 @@ export function ParentScreen() {
         </Card>
         ) : null}
 
-        {tab === 'tools' ? (
-        <div className="parent-more">
-          <Card>
-            <h3>{t('together')}</h3>
-            {plan?.together ? (
-              <>
-                <p>{plan.together.icon} {plan.together.title}</p>
-                <Button onClick={() => void completeMission(plan.together!.id, 'proud', undefined, true)}>{t('parent_tick')}</Button>
-              </>
-            ) : <p>{t('empty_missions')}</p>}
-          </Card>
-          <Card>
-            <h3>{t('custom_mission')}</h3>
+        {tab === 'practice' ? (
+        <div className="pd-grid">
+          <Card className="pd-card">
+            <header className="pd-card-head">
+              <span className="pd-icon" aria-hidden>✏️</span>
+              <div>
+                <h3>{t('custom_mission')}</h3>
+                <p className="pd-lead">Add your own good deed. It joins {child.name}&apos;s missions.</p>
+              </div>
+            </header>
             <input className="field" value={title} placeholder={t('custom_title')} onChange={(event) => setTitle(event.target.value)} />
             <select className="field" value={value} onChange={(event) => setValue(event.target.value)}>
               {VALUES.map((item) => <option key={item} value={item}>{t(`val_${item}`)}</option>)}
             </select>
-            <Button onClick={() => { addCustomMission(title, value); setTitle('') }}>{t('add')}</Button>
+            <Button className="pd-btn" disabled={!title.trim()} onClick={() => { addCustomMission(title, value); setTitle('') }}>{t('add')}</Button>
           </Card>
-          <Card>
-            <h3>{t('tell_agent')}</h3>
+          <Card className="pd-card">
+            <header className="pd-card-head">
+              <span className="pd-icon" aria-hidden>💬</span>
+              <div>
+                <h3>{t('tell_agent')}</h3>
+                <p className="pd-lead">Tell the agents anything about {child.name}. They read it before planning.</p>
+              </div>
+            </header>
             <textarea className="field" value={note} placeholder={t('tell_placeholder')} onChange={(event) => setNote(event.target.value)} />
-            <Button onClick={() => { void tellAgent(note); setSent(true); setNote('') }}>{t('save')}</Button>
-            {sent ? <p>{t('tell_sent')}</p> : null}
+            <Button className="pd-btn" disabled={!note.trim()} onClick={() => { void tellAgent(note); setSent(true); setNote('') }}>{t('save')}</Button>
+            {sent ? <p className="pd-note ok">{t('tell_sent')}</p> : null}
           </Card>
-          <Card>
-            <h3>{t('real_rewards')}</h3>
-            {rewards.map((reward) => (
-              <p key={reward.id}>{reward.title} · {reward.cost} {bag?.redeemed?.includes(reward.id) ? t('redeemed') : ''}</p>
-            ))}
-            <input className="field" value={rewardTitle} onChange={(event) => setRewardTitle(event.target.value)} />
-            <input className="field" inputMode="numeric" value={rewardCost} onChange={(event) => setRewardCost(Number(event.target.value) || 0)} />
-            <Button onClick={() => useSettings.getState().setRewards([...rewards, { id: uid('reward'), title: rewardTitle, cost: rewardCost }])}>{t('add')}</Button>
-            <Button variant="gold" onClick={() => {
-              const reward = rewards[0]
-              if (!reward || !bag || bag.coins < reward.cost || bag.redeemed?.includes(reward.id)) return
-              useRewards.getState().write(activeId, { ...bag, coins: bag.coins - reward.cost, redeemed: [...bag.redeemed, reward.id] })
-            }}>{t('redeem')}</Button>
-          </Card>
-          <Card>
-            <h3>{t('weekly_report')}</h3>
-            <div className="row">
-              <Button onClick={() => { void downloadPdf() }}>{t('download_report')}</Button>
-              <Button variant="ghost" onClick={() => { void sharePdf() }}>{t('share_whatsapp')}</Button>
+        </div>
+        ) : null}
+
+        {tab === 'reports' ? (
+        <div className="pd-grid">
+          <Card className="pd-card">
+            <header className="pd-card-head">
+              <span className="pd-icon" aria-hidden>📄</span>
+              <div>
+                <h3>{t('weekly_report')}</h3>
+                <p className="pd-lead">A one-page PDF of {child.name}&apos;s week: values, missions, stories, prayers and screen time.</p>
+              </div>
+            </header>
+            <div className="pd-actions">
+              <Button className="pd-btn" onClick={() => { void downloadPdf() }}>{t('download_report')}</Button>
+              <Button className="pd-btn" variant="ghost" onClick={() => { void sharePdf() }}>{t('share_whatsapp')}</Button>
             </div>
-            <h3>{t('email_parent')}</h3>
+            {reportNote ? <p className="pd-note bad">{reportNote}</p> : null}
+          </Card>
+
+          <Card className="pd-card">
+            <header className="pd-card-head">
+              <span className="pd-icon" aria-hidden>✉️</span>
+              <div>
+                <h3>{t('email_parent')}</h3>
+                <span className={`pd-pill ${emailConnected ? 'on' : 'off'}`}>{emailConnected ? t('email_connected') : t('email_not_connected')}</span>
+                <p className="pd-lead">{t('email_lead', { name: child.name })}</p>
+              </div>
+            </header>
             {emailConnected ? (
               <>
-                <p>{t('email_connected')}</p>
-                <div className="row">
-                  <Button onClick={() => { void sendTestEmail() }}>{t('email_test')}</Button>
-                  <Button variant="gold" onClick={() => { void sendTodayEmail() }}>{t('email_today')}</Button>
+                <div className="pd-actions">
+                  <Button className="pd-btn" variant="gold" disabled={emailBusy} onClick={() => { void sendEmail('today') }}>{t('email_today')}</Button>
+                  <Button className="pd-btn" variant="ghost" disabled={emailBusy} onClick={() => { void sendEmail('test') }}>{t('email_test')}</Button>
                 </div>
-                <Button variant="ghost" onClick={() => { void disconnectEmail() }}>{t('email_disconnect')}</Button>
+                <button type="button" className="pd-link" onClick={() => { void disconnectEmail() }}>{t('email_disconnect')}</button>
               </>
             ) : (
               <>
                 <input className="field" type="email" autoComplete="email" inputMode="email" placeholder={t('email_placeholder')} value={emailAddress} onChange={(event) => setEmailAddress(event.target.value)} />
-                <label className="tiny">
-                  <input type="checkbox" checked={emailConsent} onChange={(event) => setEmailConsent(event.target.checked)} /> {t('email_consent')}
+                <label className="pd-check">
+                  <input type="checkbox" checked={emailConsent} onChange={(event) => setEmailConsent(event.target.checked)} />
+                  <span>{t('email_consent')}</span>
                 </label>
-                <Button disabled={!emailConsent || !emailAddress.includes('@')} onClick={() => { void saveEmail() }}>{t('email_save')}</Button>
+                <Button className="pd-btn" disabled={!emailConsent || !emailAddress.includes('@')} onClick={() => { void saveEmail() }}>{t('email_save')}</Button>
               </>
             )}
-            {emailNote ? <p className="tiny">{emailNote}</p> : null}
-            <h3>{t('telegram_parent')}</h3>
-            {settings.city === 'dubai' || settings.city === 'abu_dhabi' ? (
-              tgConnected ? (
-                <>
-                  <p>{t('telegram_connected')}</p>
-                  <Button variant="ghost" onClick={() => { void disconnectTelegram() }}>{t('telegram_disconnect')}</Button>
-                </>
-              ) : (
-                <>
-                  <label className="tiny">
-                    <input type="checkbox" checked={tgConsent} onChange={(event) => setTgConsent(event.target.checked)} /> {t('telegram_consent')}
-                  </label>
-                  <Button disabled={!tgConsent} onClick={() => { void connectTelegram() }}>{t('telegram_connect')}</Button>
-                </>
-              )
-            ) : <p>{t('telegram_pakistan')}</p>}
-            {tgNote && (settings.city === 'dubai' || settings.city === 'abu_dhabi') ? <p className="tiny">{tgNote}</p> : null}
-            <h3>{t('whatsapp_parent')}</h3>
-            {waDry ? <p>{t('whatsapp_coming_soon')}</p> : (
-              <>
-                <input className="field" inputMode="tel" autoComplete="tel" placeholder={t('whatsapp_placeholder')} value={waNumber} onChange={(event) => setWaNumber(event.target.value)} />
-                <label className="tiny">
-                  <input type="checkbox" checked={waConsent} onChange={(event) => setWaConsent(event.target.checked)} /> {t('whatsapp_consent')}
-                </label>
-                <Button disabled={!waConsent || waNumber.trim().length < 8} onClick={() => { void saveWhatsApp() }}>{t('whatsapp_save')}</Button>
-              </>
-            )}
-            {waNote ? <p className="tiny">{waNote}</p> : null}
-            <Button variant={settings.gamesOn ? 'gold' : 'ghost'} onClick={() => useSettings.getState().setGamesOn(!settings.gamesOn)}>{t('games_toggle')}</Button>
-            <label className="tiny" htmlFor="screen-limit">{t('screen_time')}</label>
-            <select
-              id="screen-limit"
-              className="field"
-              value={[0, 20, 30, 45, 60, 90].includes(settings.screenLimitMin) ? settings.screenLimitMin : 0}
-              onChange={(event) => useSettings.getState().setScreenLimit(Number(event.target.value) || 0)}
-            >
-              <option value={0}>{t('screen_off')}</option>
-              <option value={20}>{t('screen_minutes', { n: 20 })}</option>
-              <option value={30}>{t('screen_minutes', { n: 30 })}</option>
-              <option value={45}>{t('screen_minutes', { n: 45 })}</option>
-              <option value={60}>{t('screen_minutes', { n: 60 })}</option>
-              <option value={90}>{t('screen_minutes', { n: 90 })}</option>
-            </select>
-            <p className="tiny">{t('screen_used', { n: Math.floor(settings.screenUsedSec / 60) })}</p>
-            <Button variant={settings.notifications ? 'gold' : 'ghost'} onClick={() => {
-              const next = !settings.notifications
-              useSettings.getState().setNotifications(next)
-              if (next && typeof Notification !== 'undefined') void Notification.requestPermission()
-            }}>{t('notifications')}</Button>
+            {emailNote ? <p className={`pd-note ${emailTone}`} role="status">{emailNote}</p> : null}
           </Card>
-          <div className="row">
-            {(['en', 'ur', 'roman'] as Lang[]).map((code) => (
-              <Button key={code} variant={lang === code ? 'gold' : 'ghost'} onClick={() => { useProfile.getState().setLanguage(code); applyLang(code) }}>{t(`lang_${code}`)}</Button>
-            ))}
-          </div>
-          <Card>
-            <h3>{t('add_child')}</h3>
-            <input className="field" value={childName} placeholder={t('name_placeholder')} onChange={(event) => setChildName(event.target.value)} />
-            <div className="grid-2">
-              <Button variant={hero === 'yusuf' ? 'gold' : 'ghost'} onClick={() => setHero('yusuf')}>{t('boy')}</Button>
-              <Button variant={hero === 'mariyam' ? 'gold' : 'ghost'} onClick={() => setHero('mariyam')}>{t('girl')}</Button>
+
+          <Card className="pd-card">
+            <header className="pd-card-head">
+              <span className="pd-icon" aria-hidden>📱</span>
+              <div>
+                <h3>Other ways to reach parents</h3>
+                <p className="pd-lead">Built in, and switched on when they are available.</p>
+              </div>
+            </header>
+            <div className="pd-channel">
+              <strong>{t('telegram_parent')}</strong>
+              {settings.city === 'dubai' || settings.city === 'abu_dhabi' ? (
+                tgConnected ? (
+                  <div className="pd-channel-end">
+                    <span className="pd-pill on">{t('telegram_connected')}</span>
+                    <button type="button" className="pd-link" onClick={() => { void disconnectTelegram() }}>{t('telegram_disconnect')}</button>
+                  </div>
+                ) : (
+                  <div className="pd-channel-end">
+                    <label className="pd-check">
+                      <input type="checkbox" checked={tgConsent} onChange={(event) => setTgConsent(event.target.checked)} />
+                      <span>{t('telegram_consent')}</span>
+                    </label>
+                    <Button className="pd-btn pd-btn-small" disabled={!tgConsent} onClick={() => { void connectTelegram() }}>{t('telegram_connect')}</Button>
+                  </div>
+                )
+              ) : <span className="pd-pill off">{t('telegram_pakistan')}</span>}
+            </div>
+            {tgNote && (settings.city === 'dubai' || settings.city === 'abu_dhabi') ? <p className="pd-note">{tgNote}</p> : null}
+            <div className="pd-channel">
+              <strong>{t('whatsapp_parent')}</strong>
+              {waDry ? <span className="pd-pill wait">{t('whatsapp_coming_soon')}</span> : (
+                <div className="pd-channel-end">
+                  <input className="field" inputMode="tel" autoComplete="tel" placeholder={t('whatsapp_placeholder')} value={waNumber} onChange={(event) => setWaNumber(event.target.value)} />
+                  <label className="pd-check">
+                    <input type="checkbox" checked={waConsent} onChange={(event) => setWaConsent(event.target.checked)} />
+                    <span>{t('whatsapp_consent')}</span>
+                  </label>
+                  <Button className="pd-btn pd-btn-small" disabled={!waConsent || waNumber.trim().length < 8} onClick={() => { void saveWhatsApp() }}>{t('whatsapp_save')}</Button>
+                </div>
+              )}
+            </div>
+            {waNote ? <p className="pd-note">{waNote}</p> : null}
+          </Card>
+        </div>
+        ) : null}
+
+        {tab === 'settings' ? (
+        <div className="pd-grid">
+          <Card className="pd-card pd-card-wide">
+            <header className="pd-card-head">
+              <span className="pd-icon" aria-hidden>⏱️</span>
+              <div>
+                <h3>{t('screen_time')}</h3>
+                <p className="pd-lead">Choose a daily limit. When it is reached, Zuzu shows a calm rest screen, and only your PIN can add more time.</p>
+              </div>
+            </header>
+            <div className="pd-segment" role="radiogroup" aria-label={t('screen_time')}>
+              {[0, 20, 30, 45, 60, 90].map((minutes) => {
+                const current = [0, 20, 30, 45, 60, 90].includes(settings.screenLimitMin) ? settings.screenLimitMin : 0
+                return (
+                  <button
+                    key={minutes}
+                    type="button"
+                    role="radio"
+                    aria-checked={current === minutes}
+                    className={current === minutes ? 'on' : ''}
+                    onClick={() => useSettings.getState().setScreenLimit(minutes)}
+                  >
+                    {minutes === 0 ? t('screen_off') : t('screen_minutes', { n: minutes })}
+                  </button>
+                )
+              })}
+            </div>
+            {(() => {
+              const used = Math.floor(settings.screenUsedSec / 60)
+              const limitMin = settings.screenLimitMin
+              const pct = limitMin > 0 ? Math.min(100, Math.round((used / limitMin) * 100)) : 0
+              return (
+                <div className="pd-usage">
+                  <div className="pd-usage-top">
+                    <span>{t('screen_used', { n: used })}</span>
+                    <span>{limitMin > 0 ? `${Math.max(0, limitMin - used)} min left` : 'No limit set'}</span>
+                  </div>
+                  <div className="pd-usage-bar" aria-hidden><i style={{ width: `${limitMin > 0 ? pct : 0}%` }} /></div>
+                </div>
+              )
+            })()}
+            <div className="pd-toggle-row">
+              <div>
+                <strong>{t('games_toggle')}</strong>
+                <p className="pd-lead">Turn games off on school nights. Missions and stories still work.</p>
+              </div>
+              <button type="button" role="switch" aria-checked={settings.gamesOn} className={`pd-switch${settings.gamesOn ? ' on' : ''}`} onClick={() => useSettings.getState().setGamesOn(!settings.gamesOn)}>
+                <span />
+              </button>
+            </div>
+          </Card>
+
+          <Card className="pd-card">
+            <header className="pd-card-head">
+              <span className="pd-icon" aria-hidden>🕌</span>
+              <div>
+                <h3>Prayer and language</h3>
+                <p className="pd-lead">Prayer reminders use the city chosen in the app.</p>
+              </div>
+            </header>
+            <div className="pd-toggle-row">
+              <strong>{t('notifications')}</strong>
+              <button type="button" role="switch" aria-checked={settings.notifications} className={`pd-switch${settings.notifications ? ' on' : ''}`} onClick={() => {
+                const next = !settings.notifications
+                useSettings.getState().setNotifications(next)
+                if (next && typeof Notification !== 'undefined') void Notification.requestPermission()
+              }}>
+                <span />
+              </button>
+            </div>
+            <div className="pd-segment">
+              {(['en', 'ur', 'roman'] as Lang[]).map((code) => (
+                <button key={code} type="button" className={lang === code ? 'on' : ''} onClick={() => { useProfile.getState().setLanguage(code); applyLang(code) }}>{t(`lang_${code}`)}</button>
+              ))}
+            </div>
+          </Card>
+
+          <Card className="pd-card">
+            <header className="pd-card-head">
+              <span className="pd-icon" aria-hidden>🎁</span>
+              <div>
+                <h3>{t('real_rewards')}</h3>
+                <p className="pd-lead">Real-life treats {child.name} can earn with coins. {child.name} has {bag?.coins ?? 0} coins.</p>
+              </div>
+            </header>
+            <ul className="pd-list">
+              {rewards.map((reward) => {
+                const done = bag?.redeemed?.includes(reward.id)
+                const can = Boolean(bag && bag.coins >= reward.cost && !done)
+                return (
+                  <li key={reward.id}>
+                    <span>{reward.title}</span>
+                    <span className="pd-cost">{reward.cost} coins</span>
+                    {done ? <span className="pd-pill on">{t('redeemed')}</span> : (
+                      <button type="button" className="pd-link" disabled={!can} onClick={() => {
+                        if (!bag || !can) return
+                        useRewards.getState().write(activeId, { ...bag, coins: bag.coins - reward.cost, redeemed: [...bag.redeemed, reward.id] })
+                      }}>{t('redeem')}</button>
+                    )}
+                  </li>
+                )
+              })}
+            </ul>
+            <div className="pd-inline">
+              <input className="field" value={rewardTitle} aria-label="Reward" onChange={(event) => setRewardTitle(event.target.value)} />
+              <input className="field pd-num" inputMode="numeric" aria-label="Coins" value={rewardCost} onChange={(event) => setRewardCost(Number(event.target.value) || 0)} />
+              <Button className="pd-btn pd-btn-small" disabled={!rewardTitle.trim() || rewardCost <= 0} onClick={() => useSettings.getState().setRewards([...rewards, { id: uid('reward'), title: rewardTitle.trim(), cost: rewardCost }])}>{t('add')}</Button>
+            </div>
+          </Card>
+
+          <Card className="pd-card">
+            <header className="pd-card-head">
+              <span className="pd-icon" aria-hidden>👧</span>
+              <div>
+                <h3>{t('add_child')}</h3>
+                <p className="pd-lead">Each child gets their own plan, values and reports.</p>
+              </div>
+            </header>
+            <input className="field" value={childName} placeholder="Child's name" onChange={(event) => setChildName(event.target.value)} />
+            <div className="pd-segment">
+              <button type="button" className={hero === 'yusuf' ? 'on' : ''} onClick={() => setHero('yusuf')}>{t('boy')}</button>
+              <button type="button" className={hero === 'mariyam' ? 'on' : ''} onClick={() => setHero('mariyam')}>{t('girl')}</button>
             </div>
             <select className="field" value={age} onChange={(event) => setAge(event.target.value as AgeGroup)}>
               {(['5-6', '7-8', '9-10', '11-12'] as AgeGroup[]).map((item) => <option key={item} value={item}>{item}</option>)}
             </select>
-            <Button onClick={() => {
+            <Button className="pd-btn" disabled={!childName.trim()} onClick={() => {
               if (!childName.trim()) return
               useProfile.getState().addChild({
                 id: uid('child'),
@@ -627,8 +778,20 @@ export function ParentScreen() {
               setChildName('')
             }}>{t('add_child')}</Button>
           </Card>
-          <Button onClick={() => { void runDemo().then(() => navigate('/thinking')) }}>{t('demo_mode')}</Button>
-          <Button variant="ghost" onClick={() => navigate('/thinking')}>{t('thinking_title')}</Button>
+
+          <Card className="pd-card pd-card-wide pd-card-tools">
+            <header className="pd-card-head">
+              <span className="pd-icon" aria-hidden>🧠</span>
+              <div>
+                <h3>See the agents work</h3>
+                <p className="pd-lead">Demo mode fills a whole week so you can see the agents plan, check and learn. Agent thinking shows every decision in plain words.</p>
+              </div>
+            </header>
+            <div className="pd-actions">
+              <Button className="pd-btn" onClick={() => { void runDemo().then(() => navigate('/thinking')) }}>{t('demo_mode')}</Button>
+              <Button className="pd-btn" variant="ghost" onClick={() => navigate('/thinking')}>{t('thinking_title')}</Button>
+            </div>
+          </Card>
         </div>
         ) : null}
       </div>

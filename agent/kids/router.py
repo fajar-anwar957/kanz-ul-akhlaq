@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import traceback
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
@@ -553,7 +554,7 @@ def kids_email_test(body: EmailContactBody) -> dict[str, Any]:
         child = store.get_or_create(body.child_id)
         result = send_test(child)
         store.save_child(child)
-        return {"ok": bool(result.get("ok"))}
+        return {"ok": bool(result.get("ok")), "error": str(result.get("error") or ""), "dry_run": bool(result.get("dry_run"))}
 
     return _safe(run, {"ok": False, "fallback": True})
 
@@ -566,7 +567,7 @@ def kids_email_today(body: EmailContactBody) -> dict[str, Any]:
         child = store.get_or_create(body.child_id)
         result = send_today(child)
         store.save_child(child)
-        return {"ok": bool(result.get("ok"))}
+        return {"ok": bool(result.get("ok")), "error": str(result.get("error") or ""), "dry_run": bool(result.get("dry_run"))}
 
     return _safe(run, {"ok": False, "fallback": True})
 
@@ -619,42 +620,67 @@ def kids_feedback_save(body: FeedbackBody) -> dict[str, Any]:
         note = body.note.strip()
         if not note:
             label = (needs[0] if needs else "kindness").replace("_", " ")
-            note = f"A {mood} day. {label} needs work and telling the truth." if needs else f"A {mood} day at home."
+            note = f"A {mood} day. {label.capitalize()} needs more practice." if needs else f"A {mood} day at home."
         messages = list(child.get("parent_messages") or [])
         messages.append({"at": datetime.now(timezone.utc).isoformat(), "text": note[:2000], "handled": False})
         child["parent_messages"] = messages[-50:]
         child["latest_feedback"] = {"date": key, "mood": mood, "values": marks, "note": note[:2000], "planned": False}
-        value = (needs[0] if needs else (marks[0]["id"] if marks else "kindness")).replace("_", " ")
+        value_id = needs[0] if needs else (marks[0]["id"] if marks else "kindness")
+        value = value_id.replace("_", " ")
         name = _first_name(child)
         child["feedback_echo"] = f"Because of your note, tomorrow leans toward {value}."
-        append_log(child, "Feedback", "Checker moved the values a little from what the parent saw.")
+        mood_words = {"great": "a great day", "okay": "an okay day", "hard": "a hard day"}[mood]
+        append_log(child, "Feedback", f"Parent said it was {mood_words}. Checker moved the values a little from what the parent saw.")
+        append_log(child, "Feedback", f"Planner will lean tomorrow's missions toward {value}.")
         append_log(child, "Feedback", "Storyteller will build tomorrow's story from this note.")
-        append_log(child, "Feedback", "Coach will mention this in the next daily email.")
-        try:
-            from director.jobs import start_job
-
-            start_job(str(child.get("child_id") or ""), str(child.get("hero") or "yusuf"), note[:2000])
-        except Exception as exc:
-            append_log(child, "Feedback", f"The writers' room could not start ({exc.__class__.__name__}). The note is saved.")
-        try:
-            tomorrow = (datetime.fromisoformat(key).date() + timedelta(days=1)).isoformat()
-        except ValueError:
-            tomorrow = (datetime.now(timezone.utc).date() + timedelta(days=1)).isoformat()
-        plan = planner.plan_day(child, tomorrow)
-        story_value = (plan.get("story") or {}).get("value") or "kindness"
-        story = storyteller.story_for(child, str(story_value))
-        day_tom = ensure_day(child, tomorrow)
-        if not day_tom.get("missions"):
-            day_tom["missions"] = plan.get("missions") or []
-            day_tom["story_id"] = story.get("story_id") or ""
-            day_tom["story"] = story
-            day_tom["game_ids"] = plan.get("game_ids") or []
-            day_tom["mascot_lines"] = plan.get("mascot_lines") or {}
-            child["days"][tomorrow] = day_tom
         store.save_child(child)
-        return {"ok": True, "name": name, "value": value}
+        # The slow work (planning, story, writers' room) runs in the background,
+        # so the parent gets an instant thank-you instead of a frozen button.
+        _plan_after_feedback(str(child.get("child_id") or ""), key, note[:2000], str(child.get("hero") or "yusuf"))
+        return {"ok": True, "name": name, "value": value_id}
 
     return _safe(run, {"ok": False, "error": "expired"})
+
+
+def _plan_after_feedback(child_id: str, key: str, note: str, hero: str) -> None:
+    """Plan tomorrow from the parent's feedback in a background thread."""
+    import threading
+
+    def work() -> None:
+        try:
+            child = store.get_or_create(child_id)
+            try:
+                from director.jobs import start_job
+
+                start_job(child_id, hero, note)
+            except Exception as exc:
+                append_log(child, "Feedback", f"The writers' room could not start ({exc.__class__.__name__}). The note is saved.")
+            try:
+                tomorrow = (datetime.fromisoformat(key).date() + timedelta(days=1)).isoformat()
+            except ValueError:
+                tomorrow = (datetime.now(timezone.utc).date() + timedelta(days=1)).isoformat()
+            plan = planner.plan_day(child, tomorrow)
+            story_value = (plan.get("story") or {}).get("value") or "kindness"
+            story = storyteller.story_for(child, str(story_value))
+            day_tom = ensure_day(child, tomorrow)
+            if not day_tom.get("missions"):
+                day_tom["missions"] = plan.get("missions") or []
+                day_tom["story_id"] = story.get("story_id") or ""
+                day_tom["story"] = story
+                day_tom["game_ids"] = plan.get("game_ids") or []
+                day_tom["mascot_lines"] = plan.get("mascot_lines") or {}
+                child["days"][tomorrow] = day_tom
+            titles = [str(item.get("title") or "") for item in (day_tom.get("missions") or []) if isinstance(item, dict)]
+            if titles:
+                append_log(child, "Feedback", "Planner chose for tomorrow: " + "; ".join(t for t in titles if t)[:300])
+            store.save_child(child)
+        except Exception as exc:  # noqa: BLE001
+            _write_error(exc)
+
+    if os.getenv("PYTEST_CURRENT_TEST"):
+        work()
+    else:
+        threading.Thread(target=work, daemon=True).start()
 
 
 @router.post("/screen-time")

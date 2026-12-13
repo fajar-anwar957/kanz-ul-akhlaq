@@ -92,8 +92,11 @@ def _note(child: dict[str, Any] | None, kind: str) -> None:
     append_log(child, "Guardian", f"Guardian replaced one {label} that was not kind.")
 
 
-def guard_text(text: str, kind: str = "line", child: dict[str, Any] | None = None) -> str:
-    """Return safe text. Ready-made lines replace anything the rules or the model reject."""
+def guard_text(text: str, kind: str = "line", child: dict[str, Any] | None = None, *, use_model: bool = True) -> str:
+    """Return safe text. Ready-made lines replace anything the rules or the model reject.
+
+    use_model=False runs the fast rules only. Use it for fixed lines the app wrote itself.
+    """
     raw = (text or "").strip()
     if not raw:
         return _replace(kind)
@@ -103,6 +106,8 @@ def guard_text(text: str, kind: str = "line", child: dict[str, Any] | None = Non
     limit = _LIMITS.get(kind, 180)
     if len(raw) > limit:
         raw = raw[:limit].rstrip(" ,;:") + "."
+    if not use_model:
+        return raw
     try:
         from shared.llm import ask_llm
 
@@ -155,3 +160,41 @@ def guard_story(story: dict[str, Any], child: dict[str, Any] | None = None) -> d
         pages.append(copy)
     out["pages"] = pages
     return out
+
+
+def guard_many(texts: list[str], kind: str = "line", child: dict[str, Any] | None = None) -> list[str]:
+    """Check several lines with the rules, then ONE model call for all of them.
+
+    Much faster than one call per line, so emails and reports do not time out.
+    """
+    cleaned: list[str] = []
+    for text in texts:
+        cleaned.append(guard_text(text, kind, child, use_model=False))
+    if not cleaned:
+        return cleaned
+    try:
+        from shared.llm import ask_llm
+
+        numbered = "\n".join(f"{index}: {line}" for index, line in enumerate(cleaned))
+        reply = ask_llm(
+            system=(
+                "You check numbered lines for a Muslim children's app. "
+                'JSON only: {"bad": [numbers of lines that are not ok]}. '
+                "A line is not ok if it is unkind, scary, violent, romantic, or has personal data. "
+                "Kindness, prayer, and family are ok."
+            ),
+            user=numbered,
+            json_mode=True,
+            agent_name="kids_guardian",
+            temperature=0,
+            max_tokens=60,
+            timeout=6.0,
+        )
+        bad = json.loads(reply).get("bad") or []
+        for index in bad:
+            if isinstance(index, int) and 0 <= index < len(cleaned):
+                _note(child, kind)
+                cleaned[index] = _replace(kind)
+    except Exception:
+        pass
+    return cleaned

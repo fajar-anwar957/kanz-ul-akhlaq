@@ -240,37 +240,39 @@ export async function postEmailDisconnect(childId: string): Promise<boolean> {
   }
 }
 
-export async function postEmailTest(childId: string): Promise<boolean> {
+export type EmailSendResult = { ok: boolean; error: string; dryRun: boolean }
+
+export async function postEmailTest(childId: string): Promise<EmailSendResult> {
   try {
     const res = await call('/kids/email/test', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ child_id: childId }),
-    }, 20000)
+    }, 60000)
     online(res.ok)
-    if (!res.ok) return false
-    const data = (await res.json()) as { ok?: boolean }
-    return data.ok === true
+    if (!res.ok) return { ok: false, error: 'helper', dryRun: false }
+    const data = (await res.json()) as { ok?: boolean; error?: string; dry_run?: boolean }
+    return { ok: data.ok === true, error: String(data.error || ''), dryRun: data.dry_run === true }
   } catch {
     online(false)
-    return false
+    return { ok: false, error: 'helper', dryRun: false }
   }
 }
 
-export async function postEmailToday(childId: string): Promise<boolean> {
+export async function postEmailToday(childId: string): Promise<EmailSendResult> {
   try {
     const res = await call('/kids/email/today', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ child_id: childId }),
-    }, 20000)
+    }, 60000)
     online(res.ok)
-    if (!res.ok) return false
-    const data = (await res.json()) as { ok?: boolean }
-    return data.ok === true
+    if (!res.ok) return { ok: false, error: 'helper', dryRun: false }
+    const data = (await res.json()) as { ok?: boolean; error?: string; dry_run?: boolean }
+    return { ok: data.ok === true, error: String(data.error || ''), dryRun: data.dry_run === true }
   } catch {
     online(false)
-    return false
+    return { ok: false, error: 'helper', dryRun: false }
   }
 }
 
