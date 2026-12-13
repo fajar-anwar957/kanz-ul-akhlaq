@@ -16,6 +16,12 @@ if str(AGENT_ROOT) not in sys.path:
 os.environ["LLM_DRY"] = "1"
 os.environ["WHATSAPP_SCHEDULER"] = "0"
 os.environ["WHATSAPP_DRY_RUN"] = "1"
+os.environ["TELEGRAM_POLLER"] = "0"
+os.environ["TELEGRAM_DRY_RUN"] = "1"
+os.environ["EMAIL_DRY_RUN"] = "1"
+os.environ["FEEDBACK_SECRET"] = "test-feedback-secret"
+os.environ.pop("GMAIL_ADDRESS", None)
+os.environ.pop("GMAIL_APP_PASSWORD", None)
 os.environ.pop("GROQ_API_KEY", None)
 os.environ.pop("GEMINI_API_KEY", None)
 os.environ.pop("CF_ACCOUNT_ID", None)

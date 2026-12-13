@@ -14,7 +14,7 @@ from fastapi.responses import Response
 
 from kids.guardian import guard_text
 from kids.planner import value_hint
-from kids.store import OUTPUT_DIR, append_log, day_key, ensure_day, load_child, save_child
+from kids.store import OUTPUT_DIR, append_log, load_child, save_child
 
 ROOT = Path(__file__).resolve().parent.parent
 OUTBOX = ROOT / "output" / "whatsapp_outbox"
@@ -174,11 +174,6 @@ def child_for_number(number: str) -> dict[str, Any] | None:
     return None
 
 
-def _family_idea(child: dict[str, Any]) -> str:
-    name = str(child.get("name") or "your child")
-    return f"A family idea for {name}: wipe the table together after dinner and say one kind sentence."
-
-
 def handle_text(child: dict[str, Any], text: str) -> str:
     raw = (text or "").strip()
     command = raw.lower()
@@ -292,42 +287,7 @@ async def whatsapp_incoming(request: Request) -> dict[str, Any]:
 
 
 def nudge_and_weekly(now: datetime | None = None) -> dict[str, int]:
-    """Sunday 8 pm report, and a 6 pm nudge when today has no finished mission."""
-    from zoneinfo import ZoneInfo
+    """Shared parent-channel schedule: Sunday report and the 6 pm nudge."""
+    from channels.notify import nudge_and_weekly as run
 
-    made = {"weekly": 0, "nudge": 0}
-    try:
-        paths = list(OUTPUT_DIR.glob("*.json"))
-    except OSError:
-        return made
-    for path in paths:
-        child = load_child(path.stem)
-        if not child:
-            continue
-        whatsapp = child.get("whatsapp") if isinstance(child.get("whatsapp"), dict) else {}
-        if not whatsapp.get("consent") or not whatsapp.get("number") or whatsapp.get("stopped"):
-            continue
-        tz_name = str(whatsapp.get("timezone") or "Asia/Karachi")
-        if tz_name not in {"Asia/Karachi", "Asia/Dubai"}:
-            tz_name = "Asia/Karachi"
-        local = (now or datetime.now(timezone.utc)).astimezone(ZoneInfo(tz_name))
-        today = local.date().isoformat()
-        day = ensure_day(child, today)
-        if local.weekday() == 6 and local.hour == 20 and whatsapp.get("last_weekly") != today:
-            _send_report(child)
-            child = load_child(str(child.get("child_id") or path.stem)) or child
-            whatsapp = child.get("whatsapp") if isinstance(child.get("whatsapp"), dict) else {}
-            whatsapp["last_weekly"] = today
-            child["whatsapp"] = whatsapp
-            save_child(child)
-            made["weekly"] += 1
-        if local.hour == 18 and whatsapp.get("last_nudge") != today and not (day.get("done") or []):
-            send_text(str(whatsapp.get("number") or ""), _family_idea(child), child, kind="nudge")
-            child = load_child(str(child.get("child_id") or path.stem)) or child
-            whatsapp = child.get("whatsapp") if isinstance(child.get("whatsapp"), dict) else {}
-            whatsapp["last_nudge"] = today
-            child["whatsapp"] = whatsapp
-            append_log(child, "WhatsApp", "WhatsApp sent the 6 pm family nudge.")
-            save_child(child)
-            made["nudge"] += 1
-    return made
+    return run(now)

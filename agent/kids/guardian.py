@@ -17,11 +17,13 @@ SAFE = {
     "mission": "Do one small kind thing at home",
     "coach": "You are doing well. One small kind act is enough.",
     "whatsapp": "A small kind step with the family is enough today.",
+    "telegram": "A small kind step with the family is enough today.",
+    "email": "A small kind step with the family is enough today.",
     "pdf": "This week had gentle practice at home.",
     "line": "Be kind and tell the truth.",
 }
 
-_LIMITS = {"story": 180, "mission": 90, "coach": 220, "whatsapp": 400, "pdf": 500, "line": 180}
+_LIMITS = {"story": 180, "mission": 90, "coach": 220, "whatsapp": 400, "telegram": 400, "email": 500, "pdf": 500, "line": 180}
 
 _BLOCK = re.compile(
     r"\b(kill|murder|blood|gun|knife|bomb|drug|drugs|beer|wine|sexy|sex|nude|suicide|damn|stupid|idiot)\b",

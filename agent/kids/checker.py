@@ -210,6 +210,27 @@ def update_value_scores(
     child["value_scores"] = scores
 
 
+def apply_parent_feedback(child: dict[str, Any], marks: list[dict[str, Any]]) -> None:
+    """Saw it is a small lift. Needs work is a small drop. Both are smaller than a finished mission."""
+    scores = dict(child.get("value_scores") or {})
+    for item in marks:
+        if not isinstance(item, dict):
+            continue
+        key = str(item.get("id") or "").replace(" ", "_")
+        if key not in FOCUS_VALUES:
+            continue
+        cur = float(scores.get(key, 0.5))
+        mark = str(item.get("mark") or "")
+        if mark == "saw":
+            cur += 0.03
+        elif mark == "needs":
+            cur -= 0.04
+        scores[key] = max(0.0, min(1.0, round(cur, 4)))
+    for value in FOCUS_VALUES:
+        scores.setdefault(value, 0.5)
+    child["value_scores"] = scores
+
+
 def check_day(child: dict[str, Any], d: str | None = None) -> dict[str, Any]:
     """Recompute light checks for a day and write log lines."""
     key = day_key(d)

@@ -938,11 +938,27 @@ def _start_progress_scheduler() -> None:
     except Exception as exc:
         print(f"[progress] scheduler not started: {exc}")
     try:
-        from channels.scheduler import start_scheduler as start_whatsapp
+        from channels.scheduler import start_scheduler as start_parent_channels
 
-        start_whatsapp()
+        start_parent_channels()
     except Exception as exc:
-        print(f"[whatsapp] scheduler not started: {exc}")
+        print(f"[channels] scheduler not started: {exc}")
+    try:
+        from channels.telegram import start_poller
+
+        start_poller()
+    except Exception as exc:
+        print(f"[telegram] poller not started: {exc}")
+
+
+@app.on_event("shutdown")
+def _stop_telegram_poller() -> None:
+    try:
+        from channels.telegram import stop_poller
+
+        stop_poller()
+    except Exception as exc:
+        print(f"[telegram] poller not stopped: {exc}")
 
 
 if __name__ == "__main__":

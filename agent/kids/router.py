@@ -109,6 +109,30 @@ class WhatsAppContactBody(BaseModel):
     consent: bool = False
 
 
+class TelegramLinkBody(BaseModel):
+    child_id: str = Field(..., min_length=1, max_length=80)
+    consent: bool = False
+
+
+class EmailContactBody(BaseModel):
+    child_id: str = Field(..., min_length=1, max_length=80)
+    address: str = ""
+    consent: bool = False
+    timezone: str = "Asia/Karachi"
+
+
+class FeedbackMark(BaseModel):
+    id: str
+    mark: str = ""
+
+
+class FeedbackBody(BaseModel):
+    token: str = Field(..., min_length=8, max_length=800)
+    mood: str = "okay"
+    values: list[FeedbackMark] = []
+    note: str = ""
+
+
 class ScreenTimeBody(BaseModel):
     child_id: str = Field(..., min_length=1, max_length=80)
     date: str | None = None
@@ -195,6 +219,12 @@ def kids_today(
             whatsapp = child.get("whatsapp") if isinstance(child.get("whatsapp"), dict) else {}
             whatsapp["timezone"] = tz
             child["whatsapp"] = whatsapp
+            telegram = child.get("telegram") if isinstance(child.get("telegram"), dict) else {}
+            telegram["timezone"] = tz
+            child["telegram"] = telegram
+            email = child.get("email") if isinstance(child.get("email"), dict) else {}
+            email["timezone"] = tz
+            child["email"] = email
         ctx = context_from_request(
             child,
             parse_date(key),
@@ -416,11 +446,215 @@ def kids_whatsapp_contact(body: WhatsAppContactBody) -> dict[str, Any]:
         whatsapp.setdefault("stopped", False)
         whatsapp.setdefault("timezone", "Asia/Karachi")
         child["whatsapp"] = whatsapp
+        if child.get("channel") not in {"telegram", "email"}:
+            child["channel"] = "whatsapp"
         append_log(child, "WhatsApp", "Parent saved a WhatsApp number with consent.")
         store.save_child(child)
         return {"ok": True}
 
     return _safe(run, {"ok": False, "fallback": True})
+
+
+@router.post("/telegram/link")
+def kids_telegram_link(body: TelegramLinkBody) -> dict[str, Any]:
+    def run() -> dict[str, Any]:
+        if not body.consent:
+            return {"ok": False, "error": "consent_required"}
+        from channels.telegram import create_link
+
+        child = store.get_or_create(body.child_id)
+        return create_link(child)
+
+    return _safe(run, {"ok": False, "fallback": True})
+
+
+@router.post("/telegram/disconnect")
+def kids_telegram_disconnect(body: TelegramLinkBody) -> dict[str, Any]:
+    def run() -> dict[str, Any]:
+        from channels.telegram import disconnect
+
+        child = store.get_or_create(body.child_id)
+        return disconnect(child)
+
+    return _safe(run, {"ok": False, "fallback": True})
+
+
+@router.get("/channels")
+def kids_channels(child_id: str) -> dict[str, Any]:
+    def run() -> dict[str, Any]:
+        from channels.telegram import public_status
+        from channels.whatsapp import dry_run
+
+        child = store.load_child(child_id)
+        status = public_status(child)
+        status["whatsapp_dry_run"] = bool(dry_run())
+        email = (child or {}).get("email") if isinstance((child or {}).get("email"), dict) else {}
+        status["email_connected"] = bool(email.get("consent") and str(email.get("address") or "").strip())
+        status["ok"] = True
+        return status
+
+    return _safe(run, {"ok": False, "whatsapp_dry_run": True})
+
+
+def _email_ok(address: str) -> bool:
+    text = (address or "").strip()
+    if " " in text or text.count("@") != 1:
+        return False
+    local, host = text.split("@", 1)
+    return bool(local) and "." in host and not host.startswith(".") and not host.endswith(".")
+
+
+@router.post("/email/contact")
+def kids_email_contact(body: EmailContactBody) -> dict[str, Any]:
+    def run() -> dict[str, Any]:
+        if not body.consent:
+            return {"ok": False, "error": "consent_required"}
+        address = body.address.strip()
+        if not _email_ok(address):
+            return {"ok": False, "error": "bad_email"}
+        child = store.get_or_create(body.child_id)
+        email = child.get("email") if isinstance(child.get("email"), dict) else {}
+        email["address"] = address[:120]
+        email["consent"] = True
+        email["stopped"] = False
+        zone = body.timezone if body.timezone in {"Asia/Karachi", "Asia/Dubai"} else "Asia/Karachi"
+        email["timezone"] = zone
+        child["email"] = email
+        child["channel"] = "email"
+        append_log(child, "Feedback", "Parent saved an email address with consent.")
+        store.save_child(child)
+        return {"ok": True}
+
+    return _safe(run, {"ok": False, "fallback": True})
+
+
+@router.post("/email/disconnect")
+def kids_email_disconnect(body: EmailContactBody) -> dict[str, Any]:
+    def run() -> dict[str, Any]:
+        child = store.get_or_create(body.child_id)
+        email = child.get("email") if isinstance(child.get("email"), dict) else {}
+        email["address"] = ""
+        email["consent"] = False
+        child["email"] = email
+        if child.get("channel") == "email":
+            child["channel"] = ""
+        append_log(child, "Feedback", "Parent disconnected email.")
+        store.save_child(child)
+        return {"ok": True}
+
+    return _safe(run, {"ok": False, "fallback": True})
+
+
+@router.post("/email/test")
+def kids_email_test(body: EmailContactBody) -> dict[str, Any]:
+    def run() -> dict[str, Any]:
+        from channels.email_channel import send_test
+
+        child = store.get_or_create(body.child_id)
+        result = send_test(child)
+        store.save_child(child)
+        return {"ok": bool(result.get("ok"))}
+
+    return _safe(run, {"ok": False, "fallback": True})
+
+
+@router.post("/email/today")
+def kids_email_today(body: EmailContactBody) -> dict[str, Any]:
+    def run() -> dict[str, Any]:
+        from channels.email_channel import send_today
+
+        child = store.get_or_create(body.child_id)
+        result = send_today(child)
+        store.save_child(child)
+        return {"ok": bool(result.get("ok"))}
+
+    return _safe(run, {"ok": False, "fallback": True})
+
+
+@router.get("/parent/feedback")
+def kids_feedback_open(t: str = "") -> dict[str, Any]:
+    def run() -> dict[str, Any]:
+        from channels.email_channel import _first_name, read_token
+
+        data = read_token(t)
+        if not data:
+            return {"ok": False, "error": "expired"}
+        child = store.load_child(str(data.get("c") or ""))
+        if not child:
+            return {"ok": False, "error": "expired"}
+        focus = [value for value in (child.get("focus_values") or []) if value in FOCUS_VALUES]
+        rest = [value for value in FOCUS_VALUES if value not in focus]
+        return {
+            "ok": True,
+            "name": _first_name(child),
+            "values": focus + rest,
+            "language": str(child.get("language") or "en"),
+            "date": str(data.get("d") or ""),
+        }
+
+    return _safe(run, {"ok": False, "error": "expired"})
+
+
+@router.post("/parent/feedback")
+def kids_feedback_save(body: FeedbackBody) -> dict[str, Any]:
+    def run() -> dict[str, Any]:
+        from channels.email_channel import _first_name, read_token
+
+        data = read_token(body.token)
+        if not data:
+            return {"ok": False, "error": "expired"}
+        child = store.get_or_create(str(data.get("c") or ""))
+        mood = body.mood if body.mood in {"great", "okay", "hard"} else "okay"
+        marks = [
+            {"id": item.id, "mark": item.mark}
+            for item in body.values
+            if item.mark in {"saw", "needs"} and item.id in FOCUS_VALUES
+        ]
+        checker.apply_parent_feedback(child, marks)
+        key = str(data.get("d") or "")[:10]
+        day = ensure_day(child, key)
+        day["parent_feedback"] = {"mood": mood, "values": marks, "note": body.note.strip()[:2000]}
+        child["days"][key] = day
+        needs = [item["id"] for item in marks if item["mark"] == "needs"]
+        note = body.note.strip()
+        if not note:
+            label = (needs[0] if needs else "kindness").replace("_", " ")
+            note = f"A {mood} day. {label} needs work and telling the truth." if needs else f"A {mood} day at home."
+        messages = list(child.get("parent_messages") or [])
+        messages.append({"at": datetime.now(timezone.utc).isoformat(), "text": note[:2000], "handled": False})
+        child["parent_messages"] = messages[-50:]
+        child["latest_feedback"] = {"date": key, "mood": mood, "values": marks, "note": note[:2000], "planned": False}
+        value = (needs[0] if needs else (marks[0]["id"] if marks else "kindness")).replace("_", " ")
+        name = _first_name(child)
+        child["feedback_echo"] = f"Because of your note, tomorrow leans toward {value}."
+        append_log(child, "Feedback", "Checker moved the values a little from what the parent saw.")
+        append_log(child, "Feedback", "Storyteller will build tomorrow's story from this note.")
+        append_log(child, "Feedback", "Coach will mention this in the next daily email.")
+        try:
+            from director.jobs import start_job
+
+            start_job(str(child.get("child_id") or ""), str(child.get("hero") or "yusuf"), note[:2000])
+        except Exception as exc:
+            append_log(child, "Feedback", f"The writers' room could not start ({exc.__class__.__name__}). The note is saved.")
+        try:
+            tomorrow = (datetime.fromisoformat(key).date() + timedelta(days=1)).isoformat()
+        except ValueError:
+            tomorrow = (datetime.now(timezone.utc).date() + timedelta(days=1)).isoformat()
+        plan = planner.plan_day(child, tomorrow)
+        story_value = (plan.get("story") or {}).get("value") or "kindness"
+        story = storyteller.story_for(child, str(story_value))
+        day_tom = ensure_day(child, tomorrow)
+        if not day_tom.get("missions"):
+            day_tom["missions"] = plan.get("missions") or []
+            day_tom["story_id"] = story.get("story_id") or ""
+            day_tom["story"] = story
+            day_tom["game_ids"] = plan.get("game_ids") or []
+            day_tom["mascot_lines"] = plan.get("mascot_lines") or {}
+            child["days"][tomorrow] = day_tom
+        store.save_child(child)
+        return {"ok": True, "name": name, "value": value}
+
+    return _safe(run, {"ok": False, "error": "expired"})
 
 
 @router.post("/screen-time")

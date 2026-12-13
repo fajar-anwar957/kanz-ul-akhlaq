@@ -124,6 +124,27 @@ def normalize_child(data: dict[str, Any]) -> dict[str, Any]:
     whatsapp.setdefault("stopped", False)
     whatsapp.setdefault("timezone", "Asia/Karachi")
     child["whatsapp"] = whatsapp
+    telegram = child.get("telegram")
+    if not isinstance(telegram, dict):
+        telegram = {}
+    telegram.setdefault("chat_id", "")
+    telegram.setdefault("consent", False)
+    telegram.setdefault("stopped", False)
+    telegram.setdefault("timezone", str(whatsapp.get("timezone") or "Asia/Karachi"))
+    telegram.setdefault("link_code", "")
+    telegram.setdefault("link_expires", "")
+    child["telegram"] = telegram
+    if child.get("channel") not in {"telegram", "whatsapp", "email"}:
+        child["channel"] = ""
+    email = child.get("email")
+    if not isinstance(email, dict):
+        email = {}
+    email.setdefault("address", "")
+    email.setdefault("consent", False)
+    email.setdefault("stopped", False)
+    email.setdefault("timezone", str(whatsapp.get("timezone") or "Asia/Karachi"))
+    email.setdefault("last_daily", "")
+    child["email"] = email
     child["days"] = _trim_days(child.get("days") or {})
     child["log"] = _trim_log(child.get("log") or [])
     return child

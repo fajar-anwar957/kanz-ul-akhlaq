@@ -51,6 +51,7 @@ export function ZuzuCompanion() {
     const path = location.pathname
     if (path === '/' || path.startsWith('/onboarding') || path.startsWith('/choose-hero') || path.startsWith('/dev')) return 'hidden'
     if (path.startsWith('/parent')) return 'hidden'
+    if (path.startsWith('/feedback')) return 'hidden'
     if (/^\/stories\/[^/]+/.test(path)) return 'hidden'
     if (path.startsWith('/play/')) return 'sneak-corner'
     if (path.startsWith('/world/')) return 'hang-top'

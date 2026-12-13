@@ -184,6 +184,169 @@ export async function postWhatsAppContact(childId: string, number: string, conse
   }
 }
 
+export type ChannelStatus = {
+  ok?: boolean
+  whatsapp_dry_run?: boolean
+  whatsapp_connected?: boolean
+  telegram_connected?: boolean
+  telegram_username?: string
+  email_connected?: boolean
+  channel?: string
+}
+
+export async function fetchChannels(childId: string): Promise<ChannelStatus | null> {
+  try {
+    const res = await call(`/kids/channels?child_id=${encodeURIComponent(childId)}`)
+    if (!res.ok) return null
+    online(true)
+    return (await res.json()) as ChannelStatus
+  } catch {
+    online(false)
+    return null
+  }
+}
+
+export async function postEmailContact(childId: string, address: string, consent: boolean, timezone: string): Promise<boolean> {
+  try {
+    const res = await call('/kids/email/contact', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ child_id: childId, address, consent, timezone }),
+    })
+    online(res.ok)
+    if (!res.ok) return false
+    const data = (await res.json()) as { ok?: boolean }
+    return data.ok === true
+  } catch {
+    online(false)
+    return false
+  }
+}
+
+export async function postEmailDisconnect(childId: string): Promise<boolean> {
+  try {
+    const res = await call('/kids/email/disconnect', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ child_id: childId }),
+    })
+    online(res.ok)
+    if (!res.ok) return false
+    const data = (await res.json()) as { ok?: boolean }
+    return data.ok === true
+  } catch {
+    online(false)
+    return false
+  }
+}
+
+export async function postEmailTest(childId: string): Promise<boolean> {
+  try {
+    const res = await call('/kids/email/test', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ child_id: childId }),
+    }, 20000)
+    online(res.ok)
+    if (!res.ok) return false
+    const data = (await res.json()) as { ok?: boolean }
+    return data.ok === true
+  } catch {
+    online(false)
+    return false
+  }
+}
+
+export async function postEmailToday(childId: string): Promise<boolean> {
+  try {
+    const res = await call('/kids/email/today', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ child_id: childId }),
+    }, 20000)
+    online(res.ok)
+    if (!res.ok) return false
+    const data = (await res.json()) as { ok?: boolean }
+    return data.ok === true
+  } catch {
+    online(false)
+    return false
+  }
+}
+
+export type FeedbackView = {
+  ok?: boolean
+  error?: string
+  name?: string
+  date?: string
+  language?: string
+  values?: string[]
+}
+
+export async function fetchFeedback(token: string): Promise<FeedbackView | null> {
+  try {
+    const res = await call(`/kids/parent/feedback?t=${encodeURIComponent(token)}`)
+    if (!res.ok) return null
+    return (await res.json()) as FeedbackView
+  } catch {
+    return null
+  }
+}
+
+export async function postFeedback(body: {
+  token: string
+  mood: string
+  values: { id: string; mark: string }[]
+  note: string
+}): Promise<{ ok: boolean; name: string; value: string }> {
+  try {
+    const res = await call('/kids/parent/feedback', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    }, 20000)
+    if (!res.ok) return { ok: false, name: '', value: '' }
+    const data = (await res.json()) as { ok?: boolean; name?: string; value?: string }
+    return { ok: data.ok === true, name: String(data.name || ''), value: String(data.value || '') }
+  } catch {
+    return { ok: false, name: '', value: '' }
+  }
+}
+
+export async function postTelegramLink(childId: string, consent: boolean): Promise<{ ok: boolean; url: string }> {
+  try {
+    const res = await call('/kids/telegram/link', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ child_id: childId, consent }),
+    })
+    online(res.ok)
+    if (!res.ok) return { ok: false, url: '' }
+    const data = (await res.json()) as { ok?: boolean; url?: string }
+    return { ok: data.ok === true, url: String(data.url || '') }
+  } catch {
+    online(false)
+    return { ok: false, url: '' }
+  }
+}
+
+export async function postTelegramDisconnect(childId: string): Promise<boolean> {
+  try {
+    const res = await call('/kids/telegram/disconnect', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ child_id: childId, consent: false }),
+    })
+    online(res.ok)
+    if (!res.ok) return false
+    const data = (await res.json()) as { ok?: boolean }
+    return data.ok === true
+  } catch {
+    online(false)
+    return false
+  }
+}
+
 export async function fetchReportPdf(childId: string): Promise<Blob | null> {
   try {
     const res = await call(`/kids/report.pdf?child_id=${encodeURIComponent(childId)}&days=7`, undefined, 20000)

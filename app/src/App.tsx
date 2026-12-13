@@ -29,6 +29,7 @@ import { NightScreen } from './screens/night/Night'
 import { BadgesScreen, MeScreen } from './screens/me/Me'
 import { ParentScreen } from './screens/parent/Parent'
 import { ThinkingScreen } from './screens/thinking/Thinking'
+import { FeedbackScreen } from './screens/feedback/Feedback'
 import { LocationScreen } from './screens/world/Location'
 import { FriendsScreen } from './screens/friends/Friends'
 import { DevLab, DevMascot, DevShots } from './screens/dev/Dev'
@@ -118,6 +119,7 @@ export function App() {
             <Route path="/badges" element={<BadgesScreen />} />
             <Route path="/parent" element={<ParentScreen />} />
             <Route path="/thinking" element={<ThinkingScreen />} />
+            <Route path="/feedback" element={<FeedbackScreen />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </RouteErrorBoundaryWithReset>

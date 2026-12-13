@@ -22,11 +22,11 @@ def start_scheduler() -> None:
     try:
         from apscheduler.schedulers.background import BackgroundScheduler
 
-        from channels.whatsapp import nudge_and_weekly
+        from channels.notify import nudge_and_weekly
 
         scheduler = BackgroundScheduler()
-        scheduler.add_job(nudge_and_weekly, "interval", minutes=1, id="whatsapp_loop")
+        scheduler.add_job(nudge_and_weekly, "interval", minutes=1, id="parent_channel_loop")
         scheduler.start()
-        print("[whatsapp] APScheduler checks the Sunday report and the 6 pm nudge")
+        print("[channels] APScheduler checks the Sunday report and the 6 pm nudge")
     except Exception as exc:
         print(f"[whatsapp] scheduler not started: {exc}")

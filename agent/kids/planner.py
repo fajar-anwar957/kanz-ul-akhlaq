@@ -416,10 +416,34 @@ def plan_day(child: dict[str, Any], d: date | str, *, context: dict[str, Any] | 
     bank = _load_bank()
     language = str(child.get("language") or "en")
     weak = _weakest_focus(child)
+    feedback = child.get("latest_feedback") if isinstance(child.get("latest_feedback"), dict) else {}
+    feedback_needs = [
+        str(item.get("id") or "")
+        for item in (feedback.get("values") or [])
+        if isinstance(item, dict) and item.get("mark") == "needs" and str(item.get("id") or "") in FOCUS_VALUES
+    ]
+    if feedback_needs and not feedback.get("planned"):
+        weak = feedback_needs[0]
     variety = _variety_value(child, weak)
     exclude = _recent_mission_ids(child, before=key)
     chosen_raw: list[dict[str, Any]] = []
     logs: list[str] = []
+
+    if feedback_needs and not feedback.get("planned"):
+        pool = _filter_candidates(
+            bank, child=child, value=feedback_needs[0], together=False, exclude=exclude, indoor_only=indoor_only
+        )
+        for mission in _stable_pick(f"{key}:feedback:{feedback_needs[0]}", pool, 2):
+            chosen_raw.append(dict(mission))
+            exclude.add(str(mission["id"]))
+        messages = list(child.get("parent_messages") or [])
+        consumed = False
+        for index, msg in enumerate(messages):
+            if isinstance(msg, dict) and not msg.get("handled"):
+                messages[index] = dict(msg, handled=True)
+                consumed = True
+        if consumed:
+            child["parent_messages"] = messages
 
     # Unhandled parent message → one answering mission
     messages = list(child.get("parent_messages") or [])
@@ -469,6 +493,8 @@ def plan_day(child: dict[str, Any], d: date | str, *, context: dict[str, Any] | 
 
     # Two for weakest focus (or fill remaining)
     need_weak = 2 if not any(str(m.get("value")) == weak for m in chosen_raw) else 1
+    if feedback_needs and sum(1 for m in chosen_raw if str(m.get("value")) == weak) >= 2:
+        need_weak = 0
     adapt_method = method_for(child, weak, key)
     child["adapt_method"] = adapt_method
     weak_label = weak.replace("_", " ")
@@ -596,6 +622,19 @@ def plan_day(child: dict[str, Any], d: date | str, *, context: dict[str, Any] | 
         append_log(child, "Planner", line)
     if memory_line:
         append_log(child, "Planner", memory_line)
+    if feedback_needs and not feedback.get("planned"):
+        label = feedback_needs[0].replace("_", " ")
+        story_about = "telling the truth" if feedback_needs[0] == "honesty" else label
+        mood = str(feedback.get("mood") or "okay")
+        mood_words = {"great": "a great day", "okay": "an okay day", "hard": "a hard day"}.get(mood, "today")
+        count = sum(1 for mission in missions if str(mission.get("value") or "") == feedback_needs[0])
+        append_log(
+            child,
+            "Feedback",
+            f"Parent feedback: {mood_words}, {label} needs work. Planner chose {count} {label} missions and a story about {story_about}.",
+        )
+        feedback["planned"] = True
+        child["latest_feedback"] = feedback
     snapshot_scores(child, key)
 
     return {

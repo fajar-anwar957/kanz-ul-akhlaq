@@ -15,7 +15,8 @@ import { uid, todayKey } from '../../lib/date'
 import { loadStore } from '../../lib/dailyTasks/storage'
 import { DEFAULT_TASKS } from '../../lib/dailyTasks/types'
 import { addCustomMission, completeMission, plansThisWeek, runDemo, tellAgent } from '../../logic/engine'
-import { fetchReport, fetchReportPdf, postWhatsAppContact } from '../../agent/client'
+import { fetchChannels, fetchReport, fetchReportPdf, postEmailContact, postEmailDisconnect, postEmailTest, postEmailToday, postTelegramDisconnect, postTelegramLink, postWhatsAppContact } from '../../agent/client'
+import { timezoneForCity } from '../../agent/planContext'
 import { VALUES, type AgeGroup, type Hero, type Lang, type ValueId } from '../../types'
 
 type ValueStanding = 'growing' | 'steady' | 'practice'
@@ -81,6 +82,14 @@ export function ParentScreen() {
   const [waNumber, setWaNumber] = useState('')
   const [waConsent, setWaConsent] = useState(false)
   const [waNote, setWaNote] = useState('')
+  const [waDry, setWaDry] = useState(true)
+  const [tgConsent, setTgConsent] = useState(false)
+  const [tgConnected, setTgConnected] = useState(false)
+  const [tgNote, setTgNote] = useState('')
+  const [emailAddress, setEmailAddress] = useState('')
+  const [emailConsent, setEmailConsent] = useState(false)
+  const [emailConnected, setEmailConnected] = useState(false)
+  const [emailNote, setEmailNote] = useState('')
   const [note, setNote] = useState('')
   const [sent, setSent] = useState(false)
   const [title, setTitle] = useState('')
@@ -95,6 +104,26 @@ export function ParentScreen() {
   const [practiceHow, setPracticeHow] = useState('')
   const [practiceSaved, setPracticeSaved] = useState(false)
   const [tab, setTab] = useState<DashTab>('today')
+
+  useEffect(() => {
+    if (!open || !child) return
+    let stop = false
+    const loadChannels = () => {
+      void fetchChannels(child.id).then((status) => {
+        if (stop || !status) return
+        setWaDry(status.whatsapp_dry_run !== false)
+        setTgConnected(status.telegram_connected === true)
+        setEmailConnected(status.email_connected === true)
+        if (status.telegram_connected) setTgNote(t('telegram_done'))
+      })
+    }
+    loadChannels()
+    const timer = window.setInterval(loadChannels, 4000)
+    return () => {
+      stop = true
+      window.clearInterval(timer)
+    }
+  }, [open, child, t])
 
   useEffect(() => {
     if (!open || !child) return
@@ -166,6 +195,60 @@ export function ParentScreen() {
     if (!child || !waConsent) return
     const ok = await postWhatsAppContact(child.id, waNumber.trim(), true)
     setWaNote(ok ? t('whatsapp_saved') : t('whatsapp_failed'))
+  }
+
+  async function connectTelegram() {
+    if (!child || !tgConsent) return
+    const result = await postTelegramLink(child.id, true)
+    if (!result.ok || !result.url) {
+      setTgNote(t('telegram_failed'))
+      return
+    }
+    window.open(result.url, '_blank', 'noopener,noreferrer')
+    setTgNote(t('telegram_opening'))
+  }
+
+  async function disconnectTelegram() {
+    if (!child) return
+    const ok = await postTelegramDisconnect(child.id)
+    if (!ok) {
+      setTgNote(t('telegram_failed'))
+      return
+    }
+    setTgConnected(false)
+    setTgConsent(false)
+    setTgNote('')
+  }
+
+  async function saveEmail() {
+    if (!child || !emailConsent) return
+    const ok = await postEmailContact(child.id, emailAddress.trim(), true, timezoneForCity(settings.city))
+    setEmailNote(ok ? t('email_saved') : t('email_failed'))
+    if (ok) setEmailConnected(true)
+  }
+
+  async function disconnectEmail() {
+    if (!child) return
+    const ok = await postEmailDisconnect(child.id)
+    if (!ok) {
+      setEmailNote(t('email_failed'))
+      return
+    }
+    setEmailConnected(false)
+    setEmailConsent(false)
+    setEmailNote('')
+  }
+
+  async function sendTestEmail() {
+    if (!child) return
+    const ok = await postEmailTest(child.id)
+    setEmailNote(ok ? t('email_sent') : t('email_failed'))
+  }
+
+  async function sendTodayEmail() {
+    if (!child) return
+    const ok = await postEmailToday(child.id)
+    setEmailNote(ok ? t('email_sent') : t('email_failed'))
   }
 
   async function downloadPdf() {
@@ -440,12 +523,53 @@ export function ParentScreen() {
               <Button onClick={() => { void downloadPdf() }}>{t('download_report')}</Button>
               <Button variant="ghost" onClick={() => { void sharePdf() }}>{t('share_whatsapp')}</Button>
             </div>
+            <h3>{t('email_parent')}</h3>
+            {emailConnected ? (
+              <>
+                <p>{t('email_connected')}</p>
+                <div className="row">
+                  <Button onClick={() => { void sendTestEmail() }}>{t('email_test')}</Button>
+                  <Button variant="gold" onClick={() => { void sendTodayEmail() }}>{t('email_today')}</Button>
+                </div>
+                <Button variant="ghost" onClick={() => { void disconnectEmail() }}>{t('email_disconnect')}</Button>
+              </>
+            ) : (
+              <>
+                <input className="field" type="email" autoComplete="email" inputMode="email" placeholder={t('email_placeholder')} value={emailAddress} onChange={(event) => setEmailAddress(event.target.value)} />
+                <label className="tiny">
+                  <input type="checkbox" checked={emailConsent} onChange={(event) => setEmailConsent(event.target.checked)} /> {t('email_consent')}
+                </label>
+                <Button disabled={!emailConsent || !emailAddress.includes('@')} onClick={() => { void saveEmail() }}>{t('email_save')}</Button>
+              </>
+            )}
+            {emailNote ? <p className="tiny">{emailNote}</p> : null}
+            <h3>{t('telegram_parent')}</h3>
+            {settings.city === 'dubai' || settings.city === 'abu_dhabi' ? (
+              tgConnected ? (
+                <>
+                  <p>{t('telegram_connected')}</p>
+                  <Button variant="ghost" onClick={() => { void disconnectTelegram() }}>{t('telegram_disconnect')}</Button>
+                </>
+              ) : (
+                <>
+                  <label className="tiny">
+                    <input type="checkbox" checked={tgConsent} onChange={(event) => setTgConsent(event.target.checked)} /> {t('telegram_consent')}
+                  </label>
+                  <Button disabled={!tgConsent} onClick={() => { void connectTelegram() }}>{t('telegram_connect')}</Button>
+                </>
+              )
+            ) : <p>{t('telegram_pakistan')}</p>}
+            {tgNote && (settings.city === 'dubai' || settings.city === 'abu_dhabi') ? <p className="tiny">{tgNote}</p> : null}
             <h3>{t('whatsapp_parent')}</h3>
-            <input className="field" inputMode="tel" autoComplete="tel" placeholder={t('whatsapp_placeholder')} value={waNumber} onChange={(event) => setWaNumber(event.target.value)} />
-            <label className="tiny">
-              <input type="checkbox" checked={waConsent} onChange={(event) => setWaConsent(event.target.checked)} /> {t('whatsapp_consent')}
-            </label>
-            <Button disabled={!waConsent || waNumber.trim().length < 8} onClick={() => { void saveWhatsApp() }}>{t('whatsapp_save')}</Button>
+            {waDry ? <p>{t('whatsapp_coming_soon')}</p> : (
+              <>
+                <input className="field" inputMode="tel" autoComplete="tel" placeholder={t('whatsapp_placeholder')} value={waNumber} onChange={(event) => setWaNumber(event.target.value)} />
+                <label className="tiny">
+                  <input type="checkbox" checked={waConsent} onChange={(event) => setWaConsent(event.target.checked)} /> {t('whatsapp_consent')}
+                </label>
+                <Button disabled={!waConsent || waNumber.trim().length < 8} onClick={() => { void saveWhatsApp() }}>{t('whatsapp_save')}</Button>
+              </>
+            )}
             {waNote ? <p className="tiny">{waNote}</p> : null}
             <Button variant={settings.gamesOn ? 'gold' : 'ghost'} onClick={() => useSettings.getState().setGamesOn(!settings.gamesOn)}>{t('games_toggle')}</Button>
             <label className="tiny" htmlFor="screen-limit">{t('screen_time')}</label>

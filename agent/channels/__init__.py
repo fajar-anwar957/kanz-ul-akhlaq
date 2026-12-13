@@ -1,1 +1,1 @@
-"""Parent WhatsApp channel."""
+"""Parent channels: WhatsApp and Telegram."""

@@ -1755,7 +1755,7 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
             type: 'pick_up',
             item: 'shamma_pencil',
             spot: 'desk_row_4',
-            hint: 'Drag the yellow circle to walk to the pencil.',
+            hint: 'Tap Go to the pencil.',
           },
         ],
       },
@@ -3384,32 +3384,64 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
     return /pencil|classroom|glowing|floor/i.test(`${step.hint || ''} ${step.item || ''}`)
   }
 
+  function pencilSpot(step: EpisodeStep): { x: number; y: number; z: number } | null {
+    const itemId = step.item || 'shamma_pencil'
+    const placeId = deps.worldManager.current?.placeId ?? episode?.place ?? 'school'
+    const fallback = resolveSpot(placeId, step.spot || 'desk_row_4')
+    const prop = storyProps?.get(itemId)
+    const marked = pencilBeacon?.position
+    if (marked) return { x: marked.x, y: marked.y, z: marked.z }
+    if (prop) return { x: prop.mesh.position.x, y: prop.mesh.position.y, z: prop.mesh.position.z }
+    return fallback
+  }
+
   async function offerClassroomPickup(step: EpisodeStep): Promise<void> {
     clearMarker()
     showPencilBeacon(true)
     getOverlay().hideActionPrompt()
-    getOverlay().hideActionCards()
-    roamNote = 'Drag the yellow circle to walk to the pencil.'
+    const spot = pencilSpot(step)
+    if (spot) showMarkerAt(spot, 2.35)
+    setPhase('playing')
+    gameState.setPhase('playing')
+    stepBusy = false
+    lockStoryMotion()
+    deps.ui.showHud()
+    roamNote = 'Tap Go to the pencil.'
     refreshStoryBanner()
+    const go = await getOverlay().showActionCards('The pencil is on the classroom floor.', [
+      { id: 'go', label: 'Go to the pencil', icon: '🚶' },
+    ])
+    if (go !== 'go' || !isCurrentStep(step)) return
+    const hero = deps.getPlayer()
+    const walkTo = pencilSpot(step)
+    if (hero && walkTo) {
+      if (marker) beginGoalWalk(step)
+      if (!walkingToGoal) {
+        hero.setMovementLocked(false)
+        hero.setNavigateTarget(walkTo.x, deps.worldManager.floorY, walkTo.z)
+      }
+    }
     const itemId = step.item || 'shamma_pencil'
-    const placeId = deps.worldManager.current?.placeId ?? episode?.place ?? 'school'
-    const fallback = resolveSpot(placeId, step.spot || 'desk_row_4')
+    let lastDist = 999
+    let lastMove = performance.now()
     await waitUntilNear(() => {
-      const hero = deps.getPlayer()?.getPosition()
-      if (!hero) return 999
-      const prop = storyProps?.get(itemId)
-      const marked = pencilBeacon?.position
-      const target = marked
-        ? { x: marked.x, z: marked.z }
-        : prop
-          ? { x: prop.mesh.position.x, z: prop.mesh.position.z }
-          : fallback
-            ? { x: fallback.x, z: fallback.z }
-            : null
-      if (!target) return 999
-      return Math.hypot(hero.x - target.x, hero.z - target.z)
+      const pos = deps.getPlayer()?.getPosition()
+      const target = pencilSpot(step)
+      if (!pos || !target) return 999
+      const dist = Math.hypot(pos.x - target.x, pos.z - target.z)
+      if (dist < lastDist - 0.08) {
+        lastDist = dist
+        lastMove = performance.now()
+      }
+      // Desks can block a straight walk. Step Yusuf beside the pencil so the next action can happen.
+      if (performance.now() - lastMove > 2200) {
+        deps.getPlayer()?.setPosition(target.x, deps.worldManager.floorY, target.z + 0.7)
+        return 0
+      }
+      return dist
     }, 1.35, step)
     if (!isCurrentStep(step)) return
+    deps.getPlayer()?.clearNavigateTarget()
     roamNote = ''
     refreshStoryBanner()
     syncRoamBanner()

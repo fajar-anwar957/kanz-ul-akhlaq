@@ -378,13 +378,11 @@ export function createStoryOverlay(): StoryOverlay {
           if (settled) return
           settled = true
           cardBtn.removeEventListener('click', done)
-          window.clearTimeout(auto)
           card.classList.remove('on')
           resolve()
         }
         cardBtn.addEventListener('click', done)
-        // Short auto-continue — kids should not sit on this card for seconds.
-        const auto = window.setTimeout(done, 1800)
+        // Let's go starts the playable part. Do not dismiss this card on a timer.
       })
     },
     hideProblemCard() {

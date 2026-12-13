@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useLocation } from 'react-router-dom'
 import { ZuzuStage } from '../../three/ZuzuStage'
 import { Button } from '../../design/Button'
 import { PinPad } from '../../ui/PinPad'
@@ -37,6 +38,7 @@ function logRest(limit: number) {
 }
 
 export function RestGate() {
+  const location = useLocation()
   const { t } = useT()
   const limit = useSettings((state) => state.screenLimitMin)
   const used = useSettings((state) => state.screenUsedSec)
@@ -52,6 +54,7 @@ export function RestGate() {
     if (locked) logRest(limit)
   }, [locked, limit])
 
+  if (location.pathname.startsWith('/feedback')) return null
   if (!locked) return null
 
   async function checkPin(pin: string, mode: 'more' | 'unlock') {
@@ -98,6 +101,7 @@ export function RestGate() {
 }
 
 export function MovementBreak() {
+  const location = useLocation()
   const { t } = useT()
   const used = useSettings((state) => state.screenUsedSec)
   const noted = useSettings((state) => state.movementNoted)
@@ -120,6 +124,7 @@ export function MovementBreak() {
     return () => window.clearInterval(id)
   }, [show, block])
 
+  if (location.pathname.startsWith('/feedback')) return null
   if (!show) return null
 
   function close() {

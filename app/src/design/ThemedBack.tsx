@@ -7,6 +7,7 @@ import { haptic } from '../haptics'
 function shouldHide(path: string): boolean {
   if (path === '/' || path.startsWith('/onboarding') || path.startsWith('/choose-hero')) return true
   if (path.startsWith('/parent')) return true
+  if (path.startsWith('/feedback')) return true
   if (/^\/stories\/[^/]+/.test(path)) return true
   /* Quests draws its own Back in the page header. */
   if (path === '/missions') return true
