@@ -383,27 +383,35 @@ body.story-playing .hud-stars {
 body.story-playing .hud-actions .btn {
   box-shadow: none;
 }
+/* Stories: a small, see-through goal card so the room stays visible. */
 body.story-playing .hud-top {
-  max-width: min(440px, 88vw);
-  padding: 12px 18px;
-  background: rgba(255, 252, 245, 0.97);
-  border: 3px solid #ffffff;
-  box-shadow: 0 8px 22px rgba(13, 71, 161, 0.32);
+  max-width: min(360px, 70vw);
+  padding: 6px 14px;
+  background: rgba(255, 252, 245, 0.72);
+  border: 2px solid rgba(255, 255, 255, 0.85);
+  box-shadow: 0 4px 12px rgba(13, 71, 161, 0.18);
+  backdrop-filter: blur(4px);
 }
+body.story-playing .hud-task-panel { min-width: 0; gap: 0; }
+body.story-playing .look-goal-sparkles { display: none !important; }
 body.story-playing .hud-task-title {
   color: #00695c;
-  font-size: 1rem;
+  font-size: 0.8rem;
   font-weight: 800;
 }
 body.story-playing .hud-task-goal {
   color: #0d47a1;
-  font-size: 1.22rem;
+  font-size: 0.98rem;
   font-weight: 800;
+  line-height: 1.25;
 }
 body.story-playing .hud-task-step {
   color: #263238;
+  font-size: 0.75rem;
   font-weight: 800;
 }
+/* No big star in the middle of the screen during stories. */
+body.story-playing .hud-goal-star { display: none !important; }
 body.story-roam .mobile-pad,
 body.story-roam #joy-base {
   display: block !important;
@@ -1787,6 +1795,7 @@ body.story-talking .action-prompt {
   pointer-events: none;
   z-index: 8;
 }
+.hud-goal-star.hidden { display: none; }
 .hud-goal-star.pop { animation: goalStarPop 1.2s ease forwards; }
 @keyframes goalStarPop {
   0% { opacity: 0; transform: translate(-50%, -50%) scale(0.4); }
