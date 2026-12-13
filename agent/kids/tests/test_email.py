@@ -151,3 +151,57 @@ def test_feedback_changes_scores_and_tomorrow(client, sample_profile, monkeypatc
     assert len(honesty) >= 2
     assert any(item.get("role") == "Feedback" and "Parent feedback:" in item.get("text", "") for item in child["log"])
     assert any("lie" in str(item.get("text") or "") for item in child.get("parent_messages") or [])
+
+
+def test_every_email_attaches_the_pdf(client, sample_profile, monkeypatch, tmp_path):
+    import channels.email_channel as mail
+
+    monkeypatch.setattr(mail, "OUTBOX", tmp_path)
+    _save_email(client)
+    child = store.load_child("test_child_1")
+    assert child is not None
+    tuesday = datetime(2026, 12, 15, 20, tzinfo=ZoneInfo("Asia/Karachi"))
+    assert mail.send_today(child, tuesday).get("ok") is True
+    saved = json.loads(sorted(tmp_path.glob("*.json"))[-1].read_text(encoding="utf-8"))
+    assert saved["pdf_bytes"] > 100
+    assert mail.send_test(child).get("ok") is True
+    saved = json.loads(sorted(tmp_path.glob("*.json"))[-1].read_text(encoding="utf-8"))
+    assert saved["pdf_bytes"] > 100
+
+
+def test_app_password_spaces_and_login_error(client, sample_profile, monkeypatch):
+    import smtplib
+
+    import channels.email_channel as mail
+
+    seen: list = []
+
+    class BadLogin:
+        def __init__(self, host, port, timeout=None):
+            pass
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_args):
+            return False
+
+        def login(self, user, password):
+            seen.append(password)
+            raise smtplib.SMTPAuthenticationError(535, b"Username and Password not accepted")
+
+        def send_message(self, message):
+            raise AssertionError("should not send")
+
+    monkeypatch.setenv("EMAIL_DRY_RUN", "0")
+    monkeypatch.setenv("GMAIL_ADDRESS", MAILBOX)
+    monkeypatch.setenv("GMAIL_APP_PASSWORD", "abcd efgh ijkl mnop")
+    monkeypatch.setattr(smtplib, "SMTP_SSL", BadLogin)
+    _save_email(client)
+    child = store.load_child("test_child_1")
+    assert child is not None
+    result = mail.send_test(child)
+    assert result == {"ok": False, "error": "login"}
+    assert seen == ["abcdefghijklmnop"]
+    response = client.post("/kids/email/test", json={"child_id": "test_child_1"})
+    assert response.json()["error"] == "login"

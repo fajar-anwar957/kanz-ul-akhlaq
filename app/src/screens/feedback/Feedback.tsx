@@ -14,7 +14,9 @@ export function FeedbackScreen() {
   const [lang, setLang] = useState<Lang>('en')
   const [name, setName] = useState('')
   const [values, setValues] = useState<string[]>([])
-  const [status, setStatus] = useState<'load' | 'expired' | 'form' | 'thanks' | 'fail'>('load')
+  const [status, setStatus] = useState<'load' | 'expired' | 'form' | 'thanks'>('load')
+  const [sending, setSending] = useState(false)
+  const [sendError, setSendError] = useState(false)
   const [step, setStep] = useState<1 | 2 | 3>(1)
   const [mood, setMood] = useState('')
   const [marks, setMarks] = useState<Record<string, Mark>>({})
@@ -52,10 +54,14 @@ export function FeedbackScreen() {
   }
 
   async function send() {
+    if (sending) return
+    setSending(true)
+    setSendError(false)
     const picked = Object.entries(marks).map(([id, mark]) => ({ id, mark }))
     const result = await postFeedback({ token, mood: mood || 'okay', values: picked, note: note.trim() })
+    setSending(false)
     if (!result.ok) {
-      setStatus('fail')
+      setSendError(true)
       return
     }
     if (result.name) setName(result.name)
@@ -72,7 +78,7 @@ export function FeedbackScreen() {
           <ZuzuStage size="md" mood={status === 'thanks' ? 'happy' : 'talk'} transparent crisp />
         </div>
         {status === 'load' ? <p>{say('feedback_loading')}</p> : null}
-        {status === 'expired' || status === 'fail' ? (
+        {status === 'expired' ? (
           <>
             <h1>{say('feedback_expired')}</h1>
             <p>{say('feedback_expired_help')}</p>
@@ -80,6 +86,7 @@ export function FeedbackScreen() {
         ) : null}
         {status === 'form' ? (
           <>
+            <p className="feedback-step">{say('feedback_step', { n: step })}</p>
             <h1>{say('feedback_hello', { name })}</h1>
             {step === 1 ? (
               <div className="feedback-moods">
@@ -102,6 +109,7 @@ export function FeedbackScreen() {
                   ))}
                 </div>
                 <Button onClick={() => setStep(3)}>{say('feedback_next')}</Button>
+                <button type="button" className="feedback-back" onClick={() => setStep(1)}>← {say('feedback_back')}</button>
               </>
             ) : null}
             {step === 3 ? (
@@ -109,13 +117,18 @@ export function FeedbackScreen() {
                 <label className="feedback-note" htmlFor="feedback-note">{say('feedback_note')}</label>
                 <textarea id="feedback-note" className="field" value={note} placeholder={say('feedback_note_placeholder')} onChange={(event) => setNote(event.target.value)} />
                 <p className="tiny">{say('feedback_note_placeholder_2')}</p>
-                <Button onClick={() => { void send() }}>{say('feedback_send')}</Button>
+                <Button disabled={sending} onClick={() => { void send() }}>{say(sending ? 'feedback_sending' : 'feedback_send')}</Button>
+                {sendError ? <p className="feedback-error" role="alert">{say('feedback_fail')}</p> : null}
+                <button type="button" className="feedback-back" onClick={() => setStep(2)}>← {say('feedback_back')}</button>
               </>
             ) : null}
           </>
         ) : null}
         {status === 'thanks' ? (
-          <h1>{say('feedback_thanks', { name, value: valueLabel })}</h1>
+          <>
+            <h1>{say('feedback_thanks', { name, value: valueLabel })}</h1>
+            <p>{say('feedback_thanks_sub')}</p>
+          </>
         ) : null}
       </section>
     </main>

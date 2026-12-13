@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo
 
-from kids.guardian import guard_text
+from kids.guardian import guard_many, guard_text
 from kids.store import FOCUS_VALUES, append_log, ensure_day, load_child, save_child
 import kids.store as store
 
@@ -27,13 +27,18 @@ _ZONES = {"Asia/Karachi", "Asia/Dubai"}
 _BAR_COLOURS = ("#e0567a", "#e0a100", "#2fbf71", "#2b7eb8", "#7a3db5", "#c45c26")
 
 
+def _app_password() -> str:
+    """Gmail shows app passwords in groups of four. Spaces are removed here."""
+    return "".join((os.getenv("GMAIL_APP_PASSWORD") or "").split())
+
+
 def dry_run() -> bool:
     flag = (os.getenv("EMAIL_DRY_RUN") or "").strip().lower()
     if flag in {"1", "true", "yes", "on"}:
         return True
     if flag in {"0", "false", "no", "off"}:
         return False
-    missing = not (os.getenv("GMAIL_ADDRESS") or "").strip() or not (os.getenv("GMAIL_APP_PASSWORD") or "").strip()
+    missing = not (os.getenv("GMAIL_ADDRESS") or "").strip() or not _app_password()
     return missing
 
 
@@ -107,7 +112,7 @@ def read_token(token: str) -> dict[str, Any] | None:
 
 def _quiet(text: str) -> str:
     raw = (text or "").replace("\n", " ")
-    password = (os.getenv("GMAIL_APP_PASSWORD") or "").strip()
+    password = _app_password()
     if password and password in raw:
         raw = raw.replace(password, "…")
     return raw[:160]
@@ -174,29 +179,38 @@ def _digest(child: dict[str, Any], today: date) -> dict[str, str]:
     key = today.isoformat()
     day = ensure_day(child, key)
     missions = {str(item.get("id")): item for item in (day.get("missions") or []) if isinstance(item, dict)}
-    done_titles = []
+    raw_titles = []
     for mid in day.get("done") or []:
         mission = missions.get(str(mid)) or {}
         title = str(mission.get("title") or mid).strip()
         if title:
-            done_titles.append(guard_text(title, "mission", child))
-    if not done_titles:
-        done_titles = ["No mission was finished yet."]
+            raw_titles.append(title)
     story = "A story is waiting."
+    story_raw = ""
     if day.get("story_done"):
         packed = day.get("story") if isinstance(day.get("story"), dict) else {}
-        story = guard_text(str(packed.get("title") or "A story was finished."), "mission", child)
+        story_raw = str(packed.get("title") or "A story was finished.")
+    echo_raw = str(child.get("feedback_echo") or "").strip()
+    # One model check for every line that came from the agents or the parent.
+    dynamic = raw_titles + ([story_raw] if story_raw else []) + ([echo_raw] if echo_raw else [])
+    checked = guard_many(dynamic, "mission", child) if dynamic else []
+    done_titles = checked[: len(raw_titles)]
+    rest = checked[len(raw_titles):]
+    if story_raw:
+        story = rest.pop(0)
+    echo_safe = rest.pop(0) if echo_raw and rest else ""
+    if not done_titles:
+        done_titles = ["No mission was finished yet."]
     games = [str(item.get("id") or "game").replace("_", " ") for item in (day.get("games") or []) if isinstance(item, dict)]
     games_line = ", ".join(games) if games else "No game yet."
     streak = _prayer_streak(child, today)
     minutes = int(day.get("screen_minutes") or 0)
-    echo = str(child.get("feedback_echo") or "").strip()
-    coach = echo or f"{name} had a gentle day. One kind step is enough."
-    coach = guard_text(coach, "coach", child)
-    tip = guard_text("Tomorrow, one small honest moment with the family is enough.", "coach", child)
-    greeting = guard_text(f"Assalamu alaikum! Here is {name}'s day.", "line", child)
-    subject = guard_text(f"Kanz AI: {name}'s day, {_pretty(today)}", "line", child)
-    button = guard_text(f"Tell Zuzu how {name} did today", "line", child)
+    coach = echo_safe or f"{name} had a gentle day. One kind step is enough."
+    # Fixed lines written by the app only need the fast rules.
+    tip = guard_text("Tomorrow, one small honest moment with the family is enough.", "coach", child, use_model=False)
+    greeting = guard_text(f"Assalamu alaikum! Here is {name}'s day.", "line", child, use_model=False)
+    subject = guard_text(f"Kanz AI: {name}'s day, {_pretty(today)}", "line", child, use_model=False)
+    button = guard_text(f"Tell Zuzu how {name} did today", "line", child, use_model=False)
     link = feedback_link(str(child.get("child_id") or ""), key)
     return {
         "subject": subject,
@@ -224,7 +238,7 @@ def _bars(child: dict[str, Any], today: str) -> str:
         change = ""
         if abs(delta) >= 0.01:
             change = f" ({'+' if delta > 0 else ''}{delta:.2f} today)"
-        label = html.escape(key.replace("_", " "))
+        label = html.escape(key.replace("_", " ").capitalize())
         chunks.append(
             "<div style=\"margin:8px 0\">"
             f"<div style=\"font-weight:800;color:#1f3a8a\">{label}{html.escape(change)}</div>"
@@ -252,6 +266,7 @@ def render_email(child: dict[str, Any], today: date) -> dict[str, str]:
             "",
             f"{parts['button']}: {parts['link']}",
             "",
+            "The full report is attached as a PDF.",
             "Made by Kanz AI",
         ]
     )
@@ -279,6 +294,10 @@ def render_email(child: dict[str, Any], today: date) -> dict[str, str]:
     <p style="text-align:center;margin:18px 0">
       <a href="{html.escape(parts['link'])}" style="display:inline-block;background:#1f3a8a;color:#fff;text-decoration:none;font-weight:800;padding:14px 22px;border-radius:999px">{html.escape(parts['button'])}</a>
     </p>
+    <div style="background:#e8f3ff;border:3px solid #1f3a8a;border-radius:18px;padding:12px 14px;margin:10px 0">
+      <strong>The full report is attached</strong>
+      <p style="margin:6px 0 0">Open the PDF at the bottom of this email to see {html.escape(parts['name'])}'s whole week.</p>
+    </div>
     <p style="margin:0;text-align:center;font-size:12px;color:#1f3a8a">Made by Kanz AI</p>
   </div>
 </div>
@@ -325,7 +344,7 @@ def deliver(
         _log(child, "Email dry-run saved today's note.")
         return {"ok": True, "dry_run": True}
     address = (os.getenv("GMAIL_ADDRESS") or "").strip()
-    password = (os.getenv("GMAIL_APP_PASSWORD") or "").strip()
+    password = _app_password()
     if not address or not password:
         try:
             _outbox_write(record, html_body)
@@ -344,9 +363,15 @@ def deliver(
         with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=20) as smtp:
             smtp.login(address, password)
             smtp.send_message(message)
+    except smtplib.SMTPAuthenticationError as exc:
+        _log(child, f"Email login failed: Gmail did not accept the app password ({_quiet(str(exc))}).")
+        return {"ok": False, "error": "login"}
+    except (OSError, smtplib.SMTPConnectError, smtplib.SMTPServerDisconnected) as exc:
+        _log(child, f"Email could not reach Gmail ({exc.__class__.__name__}). Check the internet.")
+        return {"ok": False, "error": "network"}
     except Exception as exc:
         _log(child, f"Email could not be sent ({exc.__class__.__name__}: {_quiet(str(exc))}). Nothing crashed.")
-        return {"ok": False, "error": exc.__class__.__name__}
+        return {"ok": False, "error": "send"}
     _log(child, "Email sent today's note.")
     return {"ok": True}
 
@@ -361,14 +386,7 @@ def send_today(child: dict[str, Any], when: datetime | None = None, *, kind: str
         local = local.replace(tzinfo=ZoneInfo(_zone(child)))
     today = local.astimezone(ZoneInfo(_zone(child))).date()
     rendered = render_email(child, today)
-    pdf = b""
-    if kind == "daily" and today.weekday() == 6:
-        try:
-            from kids.report_pdf import build_pdf
-
-            pdf = build_pdf(child, 7)
-        except Exception:
-            pdf = b""
+    pdf = _report_pdf(child)
     result = deliver(
         target,
         rendered["subject"],
@@ -387,6 +405,16 @@ def send_today(child: dict[str, Any], when: datetime | None = None, *, kind: str
     return result
 
 
+def _report_pdf(child: dict[str, Any]) -> bytes:
+    """The weekly PDF goes at the bottom of every parent email."""
+    try:
+        from kids.report_pdf import build_pdf
+
+        return build_pdf(child, 7) or b""
+    except Exception:
+        return b""
+
+
 def send_test(child: dict[str, Any]) -> dict[str, Any]:
     email = child.get("email") if isinstance(child.get("email"), dict) else {}
     target = str(email.get("address") or "").strip()
@@ -395,8 +423,8 @@ def send_test(child: dict[str, Any]) -> dict[str, Any]:
     name = _first_name(child)
     today = datetime.now(ZoneInfo(_zone(child))).date()
     link = feedback_link(str(child.get("child_id") or ""), today.isoformat())
-    subject = guard_text(f"Kanz AI test for {name}", "line", child)
-    button = guard_text(f"Tell Zuzu how {name} did today", "line", child)
+    subject = guard_text(f"Kanz AI test for {name}", "line", child, use_model=False)
+    button = guard_text(f"Tell Zuzu how {name} did today", "line", child, use_model=False)
     plain = f"Assalamu alaikum! This is a test email for {name}.\n{button}: {link}\nMade by Kanz AI"
     html_body = (
         "<div style=\"font-family:Nunito,Trebuchet MS,sans-serif;background:#fff6e8;color:#1a2744;padding:24px\">"
@@ -405,7 +433,7 @@ def send_test(child: dict[str, Any]) -> dict[str, Any]:
         f"<p style=\"text-align:center\"><a href=\"{html.escape(link)}\" style=\"display:inline-block;background:#1f3a8a;color:#fff;text-decoration:none;font-weight:800;padding:14px 22px;border-radius:999px\">{html.escape(button)}</a></p>"
         "<p style=\"text-align:center;color:#1f3a8a\">Made by Kanz AI</p></div></div>"
     )
-    return deliver(target, subject, plain, html_body, child)
+    return deliver(target, subject, plain, html_body, child, pdf=_report_pdf(child) or None, filename="kanz-week.pdf")
 
 
 def send_due(now: datetime | None = None) -> int:
