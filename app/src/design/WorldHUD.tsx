@@ -69,7 +69,6 @@ export function WorldHUD() {
         <div className="world-pill gold">
           <span aria-hidden>🪙</span>
           <strong>{bag.coins}</strong>
-          <button type="button" className="world-plus" onClick={() => go('/shop')} aria-label="Shop">+</button>
           {flies.map((id, index) => (
             <motion.span
               key={id}
@@ -83,26 +82,22 @@ export function WorldHUD() {
         <div className="world-pill heart">
           <span aria-hidden>❤️</span>
           <strong>{bag.hearts}</strong>
-          <button type="button" className="world-plus" onClick={() => go('/missions')} aria-label="Quests">+</button>
         </div>
         <div className="world-pill gem">
           <span aria-hidden>💎</span>
           <strong>{bag.gems}</strong>
-          <button type="button" className="world-plus" onClick={() => go('/badges')} aria-label="Badges">+</button>
         </div>
       </div>
 
       <div className="world-menu">
-        <button type="button" className="world-icon-btn" onClick={() => go('/daily-tasks')} aria-label="Daily Tasks">✅</button>
-        <button type="button" className="world-icon-btn" onClick={() => go('/stories')} aria-label="Library">📚</button>
-        <button type="button" className="world-icon-btn" onClick={() => go('/room')} aria-label="Inventory">🎒</button>
-        <button type="button" className="world-icon-btn" onClick={() => go('/missions')} aria-label="Rewards">🎁</button>
-        <button type="button" className="world-icon-btn" onClick={() => go('/badges')} aria-label={`Trophies, ${trophies}`}>
+        <button type="button" className="world-icon-btn" data-label="Daily Tasks" title="Daily Tasks" onClick={() => go('/daily-tasks')} aria-label="Daily Tasks">✅</button>
+        <button type="button" className="world-icon-btn" data-label="Library" title="Library" onClick={() => go('/stories')} aria-label="Library">📚</button>
+        <button type="button" className="world-icon-btn" data-label="Inventory" title="Inventory" onClick={() => go('/room')} aria-label="Inventory">🎒</button>
+        <button type="button" className="world-icon-btn" data-label="Trophies" title="Trophies" onClick={() => go('/badges')} aria-label={`Trophies, ${trophies}`}>
           <span aria-hidden>🏆</span>
           <span className="world-count">{trophies}</span>
         </button>
-        <button type="button" className="world-icon-btn" onClick={() => go('/me')} aria-label="Settings">⚙️</button>
-        <button type="button" className="world-icon-btn world-icon-btn-parents" onClick={() => go('/parent')} aria-label="Parents">
+        <button type="button" className="world-icon-btn world-icon-btn-parents" data-label="Parents" title="Parents" onClick={() => go('/parent')} aria-label="Parents">
           <span aria-hidden>🔒</span>
         </button>
       </div>

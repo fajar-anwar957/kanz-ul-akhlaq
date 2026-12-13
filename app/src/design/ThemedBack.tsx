@@ -3,12 +3,11 @@ import { useT } from '../i18n'
 import { play } from '../sound'
 import { haptic } from '../haptics'
 
-/** Routes where Back would fight the hub / onboarding / fullscreen story. */
+/** Hub, first-time setup, and the parent dashboard already have their own way out. */
 function shouldHide(path: string): boolean {
   if (path === '/' || path.startsWith('/onboarding') || path.startsWith('/choose-hero')) return true
+  if (path.startsWith('/parent')) return true
   if (/^\/stories\/[^/]+/.test(path)) return true
-  // Daily Tasks already has room in the header; floating Back covered Quests.
-  if (path === '/daily-tasks') return true
   return false
 }
 
@@ -16,7 +15,7 @@ function fallbackFor(path: string): string {
   if (path.startsWith('/play/')) return '/play'
   if (path.startsWith('/world/')) return '/'
   if (path.startsWith('/stories')) return '/'
-  if (path.startsWith('/parent')) return '/me'
+  if (path.startsWith('/parent')) return '/'
   if (path === '/me' || path === '/badges' || path === '/thinking' || path === '/daily-tasks') return '/'
   return '/'
 }

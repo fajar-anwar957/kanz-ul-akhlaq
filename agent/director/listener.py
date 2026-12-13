@@ -95,6 +95,74 @@ def _named_in_message(person: str, message: str) -> bool:
     return any(re.search(rf"\b{re.escape(word)}\b", message, re.I) for word in words)
 
 
+def _value_from_message(message: str, catalog: dict[str, Any]) -> str | None:
+    """Practice notes name a value, not a classmate. Match the value anyway."""
+    text = re.sub(r"[^a-z0-9]+", " ", (message or "").lower())
+    ids = sorted((str(v["id"]) for v in catalog["values"]), key=len, reverse=True)
+    for vid in ids:
+        spaced = vid.replace("_", " ")
+        if re.search(rf"\b{re.escape(spaced)}\b", text) or re.search(rf"\b{re.escape(vid)}\b", text):
+            return vid
+    aliases = {
+        "kindness_to_animals": ("animal", "kitten", "cat", "dog", "hen", "calf", "billu", "doggi"),
+        "respect_for_elders": ("elder", "grandfather", "grandmother", "grandpa", "grandma", "dada", "dadi"),
+        "keeping_promises": ("promise", "promised"),
+        "honesty": ("honest", "truth", "lying", "lied", "lie"),
+        "cleanliness": ("clean", "messy", "trash", "tidy"),
+        "forgiveness": ("forgive", "sorry", "apolog"),
+        "gratitude": ("thank", "grateful", "shukriya"),
+        "patience": ("patient", "wait"),
+        "sharing": ("share", "sharing", "snack"),
+        "helping": ("help", "helped"),
+        "kindness": ("kind", "gentle"),
+    }
+    known = set(ids)
+    for vid, words in aliases.items():
+        if vid not in known:
+            continue
+        if any(re.search(rf"\b{re.escape(word)}\b", text) for word in words):
+            return vid
+    return None
+
+
+# Parent notes say what the child did. These pairs can share one place when no name was written.
+_CAST_HINTS: tuple[tuple[tuple[str, ...], str, tuple[str, str]], ...] = (
+    (("school", "class", "teacher", "pencil", "homework", "desk", "classmate"), "school", ("Bilal", "Teacher Amina")),
+    (("mosque", "prayer", "salah", "wudu"), "mosque", ("Dada Jan", "Abbu")),
+    (("shop", "market", "street"), "city", ("Uncle Saeed", "Zara")),
+    (("dog", "doggi"), "outdoor", ("Doggi", "Abbu")),
+    (("hen", "egg", "eggs", "calf"), "outdoor", ("Hen", "Dadi Jan")),
+    (("cat", "kitten", "billu"), "home", ("Billu", "Ammi")),
+    (("dada", "grandfather", "grandpa"), "home", ("Dada Jan", "Abbu")),
+    (("dadi", "grandmother", "grandma"), "home", ("Dadi Jan", "Ammi")),
+    (("father", "dad", "daddy", "abbu"), "home", ("Abbu", "Ammi")),
+    (("brother", "sister", "snack", "kitchen", "ammi", "mother"), "home", ("Hamza", "Ammi")),
+)
+
+_CAST_BY_VALUE: dict[str, tuple[str, tuple[str, str]]] = {
+    "honesty": ("home", ("Hamza", "Ammi")),
+    "kindness": ("home", ("Hamza", "Ammi")),
+    "kindness_to_animals": ("home", ("Billu", "Ammi")),
+    "respect_for_elders": ("home", ("Dada Jan", "Abbu")),
+    "cleanliness": ("home", ("Ammi", "Hamza")),
+    "sharing": ("home", ("Hamza", "Ammi")),
+    "patience": ("home", ("Hamza", "Ammi")),
+    "gratitude": ("home", ("Ammi", "Abbu")),
+    "helping": ("home", ("Ammi", "Hamza")),
+    "keeping_promises": ("school", ("Bilal", "Shamma")),
+    "forgiveness": ("home", ("Hamza", "Ammi")),
+}
+
+
+def _pair_for(message: str, value: str) -> tuple[str, list[str]]:
+    text = re.sub(r"[^a-z0-9]+", " ", (message or "").lower())
+    for words, place, people in _CAST_HINTS:
+        if any(re.search(rf"\b{re.escape(word)}\b", text) for word in words):
+            return place, list(people)
+    place, people = _CAST_BY_VALUE.get(value, ("home", ("Hamza", "Ammi")))
+    return place, list(people)
+
+
 def _who_list(raw: Any) -> list[str]:
     if isinstance(raw, str):
         parts = re.split(r",| and | & ", raw)
@@ -112,29 +180,37 @@ def _who_list(raw: Any) -> list[str]:
 
 def _ground(data: dict[str, Any], parent_message: str, catalog: dict[str, Any]) -> dict[str, Any]:
     ids = character_ids(catalog)
-    who: list[str] = []
-    for part in _who_list(data.get("who")):
-        hit = match_character(part, ids)
-        if hit and hit not in who:
-            who.append(hit)
-    # Also catch names the parent wrote even if the model skipped them.
-    for cid in ids:
-        token = cid.lower()
-        if token in parent_message.lower() and cid not in who:
-            who.append(cid)
-        else:
-            for word in token.split():
-                if len(word) >= 4 and re.search(rf"\b{re.escape(word)}\b", parent_message, re.I):
-                    if cid not in who:
-                        who.append(cid)
-                    break
     hero_names = {"yusuf", "mariyam", "hero"}
-    who = [w for w in who if w.lower() not in hero_names and _named_in_message(w, parent_message)]
-    if len(who) < 1:
-        raise ValueError("Listener found no cast member from characters.json in this message.")
-    named, named_zone = named_place(parent_message, catalog)
-    if named:
-        place = named
+    named: list[str] = []
+    for cid in ids:
+        if cid.lower() in hero_names or not _named_in_message(cid, parent_message):
+            continue
+        if cid not in named:
+            named.append(cid)
+    who = list(named)
+    value = match_value(str(data.get("value") or ""), catalog) or _value_from_message(parent_message, catalog)
+    if not value:
+        raise ValueError(
+            "Listener value must be one of: " + ", ".join(v["id"] for v in catalog["values"])
+        )
+    picked_place, picked_zone = named_place(parent_message, catalog)
+    if len(who) < 2:
+        prefer_place, fillers = _pair_for(parent_message, value)
+        if not picked_place:
+            picked_place = prefer_place
+        place_try = picked_place or prefer_place
+        for person in fillers:
+            if person in who or person.lower() in hero_names:
+                continue
+            if person_fits(person, place_try, catalog):
+                who.append(person)
+            if len(who) >= 2:
+                break
+        if len(who) < 2:
+            who = [person for person in fillers if person_fits(person, prefer_place, catalog)]
+            picked_place = prefer_place
+    if picked_place:
+        place = picked_place
     else:
         place = match_place(str(data.get("place") or ""), catalog)
         place = best_place(who, catalog, place)
@@ -145,11 +221,6 @@ def _ground(data: dict[str, Any], parent_message: str, catalog: dict[str, Any]) 
         raise ValueError(
             "Listener needs at least two people from the cast who can share one place. "
             f"Found: {who or 'nobody'}."
-        )
-    value = match_value(str(data.get("value") or ""), catalog)
-    if not value:
-        raise ValueError(
-            "Listener value must be one of: " + ", ".join(v["id"] for v in catalog["values"])
         )
     what = re.sub(r"\s+", " ", str(data.get("what_happened") or "")).strip()
     if len(what) < 8:
@@ -172,6 +243,6 @@ def _ground(data: dict[str, Any], parent_message: str, catalog: dict[str, Any]) 
         "value": value,
         "hurt_or_sad": hurt or what,
     }
-    if named_zone:
-        out["zone"] = named_zone
+    if picked_zone:
+        out["zone"] = picked_zone
     return out

@@ -5,9 +5,9 @@ import { sanitizeStory } from '../story/sanitize'
 
 const TIMEOUT = 6000
 
-async function call(path: string, init?: RequestInit): Promise<Response> {
+async function call(path: string, init?: RequestInit, timeout = TIMEOUT): Promise<Response> {
   const ctrl = new AbortController()
-  const timer = window.setTimeout(() => ctrl.abort(), TIMEOUT)
+  const timer = window.setTimeout(() => ctrl.abort(), timeout)
   try {
     return await fetch(`/agent-api${path}`, { ...init, signal: ctrl.signal })
   } finally {
@@ -183,7 +183,7 @@ export async function postParentMessage(childId: string, text: string, hero = 'y
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ child_id: childId, text, hero }),
-    })
+    }, 20000)
     online(res.ok)
     if (res.ok) {
       const data = (await res.json()) as { job_id?: string }
@@ -194,7 +194,7 @@ export async function postParentMessage(childId: string, text: string, hero = 'y
   }
   if (jobId) {
     try {
-      localStorage.setItem('kanz.directorJob', JSON.stringify({ jobId, childId, hero }))
+      localStorage.setItem('kanz.directorJob', JSON.stringify({ jobId, childId, hero, note: text }))
     } catch {
       /* ignore */
     }
@@ -202,15 +202,35 @@ export async function postParentMessage(childId: string, text: string, hero = 'y
   return jobId
 }
 
+function reportParagraph(value: unknown): string {
+  if (typeof value === 'string') return value
+  if (!value || typeof value !== 'object') return ''
+  const item = value as Record<string, unknown>
+  const bits: string[] = []
+  const summary = item.summary
+  const grew = item.grew ?? item.improved
+  const weak = item.weak ?? item.needs_work
+  if (typeof summary === 'string' && summary.trim()) bits.push(summary.trim())
+  if (typeof grew === 'string' && grew.trim()) bits.push(`Growing: ${grew.trim().split('_').join(' ')}.`)
+  if (typeof weak === 'string' && weak.trim()) bits.push(`Needs practice: ${weak.trim().split('_').join(' ')}.`)
+  if (Array.isArray(item.tips)) {
+    for (const tip of item.tips) {
+      if (typeof tip === 'string' && tip.trim()) bits.push(tip.trim())
+    }
+  }
+  return bits.join(' ')
+}
+
 export async function fetchReport(child: Child, plans: DayPlan[], lang: Lang): Promise<{ text: string; bars: { value: string; count: number }[] }> {
   const fallback = () => weekReport(child, plans, lang)
   try {
     const res = await call(`/kids/report?child_id=${encodeURIComponent(child.id)}`)
     if (!res.ok) throw new Error(String(res.status))
-    const data = await res.json() as { text?: string; report?: string }
+    const data = await res.json() as { text?: unknown; report?: unknown }
     online(true)
     const local = fallback()
-    return { text: data.text || data.report || local.text, bars: local.bars }
+    const text = reportParagraph(data.text) || reportParagraph(data.report) || local.text
+    return { text, bars: local.bars }
   } catch {
     online(false)
     return fallback()

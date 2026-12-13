@@ -10,6 +10,7 @@ import { play } from '../sound'
 import { haptic } from '../haptics'
 import { zuzuChatGreeting, zuzuChatReply } from '../data/zuzuChat'
 import { Icon } from './Icon'
+import { ZuzuStage } from '../three/ZuzuStage'
 
 type ChatMsg = { from: 'user' | 'zuzu'; text: string }
 
@@ -58,6 +59,9 @@ export function ZuzuChatTab() {
   const chatOpen = useZuzuChatOpen()
   const closeChat = useZuzuChatClose()
   const react = useZuzuCompanion((s) => s.react)
+  const gesture = useZuzuCompanion((s) => s.gesture)
+  const mood = useZuzuCompanion((s) => s.mood)
+  const speaking = useZuzuCompanion((s) => s.speaking)
   const { lang } = useT()
 
   const [messages, setMessages] = useState<ChatMsg[]>([])
@@ -108,6 +112,11 @@ export function ZuzuChatTab() {
     const focusId = window.setTimeout(() => inputRef.current?.focus(), 100)
     return () => window.clearTimeout(focusId)
   }, [chatOpen, lang, react])
+
+  useEffect(() => {
+    document.body.classList.toggle('zuzu-asking', chatOpen)
+    return () => document.body.classList.remove('zuzu-asking')
+  }, [chatOpen])
 
   useEffect(() => {
     if (!chatOpen) return
@@ -181,7 +190,17 @@ export function ZuzuChatTab() {
   return createPortal(
     <>
       <button type="button" className="zuzu-chat-backdrop" aria-label="Close" onClick={() => closeChat()} />
-      <div className="zuzu-chat" role="dialog" aria-modal="true" aria-labelledby="zuzu-chat-title">
+      <div className="zuzu-chat-stage">
+        <div className="zuzu-chat-mascot" aria-hidden>
+          <ZuzuStage
+            size="lg"
+            transparent
+            crisp
+            mood={speaking ? 'talk' : mood}
+            gesture={speaking ? 'talk' : gesture === 'none' ? 'wave' : gesture}
+          />
+        </div>
+        <div className="zuzu-chat" role="dialog" aria-modal="true" aria-labelledby="zuzu-chat-title">
         <header className="zuzu-chat-head">
           <div>
             <strong id="zuzu-chat-title">Zuzu</strong>
@@ -237,6 +256,7 @@ export function ZuzuChatTab() {
             Go
           </button>
         </form>
+        </div>
       </div>
     </>,
     portalTarget,

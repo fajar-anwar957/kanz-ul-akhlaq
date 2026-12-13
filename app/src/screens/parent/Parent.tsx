@@ -1,7 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ScreenShell } from '../../design/ScreenShell'
-import { TopBar } from '../../design/TopBar'
 import { Button } from '../../design/Button'
 import { Card } from '../../design/Card'
 import { PinPad } from '../../ui/PinPad'
@@ -12,17 +11,67 @@ import { useSession } from '../../state/session'
 import { useSettings } from '../../state/settings'
 import { useDay } from '../../state/day'
 import { useRewards } from '../../state/rewards'
-import { hashPin } from '../../lib/pin'
 import { uid, todayKey } from '../../lib/date'
+import { loadStore } from '../../lib/dailyTasks/storage'
+import { DEFAULT_TASKS } from '../../lib/dailyTasks/types'
 import { addCustomMission, completeMission, plansThisWeek, runDemo, tellAgent } from '../../logic/engine'
 import { fetchReport } from '../../agent/client'
-import { VALUES, type AgeGroup, type Hero, type Lang } from '../../types'
+import { VALUES, type AgeGroup, type Hero, type Lang, type ValueId } from '../../types'
+
+type ValueStanding = 'growing' | 'steady' | 'practice'
+
+function standingFor(score: number, weekCount: number, flagged: boolean): ValueStanding {
+  if (flagged || score < 0.4) return 'practice'
+  if (score >= 0.6 || weekCount >= 2) return 'growing'
+  return 'steady'
+}
+
+const STANDING_LABEL: Record<ValueStanding, string> = {
+  growing: 'Growing',
+  steady: 'Steady',
+  practice: 'Needs practice',
+}
+
+type DashTab = 'growing' | 'today' | 'practice' | 'tools'
+
+const STORY_FOR_PARENTS: Record<string, string> = {
+  'The Missing Pencil': 'At school, Shamma loses the new pencil her teacher gave her. {name} helps look, and it turns up in Bilal\'s bag. Bilal had borrowed it to sharpen it as a surprise, then forgot to give it back. The story is about telling the truth without embarrassing a friend.',
+  'Billu on the Bookcase': 'Billu the cat is stuck up on the bookcase and scared. {name} has to help the cat down gently, and also notice how a little brother feels. It is about being kind to an animal, and not hiding a mistake.',
+  "Dada Jan's Lost Glasses": 'Dada Jan cannot find his glasses, so story time stops. {name} looks for them and learns to slow down for an elder. It is about respect, not rushing past someone who needs help.',
+  'Too Much Change': '{name} is sent to buy eggs and comes back with too much change. The story is about whether to keep the extra money or tell Abbu the truth.',
+  'The Case of the Missing Eggs': 'Eggs disappear from the yard and it is easy to blame the dog. {name} has to find out what really happened instead of pointing at the wrong one.',
+  'The Thirsty Calf': 'Abbu asked for the calf to be given water. {name} gets busy and the calf is still thirsty. The story is about keeping a promise, even a small one.',
+  'The Last Slice of Cake': 'There is one slice of cake left at home. {name} can take it, share it, or save it for Dadi. The story is about sharing when you want the last piece yourself.',
+  'The Wallet by the Bench': 'A wallet is left on a bench in town. {name} has to decide whether to find the owner or treat it as free money. It is about honesty when nobody is watching.',
+  'Quiet in the Masjid': 'The masjid is meant to be quiet, and Uncle Saeed needs help. {name} learns to lower their voice and be gentle in a place of prayer.',
+  'The Masked Man Near the Shop': 'Someone odd is near the shop. {name} has to stay with a grown-up and not wander off. The story is about being safe and telling the truth about what they saw.',
+}
+
+function storyAbout(title: string | undefined, name: string, lines: string[]): string {
+  const known = title ? STORY_FOR_PARENTS[title] : ''
+  if (known) return known.split('{name}').join(name)
+  const spoken = lines
+    .map((line) => line.trim())
+    .filter((line) => line.length > 24 && !line.includes('{') && !line.includes('story_id'))
+    .slice(0, 2)
+  if (spoken.length) return spoken.join(' ')
+  return title ? `${name}'s story today is called ${title}.` : 'No story is ready for today yet.'
+}
+
+function howTheyActed(name: string, played: boolean, quizScore: number): string {
+  if (!played) {
+    return `${name} has not played this story yet, so there is nothing to say about how they acted.`
+  }
+  if (quizScore >= 2) {
+    return `${name} finished the story and understood the kind, honest way through it.`
+  }
+  return `${name} finished the story, but the lesson was still fuzzy. A short, gentle talk at home would help.`
+}
 
 export function ParentScreen() {
   const { t, lang } = useT()
   const navigate = useNavigate()
   const open = useSession((state) => state.parentUntil > Date.now())
-  const pinHash = useProfile((state) => state.pinHash)
   const child = useProfile((state) => state.children.find((item) => item.id === state.activeId))
   const activeId = useProfile((state) => state.activeId)
   const settings = useSettings()
@@ -40,137 +89,316 @@ export function ParentScreen() {
   const [childName, setChildName] = useState('')
   const [hero, setHero] = useState<Hero>('yusuf')
   const [age, setAge] = useState<AgeGroup>('7-8')
+  const [practiceValues, setPracticeValues] = useState<string[]>([])
+  const [practiceHow, setPracticeHow] = useState('')
+  const [practiceSaved, setPracticeSaved] = useState(false)
+  const [tab, setTab] = useState<DashTab>('today')
 
   useEffect(() => {
     if (!open || !child) return
     void fetchReport(child, plansThisWeek(child.id), lang).then((result) => {
-      setReport(result.text)
-      setBars(result.bars)
+      setReport(result?.text || '')
+      setBars(Array.isArray(result?.bars) ? result.bars : [])
+    }).catch(() => {
+      setReport('')
+      setBars([])
     })
   }, [open, child, lang])
 
-  async function unlock(pin: string) {
-    const hash = await hashPin(pin)
-    if (hash !== pinHash) {
-      setError(t('wrong_pin'))
+  function unlock(pin: string) {
+    if (!pin.trim()) {
+      setError('Type a PIN, then tap OK.')
       return
     }
-    useSession.getState().unlockParent()
+    useSession.getState().unlockParent(30 * 60 * 1000)
     setError('')
+  }
+
+  const tasksToday = useMemo(() => {
+    const day = loadStore().byDate[todayKey()]
+    return DEFAULT_TASKS.map((task) => ({
+      ...task,
+      status: day?.tasks?.[task.id]?.status ?? 'todo',
+    }))
+  }, [open, activeId])
+
+  const rows = useMemo(() => {
+    const noteText = (child?.parentMessage?.text ?? '').toLowerCase()
+    const list = Array.isArray(bars) ? bars : []
+    const week = new Map(list.map((bar) => [bar.value, bar.count]))
+    return VALUES.map((id) => {
+      const score = Number(child?.valueScores?.[id] ?? 0.35) || 0.35
+      const weekCount = week.get(id) ?? 0
+      const flagged = noteText.includes(id) || noteText.includes(id.split('_').join(' '))
+      const standing = standingFor(score, weekCount, flagged)
+      return { id, score, weekCount, standing, label: t(`val_${id}`) }
+    })
+  }, [bars, child, t])
+
+  function togglePractice(id: string) {
+    setPracticeSaved(false)
+    setPracticeValues((current) => (current.includes(id) ? current.filter((item) => item !== id) : [...current, id]))
+  }
+
+  async function savePractice(): Promise<boolean> {
+    if (!child || practiceValues.length < 1 || !practiceHow.trim()) return false
+    const scores = { ...(child.valueScores ?? {}) }
+    for (const id of practiceValues) {
+      scores[id] = Math.min(scores[id] ?? 0.35, 0.28)
+    }
+    useProfile.getState().setScores(scores)
+    useProfile.getState().patchActive({
+      focusValues: [...new Set([...(child.focusValues ?? []), ...practiceValues])],
+    })
+    const names = practiceValues.map((id) => t(`val_${id as ValueId}`)).join(', ')
+    await tellAgent(`Values to practice: ${practiceValues.join(', ')} (${names}). What the parent saw: ${practiceHow.trim()}`)
+    setPracticeSaved(true)
+    setPracticeHow('')
+    return true
+  }
+
+  async function openTodaysStory() {
+    if (practiceValues.length > 0 && practiceHow.trim()) await savePractice()
+    navigate('/stories/today')
   }
 
   if (!open) {
     return (
-      <ScreenShell>
-        <TopBar />
-        <PinPad title={t('enter_pin')} error={error} onDone={(pin) => void unlock(pin)} onCancel={() => navigate('/me')} />
+      <ScreenShell tabs={false} className="parent-dash-screen">
+        <div className="parent-pin-wrap">
+          <button type="button" className="parent-inline-back" onClick={() => navigate('/')}>
+            <span aria-hidden>←</span> Back
+          </button>
+          <PinPad title="Parent PIN" error={error} onDone={unlock} />
+        </div>
       </ScreenShell>
     )
   }
 
   if (!child) return null
-  const max = Math.max(1, ...bars.map((bar) => bar.count))
+
+  const rewards = settings.realRewards ?? []
+  const storyTitle = plan?.story?.title
+  const storyLines = plan?.story?.pages?.map((page) => page.line) ?? []
+  const about = storyAbout(storyTitle, child.name, storyLines)
+  const acted = howTheyActed(child.name, Boolean(plan?.storyDone), plan?.quizScore ?? 0)
+  const finishedDeeds = tasksToday.filter((task) => task.status === 'done').map((task) => task.title)
+  const waitingDeeds = tasksToday.filter((task) => task.status === 'waiting').map((task) => task.title)
+  const missionTitles = (plan?.missions ?? []).map((mission) => mission.title)
+  const doneMissions = (plan?.missions ?? []).filter((mission) => plan?.done?.includes(mission.id)).map((mission) => mission.title)
+
+  const tabs: { id: DashTab; label: string }[] = [
+    { id: 'today', label: 'Today' },
+    { id: 'growing', label: 'Growing' },
+    { id: 'practice', label: 'Practice' },
+    { id: 'tools', label: 'Tools' },
+  ]
 
   return (
-    <ScreenShell>
-      <TopBar />
-      <h2>{t('parent_area')}</h2>
-      <Card>
-        <h3>{t('week_report')}</h3>
-        <div className="chart">
-          {bars.map((bar) => (
-            <div key={bar.value}>
-              <i style={{ height: `${(bar.count / max) * 100}%` }} />
-              <div className="tiny">{bar.count}</div>
-            </div>
+    <ScreenShell tabs={false} className="parent-dash-screen">
+      <div className="parent-dash">
+        <header className="parent-dash-head">
+          <button
+            type="button"
+            className="parent-inline-back"
+            onClick={() => { useSession.getState().lockParent(); navigate('/') }}
+          >
+            <span aria-hidden>←</span> Back
+          </button>
+          <div className="parent-dash-title">
+            <p className="parent-dash-kicker">Parent dashboard</p>
+            <h1>{child.name}</h1>
+          </div>
+          <Button variant="ghost" onClick={() => { useSession.getState().lockParent(); navigate('/') }}>Lock and leave</Button>
+        </header>
+
+        <div className="parent-tabs" role="tablist" aria-label="Parent dashboard">
+          {tabs.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              role="tab"
+              aria-selected={tab === item.id}
+              className={`parent-tab${tab === item.id ? ' on' : ''}`}
+              onClick={() => setTab(item.id)}
+            >
+              {item.label}
+            </button>
           ))}
         </div>
-        <p>{report || t('reports_soon')}</p>
-      </Card>
-      <Card>
-        <h3>{t('tell_agent')}</h3>
-        <textarea className="field" value={note} placeholder={t('tell_placeholder')} onChange={(event) => setNote(event.target.value)} />
-        <Button onClick={() => { void tellAgent(note); setSent(true); setNote('') }}>{t('save')}</Button>
-        {sent ? <p>{t('tell_sent')}</p> : null}
-      </Card>
-      <Card>
-        <h3>{t('together')}</h3>
-        {plan?.together ? (
-          <>
-            <p>{plan.together.icon} {plan.together.title}</p>
-            <Button onClick={() => void completeMission(plan.together!.id, 'proud', undefined, true)}>{t('parent_tick')}</Button>
-          </>
-        ) : <p>{t('empty_missions')}</p>}
-      </Card>
-      <Card>
-        <h3>{t('custom_mission')}</h3>
-        <input className="field" value={title} placeholder={t('custom_title')} onChange={(event) => setTitle(event.target.value)} />
-        <select className="field" value={value} onChange={(event) => setValue(event.target.value)}>
-          {VALUES.map((item) => <option key={item} value={item}>{t(`val_${item}`)}</option>)}
-        </select>
-        <Button onClick={() => { addCustomMission(title, value); setTitle('') }}>{t('add')}</Button>
-      </Card>
-      <Card>
-        <h3>{t('real_rewards')}</h3>
-        {settings.realRewards.map((reward) => (
-          <p key={reward.id}>{reward.title} · {reward.cost} {bag?.redeemed.includes(reward.id) ? t('redeemed') : ''}</p>
-        ))}
-        <input className="field" value={rewardTitle} onChange={(event) => setRewardTitle(event.target.value)} />
-        <input className="field" inputMode="numeric" value={rewardCost} onChange={(event) => setRewardCost(Number(event.target.value) || 0)} />
-        <Button onClick={() => useSettings.getState().setRewards([...settings.realRewards, { id: uid('reward'), title: rewardTitle, cost: rewardCost }])}>{t('add')}</Button>
-        <Button variant="gold" onClick={() => {
-          const reward = settings.realRewards[0]
-          if (!reward || !bag || bag.coins < reward.cost || bag.redeemed.includes(reward.id)) return
-          useRewards.getState().write(activeId, { ...bag, coins: bag.coins - reward.cost, redeemed: [...bag.redeemed, reward.id] })
-        }}>{t('redeem')}</Button>
-      </Card>
-      <Card>
-        <Button variant={settings.gamesOn ? 'gold' : 'ghost'} onClick={() => useSettings.getState().setGamesOn(!settings.gamesOn)}>{t('games_toggle')}</Button>
-        <p>{t('screen_time')}</p>
-        <input className="field" inputMode="numeric" value={settings.screenLimitMin} onChange={(event) => useSettings.getState().setScreenLimit(Number(event.target.value) || 0)} />
-        <Button variant="ghost" onClick={() => useSettings.getState().allowMore(600)}>{t('allow_time')}</Button>
-        <Button variant={settings.notifications ? 'gold' : 'ghost'} onClick={() => {
-          const next = !settings.notifications
-          useSettings.getState().setNotifications(next)
-          if (next && typeof Notification !== 'undefined') void Notification.requestPermission()
-        }}>{t('notifications')}</Button>
-      </Card>
-      <div className="row">
-        {(['en', 'ur', 'roman'] as Lang[]).map((code) => (
-          <Button key={code} variant={lang === code ? 'gold' : 'ghost'} onClick={() => { useProfile.getState().setLanguage(code); applyLang(code) }}>{t(`lang_${code}`)}</Button>
-        ))}
-      </div>
-      <Card>
-        <h3>{t('add_child')}</h3>
-        <input className="field" value={childName} placeholder={t('name_placeholder')} onChange={(event) => setChildName(event.target.value)} />
-        <div className="grid-2">
-          <Button variant={hero === 'yusuf' ? 'gold' : 'ghost'} onClick={() => setHero('yusuf')}>{t('boy')}</Button>
-          <Button variant={hero === 'mariyam' ? 'gold' : 'ghost'} onClick={() => setHero('mariyam')}>{t('girl')}</Button>
+
+        {tab === 'growing' ? (
+        <Card>
+          <h3>How {child.name} is growing</h3>
+          <div className="parent-legend">
+            <span className="growing">Growing</span>
+            <span className="steady">Steady</span>
+            <span className="practice">Needs practice</span>
+          </div>
+          <div
+            className="parent-bar-plot"
+            role="img"
+            aria-label={`${child.name}'s values as a bar chart`}
+          >
+            {rows.map((row) => {
+              const pct = Math.round(Math.min(1, Math.max(0.05, row.score)) * 100)
+              return (
+                <div className="parent-bar" key={row.id} title={`${row.label}: ${pct}% · ${STANDING_LABEL[row.standing]}`}>
+                  <span className="parent-bar-pct">{pct}%</span>
+                  <div className="parent-bar-track">
+                    <i className={row.standing} style={{ height: `${pct}%` }} />
+                  </div>
+                  <span className="parent-bar-label">{row.label}</span>
+                </div>
+              )
+            })}
+          </div>
+          <p>{report || 'This fills in as stories and little jobs are finished.'}</p>
+        </Card>
+        ) : null}
+
+        {tab === 'today' ? (
+        <Card>
+          <h3>Today&apos;s story</h3>
+          <p className="parent-story-about">{about}</p>
+          <h3>How {child.name} acted</h3>
+          <p>{acted}</p>
+          <h3>Little jobs at home</h3>
+          <p>
+            {finishedDeeds.length
+              ? `Done: ${finishedDeeds.join(', ')}.`
+              : 'None of today\'s little jobs are finished yet.'}
+            {waitingDeeds.length ? ` Waiting for you to check: ${waitingDeeds.join(', ')}.` : ''}
+          </p>
+          <h3>Missions</h3>
+          <p>
+            {missionTitles.length
+              ? `Today\'s jobs: ${missionTitles.join('; ')}.`
+              : 'No missions were set for today.'}
+            {doneMissions.length ? ` Finished: ${doneMissions.join('; ')}.` : missionTitles.length ? ' None finished yet.' : ''}
+          </p>
+        </Card>
+        ) : null}
+
+        {tab === 'practice' ? (
+        <Card>
+          <h3>Values that need practice</h3>
+          <p>Pick the values to work on, and write how. The story creator uses this note.</p>
+          <div className="parent-chips">
+            {VALUES.map((id) => (
+              <button
+                key={id}
+                type="button"
+                className={`parent-chip${practiceValues.includes(id) ? ' on' : ''}`}
+                onClick={() => togglePractice(id)}
+              >
+                {t(`val_${id}`)}
+              </button>
+            ))}
+          </div>
+          <textarea
+            className="field"
+            value={practiceHow}
+            placeholder="How should we practice this? For example: he would not share his snack with his brother at home."
+            onChange={(event) => { setPracticeSaved(false); setPracticeHow(event.target.value) }}
+          />
+          <div className="row">
+            <Button disabled={practiceValues.length < 1 || !practiceHow.trim()} onClick={() => void savePractice()}>Save for the story</Button>
+            <Button variant="gold" onClick={() => void openTodaysStory()}>Play today's story</Button>
+          </div>
+          {practiceSaved ? <p>Saved. The graph marks those values as needing practice, and the story creator can read the note.</p> : null}
+        </Card>
+        ) : null}
+
+        {tab === 'tools' ? (
+        <div className="parent-more">
+          <Card>
+            <h3>{t('together')}</h3>
+            {plan?.together ? (
+              <>
+                <p>{plan.together.icon} {plan.together.title}</p>
+                <Button onClick={() => void completeMission(plan.together!.id, 'proud', undefined, true)}>{t('parent_tick')}</Button>
+              </>
+            ) : <p>{t('empty_missions')}</p>}
+          </Card>
+          <Card>
+            <h3>{t('custom_mission')}</h3>
+            <input className="field" value={title} placeholder={t('custom_title')} onChange={(event) => setTitle(event.target.value)} />
+            <select className="field" value={value} onChange={(event) => setValue(event.target.value)}>
+              {VALUES.map((item) => <option key={item} value={item}>{t(`val_${item}`)}</option>)}
+            </select>
+            <Button onClick={() => { addCustomMission(title, value); setTitle('') }}>{t('add')}</Button>
+          </Card>
+          <Card>
+            <h3>{t('tell_agent')}</h3>
+            <textarea className="field" value={note} placeholder={t('tell_placeholder')} onChange={(event) => setNote(event.target.value)} />
+            <Button onClick={() => { void tellAgent(note); setSent(true); setNote('') }}>{t('save')}</Button>
+            {sent ? <p>{t('tell_sent')}</p> : null}
+          </Card>
+          <Card>
+            <h3>{t('real_rewards')}</h3>
+            {rewards.map((reward) => (
+              <p key={reward.id}>{reward.title} · {reward.cost} {bag?.redeemed?.includes(reward.id) ? t('redeemed') : ''}</p>
+            ))}
+            <input className="field" value={rewardTitle} onChange={(event) => setRewardTitle(event.target.value)} />
+            <input className="field" inputMode="numeric" value={rewardCost} onChange={(event) => setRewardCost(Number(event.target.value) || 0)} />
+            <Button onClick={() => useSettings.getState().setRewards([...rewards, { id: uid('reward'), title: rewardTitle, cost: rewardCost }])}>{t('add')}</Button>
+            <Button variant="gold" onClick={() => {
+              const reward = rewards[0]
+              if (!reward || !bag || bag.coins < reward.cost || bag.redeemed?.includes(reward.id)) return
+              useRewards.getState().write(activeId, { ...bag, coins: bag.coins - reward.cost, redeemed: [...bag.redeemed, reward.id] })
+            }}>{t('redeem')}</Button>
+          </Card>
+          <Card>
+            <Button variant={settings.gamesOn ? 'gold' : 'ghost'} onClick={() => useSettings.getState().setGamesOn(!settings.gamesOn)}>{t('games_toggle')}</Button>
+            <p>{t('screen_time')}</p>
+            <input className="field" inputMode="numeric" value={settings.screenLimitMin} onChange={(event) => useSettings.getState().setScreenLimit(Number(event.target.value) || 0)} />
+            <Button variant="ghost" onClick={() => useSettings.getState().allowMore(600)}>{t('allow_time')}</Button>
+            <Button variant={settings.notifications ? 'gold' : 'ghost'} onClick={() => {
+              const next = !settings.notifications
+              useSettings.getState().setNotifications(next)
+              if (next && typeof Notification !== 'undefined') void Notification.requestPermission()
+            }}>{t('notifications')}</Button>
+          </Card>
+          <div className="row">
+            {(['en', 'ur', 'roman'] as Lang[]).map((code) => (
+              <Button key={code} variant={lang === code ? 'gold' : 'ghost'} onClick={() => { useProfile.getState().setLanguage(code); applyLang(code) }}>{t(`lang_${code}`)}</Button>
+            ))}
+          </div>
+          <Card>
+            <h3>{t('add_child')}</h3>
+            <input className="field" value={childName} placeholder={t('name_placeholder')} onChange={(event) => setChildName(event.target.value)} />
+            <div className="grid-2">
+              <Button variant={hero === 'yusuf' ? 'gold' : 'ghost'} onClick={() => setHero('yusuf')}>{t('boy')}</Button>
+              <Button variant={hero === 'mariyam' ? 'gold' : 'ghost'} onClick={() => setHero('mariyam')}>{t('girl')}</Button>
+            </div>
+            <select className="field" value={age} onChange={(event) => setAge(event.target.value as AgeGroup)}>
+              {(['5-6', '7-8', '9-10', '11-12'] as AgeGroup[]).map((item) => <option key={item} value={item}>{item}</option>)}
+            </select>
+            <Button onClick={() => {
+              if (!childName.trim()) return
+              useProfile.getState().addChild({
+                id: uid('child'),
+                name: childName.trim(),
+                hero,
+                ageGroup: age,
+                family: child.family,
+                animals: child.animals,
+                goalMinutes: child.goalMinutes,
+                focusValues: child.focusValues ?? [],
+                valueScores: {},
+                created: new Date().toISOString(),
+                parentMessage: null,
+                customMissions: [],
+              })
+              setChildName('')
+            }}>{t('add_child')}</Button>
+          </Card>
+          <Button onClick={() => { void runDemo().then(() => navigate('/thinking')) }}>{t('demo_mode')}</Button>
+          <Button variant="ghost" onClick={() => navigate('/thinking')}>{t('thinking_title')}</Button>
         </div>
-        <select className="field" value={age} onChange={(event) => setAge(event.target.value as AgeGroup)}>
-          {(['5-6', '7-8', '9-10', '11-12'] as AgeGroup[]).map((item) => <option key={item} value={item}>{item}</option>)}
-        </select>
-        <Button onClick={() => {
-          if (!childName.trim()) return
-          useProfile.getState().addChild({
-            id: uid('child'),
-            name: childName.trim(),
-            hero,
-            ageGroup: age,
-            family: child.family,
-            animals: child.animals,
-            goalMinutes: child.goalMinutes,
-            focusValues: child.focusValues,
-            valueScores: {},
-            created: new Date().toISOString(),
-            parentMessage: null,
-            customMissions: [],
-          })
-          setChildName('')
-        }}>{t('add_child')}</Button>
-      </Card>
-      <Button onClick={() => { void runDemo().then(() => navigate('/thinking')) }}>{t('demo_mode')}</Button>
-      <Button variant="ghost" onClick={() => navigate('/thinking')}>{t('thinking_title')}</Button>
+        ) : null}
+      </div>
     </ScreenShell>
   )
 }

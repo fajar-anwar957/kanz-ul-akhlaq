@@ -20,7 +20,8 @@ Never use focus center, centre, all, family, everyone, room, group, or both.
 Anim and line emotion are only: cry, worried, happy, angry, thinking, surprised, sad, laugh
 (plus idle, talk, sit, wave, point, walk for anim if nobody is feeling something yet).
 duration_s is only a silent fallback (about 2 to 3.5). The player advances when speech ends — never pad empty time between shots.
-Every spoken line is 6 to 18 words, in a child-friendly voice. A single word is only Oh, No, or Wait.
+Every spoken line is plain English, 6 to 18 words. Do not use Hindi, Urdu, or Roman Urdu. Do not say beta, yaar, shukriya, mashaAllah, inshaAllah, jazakAllah, or subhanAllah. Names such as Ammi and Abbu stay, because those are people.
+A single word is only Oh, No, or Wait.
 Prefer one speaker per shot. If two people speak in one camera setup, put both lines in lines[] in order.
 focus must be the person who is speaking. Keep the other cast members in actors[] on every dialogue shot so the camera can frame the speaker WITH friends (never leave a speaking child alone in an empty closeup).
 When the story uses a pencil or a school bag, the cutscene must SHOW both catalog props (they already exist as models):
@@ -28,10 +29,9 @@ When the story uses a pencil or a school bag, the cutscene must SHOW both catalo
 - `pencil` comes from worlds/pencil. It starts hidden inside that bag, then a later shot shows it in the child's hand or on the desk when it is found.
 Write one shot that looks at the bag on the desk, and one shot that looks at the pencil as it is revealed. Say "the bag" and "the pencil" in those lines. Do not invent a different bag or pencil.
 Every character keeps one personality. A little brother can be playful but scared. A grandfather can be gentle and funny. Use the VOICES you are given.
-Never put an id in dialogue. Do not say home_shelf_1, story_glasses, or any word with an underscore. Say "the shelf" and "the glasses".
-Islamic phrases, only when they truly fit: MashaAllah for praise, InshaAllah for the future, JazakAllah for thanks, SubhanAllah for wonder.
-Never use those phrases about something bad that just happened. Breaking, hiding, crying, and getting hurt are not praise and not wonder.
-Show the moment. Do not lecture. Do not copy the style examples. Do not write a hadith or quote scripture.
+Never put an id in dialogue. Do not say home_shelf_1 or any word with an underscore. Say "the shelf" or "the desk" only when that object is in this place.
+If the story is about a bag, the bag is the school_bag model sitting on a real shelf if this place has one, otherwise on a real desk. The child must be able to see it and walk to it. Do not invent a shelf the place does not have.
+Islamic phrases are not used. Show the moment. Do not lecture. Do not copy the style examples. Do not write a hadith or quote scripture.
 Do not return a library episode.
 """
 
@@ -45,7 +45,7 @@ def write_act1(
 ) -> dict[str, Any]:
     user = _context(listener, plan, hero_name, pair=2)
     user += """
-Write ACT 1 only, as intro shots. Write 14 shots (at least 12, no more than 16).
+Write ACT 1 only, as intro shots. Write 8 shots (at least 6, no more than 10).
 Structure, in this order:
 1) The first 3 or 4 shots are a normal, warm moment. Each person shows their personality. Nobody is in trouble yet.
 2) Then the problem happens ON SCREEN. Show the key moral action from WHAT HAPPENED. If someone hid something, the audience sees them hiding it, and sees the hero notice.
@@ -62,14 +62,14 @@ The last shot is the hero, still unsure.
             agent_name="director_scene",
             system=_RULES,
             user=user,
-            max_tokens=5000,
+            max_tokens=3200,
             temperature=0.6,
-            timeout=180,
+            timeout=90,
             repair_note=repair_note,
         ),
         "shots",
     )
-    shots = _finish_shots(data.get("shots"), hero_name, plan, lo=12, hi=20, keep=14)
+    shots = _finish_shots(data.get("shots"), hero_name, plan, lo=6, hi=12, keep=8)
     if not hero_spoke(shots, hero_name) or not hero_reacted(shots):
         raise ValueError("Act 1 must include the hero speaking and reacting (surprised, worried, or thinking).")
     _reject_copies(shots)
@@ -139,9 +139,9 @@ JSON: {"thinking":"Scene writer act 2: ...","shots":[...],"exchanges":[[{"speake
             agent_name="director_scene",
             system=_RULES,
             user=user,
-            max_tokens=5200,
+            max_tokens=3600,
             temperature=0.6,
-            timeout=180,
+            timeout=90,
             repair_note=repair_note,
         ),
         "shots",
@@ -185,7 +185,7 @@ def write_act3(
         + "\nOPTIONS:\n"
         + json.dumps(plan["options"], ensure_ascii=False)
         + """
-Write ACT 3 only. For each ending, write 6 or 7 shots (at least 5, no more than 8).
+Write ACT 3 only. For each ending, write 4 shots (at least 3, no more than 5).
 Each ending shows the real consequence of THAT choice and how everyone feels. The hero speaks in every ending.
 The kind ending and the half ending must not use the same scene.
 The tempting ending is the wrong choice. Make it gentle and sad. Show what the hero learns.
@@ -199,9 +199,9 @@ Use the ids end_kind, end_tempting, end_half.
             agent_name="director_scene",
             system=_RULES,
             user=user,
-            max_tokens=5000,
+            max_tokens=3200,
             temperature=0.6,
-            timeout=180,
+            timeout=90,
             repair_note=repair_note,
         ),
         "endings",
@@ -589,7 +589,7 @@ def _finish_endings(raw: Any, hero_name: str, plan: dict[str, Any]) -> list[dict
         row = by_id.get(planned["id"])
         if not row:
             raise ValueError(f"Act 3 is missing ending {planned['id']}.")
-        shots = _finish_shots(row.get("shots"), hero_name, plan, lo=5, hi=8, keep=6)
+        shots = _finish_shots(row.get("shots"), hero_name, plan, lo=3, hi=6, keep=4)
         if not hero_spoke(shots, hero_name):
             raise ValueError(f"Ending {planned['id']} must let the hero speak.")
         endings.append(

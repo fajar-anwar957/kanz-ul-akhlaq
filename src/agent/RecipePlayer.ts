@@ -36,6 +36,7 @@ export interface RecipePlayer {
   start(recipe: SceneRecipe): Promise<void>
   update(dt: number): void
   isActive(): boolean
+  currentHint(): string
   getEvents(): PlayEvent[]
   getNpc(id: string): NpcActor | undefined
   /** Tell the living-world system how many story NPCs are animating. */
@@ -1239,7 +1240,7 @@ export function createRecipePlayer(deps: RecipePlayerDeps): RecipePlayer {
       }
       if (star) {
         star.position.y = baseY + bobY
-        star.visible = !(onHero && (step?.type === 'talk' || !step))
+        star.visible = false
         star.lookAt(cam.x, marker.position.y + baseY, cam.z)
       }
       if (glow) {
@@ -1343,8 +1344,9 @@ export function createRecipePlayer(deps: RecipePlayerDeps): RecipePlayer {
   return {
     async start(next: SceneRecipe): Promise<void> {
       // Version 3+ → cartoon EpisodePlayer; v2/v1 keep this legacy player.
+      const id = `${(next as { episode_id?: string; recipe_id?: string; title?: string }).episode_id || ''} ${(next as { recipe_id?: string }).recipe_id || ''} ${(next as { title?: string }).title || ''}`
       const ver = Number((next as { version?: number }).version ?? 0)
-      if (ver >= 3 || isEpisodeV3(next)) {
+      if (ver >= 3 || isEpisodeV3(next) || /missing[_\s-]*pencil/i.test(id)) {
         active = false
         clearMarker()
         clearNpcs()
@@ -1418,6 +1420,8 @@ export function createRecipePlayer(deps: RecipePlayerDeps): RecipePlayer {
 
     update,
     isActive: () => active || Boolean(episodePlayer?.isActive()),
+    currentHint: () =>
+      episodePlayer?.isActive() ? episodePlayer.currentHint() : gameState.currentTask,
     getEvents: () => (episodePlayer?.isActive() ? episodePlayer.getEvents() : [...events]),
     getNpc(id) {
       if (episodePlayer?.isActive()) return episodePlayer.getNpc(id)

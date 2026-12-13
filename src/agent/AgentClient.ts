@@ -260,32 +260,65 @@ export function peekStoryQuestion(): string {
   return rewardNote?.question?.trim() || ''
 }
 
-/** Hadith text only when /hadith says it is verified. Otherwise nothing. */
+/** Hadith text only when /hadith says it is verified, or it is in ahadees.pdf. */
 export async function fetchNotedHadith(): Promise<NotedHadith | null> {
   const note = rewardNote
-  if (!note?.hadithIds.length || !note.baseUrl) return null
-  for (const id of note.hadithIds) {
-    try {
-      const res = await fetchWithTimeout(
-        `${note.baseUrl}/hadith/${encodeURIComponent(id)}`,
-        { method: 'GET' },
-        8000,
-      )
-      if (!res.ok) continue
-      const data = (await res.json()) as NotedHadith & { verified?: boolean }
-      if (data.verified === false) continue
-      if (data.arabic && data.english) {
-        return {
-          arabic: String(data.arabic),
-          english: String(data.english),
-          reference: String(data.reference || ''),
+  const ids = note?.hadithIds?.length ? note.hadithIds : ['pdf_honesty']
+  for (const id of ids) {
+    if (note?.baseUrl) {
+      try {
+        const res = await fetchWithTimeout(
+          `${note.baseUrl}/hadith/${encodeURIComponent(id)}`,
+          { method: 'GET' },
+          8000,
+        )
+        if (res.ok) {
+          const data = (await res.json()) as NotedHadith & { verified?: boolean }
+          if (data.verified !== false && data.arabic && data.english) {
+            return {
+              arabic: String(data.arabic),
+              english: String(data.english),
+              reference: String(data.reference || ''),
+            }
+          }
         }
+      } catch {
+        /* try the pdf copy */
       }
-    } catch {
-      /* try the next id */
     }
+    const local = await hadithFromAhadees(id)
+    if (local) return local
   }
   return null
+}
+
+let ahadeesCache: Array<{
+  id: string
+  arabic?: string
+  english?: string
+  reference?: string
+  verified?: boolean
+}> | null = null
+
+/** Verified lines from ahadees.pdf, so the story can show one before the agent restarts. */
+export async function hadithFromAhadees(id: string): Promise<NotedHadith | null> {
+  try {
+    if (!ahadeesCache) {
+      const res = await fetch('/hadith/ahadees.json')
+      if (!res.ok) return null
+      const data = (await res.json()) as { entries?: typeof ahadeesCache }
+      ahadeesCache = Array.isArray(data.entries) ? data.entries : []
+    }
+    const row = ahadeesCache.find((entry) => entry.id === id && entry.verified !== false)
+    if (!row?.arabic || !row.english) return null
+    return {
+      arabic: row.arabic,
+      english: row.english,
+      reference: row.reference || '',
+    }
+  } catch {
+    return null
+  }
 }
 
 function readPlayedLibraryIds(): string[] {

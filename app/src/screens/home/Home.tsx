@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
 import { ScreenShell } from '../../design/ScreenShell'
 import { WorldHUD } from '../../design/WorldHUD'
-import { HubQuickGates } from '../../design/HubQuickGates'
 import { Button } from '../../design/Button'
 import type { MascotGesture } from '../../three/Mascot3D'
 import { ZuzuStage } from '../../three/ZuzuStage'
@@ -100,7 +99,7 @@ export function Home() {
   }, [activeId, lastDaily])
 
   const places = useMemo(
-    () => MAP_PLACES.map((place) => ({
+    () => MAP_PLACES.filter((place) => place.id !== 'yard').map((place) => ({
       ...place,
       locked: place.unlockAt > missionsDone,
       title: lang === 'ur' ? place.labelUr : lang === 'roman' ? place.labelRoman : place.label,
@@ -187,7 +186,6 @@ export function Home() {
       <div className="hub">
         <div className="hub-top">
           <WorldHUD />
-          <HubQuickGates />
         </div>
 
         <div className="hub-map" aria-label="Neighbourhood world">

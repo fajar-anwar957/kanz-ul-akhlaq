@@ -11,6 +11,7 @@ import { completeLibraryStory } from '../../logic/engine'
 import { LIBRARY_STORIES } from '../../data/libraryStories'
 import { play } from '../../sound'
 import { haptic } from '../../haptics'
+import { postParentMessage } from '../../agent/client'
 
 const GAME_URL = import.meta.env.VITE_GAME_URL ?? 'http://localhost:5173'
 
@@ -37,16 +38,27 @@ async function gameIsUp(): Promise<boolean> {
   }
 }
 
+function storyBuildLabel(stage?: string): string {
+  const name = (stage || '').toLowerCase()
+  if (name.includes('listener')) return 'Reading the parent note…'
+  if (name.includes('planner')) return 'Planning the story…'
+  if (name.includes('scene')) return 'Writing the scenes…'
+  if (name.includes('critic')) return 'Checking the story…'
+  if (name.includes('assembl')) return 'Getting the game ready…'
+  return 'This usually takes a few minutes.'
+}
+
 export function LibraryStoryPlayScreen() {
   const { t } = useT()
   const navigate = useNavigate()
   const { storyId = '' } = useParams()
   const child = useProfile((state) => state.children.find((item) => item.id === state.activeId))
   const isToday = storyId === 'today'
-  const [writer, setWriter] = useState('The writers\' room is reading the parent note…')
+  const [writer, setWriter] = useState('Reading the parent note…')
   const meta = LIBRARY_STORIES.find((item) => item.id === storyId)
   const title = isToday ? "Today's story" : meta?.title ?? 'Story'
-  const [mode, setMode] = useState<'loading' | 'embed' | 'fallback'>('loading')
+  const [mode, setMode] = useState<'loading' | 'embed' | 'fallback' | 'error'>('loading')
+  const [attempt, setAttempt] = useState(0)
   const iframeRef = useRef<HTMLIFrameElement>(null)
   const story = useMemo(
     () => (storyId ? storyFromEpisodeId(storyId, child?.name ?? 'friend') : null),
@@ -79,58 +91,107 @@ export function LibraryStoryPlayScreen() {
     }
   }, [storyId, isToday])
 
+  const note = child?.parentMessage?.text?.trim() || ''
+  const childId = child?.id || ''
+  const hero = child?.hero || 'yusuf'
+
   useEffect(() => {
-    if (!isToday || !child) return
+    if (!isToday || !childId) return
     let alive = true
-    let jobId = ''
-    try {
-      const saved = JSON.parse(localStorage.getItem('kanz.directorJob') || '{}') as {
-        jobId?: string
-        childId?: string
-      }
-      if (saved.childId === child.id) jobId = saved.jobId || ''
-    } catch {
-      jobId = ''
-    }
-    const hero = child.hero || 'yusuf'
     void (async () => {
+      setMode('loading')
       const up = await gameIsUp()
       if (!alive) return
       if (!up) {
-        setMode('fallback')
+        setWriter('The story game is not open yet. Start it, then tap Try again.')
+        setMode('error')
         return
       }
-      const preparedUrl = `/agent-api/director/prepared/${encodeURIComponent(child.id)}?hero=${encodeURIComponent(hero)}`
+      const preparedUrl = `/agent-api/director/prepared/${encodeURIComponent(childId)}?hero=${encodeURIComponent(hero)}`
       const peek = await fetch(preparedUrl).catch(() => null)
       if (!alive) return
       if (peek?.ok) {
-        setMode('embed')
+        const built = (await peek.json().catch(() => null)) as { parent_message?: string } | null
+        const sameNote = !note || (built?.parent_message || '').trim() === note
+        if (sameNote) {
+          setMode('embed')
+          return
+        }
+      }
+      if (!note) {
+        setWriter('Save a practice note on the parent screen first. Today\'s story is built from that note.')
+        setMode('error')
         return
+      }
+      let jobId = ''
+      if (attempt === 0) {
+        try {
+          const saved = JSON.parse(localStorage.getItem('kanz.directorJob') || '{}') as {
+            jobId?: string
+            childId?: string
+            note?: string
+          }
+          if (saved.childId === childId && saved.note === note) jobId = saved.jobId || ''
+        } catch {
+          jobId = ''
+        }
       }
       if (!jobId) {
-        setWriter('Save a parent note first. That note is what the writers\' room turns into today\'s story.')
+        setWriter('Reading the parent note…')
+        jobId = (await postParentMessage(childId, note, hero)) || ''
+      }
+      if (!alive) return
+      if (!jobId) {
+        setWriter('The story writer did not answer. Check that the Kanz Agent window is open, then try again.')
+        setMode('error')
         return
       }
-      for (let i = 0; i < 90 && alive; i++) {
+      for (let i = 0; i < 240 && alive; i++) {
+        const ready = await fetch(preparedUrl).catch(() => null)
+        if (ready?.ok) {
+          const built = (await ready.json().catch(() => null)) as { parent_message?: string } | null
+          if (!note || (built?.parent_message || '').trim() === note) {
+            setMode('embed')
+            return
+          }
+        }
         const res = await fetch(`/agent-api/director/status/${jobId}`).catch(() => null)
-        if (!res?.ok) break
-        const data = (await res.json()) as { stage?: string; done?: boolean }
-        setWriter(data.stage ? `Writers' room: ${data.stage}` : 'Writing today\'s story…')
+        if (!alive) return
+        if (!res?.ok) {
+          const fresh = (await postParentMessage(childId, note, hero)) || ''
+          if (!fresh) {
+            setWriter('The story writer did not answer. Check that the Kanz Agent window is open, then try again.')
+            setMode('error')
+            return
+          }
+          jobId = fresh
+          continue
+        }
+        const data = (await res.json()) as {
+          stage?: string
+          done?: boolean
+        }
+        setWriter(storyBuildLabel(data.stage))
         if (data.done && data.stage === 'done') {
           setMode('embed')
           return
         }
         if (data.done) {
-          setWriter('The writers\' room could not finish this note. Send it again from the parent screen.')
+          setWriter('The story could not be finished. Tap Try again.')
+          setMode('error')
           return
         }
         await new Promise((resolve) => window.setTimeout(resolve, 2000))
+      }
+      if (alive) {
+        setWriter('The story is still being written. Tap Try again in a moment.')
+        setMode('error')
       }
     })()
     return () => {
       alive = false
     }
-  }, [isToday, child])
+  }, [isToday, childId, hero, note, attempt])
 
   useEffect(() => {
     function onMessage(event: MessageEvent) {
@@ -167,7 +228,7 @@ export function LibraryStoryPlayScreen() {
   function leaveStory() {
     play('tap')
     haptic(8)
-    navigate('/stories')
+    navigate(isToday ? '/' : '/stories')
   }
 
   if (!child) {
@@ -183,7 +244,32 @@ export function LibraryStoryPlayScreen() {
   if (mode === 'loading') {
     return (
       <div className="story-embed-shell story-embed-fullscreen">
-        <p className="story-embed-boot">{isToday ? writer : `${title} — opening…`}</p>
+        <div className="story-build">
+          <div className="story-build-track" role="progressbar" aria-label={isToday ? "Building today's story" : 'Opening the story'}>
+            <div className="story-build-bar" />
+          </div>
+          <p className="story-build-title">{isToday ? 'Building today\'s story' : 'Opening the story'}</p>
+          <p className="story-build-note">{isToday ? writer : title}</p>
+        </div>
+        {isToday ? (
+          <button type="button" className="themed-back story-embed-back" onClick={leaveStory} aria-label={t('back')}>
+            <span className="themed-back-arrow" aria-hidden>←</span>
+            <span className="themed-back-label">{t('back')}</span>
+          </button>
+        ) : null}
+      </div>
+    )
+  }
+
+  if (mode === 'error') {
+    return (
+      <div className="story-embed-shell story-embed-fullscreen">
+        <p className="story-embed-boot">{writer}</p>
+        <Button onClick={() => setAttempt((n) => n + 1)}>Try again</Button>
+        <button type="button" className="themed-back story-embed-back" onClick={leaveStory} aria-label={t('back')}>
+          <span className="themed-back-arrow" aria-hidden>←</span>
+          <span className="themed-back-label">{t('back')}</span>
+        </button>
       </div>
     )
   }
@@ -197,21 +283,6 @@ export function LibraryStoryPlayScreen() {
               ←
             </span>
             <span className="themed-back-label">{t('back')}</span>
-          </button>
-          <button
-            type="button"
-            className="hub-gate hub-gate-library story-embed-gate"
-            onClick={() => {
-              play('tap')
-              navigate('/stories')
-            }}
-          >
-            <span className="hub-gate-emoji" aria-hidden>
-              📚
-            </span>
-            <span className="hub-gate-copy">
-              <strong>Library</strong>
-            </span>
           </button>
         </div>
         <iframe

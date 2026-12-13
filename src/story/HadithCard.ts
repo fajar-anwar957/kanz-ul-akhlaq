@@ -3,7 +3,7 @@
  * Arabic (RTL) on top, English below, reference small at bottom.
  * Then reflection_question with ≥5s "Think about it" pause.
  */
-import type { AgentClient } from '../agent/AgentClient'
+import { hadithFromAhadees, type AgentClient } from '../agent/AgentClient'
 
 export interface HadithPayload {
   id: string
@@ -21,20 +21,23 @@ export async function fetchFirstVerifiedHadith(
   for (const id of hadithIds) {
     try {
       const res = await fetch(`${agent.baseUrl}/hadith/${encodeURIComponent(id)}`)
-      if (!res.ok) continue
-      const data = (await res.json()) as HadithPayload & { verified?: boolean }
-      if (data?.arabic && data?.english) {
-        return {
-          id: data.id || id,
-          arabic: data.arabic,
-          english: data.english,
-          reference: data.reference || '',
-          type: data.type,
+      if (res.ok) {
+        const data = (await res.json()) as HadithPayload & { verified?: boolean }
+        if (data?.arabic && data?.english && data.verified !== false) {
+          return {
+            id: data.id || id,
+            arabic: data.arabic,
+            english: data.english,
+            reference: data.reference || '',
+            type: data.type,
+          }
         }
       }
     } catch {
-      /* skip */
+      /* the pdf copy is next */
     }
+    const local = await hadithFromAhadees(id)
+    if (local) return { id, ...local }
   }
   return null
 }
@@ -55,46 +58,59 @@ export function showHadithAndReflection(opts: {
     overlay.id = 'hadith-card-overlay'
     overlay.style.cssText =
       'position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;' +
-      'background:radial-gradient(ellipse at 50% 30%,#f7f1e3 0%,#e8dcc8 55%,#d4c4a8 100%);' +
-      'padding:24px;opacity:0;transition:opacity .45s ease;'
+      'background:linear-gradient(165deg,#7ec8f5 0%,#b8e4ff 38%,#ffe9a8 72%,#ffd0e0 100%);' +
+      'padding:20px;opacity:0;transition:opacity .45s ease;'
 
     const card = document.createElement('div')
     card.style.cssText =
-      'max-width:560px;width:100%;text-align:center;color:#2c2418;' +
-      'font-family:Georgia,\"Times New Roman\",serif;'
+      'max-width:560px;width:100%;text-align:center;color:#1f3a8a;' +
+      'font-family:Nunito,Fredoka,\"Segoe UI\",system-ui,sans-serif;' +
+      'background:linear-gradient(180deg,#fffef8,#fff6d8);' +
+      'border:4px solid #1f3a8a;border-radius:28px;padding:22px 22px 20px;' +
+      'box-shadow:0 8px 0 rgba(31,58,138,0.22),0 18px 40px rgba(31,58,138,0.18);'
 
     if (opts.hadith) {
+      const badge = document.createElement('p')
+      badge.textContent = '✨ A beautiful hadith'
+      badge.style.cssText =
+        'margin:0 0 12px;font-size:13px;font-weight:900;letter-spacing:0.04em;' +
+        'text-transform:uppercase;color:#e0569a;'
+
       const arabic = document.createElement('p')
       arabic.lang = 'ar'
       arabic.dir = 'rtl'
       arabic.textContent = opts.hadith.arabic
       arabic.style.cssText =
-        'font-family:\"Amiri\",\"Noto Naskh Arabic\",serif;font-size:clamp(1.6rem,4.2vw,2.35rem);' +
-        'line-height:1.85;margin:0 0 1.1rem;font-weight:700;color:#1a1510;'
+        'font-family:\"Amiri\",\"Noto Naskh Arabic\",serif;font-size:clamp(1.55rem,4vw,2.2rem);' +
+        'line-height:1.85;margin:0 0 1rem;font-weight:700;color:#1f3a8a;'
 
       const english = document.createElement('p')
       english.textContent = opts.hadith.english
       english.style.cssText =
-        'font-size:clamp(1.05rem,2.4vw,1.25rem);line-height:1.55;margin:0 0 1.4rem;color:#3d3428;'
+        'font-size:clamp(1.05rem,2.4vw,1.28rem);line-height:1.55;margin:0 0 0.85rem;' +
+        'color:#1f3a8a;font-weight:800;'
 
       const ref = document.createElement('p')
       ref.textContent = opts.hadith.reference
       ref.style.cssText =
-        'font-size:0.85rem;letter-spacing:0.04em;margin:0 0 2rem;color:#6b5e4e;opacity:0.9;'
+        'font-size:0.85rem;letter-spacing:0.03em;margin:0 0 1.4rem;color:#4a5f8f;font-weight:700;'
 
-      card.append(arabic, english, ref)
+      card.append(badge, arabic, english, ref)
     }
 
     if (opts.reflectionQuestion) {
       const label = document.createElement('p')
-      label.textContent = 'Think about it'
+      label.textContent = '💭 Think about it'
       label.style.cssText =
-        'font-size:0.78rem;text-transform:uppercase;letter-spacing:0.14em;margin:0 0 0.5rem;color:#8a7355;'
+        'display:inline-block;margin:0 0 0.55rem;padding:5px 12px;border-radius:999px;' +
+        'background:#ffe08a;border:2px solid #1f3a8a;font-size:0.8rem;font-weight:900;' +
+        'letter-spacing:0.06em;text-transform:uppercase;color:#1f3a8a;'
 
       const q = document.createElement('p')
       q.textContent = opts.reflectionQuestion
       q.style.cssText =
-        'font-size:clamp(1.15rem,2.8vw,1.45rem);line-height:1.45;margin:0 0 1.6rem;color:#2c2418;font-weight:600;'
+        'font-size:clamp(1.15rem,2.8vw,1.45rem);line-height:1.45;margin:0 0 1.35rem;' +
+        'color:#1f3a8a;font-weight:900;'
 
       card.append(label, q)
     }
@@ -104,8 +120,9 @@ export function showHadithAndReflection(opts: {
     btn.textContent = 'Continue'
     btn.disabled = true
     btn.style.cssText =
-      'appearance:none;border:0;border-radius:999px;padding:12px 28px;font:600 15px Georgia,serif;' +
-      'background:#5c4a32;color:#f7f1e3;cursor:default;opacity:0;transition:opacity .35s ease;'
+      'appearance:none;border:3px solid #1f3a8a;border-radius:999px;padding:12px 28px;' +
+      'font:900 16px Nunito,Fredoka,system-ui,sans-serif;background:linear-gradient(180deg,#ffe08a,#f6c343);' +
+      'color:#1f3a8a;cursor:default;opacity:0;transition:opacity .35s ease;box-shadow:0 4px 0 #c9971a;'
     card.appendChild(btn)
     overlay.appendChild(card)
     document.body.appendChild(overlay)

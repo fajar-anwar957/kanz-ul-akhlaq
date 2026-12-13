@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import re
 import time
+from concurrent.futures import ThreadPoolExecutor
 from typing import Any, Callable
 
 from game_memory.agent import load as load_memory
@@ -52,25 +53,29 @@ def run_writers_room(
         )
         add("Planner", outline["thinking"])
         add("Planner", model_line("Planner"))
-        add("Scene writer act 1")
-        act1 = _twice(
-            "Scene writer act 1",
-            lambda note: write_act1(listener, outline, hero_name=hero, repair_note=note),
-        )
+        add("Scene writers")
+        # The three acts do not depend on each other, so they write at the same time.
+        with ThreadPoolExecutor(max_workers=3) as pool:
+            fut1 = pool.submit(
+                _twice,
+                "Scene writer act 1",
+                lambda note: write_act1(listener, outline, hero_name=hero, repair_note=note),
+            )
+            fut2 = pool.submit(
+                _twice,
+                "Scene writer act 2",
+                lambda note: write_act2(listener, outline, hero_name=hero, repair_note=note),
+            )
+            fut3 = pool.submit(
+                _twice,
+                "Scene writer act 3",
+                lambda note: write_act3(listener, outline, hero_name=hero, repair_note=note),
+            )
+            act1, act2, act3 = fut1.result(), fut2.result(), fut3.result()
         add("Scene writer act 1", act1["thinking"])
         add("Scene writer act 1", model_line("Scene writer act 1"))
-        add("Scene writer act 2")
-        act2 = _twice(
-            "Scene writer act 2",
-            lambda note: write_act2(listener, outline, hero_name=hero, repair_note=note),
-        )
         add("Scene writer act 2", act2["thinking"])
         add("Scene writer act 2", model_line("Scene writer act 2"))
-        add("Scene writer act 3")
-        act3 = _twice(
-            "Scene writer act 3",
-            lambda note: write_act3(listener, outline, hero_name=hero, repair_note=note),
-        )
         add("Scene writer act 3", act3["thinking"])
         add("Scene writer act 3", model_line("Scene writer act 3"))
 
@@ -152,9 +157,7 @@ def run_writers_room(
             catalog=catalog,
         )
         add("Assembler", joined)
-        add("Voices")
-        if _prewarm_voices(episode):
-            add("Voices", "Voices: every spoken line is ready for play.")
+        # Lines are spoken while the child plays. Waiting to record every line first made testing slow.
         totals = print_token_table(f"Director episode ({hero})")
         log_episode_total(f"director:{episode.get('episode_id')}")
         episode["token_usage"] = {

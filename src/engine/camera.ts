@@ -75,7 +75,7 @@ const WALL_SKIN = 0.45
 const MIN_PULL_DIST = 0.85
 const FOLLOW_SPEED = 10
 const LOOK_SPEED = 14
-const YAW_MANUAL_HOLD = 0.85
+const YAW_MANUAL_HOLD = 4
 const HEAD_HEIGHT = 1.25
 
 interface FadedMat {
@@ -189,8 +189,10 @@ export function createFollowCamera(): CameraRig {
   }
 
   function pitchRange(): { min: number; max: number } {
+    // A drag should be able to look around the room, not only a steep downward tilt.
+    if (manualLookTimer > 0) return { min: -0.2, max: 1.25 }
     if (playerView !== 'behind') return { min: -0.65, max: 1.0 }
-    return indoor ? { min: 0.35, max: 0.95 } : { min: 0.22, max: 0.9 }
+    return indoor ? { min: 0.15, max: 1.15 } : { min: 0.22, max: 0.9 }
   }
 
   function syncDistanceFromSettings(): void {
@@ -393,6 +395,12 @@ export function createFollowCamera(): CameraRig {
   }
 
   function updateTopDownState(followClear: number, dt: number): void {
+    // Looking around must not be pulled back to the overhead rescue shot.
+    if (manualLookTimer > 0) {
+      topDown = false
+      blockedTime = 0
+      return
+    }
     const blocked = followClear < 0.55
     if (!topDown) {
       if (blocked) blockedTime += dt
@@ -495,7 +503,7 @@ export function createFollowCamera(): CameraRig {
           (indoor ? 2.8 : movementSettings.cameraTopDownHeight)
         ideal.y = Math.min(ideal.y, maxY)
         applyWallCollision(head, ideal)
-      } else {
+      } else if (manualLookTimer <= 0) {
         applyWallCollision(head, ideal)
       }
       ideal.y = Math.max(ideal.y, target.position.y + 0.55)
@@ -590,11 +598,8 @@ export function createFollowCamera(): CameraRig {
   function applyLook(deltaYaw: number, deltaPitch: number): void {
     if (Math.abs(deltaYaw) + Math.abs(deltaPitch) > 1e-6) {
       manualLookTimer = YAW_MANUAL_HOLD
-      if (topDown) {
-        topDown = false
-        pitch = basePitch()
-        blockedTime = 0
-      }
+      topDown = false
+      blockedTime = 0
     }
     const invert = gameSettings.get().invertY ? -1 : 1
     const pr = pitchRange()
@@ -646,8 +651,15 @@ export function createFollowCamera(): CameraRig {
   }
 
   function endCinematicMode(): void {
+    if (cinematic) {
+      const dx = camera.position.x - currentLook.x
+      const dz = camera.position.z - currentLook.z
+      if (Math.hypot(dx, dz) > 0.05) yaw = Math.atan2(dx, dz)
+    }
     cinematic = false
     gliding = false
+    topDown = false
+    blockedTime = 0
   }
 
   function glideToFollow(target: THREE.Object3D, duration = 1.35): void {

@@ -116,7 +116,13 @@ export interface UIController {
   showChoices(prompt: string, choices: ChoiceDef[]): void
   hideChoices(): void
   showPause(): void
-  showReward(stars: number, value: string, headline: string, message: string): void
+  showReward(
+    stars: number,
+    value: string,
+    headline: string,
+    message: string,
+    outcome?: { points?: number; celebrate?: boolean },
+  ): void
   hideAllScreens(): void
   bindMobilePad(handlers: {
     setAxis: (x: number, z: number) => void
@@ -642,20 +648,38 @@ export function createUI(host: HTMLElement, cb: UICallbacks): UIController {
     syncKidsReturnButtons()
   }
 
-  function showReward(stars: number, value: string, headline: string, message: string): void {
+  function showReward(
+    stars: number,
+    value: string,
+    headline: string,
+    message: string,
+    outcome?: { points?: number; celebrate?: boolean },
+  ): void {
     if (skipNextReward) {
       skipNextReward = false
       return
     }
+    const celebrate = outcome?.celebrate !== false && stars > 0
     rewardPainted = true
+    const screen = $('#screen-reward')
+    screen.classList.toggle('reward-miss', !celebrate)
     show('#screen-reward')
     const starRow = $('#reward-stars')
     starRow.innerHTML = ''
-    const count = Math.max(1, Math.min(5, stars || 1))
+    const count = celebrate ? Math.max(1, Math.min(5, stars || 1)) : 0
     for (let i = 0; i < count; i++) {
       const s = document.createElement('span')
       s.textContent = '⭐'
       starRow.appendChild(s)
+    }
+    const pointsEl = $('#reward-points')
+    if (typeof outcome?.points === 'number') {
+      const n = outcome.points
+      pointsEl.textContent = `Points: ${n > 0 ? '+' : ''}${n}`
+      pointsEl.classList.remove('hidden', 'up', 'down')
+      pointsEl.classList.add(n < 0 ? 'down' : 'up')
+    } else {
+      pointsEl.classList.add('hidden')
     }
     $('#reward-value').textContent = value
     $('#reward-headline').textContent = headline
@@ -679,8 +703,10 @@ export function createUI(host: HTMLElement, cb: UICallbacks): UIController {
         if (hadith) paintHadith(hadith)
       })
     }
-    burstConfetti($('#confetti'), 72)
-    sound.play('level_complete', 0.6)
+    if (celebrate) {
+      burstConfetti($('#confetti'), 72)
+      sound.play('level_complete', 0.6)
+    }
     syncKidsReturnButtons()
   }
 
@@ -698,32 +724,12 @@ export function createUI(host: HTMLElement, cb: UICallbacks): UIController {
     return captured
   }
 
-  function revealRewardShell(): void {
-    host.querySelector('#hud')?.classList.add('hidden')
-    host.querySelector('#dialogue')?.classList.add('hidden')
-    host.querySelector('#choice-popup')?.classList.add('hidden')
-    host.querySelector('#tutorial-host')?.classList.add('hidden')
-    host.querySelector('#screen-story-loading')?.classList.add('hidden')
-    host.querySelector('#screen-reward')?.classList.remove('hidden')
-  }
-
   function watchHadithOverlay(): void {
     const grab = () => {
       const overlay = document.getElementById('hadith-card-overlay')
       if (!overlay || overlay.dataset.captured === '1') return
       overlay.dataset.captured = '1'
       capturedReward = readHadithOverlay(overlay)
-      overlay.style.visibility = 'hidden'
-      overlay.style.pointerEvents = 'none'
-      overlay.setAttribute('aria-hidden', 'true')
-      revealRewardShell()
-      // The overlay's Continue listener is attached just after it is added.
-      window.setTimeout(() => {
-        const btn = overlay.querySelector('button')
-        if (!(btn instanceof HTMLButtonElement) || !overlay.isConnected) return
-        btn.disabled = false
-        btn.dispatchEvent(new MouseEvent('click', { bubbles: true }))
-      }, 0)
     }
     grab()
     const observer = new MutationObserver(grab)
@@ -768,10 +774,10 @@ export function createUI(host: HTMLElement, cb: UICallbacks): UIController {
 
     let active = false
     let pid: number | null = null
-    const max = 48
 
     const setFromEvent = (e: PointerEvent) => {
       const rect = base.getBoundingClientRect()
+      const max = Math.max(36, rect.width * 0.34)
       const cx = rect.left + rect.width / 2
       const cy = rect.top + rect.height / 2
       let dx = e.clientX - cx
@@ -1278,6 +1284,7 @@ function buildMarkup(): string {
     <div id="confetti" class="confetti"></div>
     <div class="reward-card">
       <div id="reward-stars" class="reward-stars"></div>
+      <p id="reward-points" class="reward-points hidden"></p>
       <p id="reward-value" class="reward-value"></p>
       <h2 id="reward-headline" class="reward-headline">You did it!</h2>
       <p id="reward-msg" class="reward-msg"></p>

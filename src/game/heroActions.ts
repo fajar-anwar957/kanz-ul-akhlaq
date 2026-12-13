@@ -496,6 +496,7 @@ export function createHeroActions(deps: HeroActionsDeps): HeroActions {
     detachCarryVisual()
     const player = deps.getPlayer()
     if (!player) return
+    if (/pencil/i.test(item)) return
     const color = item.includes('water')
       ? '#4FC3F7'
       : item.includes('egg')

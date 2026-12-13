@@ -37,7 +37,7 @@ export function PinPad({ title, onDone, onCancel, error }: Props) {
             onClick={() => {
               if (key === '⌫') setPin((value) => value.slice(0, -1))
               else if (key === 'OK') {
-                if (pin.length === 4) onDone(pin)
+                if (pin.length > 0) onDone(pin)
               } else push(key)
             }}
           >

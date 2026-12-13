@@ -464,9 +464,7 @@ export async function createNpcActor(
             ? 'happy'
             : actions.has('laugh')
               ? 'laugh'
-              : actions.has('jump')
-                ? 'jump'
-                : null
+              : null
           : actions.has(emotion)
             ? emotion
             : null
@@ -643,17 +641,9 @@ export async function createNpcActor(
         rig.rightForeArm.bone.rotation.x = rig.rightForeArm.bind.x - 0.9
       }
     } else if (e === 'happy') {
-      if (holdEmotion) {
-        root.position.y = homePos.y + Math.abs(Math.sin(t * 8)) * 0.05
-        if (rig.leftArm) rig.leftArm.bone.rotation.z = (rig.leftArm.bind.z || 0) + 0.45
-        if (rig.rightArm) rig.rightArm.bone.rotation.z = (rig.rightArm.bind.z || 0) - 0.45
-      } else {
-        const u = 1 - Math.max(0, t) / 0.7
-        root.position.y = homePos.y + Math.sin(Math.min(1, u) * Math.PI) * 0.28
-        if (rig.leftArm) rig.leftArm.bone.rotation.z = (rig.leftArm.bind.z || 0) + 0.6
-        if (rig.rightArm) rig.rightArm.bone.rotation.z = (rig.rightArm.bind.z || 0) - 0.6
-        if (t <= 0) root.position.y = homePos.y
-      }
+      if (rig.leftArm) rig.leftArm.bone.rotation.z = (rig.leftArm.bind.z || 0) + 0.35
+      if (rig.rightArm) rig.rightArm.bone.rotation.z = (rig.rightArm.bind.z || 0) - 0.35
+      root.position.y = homePos.y
     } else if (e === 'angry') {
       // Arms crossed
       if (rig.spine) rig.spine.bone.rotation.x = rig.spine.bind.x - 0.06
@@ -1155,7 +1145,7 @@ export function normalizeAnimName(name: string): NpcAnim | string {
   if (n.includes('think') || n.includes('ponder') || n.includes('chin')) return 'thinking'
   if (n.includes('sad') || n.includes('upset')) return 'sad'
   if (n.includes('carry') || n.includes('picking')) return 'idle'
-  if (n.includes('jump')) return 'happy'
+  if (n.includes('jump')) return 'idle'
   return n
 }
 

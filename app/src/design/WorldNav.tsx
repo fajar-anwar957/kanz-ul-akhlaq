@@ -13,7 +13,7 @@ type Tab = {
 const tabs: Tab[] = [
   { to: '/missions', key: 'quests', label: 'Quests', emoji: '📋', color: 'yellow' },
   { to: '/play', key: 'games', label: 'Games', emoji: '🎮', color: 'pink' },
-  { to: '/', key: 'play', label: 'Play', emoji: '▶', color: 'green', center: true, end: true },
+  { to: '/stories/today', key: 'play', label: "Today's story", emoji: '▶', color: 'green', center: true },
   { to: '/shop', key: 'shop', label: 'Shop', emoji: '🛒', color: 'purple' },
   { to: '/friends', key: 'friends', label: 'Friends', emoji: '👥', color: 'blue' },
 ]

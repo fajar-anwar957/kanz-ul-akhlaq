@@ -236,12 +236,12 @@
   {
    "id": "pencil",
    "name": "Pencil",
-   "file": "props/pencil.glb",
-   "source": "worlds/pencil/Dwarf+Pencil.fbx",
+   "file": "props/pencil.glb?v=2",
+   "source": "worlds/pencil/Dwarf+Pencil.obj",
    "size_m": [
-    0.013,
-    0.15,
-    0.181
+    0.04,
+    0.36,
+    0.04
    ],
    "found_in": "school, bedroom desk",
    "actions": [

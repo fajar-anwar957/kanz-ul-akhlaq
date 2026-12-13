@@ -109,31 +109,15 @@ def test_value_scores_update_on_done(client, sample_profile):
 
 
 def test_hadith_verified_only_or_204(client, sample_profile, monkeypatch):
-    # Default bank has verified=false → 204
+    # Unknown values stay empty. Honesty comes from ahadees.pdf and is verified.
+    missing = client.get("/kids/hadith", params={"value": "not_a_real_value"})
+    assert missing.status_code == 204
+
     res = client.get("/kids/hadith", params={"value": "honesty"})
-    assert res.status_code == 204
-
-    # Inject a verified entry through loader module state
-    from library import loader as lib
-
-    lib.load_library()
-    fake_id = "kids_test_verified_honesty"
-    lib._hadith[fake_id] = {
-        "id": fake_id,
-        "type": "hadith",
-        "arabic": "TEST",
-        "english": "Test verified honesty line.",
-        "reference": "Test 1",
-        "values": ["honesty"],
-        "verified": True,
-    }
-    res2 = client.get("/kids/hadith", params={"value": "honesty"})
-    assert res2.status_code == 200
-    data = res2.json()
-    assert data["hadith"]["id"] == fake_id
+    assert res.status_code == 200
+    data = res.json()
     assert data["hadith"]["verified"] is True
-    # cleanup
-    lib._hadith.pop(fake_id, None)
+    assert data["hadith"]["id"] == "pdf_honesty"
 
 
 def test_demo_seed_seven_days_and_log(client, kids_dir):

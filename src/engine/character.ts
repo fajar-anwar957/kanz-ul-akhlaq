@@ -73,15 +73,23 @@ export class Character {
       const model = gltf.scene
 
       model.traverse((obj) => {
-        if (obj instanceof THREE.Mesh) {
-          // No character shadows — avoids stuck/frozen shadow blobs
+        if (obj instanceof THREE.Mesh || obj instanceof THREE.SkinnedMesh) {
           obj.castShadow = false
           obj.receiveShadow = false
-          // Skinned meshes often cull wrong while animating → “vanishing”
           obj.frustumCulled = false
+          const mats = Array.isArray(obj.material) ? obj.material : [obj.material]
+          for (const mat of mats) {
+            if (!mat || !('map' in mat)) continue
+            const mapped = mat as THREE.MeshStandardMaterial
+            if (mapped.map) {
+              mapped.map.colorSpace = THREE.SRGBColorSpace
+              mapped.map.needsUpdate = true
+            }
+            mapped.color.set(0xffffff)
+            mapped.needsUpdate = true
+          }
         }
         if (obj instanceof THREE.SkinnedMesh) {
-          obj.frustumCulled = false
           obj.skeleton?.bones.forEach((b) => {
             b.frustumCulled = false
           })
@@ -161,8 +169,8 @@ export class Character {
       emotion === 'happy' ? 0.65 : emotion === 'cry' ? 2.4 : emotion === 'worried' ? 2.2 : 2.0
     this.actionMode = 'emotion'
     this.oneShotTimer = this.emotionT
-    if (emotion === 'happy' && this.actions.has('jump')) {
-      this.playAnim('jump', 0.08, true)
+    if (emotion === 'happy') {
+      this.playAnim('idle', 0.15)
     } else if (emotion === 'cry' && this.actions.has('sad')) {
       this.playAnim('sad', 0.2)
     } else {
@@ -292,6 +300,16 @@ export class Character {
     }
 
     if (this.mixer) {
+      if (speed > 0.12 && this.actionMode !== 'sit') {
+        // Moving must be a walk, upright. A talk or happy pose while sliding looks wrong.
+        this.actionMode = 'locomotion'
+        this.emotion = null
+        this.emotionT = 0
+        this.oneShotTimer = 0
+        this.mesh.rotation.x = 0
+        this.mesh.rotation.z = 0
+        this.mesh.position.y = this.baseY
+      }
       let next: string
       if (this.actionMode === 'emotion') next = this.currentAction || 'idle'
       else if (this.actionMode === 'sit') next = this.actions.has('sit') ? 'sit' : 'idle'
@@ -393,8 +411,7 @@ export class Character {
     if (!r) {
       // Placeholder mesh: simple transforms
       if (emotion === 'happy') {
-        const u = 1 - Math.max(0, tLeft) / 0.65
-        this.mesh.position.y = Math.sin(Math.min(1, u) * Math.PI) * 0.3
+        this.mesh.position.y = 0
       } else if (emotion === 'cry') {
         this.mesh.rotation.x = 0.15
         this.mesh.rotation.z = Math.sin(tLeft * 12) * 0.04
@@ -424,10 +441,8 @@ export class Character {
       }
       if (r.rightForeArm) r.rightForeArm.bone.rotation.x = r.rightForeArm.bind.x - 0.9
     } else if (emotion === 'happy') {
-      const u = 1 - Math.max(0, tLeft) / 0.65
-      this.mesh.position.y = this.baseY + Math.sin(Math.min(1, u) * Math.PI) * 0.28
-      if (r.leftArm) r.leftArm.bone.rotation.z = (r.leftArm.bind.z || 0) + 0.55
-      if (r.rightArm) r.rightArm.bone.rotation.z = (r.rightArm.bind.z || 0) - 0.55
+      if (r.leftArm) r.leftArm.bone.rotation.z = (r.leftArm.bind.z || 0) + 0.35
+      if (r.rightArm) r.rightArm.bone.rotation.z = (r.rightArm.bind.z || 0) - 0.35
     } else if (emotion === 'angry') {
       if (r.leftArm) {
         r.leftArm.bone.rotation.x = r.leftArm.bind.x - 1.1

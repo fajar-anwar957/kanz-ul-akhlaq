@@ -2,7 +2,7 @@ import './style.css'
 import * as THREE from 'three'
 import RAPIER from '@dimforge/rapier3d-compat'
 import { createGameScene } from './engine/scene'
-import { createFollowCamera, endCinematic } from './engine/camera'
+import { createFollowCamera, endCinematic, PLAYER_VIEW_LABEL } from './engine/camera'
 import { createInput } from './engine/input'
 import { Character } from './engine/character'
 import { createPlayer, type PlayerController } from './engine/player'
@@ -219,7 +219,8 @@ async function main(): Promise<void> {
       // Click / tap ground → walk there (not during choice popup or pause)
       if (!player || !worldManager?.current) return
       if (gameState.phase === 'choice' || gameState.phase === 'paused') return
-      if (!playing) return
+      const storyOn = recipePlayer?.isActive()
+      if (!playing && !storyOn) return
       const rect = canvas.getBoundingClientRect()
       groundNdc.x = ((clientX - rect.left) / rect.width) * 2 - 1
       groundNdc.y = -((clientY - rect.top) / rect.height) * 2 + 1
@@ -360,9 +361,14 @@ async function main(): Promise<void> {
     onBackToMenu: () => {
       returnToMenu()
     },
+    onCycleView: () => {
+      const next = camera.cyclePlayerView()
+      ui.setCameraViewLabel(PLAYER_VIEW_LABEL[next])
+      camera.endCinematicMode()
+    },
     onHint: () => {
       if (recipePlayer?.isActive()) {
-        ui.showHint(gameState.currentTask || 'Follow the glowing marker.')
+        ui.showHint(recipePlayer.currentHint() || 'Drag the yellow circle to walk.')
         return
       }
       const recipe = worldManager?.data.recipe

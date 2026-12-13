@@ -42,7 +42,11 @@ def load_catalog() -> dict[str, Any]:
         for row in bank.get("entries") or []:
             if isinstance(row, dict) and row.get("id"):
                 hadith.append(
-                    {"id": str(row["id"]), "values": [str(v) for v in (row.get("values") or [])]}
+                    {
+                        "id": str(row["id"]),
+                        "values": [str(v) for v in (row.get("values") or [])],
+                        "verified": bool(row.get("verified")),
+                    }
                 )
     style = _style_bank()
     values = []
@@ -305,12 +309,32 @@ def person_fits(person: str, place: str, catalog: dict[str, Any]) -> bool:
 def best_place(people: list[str], catalog: dict[str, Any], prefer: str | None) -> str | None:
     if prefer and people and all(person_fits(p, prefer, catalog) for p in people):
         return prefer
+    rank = {
+        "school": 0,
+        "home": 1,
+        "kitchen": 2,
+        "home_rooms": 3,
+        "bedroom": 4,
+        "mosque": 5,
+        "city": 6,
+        "outdoor": 7,
+    }
     best = prefer
-    best_n = -1
+    best_score = -1
+    best_rank = 99
     for pid in catalog["place_ids"]:
-        n = sum(1 for p in people if person_fits(p, pid, catalog))
-        if n > best_n:
-            best, best_n = pid, n
+        score = 0
+        for person in people:
+            rule = next((c for c in catalog["characters"] if c.get("id") == person), None)
+            if not rule or pid in set(rule.get("never_in") or []):
+                continue
+            if pid in set(rule.get("normally_in") or []):
+                score += 2
+            elif pid in set(rule.get("may_visit") or []):
+                score += 1
+        place_rank = rank.get(pid, 50)
+        if score > best_score or (score == best_score and score > 0 and place_rank < best_rank):
+            best, best_score, best_rank = pid, score, place_rank
     return best
 
 
@@ -373,11 +397,12 @@ def content_words(text: str) -> list[str]:
 
 
 def pick_hadith_ids(value: str, catalog: dict[str, Any]) -> list[str]:
-    rows = catalog.get("hadith") or []
+    """Verified lines from ahadees.pdf only. The model never writes the text."""
+    rows = [r for r in (catalog.get("hadith") or []) if r.get("verified")]
     value = (value or "").lower()
     exact = [r["id"] for r in rows if value in [v.lower() for v in r.get("values") or []]]
     if exact:
-        return exact[:2]
+        return exact[:1]
     stem = value.split("_")[0]
     loose = [
         r["id"]
@@ -385,8 +410,8 @@ def pick_hadith_ids(value: str, catalog: dict[str, Any]) -> list[str]:
         if any(stem and stem in v.lower() for v in (r.get("values") or []))
     ]
     if loose:
-        return loose[:2]
-    return [rows[0]["id"]] if rows else []
+        return loose[:1]
+    return []
 
 
 def voice_hint(person: str, catalog: dict[str, Any]) -> str:

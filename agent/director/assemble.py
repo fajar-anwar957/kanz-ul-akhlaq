@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import re
 import uuid
 from datetime import date
@@ -155,6 +156,7 @@ def assemble(
         reframed += _frame_speakers(ending["outro_cutscene"]["shots"], hero_name, cast_ids, spots, fallback_spot)
     if reframed:
         print(f"[director] camera now looks at the speaker in {reframed} places", flush=True)
+    _ensure_visible_props(episode, catalog)
     ensure_ids(episode)
     problems = v3_schema_problems(episode) + v3_act_problems(episode)
     episode["validator_problems"] = problems
@@ -168,6 +170,38 @@ def assemble(
         + moved_note,
     )
     return episode, thinking
+
+
+def _ensure_visible_props(episode: dict[str, Any], catalog: dict[str, Any]) -> None:
+    """If the story talks about a bag, put the real bag on a shelf or desk the child can see."""
+    blob = json.dumps(episode, ensure_ascii=False).lower()
+    if "bag" not in blob:
+        return
+    props = [p for p in (episode.get("props") or []) if isinstance(p, dict)]
+    if any(p.get("prop") == "school_bag" for p in props):
+        episode["props"] = props
+        return
+    place = next((p for p in catalog["places"] if p.get("id") == episode.get("place")), None)
+    objects = list((place or {}).get("objects") or [])
+    spots = (place or {}).get("spots") or {}
+
+    def pick(kind: str) -> str:
+        for row in objects:
+            if not isinstance(row, dict):
+                continue
+            ident = str(row.get("id") or "")
+            if kind in ident.lower() or kind in str(row.get("type") or "").lower():
+                return ident
+        for key in spots:
+            if kind in str(key).lower():
+                return str(key)
+        return ""
+
+    at = pick("shelf") or pick("desk") or (next(iter(spots), "") if spots else "")
+    if not at:
+        return
+    props.append({"id": "story_school_bag", "prop": "school_bag", "at": at})
+    episode["props"] = props
 
 
 def _play_goal(act2: dict[str, Any], plan: dict[str, Any], listener: dict[str, Any]) -> str:

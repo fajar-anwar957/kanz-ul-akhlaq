@@ -38,10 +38,11 @@ export function ZuzuCompanion() {
   const placement = useMemo((): Placement => {
     const path = location.pathname
     if (path === '/' || path.startsWith('/onboarding') || path.startsWith('/choose-hero') || path.startsWith('/dev')) return 'hidden'
+    if (path.startsWith('/parent')) return 'hidden'
     if (/^\/stories\/[^/]+/.test(path)) return 'hidden'
     if (path.startsWith('/play/')) return 'sneak-corner'
     if (path.startsWith('/world/')) return 'hang-top'
-    if (path === '/me' || path.startsWith('/parent') || path === '/thinking' || path === '/badges') return 'peek-back'
+    if (path === '/me' || path === '/thinking' || path === '/badges') return 'peek-back'
     if (path.startsWith('/missions') || path === '/daily-tasks' || path === '/play') return 'peek-left'
     return 'peek-left'
   }, [location.pathname])

@@ -1,0 +1,96 @@
+{
+  "source": "ahadees.pdf",
+  "note": "English and references are copied from ahadees.pdf. Arabic is the same narration in normal script, because the PDF stores the Arabic backwards.",
+  "entries": [
+    {
+      "id": "pdf_honesty",
+      "type": "hadith",
+      "arabic": "إِنَّ الصِّدْقَ يَهْدِي إِلَى الْبِرِّ، وَإِنَّ الْبِرَّ يَهْدِي إِلَى الْجَنَّةِ، وَإِنَّ الرَّجُلَ لَيَصْدُقُ حَتَّى يُكْتَبَ صِدِّيقًا",
+      "english": "Truthfulness leads to righteousness, and righteousness leads to Paradise. A man keeps telling the truth until he is written as truthful with Allah.",
+      "reference": "Sahih al-Bukhari 6094; Sahih Muslim 2607",
+      "values": ["honesty"],
+      "verified": true,
+      "source": "ahadees.pdf"
+    },
+    {
+      "id": "pdf_return_trust",
+      "type": "hadith",
+      "arabic": "عَرِّفْهَا سَنَةً، ثُمَّ اعْرِفْ وِعَاءَهَا وَوِكَاءَهَا، ثُمَّ اسْتَنْفِقْ بِهَا، فَإِنْ جَاءَ رَبُّهَا فَأَدِّهَا إِلَيْهِ",
+      "english": "Announce lost property for one year. Remember its container and string. If the owner comes, give it to him.",
+      "reference": "Sahih al-Bukhari 2436; Sahih Muslim 1722",
+      "values": ["honesty"],
+      "verified": true,
+      "source": "ahadees.pdf"
+    },
+    {
+      "id": "pdf_gentleness",
+      "type": "hadith",
+      "arabic": "إِنَّ اللَّهَ رَفِيقٌ يُحِبُّ الرِّفْقَ فِي الْأَمْرِ كُلِّهِ",
+      "english": "Indeed, Allah is Gentle and He loves gentleness in all matters.",
+      "reference": "Sahih al-Bukhari 6927; Sahih Muslim 2593",
+      "values": ["kindness", "respect_for_elders"],
+      "verified": true,
+      "source": "ahadees.pdf"
+    },
+    {
+      "id": "pdf_living_reward",
+      "type": "hadith",
+      "arabic": "فِي كُلِّ ذَاتِ كَبِدٍ رَطْبَةٍ أَجْرٌ",
+      "english": "There is a reward for serving every living being. (A man gave water to a thirsty dog and was forgiven.)",
+      "reference": "Sahih al-Bukhari 6009; Sahih Muslim 2244",
+      "values": ["kindness_to_animals"],
+      "verified": true,
+      "source": "ahadees.pdf"
+    },
+    {
+      "id": "pdf_cleanliness",
+      "type": "hadith",
+      "arabic": "الطُّهُورُ شَطْرُ الْإِيمَانِ",
+      "english": "Cleanliness is half of faith.",
+      "reference": "Sahih Muslim 223",
+      "values": ["cleanliness"],
+      "verified": true,
+      "source": "ahadees.pdf"
+    },
+    {
+      "id": "pdf_self_control",
+      "type": "hadith",
+      "arabic": "لَيْسَ الشَّدِيدُ بِالصُّرَعَةِ، إِنَّمَا الشَّدِيدُ الَّذِي يَمْلِكُ نَفْسَهُ عِنْدَ الْغَضَبِ",
+      "english": "The strong person is not the one who overcomes others in wrestling. The strong person is the one who controls himself when angry.",
+      "reference": "Sahih al-Bukhari 6114; Sahih Muslim 2609",
+      "values": ["sharing", "kindness"],
+      "verified": true,
+      "source": "ahadees.pdf"
+    },
+    {
+      "id": "pdf_forgiveness",
+      "type": "hadith",
+      "arabic": "مَا زَادَ اللَّهُ عَبْدًا بِعَفْوٍ إِلَّا عِزًّا",
+      "english": "Allah does not increase a servant who forgives except in honour.",
+      "reference": "Sahih Muslim 2588",
+      "values": ["kindness"],
+      "verified": true,
+      "source": "ahadees.pdf"
+    },
+    {
+      "id": "pdf_promise",
+      "type": "hadith",
+      "arabic": "آيَةُ الْمُنَافِقِ ثَلَاثٌ: إِذَا حَدَّثَ كَذَبَ، وَإِذَا وَعَدَ أَخْلَفَ، وَإِذَا اؤْتُمِنَ خَانَ",
+      "english": "The signs of a hypocrite are three: when he speaks he lies, when he promises he breaks it, and when trusted he betrays the trust.",
+      "reference": "Sahih al-Bukhari 33; Sahih Muslim 59",
+      "values": ["keeping_promises", "honesty"],
+      "verified": true,
+      "source": "ahadees.pdf"
+    },
+    {
+      "id": "pdf_responsibility",
+      "type": "hadith",
+      "arabic": "كُلُّكُمْ رَاعٍ وَكُلُّكُمْ مَسْئُولٌ عَنْ رَعِيَّتِهِ",
+      "english": "Each of you is a shepherd and each of you is responsible for his flock.",
+      "reference": "Sahih al-Bukhari 893; Sahih Muslim 1829",
+      "values": ["respect_for_elders", "kindness"],
+      "verified": true,
+      "source": "ahadees.pdf"
+    }
+  ]
+}
