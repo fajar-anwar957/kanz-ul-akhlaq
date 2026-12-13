@@ -217,9 +217,22 @@ for (const [key, a, b, c] of rows) {
 }
 const i18n = path.join(root, 'src', 'i18n')
 fs.mkdirSync(i18n, { recursive: true })
-fs.writeFileSync(path.join(i18n, 'en.json'), JSON.stringify(en, null, 2))
-fs.writeFileSync(path.join(i18n, 'ur.json'), JSON.stringify(ur, null, 2))
-fs.writeFileSync(path.join(i18n, 'roman.json'), JSON.stringify(roman, null, 2))
+// The JSON files are the source of truth. This list only fills keys that are missing,
+// so newer keys added straight to the JSON files are never wiped by `npm run dev`.
+function mergePack(file, generated) {
+  const full = path.join(i18n, file)
+  let current = {}
+  try {
+    current = JSON.parse(fs.readFileSync(full, 'utf8'))
+  } catch {
+    current = {}
+  }
+  const merged = { ...generated, ...current }
+  fs.writeFileSync(full, JSON.stringify(merged, null, 2) + '\n')
+}
+mergePack('en.json', en)
+mergePack('ur.json', ur)
+mergePack('roman.json', roman)
 
 const ages = ['5-6', '7-8', '9-10', '11-12']
 function mission(id, enTitle, urTitle, romanTitle, whyEn, whyUr, whyRoman, value, needs, icon, coins, proof, together = false, ageGroups = ages) {

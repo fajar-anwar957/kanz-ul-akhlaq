@@ -2333,7 +2333,11 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
     if (npc) {
       const npcPos = npc.root.position
       npc.root.visible = true
-      npc.root.lookAt(heroPos.x, npcPos.y, heroPos.z)
+      // Face the hero and keep facing them. A performing cast member turns to its
+      // talk partner every frame, so a stale partner from a cutscene would undo a
+      // one-off lookAt and the speaker would talk to the wall.
+      npc.setTalkPartner(new THREE.Vector3(heroPos.x, npcPos.y, heroPos.z))
+      npc.faceSpot(heroPos.x, heroPos.z)
       hero.character.faceDirection(npcPos.x - heroPos.x, npcPos.z - heroPos.z)
       npc.play('talk')
     }
@@ -2394,7 +2398,8 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
         const hero = deps.getPlayer()
         if (npc && hero) {
           const hp = hero.getPosition()
-          npc.root.lookAt(hp.x, npc.root.position.y, hp.z)
+          npc.setTalkPartner(new THREE.Vector3(hp.x, npc.root.position.y, hp.z))
+          npc.faceSpot(hp.x, hp.z)
         }
       }
       await playSpokenLine(speaker, line.text)

@@ -205,7 +205,8 @@ export function ParentScreen() {
 
   async function openTodaysStory() {
     if (practiceValues.length > 0 && practiceHow.trim()) await savePractice()
-    navigate('/stories/today')
+    const match = LIBRARY_STORIES.find((story) => practiceValues.includes(story.value)) ?? readyStory
+    navigate(match ? `/stories/${encodeURIComponent(match.id)}` : '/stories/today')
   }
 
   async function saveWhatsApp() {
