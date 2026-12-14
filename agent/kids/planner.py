@@ -462,7 +462,7 @@ def plan_day(child: dict[str, Any], d: date | str, *, context: dict[str, Any] | 
             exclude.add(str(hit["id"]))
             messages[unhandled_idx] = dict(msg, handled=True)
             child["parent_messages"] = messages
-            logs.append(f"Answered parent note with mission {hit['id']} ({hit.get('value')}).")
+            logs.append(f"Answered the parent's note with the mission \"{hit.get('title_en') or hit['id']}\" ({str(hit.get('value') or '').replace('_', ' ')}).")
 
     if "jummah" in moments:
         _take_ids(bank, child, ["ctx_jummah_ready"], chosen_raw, exclude, indoor_only=indoor_only)
@@ -491,7 +491,7 @@ def plan_day(child: dict[str, Any], d: date | str, *, context: dict[str, Any] | 
     if together_pick and len(chosen_raw) < 3:
         chosen_raw.append(together_pick[0])
         exclude.add(str(together_pick[0]["id"]))
-        logs.append(f"Added together mission {together_pick[0]['id']}.")
+        logs.append(f"Added a together mission: \"{together_pick[0].get('title_en') or together_pick[0]['id']}\".")
 
     # Two for weakest focus (or fill remaining)
     need_weak = 2 if not any(str(m.get("value")) == weak for m in chosen_raw) else 1

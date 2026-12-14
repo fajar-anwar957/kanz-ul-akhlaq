@@ -324,12 +324,12 @@ def story_for(child: dict[str, Any], value: str) -> dict[str, Any]:
         data["hadith_id"] = attach_hadith_id(value)
         cleaned = sanitize_story(data)
         if cleaned:
-            append_log(child, "Storyteller", f"Wrote story {cleaned.get('story_id')} for {value}.")
+            append_log(child, "Storyteller", f"Wrote the story \"{cleaned.get('title') or cleaned.get('story_id')}\" for {str(value).replace('_', ' ')}.")
             return guard_story(_star_story(cleaned, child, value), child)
         append_log(child, "Checker", "Story failed shape checks; using library fallback.")
     except (LLMError, json.JSONDecodeError, TypeError, ValueError) as exc:
         append_log(child, "Storyteller", f"LLM unavailable ({type(exc).__name__}); library fallback.")
 
     story = library_fallback(child, value)
-    append_log(child, "Storyteller", f"Fallback story {story.get('story_id')} for {value}.")
+    append_log(child, "Storyteller", f"Picked the ready story \"{story.get('title') or story.get('story_id')}\" for {str(value).replace('_', ' ')}.")
     return guard_story(_star_story(story, child, value), child)

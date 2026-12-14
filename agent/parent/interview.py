@@ -9,6 +9,16 @@ from typing import Any
 from parent.store import get_child, load_interview, save_child, save_interview
 from shared.llm import LLMError, ask_llm
 
+try:
+    from kids.faith import faith_on
+except ImportError:  # pragma: no cover
+    def faith_on() -> bool:
+        return False
+
+
+def _hi() -> str:
+    return "Assalamu alaikum" if faith_on() else "Hello"
+
 AGENT_NAME = "parent_interview"
 
 SYSTEM = """You are a warm Parent Interview Agent for Kanz ul Akhlaq, a children's Islamic values game.
@@ -187,11 +197,11 @@ def _fallback_reply(mode: str, messages: list[dict[str, Any]]) -> dict[str, Any]
         question = _NEXT_QUESTION[missing]
         if not any(m.get("role") == "assistant" for m in messages):
             reply = (
-                "Assalamu alaikum! I'm here to learn about your child so the stories feel right. "
+                f"{_hi()}! I'm here to learn about your child so the stories feel right. "
                 + question
             )
         else:
-            reply = f"JazakAllah khair — noted. {question}"
+            reply = f"{'JazakAllah khair' if faith_on() else 'Thank you'}, noted. {question}"
         return {"reply": reply, "interview_done": False, "draft_profile": None}
 
     summary = (
@@ -251,12 +261,12 @@ def start_or_status(child_id: str) -> dict[str, Any]:
             if not state.get("messages") or mode == "weekly":
                 if mode == "weekly":
                     opener = (
-                        f"Assalamu alaikum — quick weekly check-in for {child.get('name')}. "
+                        f"{_hi()}, quick weekly check-in for {child.get('name')}. "
                         "What value should we focus on this week, and has anything been hard at home?"
                     )
                 else:
                     opener = (
-                        f"Assalamu alaikum! Let's set up stories for {child.get('name')}. "
+                        f"{_hi()}! Let's set up stories for {child.get('name')}. "
                         "Which values matter most for your family right now?"
                     )
                 state["messages"] = [{"role": "assistant", "content": opener}]
