@@ -6,7 +6,7 @@ function norm(text: string): string {
 
 export function zuzuChatGreeting(lang: Lang): string {
   if (lang === 'ur') return 'ہیلو دوست! مجھے کچھ بھی بتاؤ — میں سن رہا ہوں!'
-  if (lang === 'roman') return 'Assalam! Mujhe kuch bhi batao — main sun raha hoon!'
+  if (lang === 'roman') return 'Hello! Mujhe kuch bhi batao — main sun raha hoon!'
   return 'Hi friend! Tell me anything — I am listening!'
 }
 

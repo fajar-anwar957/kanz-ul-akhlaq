@@ -14,6 +14,8 @@ import { useMood } from '../../state/mood'
 import { care, coachLine, missedMissions } from '../../logic/engine'
 
 const STAGES = ['kitten', 'playful_cat', 'wise_cat']
+// One shared default, so the store selector does not return a new object every render.
+const NO_FOOD = { milk: 0, fish: 0, grass: 0 }
 
 export function BilluScreen() {
   const { t } = useT()
@@ -22,7 +24,8 @@ export function BilluScreen() {
   const child = useProfile((state) => state.children.find((item) => item.id === state.activeId))
   const needs = useBillu((state) => state.byChild[activeId])
   const bag = useRewards((state) => state.byChild[activeId])
-  const food = useWorld((state) => state.byChild[activeId]?.food ?? { milk: 0, fish: 0, grass: 0 })
+  const savedFood = useWorld((state) => state.byChild[activeId]?.food)
+  const food = savedFood ?? NO_FOOD
   const [mode, setMode] = useState<'none' | 'feed' | 'play' | 'bath' | 'sleep'>('none')
   const [taps, setTaps] = useState(0)
   const [left, setLeft] = useState(20)

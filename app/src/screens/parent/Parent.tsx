@@ -14,6 +14,7 @@ import { useRewards } from '../../state/rewards'
 import { useLog } from '../../state/log'
 import { drawCelebrationCard } from '../../lib/celebrationCard'
 import { LIBRARY_STORIES, type LibraryStory } from '../../data/libraryStories'
+import { faithOn } from '../../lib/faith'
 import { uid, todayKey } from '../../lib/date'
 import { loadStore } from '../../lib/dailyTasks/storage'
 import { DEFAULT_TASKS } from '../../lib/dailyTasks/types'
@@ -205,7 +206,8 @@ export function ParentScreen() {
 
   async function openTodaysStory() {
     if (practiceValues.length > 0 && practiceHow.trim()) await savePractice()
-    navigate('/stories/today')
+    const match = LIBRARY_STORIES.find((story) => practiceValues.includes(story.value)) ?? readyStory
+    navigate(match ? `/stories/${encodeURIComponent(match.id)}` : '/stories/today')
   }
 
   async function saveWhatsApp() {
@@ -620,7 +622,7 @@ export function ParentScreen() {
               <span className="pd-icon" aria-hidden>📄</span>
               <div>
                 <h3>{t('weekly_report')}</h3>
-                <p className="pd-lead">A one-page PDF of {child.name}&apos;s week: values, missions, stories, prayers and screen time.</p>
+                <p className="pd-lead">A one-page PDF of {child.name}&apos;s week: values, missions, stories and screen time.</p>
               </div>
             </header>
             <div className="pd-actions">
@@ -740,13 +742,13 @@ export function ParentScreen() {
 
           <Card className="pd-card">
             <header className="pd-card-head">
-              <span className="pd-icon" aria-hidden>🕌</span>
+              <span className="pd-icon" aria-hidden>{faithOn() ? '🕌' : '🌐'}</span>
               <div>
-                <h3>Prayer and language</h3>
-                <p className="pd-lead">Prayer reminders use the city chosen in the app.</p>
+                <h3>{faithOn() ? 'Prayer and language' : 'Language'}</h3>
+                <p className="pd-lead">{faithOn() ? 'Prayer reminders use the city chosen in the app.' : 'Pick the language for the app and for Zuzu.'}</p>
               </div>
             </header>
-            <div className="pd-toggle-row">
+            {faithOn() ? <div className="pd-toggle-row">
               <strong>{t('notifications')}</strong>
               <button type="button" role="switch" aria-checked={settings.notifications} className={`pd-switch${settings.notifications ? ' on' : ''}`} onClick={() => {
                 const next = !settings.notifications
@@ -755,7 +757,7 @@ export function ParentScreen() {
               }}>
                 <span />
               </button>
-            </div>
+            </div> : null}
             <div className="pd-segment">
               {(['en', 'ur', 'roman'] as Lang[]).map((code) => (
                 <button key={code} type="button" className={lang === code ? 'on' : ''} onClick={() => { useProfile.getState().setLanguage(code); applyLang(code) }}>{t(`lang_${code}`)}</button>

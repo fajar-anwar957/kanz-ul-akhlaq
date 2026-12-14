@@ -139,12 +139,12 @@
      "lines": [
       {
        "speaker": "hero",
-       "text": "Assalam o Alaikum, Dada Jan. Can I help you look?",
+       "text": "Hello, Dada Jan. Can I help you look?",
        "emotion": "kind"
       },
       {
        "speaker": "Dada Jan",
-       "text": "Walaikum assalam, beta. I was sitting on the side sofa after Zuhr. Then I made tea... then I forgot!",
+       "text": "Hello, beta. I was sitting on the side sofa after lunch. Then I made tea... then I forgot!",
        "emotion": "warm"
       }
      ]
@@ -166,7 +166,7 @@
       },
       {
        "at": "home_bookshelf",
-       "text": "Only books here. Dada Jan said he sat on the side sofa after Zuhr..."
+       "text": "Only books here. Dada Jan said he sat on the side sofa after lunch..."
       },
       {
        "at": "home_armchair",
@@ -313,7 +313,7 @@
       "lines": [
        {
         "speaker": "Dada Jan",
-        "text": "JazakAllah, beta. You found my glasses and gave me your time. That is the best gift.",
+        "text": "Thank you, beta. You found my glasses and gave me your time. That is the best gift.",
         "emotion": "happy"
        }
       ]

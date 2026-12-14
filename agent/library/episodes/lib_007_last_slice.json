@@ -88,7 +88,7 @@
     "lines": [
      {
       "speaker": "Ammi",
-      "text": "The chocolate cake is ready! Everyone had a slice, Alhamdulillah.",
+      "text": "The chocolate cake is ready! Everyone had a slice, how lovely.",
       "emotion": "happy"
      },
      {
@@ -244,7 +244,7 @@
       "lines": [
        {
         "speaker": "Dadi Jan",
-        "text": "For me? You saved it for me? MashaAllah, what a big heart.",
+        "text": "For me? You saved it for me? Wow, what a big heart.",
         "emotion": "touched"
        },
        {

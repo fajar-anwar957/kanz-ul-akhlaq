@@ -11,6 +11,8 @@ type SettingsState = {
   city: string
   notifications: boolean
   gamesOn: boolean
+  /** Optional family faith features (prayers, mosque, duas, hadith). Off in this prototype. */
+  faithOn: boolean
   screenLimitMin: number
   screenUsedSec: number
   screenDay: string
@@ -29,6 +31,7 @@ type SettingsState = {
   setCity: (city: string) => void
   setNotifications: (on: boolean) => void
   setGamesOn: (on: boolean) => void
+  setFaithOn: (on: boolean) => void
   setScreenLimit: (min: number) => void
   tickScreen: (seconds: number, day: string) => void
   allowMore: (seconds: number) => void
@@ -47,6 +50,7 @@ const initial = {
   city: 'gujranwala',
   notifications: false,
   gamesOn: true,
+  faithOn: false,
   screenLimitMin: 0,
   screenUsedSec: 0,
   screenDay: '',
@@ -79,6 +83,7 @@ export const useSettings = create<SettingsState>()(
       setCity: (city) => set({ city }),
       setNotifications: (notifications) => set({ notifications }),
       setGamesOn: (gamesOn) => set({ gamesOn }),
+      setFaithOn: (faithOn) => set({ faithOn }),
       setScreenLimit: (screenLimitMin) => set({ screenLimitMin: Math.max(0, Math.min(180, screenLimitMin)) }),
       tickScreen: (seconds, day) =>
         set((state) => {

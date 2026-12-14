@@ -109,6 +109,7 @@ def test_value_scores_update_on_done(client, sample_profile):
 
 
 def test_hadith_verified_only_or_204(client, sample_profile, monkeypatch):
+    monkeypatch.setenv("KANZ_FAITH", "1")
     # Unknown values stay empty. Honesty comes from ahadees.pdf and is verified.
     missing = client.get("/kids/hadith", params={"value": "not_a_real_value"})
     assert missing.status_code == 204

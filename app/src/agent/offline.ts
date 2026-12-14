@@ -3,9 +3,10 @@ import { addDays, hashString, todayKey } from '../lib/date'
 import { makeStory } from '../data/stories'
 import { sanitizeStory } from '../story/sanitize'
 import bankJson from '../data/mission_bank.json'
+import { faithOn, isFaithMission } from '../lib/faith'
 import linesJson from '../data/lines.json'
 import hadithJson from '../data/hadith_bank.json'
-import { GAME_IDS } from '../games/unlock'
+import { playableGames } from '../games/unlock'
 
 const ALIASES: Record<string, string[]> = {
   honesty: ['honesty'],
@@ -26,7 +27,7 @@ export function missionBank(): BankMission[] {
   const data = bankJson as unknown
   if (Array.isArray(data)) return data as BankMission[]
   if (data && typeof data === 'object' && Array.isArray((data as { missions?: unknown }).missions)) {
-    return (data as { missions: BankMission[] }).missions
+    return (data as { missions: BankMission[] }).missions.filter((item) => faithOn() || !isFaithMission(item))
   }
   return []
 }
@@ -61,7 +62,7 @@ function ordered<T extends { id: string }>(list: T[], seed: string): T[] {
 export function lineFor(moment: string, lang: Lang, seed: string): string {
   const book = linesJson as unknown as Record<string, Record<string, string[]>>
   const list = book[moment]?.[lang] ?? book[moment]?.en ?? []
-  if (!list.length) return lang === 'ur' ? 'السلام علیکم' : 'Assalamu alaikum'
+  if (!list.length) return lang === 'ur' ? 'ہیلو' : 'Hello'
   return list[hashString(seed) % list.length] ?? list[0]
 }
 
@@ -228,7 +229,8 @@ export function planDraft(child: Child, lang: Lang, date: string): PlanDraft {
   const missions = chosen.slice(0, 3).map((item) => (custom && item.id === child.customMissions[0]?.id ? custom : localize(item, lang)))
   const together = togetherItem ? localize(togetherItem, lang) : null
   const story = sanitizeStory(storyFromLibrary(child, focus, lang, date) ?? makeStory(focus, child.name, lang, date))
-  const gameId = GAME_IDS[hashString(`${child.id}:${date}:game`) % GAME_IDS.length]
+  const games = playableGames()
+  const gameId = games[hashString(`${child.id}:${date}:game`) % games.length]
   const mix = effectiveFocusValues(child, date)
   const weeks = [0, 1, 2].map((index) => {
     const value = mix[index] || mix[0] || focus

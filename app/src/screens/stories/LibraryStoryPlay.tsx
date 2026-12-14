@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { faithOn } from '../../lib/faith'
 import { useNavigate, useParams } from 'react-router-dom'
 import { ScreenShell } from '../../design/ScreenShell'
 import { TopBar } from '../../design/TopBar'
@@ -75,6 +76,7 @@ export function LibraryStoryPlayScreen() {
     url.searchParams.set('episode', episode)
     url.searchParams.set('return', returnUrl)
     url.searchParams.set('embed', '1')
+    if (faithOn()) url.searchParams.set('faith', '1')
     return url.toString()
   }, [storyId, isToday, child?.id, child?.hero])
 
@@ -117,6 +119,15 @@ export function LibraryStoryPlayScreen() {
           setMode('embed')
           return
         }
+      }
+      // While the writers' room works on the new story, open the ready story the
+      // Storyteller matched to this same note (for Honesty: The Missing Pencil).
+      const ready = child?.readyStory
+      const noteAt = Date.parse(child?.parentMessage?.at || '')
+      const readyAt = Date.parse(ready?.at || '')
+      if (ready?.id && note && Number.isFinite(noteAt) && Number.isFinite(readyAt) && Math.abs(noteAt - readyAt) < 5 * 60 * 1000) {
+        navigate(`/stories/${encodeURIComponent(ready.id)}`, { replace: true })
+        return
       }
       if (!note) {
         setWriter('Save a practice note on the parent screen first. Today\'s story is built from that note.')

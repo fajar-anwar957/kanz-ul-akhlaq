@@ -11,16 +11,16 @@ function pick(list: string[], seed: string): string {
 const welcome: Lines = {
   en: [
     'Hey friend! I am Zuzu, your guide. Come on, let me show you around our little marketplace of good deeds!',
-    'Assalamu alaikum! I am Zuzu. Tap me anytime, then pick a stall. Missions, stories, games, prayers. Ready?',
+    'Hello! I am Zuzu. Tap me anytime, then pick a stall. Missions, stories and games. Ready?',
     'Hi! Zuzu here. This place is like a fun bazaar. I will walk you through every colourful stall. Let us explore!',
   ],
   ur: [
     'ہیلو دوست! میں زوزو ہوں، تمہارا گائیڈ۔ آؤ، نیک کاموں کی چھوٹی مارکیٹ دکھاتا ہوں!',
-    'السلام علیکم! میں زوزو ہوں۔ مجھے چھوؤ، پھر کوئی اسٹال چنو۔ مشن، کہانی، کھیل، نماز۔ تیار؟',
+    'ہیلو! میں زوزو ہوں۔ مجھے چھوؤ، پھر کوئی اسٹال چنو۔ مشن، کہانی، کھیل۔ تیار؟',
   ],
   roman: [
     'Hey dost! Main Zuzu hoon, tumhara guide. Aao, achi cheezon ki chhoti marketplace dikhata hoon!',
-    'Assalamu alaikum! Main Zuzu hoon. Mujhe chhoo, phir koi stall chuno. Mission, kahani, khel, namaz. Tayyar?',
+    'Hello! Main Zuzu hoon. Mujhe chhoo, phir koi stall chuno. Mission, kahani, khel. Tayyar?',
   ],
 }
 

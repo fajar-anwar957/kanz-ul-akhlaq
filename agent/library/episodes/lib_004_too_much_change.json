@@ -15,7 +15,7 @@
    "id": "Uncle Saeed",
    "role_in_story": "forgetful, kind shopkeeper",
    "feeling": "busy",
-   "secret_or_reason": "he counts his money every evening to put some in the masjid box"
+   "secret_or_reason": "he counts his money every evening to put some in the charity box"
   },
   {
    "id": "Abbu",
@@ -100,7 +100,7 @@
     "lines": [
      {
       "speaker": "Uncle Saeed",
-      "text": "Assalam o Alaikum, little customer! What can Uncle Saeed get for you today?",
+      "text": "Hello, little customer! What can Uncle Saeed get for you today?",
       "emotion": "happy"
      }
     ],
@@ -234,7 +234,7 @@
        },
        {
         "speaker": "Uncle Saeed",
-        "text": "SubhanAllah! I was worried this evening's money would not add up for the masjid box. JazakAllah, beta!",
+        "text": "Oh my! I was worried this evening's money would not add up for the charity box. Thank you, beta!",
         "emotion": "grateful"
        }
       ]
@@ -318,7 +318,7 @@
       "lines": [
        {
         "speaker": "Uncle Saeed",
-        "text": "Strange... my money is short again today. Maybe I can't put anything in the masjid box.",
+        "text": "Strange... my money is short again today. Maybe I can't put anything in the charity box.",
         "emotion": "sad"
        },
        {

@@ -70,7 +70,9 @@ def _load_bank() -> list[dict[str, Any]]:
     except (OSError, json.JSONDecodeError):
         return []
     missions = data.get("missions") if isinstance(data, dict) else data
-    return [m for m in (missions or []) if isinstance(m, dict) and m.get("id")]
+    from kids.faith import allowed_missions
+
+    return allowed_missions([m for m in (missions or []) if isinstance(m, dict) and m.get("id")])
 
 
 def normalize_age(age_group: str) -> str:
@@ -460,7 +462,7 @@ def plan_day(child: dict[str, Any], d: date | str, *, context: dict[str, Any] | 
             exclude.add(str(hit["id"]))
             messages[unhandled_idx] = dict(msg, handled=True)
             child["parent_messages"] = messages
-            logs.append(f"Answered parent note with mission {hit['id']} ({hit.get('value')}).")
+            logs.append(f"Answered the parent's note with the mission \"{hit.get('title_en') or hit['id']}\" ({str(hit.get('value') or '').replace('_', ' ')}).")
 
     if "jummah" in moments:
         _take_ids(bank, child, ["ctx_jummah_ready"], chosen_raw, exclude, indoor_only=indoor_only)
@@ -489,7 +491,7 @@ def plan_day(child: dict[str, Any], d: date | str, *, context: dict[str, Any] | 
     if together_pick and len(chosen_raw) < 3:
         chosen_raw.append(together_pick[0])
         exclude.add(str(together_pick[0]["id"]))
-        logs.append(f"Added together mission {together_pick[0]['id']}.")
+        logs.append(f"Added a together mission: \"{together_pick[0].get('title_en') or together_pick[0]['id']}\".")
 
     # Two for weakest focus (or fill remaining)
     need_weak = 2 if not any(str(m.get("value")) == weak for m in chosen_raw) else 1
@@ -586,7 +588,9 @@ def plan_day(child: dict[str, Any], d: date | str, *, context: dict[str, Any] | 
         mission["why"] = guard_text(str(mission.get("why") or ""), "coach", child)
 
     age = normalize_age(str(child.get("age_group") or "7-8"))
-    game_ids = list(GAMES_BY_AGE.get(age, GAMES_BY_AGE["7-8"]))[:2]
+    from kids.faith import allowed_games
+
+    game_ids = allowed_games(list(GAMES_BY_AGE.get(age, GAMES_BY_AGE["7-8"])))[:2]
     story_value = str(child.get("force_story_value") or "") or weak
     if child.get("adapt_method") == "story":
         story_value = weak

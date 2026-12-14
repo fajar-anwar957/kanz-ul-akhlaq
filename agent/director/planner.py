@@ -31,7 +31,7 @@ Turn the Listener notes into a 3-act outline for a 4 to 5 minute cartoon.
 Reply with one JSON object. Use ONLY the zone, stand spots, objects, and props you are given.
 Do not copy the style examples. Do not write a hadith or quote scripture.
 Never put a spot id or a prop id inside spoken words. Say "the shelf" and "the glasses", not home_shelf_1 or story_glasses.
-Islamic phrases, only when they fit: MashaAllah for praise, InshaAllah for the future, JazakAllah for thanks, SubhanAllah for wonder. Never use them about something bad that just happened.
+{phrases}
 Act 1 beats, in this order. Exactly these four ideas:
 1) a normal, warm moment that shows each person's personality
 2) the problem happens ON SCREEN, including the key moral action (if someone hid a thing, the audience sees the hiding and the hero noticing)
@@ -41,7 +41,21 @@ Act 1 ends on that unresolved problem. Nothing is fixed, confessed, or forgiven.
 Act 2 is hands-on repair of THIS parent's problem, not a mystery.
 Act 2 never does what a choice option does. If the kind option is "give the remote back", nobody gives it back in Act 2. The choice question must still be true after Act 2.
 Act 2 steps are small kind things around the problem (comfort, sit with, bring tea, switch off). The big step (sorry, giving back, telling the truth) waits for the choice.
-Write at least 2 hands-on steps that FIT the lesson. Each step is one of: """ + LESSON_LABEL + """.
+Write at least 2 hands-on steps that FIT the lesson. Each step is one of: """
+
+
+def _system() -> str:
+    from kids.faith import faith_on
+
+    if faith_on():
+        phrases = (
+            "Islamic phrases, only when they fit: MashaAllah for praise, InshaAllah for the future, "
+            "JazakAllah for thanks, SubhanAllah for wonder. Never use them about something bad that just happened."
+        )
+    else:
+        phrases = "Use everyday words only. No religious phrases, prayers or places of worship."
+    return _SYSTEM.replace("{phrases}", phrases)
+ + LESSON_LABEL + """.
 The steps must be what this child can really do about what the parent said: help, comfort, give, bring, fix, switch off, share, sit with, or talk.
 If the parent said a child would not switch off the TV, the steps are switch off the TV and sit with the person who was hurt. They are not a search for a hidden toy.
 Do not invent a hidden object, a clue, or a find. A find step is optional, and only when the parent said something was really lost or hidden.
@@ -116,7 +130,7 @@ def plan(listener: dict[str, Any], *, hero_name: str, repair_note: str = "") -> 
         data = unwrap(
             ask_json(
                 agent_name="director_planner",
-                system=_SYSTEM,
+                system=_system(),
                 user=user,
                 max_tokens=3600,
                 temperature=0.5,

@@ -20,7 +20,7 @@ import { startMusic, stopMusic, play } from '../../sound'
 import { useSettings } from '../../state/settings'
 import { haptic } from '../../haptics'
 import { playCute } from '../../fxCute'
-import { MAP_PLACES, type MapPlace } from '../../data/mapPlaces'
+import { visiblePlaces, type MapPlace } from '../../data/mapPlaces'
 import { DAILY_REWARD } from '../../lib/dailyReward'
 import { useT } from '../../i18n'
 import { openZuzuChat } from '../../lib/openZuzuChat'
@@ -100,7 +100,7 @@ export function Home() {
   }, [activeId, lastDaily])
 
   const places = useMemo(
-    () => MAP_PLACES.filter((place) => place.id !== 'yard').map((place) => ({
+    () => visiblePlaces().filter((place) => place.id !== 'yard').map((place) => ({
       ...place,
       locked: place.unlockAt > missionsDone,
       title: lang === 'ur' ? place.labelUr : lang === 'roman' ? place.labelRoman : place.label,
@@ -174,7 +174,7 @@ export function Home() {
     ? (lang === 'ur' ? 'زوزو بات کر رہی ہے…' : 'Zuzu is talking…')
     : selected
       ? (lang === 'ur' ? `چلو ${selected.title} دیکھیں!` : `Let's check the ${selected.label}!`)
-      : (lang === 'ur' ? `السلام علیکم ${child.name}! چلو گھومیں!` : `Assalamu alaikum ${child.name}! Let's explore!`)
+      : (lang === 'ur' ? `ہیلو ${child.name}! چلو گھومیں!` : `Hello ${child.name}! Let's explore!`)
 
   // Steer Zuzu toward the chosen neighbourhood pin so pointing feels intentional.
   const zuzuDock =
@@ -191,7 +191,7 @@ export function Home() {
 
         <div className="hub-map" aria-label="Neighbourhood world">
           <WorldErrorBoundary
-            fallback={<img className="hub-art" src="/world_hub.jpg" alt="Yusuf's bright Islamic city" draggable={false} />}
+            fallback={<img className="hub-art" src="/world_hub.jpg" alt="Yusuf's bright city" draggable={false} />}
           >
             {!booted ? (
               <div className="hub-boot" role="status">

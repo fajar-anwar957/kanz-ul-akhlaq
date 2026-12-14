@@ -25,6 +25,7 @@ import { LibraryStoriesScreen } from './screens/stories/LibraryStories'
 import { LibraryStoryPlayScreen } from './screens/stories/LibraryStoryPlay'
 import { ParentSetupScreen } from './screens/parent/ParentSetup'
 import { PrayersScreen } from './screens/prayers/Prayers'
+import { faithOn } from './lib/faith'
 import { NightScreen } from './screens/night/Night'
 import { BadgesScreen, MeScreen } from './screens/me/Me'
 import { ParentScreen } from './screens/parent/Parent'
@@ -113,7 +114,7 @@ export function App() {
             <Route path="/stories" element={<LibraryStoriesScreen />} />
             <Route path="/stories/:storyId" element={<LibraryStoryPlayScreen />} />
             <Route path="/parent-setup" element={<ParentSetupScreen />} />
-            <Route path="/prayers" element={<PrayersScreen />} />
+            <Route path="/prayers" element={faithOn() ? <PrayersScreen /> : <Navigate to="/" replace />} />
             <Route path="/night" element={<NightScreen />} />
             <Route path="/me" element={<MeScreen />} />
             <Route path="/badges" element={<BadgesScreen />} />

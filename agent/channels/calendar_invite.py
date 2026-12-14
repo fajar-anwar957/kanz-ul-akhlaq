@@ -41,7 +41,9 @@ def pick_family_mission(child: dict[str, Any], day: date) -> dict[str, Any] | No
         return str(mission.get(f"title_{suffix}") or mission.get("title_en") or mission.get("title") or "").strip()
 
     # Friday: get ready for Jummah together, before the prayer.
-    if day.weekday() == 4:
+    from kids.faith import faith_on
+
+    if faith_on() and day.weekday() == 4:
         jummah = next((m for m in _load_bank() if m.get("id") == "ctx_jummah_ready"), None)
         if jummah:
             return {

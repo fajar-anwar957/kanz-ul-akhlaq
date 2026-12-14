@@ -9,7 +9,7 @@ import { useSettings } from '../../state/settings'
 import { dayOfYear, todayKey } from '../../lib/date'
 import { ensureToday } from '../../logic/engine'
 import { LIBRARY_STORIES, type LibraryStory } from '../../data/libraryStories'
-import { GAME_IDS, isGameId, unlockedGames, type GameId } from '../../games/unlock'
+import { isGameId, playableGames, unlockedGames, type GameId } from '../../games/unlock'
 import { FindBilluGame } from '../../games/find-billu/Game'
 import { GoodOrNotGame } from '../../games/good-or-not/Game'
 import { WuduGame } from '../../games/wudu/Game'
@@ -187,7 +187,7 @@ export function PlayScreen() {
 
       <h3 className="play-section-title">{label('games', 'Games')}</h3>
       <div className="game-grid">
-        {GAME_IDS.map((id) => {
+        {playableGames().map((id) => {
           const locked = !open.includes(id)
           const stars = plan?.games.find((item) => item.id === id)?.stars ?? 0
           const freeToday = open[0] === id

@@ -394,8 +394,9 @@ def kids_story_done(body: StoryDoneBody) -> dict[str, Any]:
         day["story_choice"] = body.choice
         day["quiz_score"] = int(body.quiz_score or 0)
         child["days"][key] = day
-        append_log(child, "Storyteller", f"Story {day['story_id']} finished, quiz={day['quiz_score']}.")
         story = day.get("story") if isinstance(day.get("story"), dict) else {}
+        story_name = (story.get("title") if isinstance(story, dict) else "") or day["story_id"] or "today's story"
+        append_log(child, "Storyteller", f"{child.get('name') or 'The child'} finished \"{story_name}\" with a quiz score of {day['quiz_score']}.")
         pages = story.get("pages") if isinstance(story, dict) else None
         place = ""
         if isinstance(pages, list) and pages and isinstance(pages[0], dict):

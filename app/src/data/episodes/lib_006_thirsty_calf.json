@@ -28,7 +28,7 @@
    "id": "Abbu",
    "role_in_story": "asked the hero to look after the calf",
    "feeling": "trusting",
-   "secret_or_reason": "he is at the mosque"
+   "secret_or_reason": "he is at the market"
   }
  ],
  "props": [
@@ -83,7 +83,7 @@
     "lines": [
      {
       "speaker": "Abbu",
-      "text": "It's very hot today. Promise me you'll give the calf water while I go to the mosque.",
+      "text": "It's very hot today. Promise me you'll give the calf water while I go to the market.",
       "emotion": "serious"
      },
      {
@@ -107,7 +107,7 @@
     "lines": [
      {
       "speaker": "Bilal",
-      "text": "Assalam o Alaikum! Let's play football! My Abbu picks me up in ten minutes!",
+      "text": "Hello! Let's play football! My Abbu picks me up in ten minutes!",
       "emotion": "excited"
      }
     ],

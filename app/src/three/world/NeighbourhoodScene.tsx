@@ -18,6 +18,7 @@ import { CityBlock } from './locations/CityBlock'
 import { HomeBuilding } from './locations/HomeBuilding'
 import { KitchenCutaway } from './locations/KitchenCutaway'
 import { MosqueBuilding } from './locations/MosqueBuilding'
+import { faithOn } from '../../lib/faith'
 import { ParkArea } from './locations/ParkArea'
 import { SchoolBuilding } from './locations/SchoolBuilding'
 import { YardArea } from './locations/YardArea'
@@ -358,7 +359,7 @@ function SceneBody({ places, selectedId, heroId, cheering, onSelect, onPoke, onC
       <Ribbon points={ROAD} width={2.35} y={0.02} color="#efe6d8" closed />
       <Ribbon points={ROAD} width={1.7} y={0.04} color="#7b8794" closed />
       <RoadDashes points={ROAD} />
-      <Place id="mosque"><MosqueBuilding /></Place>
+      {faithOn() ? <Place id="mosque"><MosqueBuilding /></Place> : null}
       <Place id="home"><HomeBuilding /></Place>
       <Place id="school"><SchoolBuilding /></Place>
       <Place id="park"><ParkArea /></Place>
