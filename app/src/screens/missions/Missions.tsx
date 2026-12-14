@@ -11,7 +11,7 @@ import { useT } from '../../i18n'
 import { useProfile } from '../../state/profile'
 import { useDay } from '../../state/day'
 import { todayKey } from '../../lib/date'
-import { coachLine, completeMission, ensureToday, loadHadith, swapMission } from '../../logic/engine'
+import { completeMission, ensureToday, loadHadith, swapMission } from '../../logic/engine'
 import type { HadithView, Mission } from '../../types'
 import { hashPin } from '../../lib/pin'
 import { play } from '../../sound'
@@ -28,7 +28,8 @@ async function compress(file: File): Promise<string> {
   return canvas.toDataURL('image/jpeg', 0.7)
 }
 
-export function Missions() {
+/** Quests / Missions cards — same logic and look; `embedded` skips page chrome. */
+export function MissionsPanel({ embedded = false }: { embedded?: boolean }) {
   const { t, lang } = useT()
   const navigate = useNavigate()
   const [params] = useSearchParams()
@@ -67,6 +68,7 @@ export function Missions() {
   }
 
   if (!plan) {
+    if (embedded) return <><div className="skeleton" /><div className="skeleton" /></>
     return <ScreenShell><TopBar /><div className="skeleton" /><div className="skeleton" /></ScreenShell>
   }
 
@@ -75,73 +77,85 @@ export function Missions() {
     ? t('with_abbu')
     : t('with_ammi')
 
+  const list = (
+    <>
+      {!embedded ? <BilalTalk text={bilalStall('missions', lang, 'missions-open')} auto onceKey="missions-open" /> : null}
+      {flow ? <p className="tiny">{t('step_of', { n: 1, total: 4 })}</p> : null}
+      <div className="missions-list">
+        {cards.map((mission) => {
+          const childDone = plan.done.includes(mission.id)
+          const parentDone = plan.parentDone.includes(mission.id)
+          const finished = mission.together ? childDone && parentDone : childDone
+          return (
+            <Card key={mission.id}>
+              <button type="button" className="linkish" onClick={() => void openCard(mission)}>
+                <ReadAloud text={`${mission.title}. ${mission.why}`}>
+                  <strong>{mission.icon} {mission.title}</strong>
+                </ReadAloud>
+              </button>
+              <p>{mission.why}</p>
+              <p className="tiny">{t(`val_${mission.value}`)} · {mission.coins} {t('coins')} {mission.together ? `· ${withWho}` : ''}</p>
+              {finished ? <p>{t('done')}</p> : null}
+              {mission.together && childDone && !parentDone ? <p>{t('child_tick')}</p> : null}
+              {open === mission.id && !finished ? (
+                <div className="stack">
+                  <p>{t('feeling_title')}</p>
+                  <div className="grid-2">
+                    {(['happy', 'proud', 'tired'] as const).map((item) => (
+                      <Button key={item} variant={feeling === item ? 'gold' : 'ghost'} onClick={() => setFeeling(item)}>{t(`feeling_${item}`)}</Button>
+                    ))}
+                  </div>
+                  {mission.proof === 'photo' ? (
+                    <label className="btn ghost">
+                      {t('take_photo')}
+                      <input type="file" accept="image/*" capture="environment" hidden onChange={(event) => {
+                        const file = event.target.files?.[0]
+                        if (!file) return
+                        void compress(file).then((photo) => completeMission(mission.id, feeling, photo))
+                      }} />
+                    </label>
+                  ) : null}
+                  <Button onClick={() => void didIt(mission, false)}>{t('i_did_it')}</Button>
+                  {(mission.proof === 'parent' || mission.together) ? (
+                    <>
+                      <input className="field" inputMode="numeric" maxLength={4} placeholder={t('parent_check')} value={pin} onChange={(event) => setPin(event.target.value.replace(/\D/g, '').slice(0, 4))} />
+                      {pinError ? <p className="error">{pinError}</p> : null}
+                      <Button variant="gold" onClick={() => void didIt(mission, true)}>{t('parent_check')}</Button>
+                    </>
+                  ) : null}
+                  {!mission.together && !plan.swapUsed ? <Button variant="ghost" onClick={() => void swapMission(mission.id)}>{t('cant_today')}</Button> : null}
+                  <button type="button" className="linkish" onClick={() => navigate(`/thinking?mission=${mission.id}`)}>{t('why_mission')}</button>
+                </div>
+              ) : null}
+              {open === mission.id && hadith ? (
+                <div className="card">
+                  <p className="tiny">{t('hadith')}</p>
+                  {hadith.arabic ? <p className="arabic">{hadith.arabic}</p> : null}
+                  <p>{hadith.english}</p>
+                  <p className="tiny">{hadith.reference}</p>
+                </div>
+              ) : null}
+            </Card>
+          )
+        })}
+      </div>
+      {flow ? <Button onClick={() => navigate('/story?flow=1')}>{t('next_story')}</Button> : null}
+      {fly ? <div className="masha"><div className="layered">{fly}</div><p>{t('mirror_added')}</p><Button onClick={() => setFly('')}>{t('continue')}</Button></div> : null}
+    </>
+  )
+
+  if (embedded) return list
+
   return (
     <ScreenShell className="companion-rail">
       <div className="missions-layout">
         <TopBar />
-        <BilalTalk text={bilalStall('missions', lang, 'missions-open')} auto onceKey="missions-open" />
-        {flow ? <p className="tiny">{t('step_of', { n: 1, total: 4 })}</p> : null}
-        <div className="missions-list">
-          {cards.map((mission) => {
-            const childDone = plan.done.includes(mission.id)
-            const parentDone = plan.parentDone.includes(mission.id)
-            const finished = mission.together ? childDone && parentDone : childDone
-            return (
-              <Card key={mission.id}>
-                <button type="button" className="linkish" onClick={() => void openCard(mission)}>
-                  <ReadAloud text={`${mission.title}. ${mission.why}`}>
-                    <strong>{mission.icon} {mission.title}</strong>
-                  </ReadAloud>
-                </button>
-                <p>{mission.why}</p>
-                <p className="tiny">{t(`val_${mission.value}`)} · {mission.coins} {t('coins')} {mission.together ? `· ${withWho}` : ''}</p>
-                {finished ? <p>{t('done')}</p> : null}
-                {mission.together && childDone && !parentDone ? <p>{t('child_tick')}</p> : null}
-                {open === mission.id && !finished ? (
-                  <div className="stack">
-                    <p>{t('feeling_title')}</p>
-                    <div className="grid-2">
-                      {(['happy', 'proud', 'tired'] as const).map((item) => (
-                        <Button key={item} variant={feeling === item ? 'gold' : 'ghost'} onClick={() => setFeeling(item)}>{t(`feeling_${item}`)}</Button>
-                      ))}
-                    </div>
-                    {mission.proof === 'photo' ? (
-                      <label className="btn ghost">
-                        {t('take_photo')}
-                        <input type="file" accept="image/*" capture="environment" hidden onChange={(event) => {
-                          const file = event.target.files?.[0]
-                          if (!file) return
-                          void compress(file).then((photo) => completeMission(mission.id, feeling, photo))
-                        }} />
-                      </label>
-                    ) : null}
-                    <Button onClick={() => void didIt(mission, false)}>{t('i_did_it')}</Button>
-                    {(mission.proof === 'parent' || mission.together) ? (
-                      <>
-                        <input className="field" inputMode="numeric" maxLength={4} placeholder={t('parent_check')} value={pin} onChange={(event) => setPin(event.target.value.replace(/\D/g, '').slice(0, 4))} />
-                        {pinError ? <p className="error">{pinError}</p> : null}
-                        <Button variant="gold" onClick={() => void didIt(mission, true)}>{t('parent_check')}</Button>
-                      </>
-                    ) : null}
-                    {!mission.together && !plan.swapUsed ? <Button variant="ghost" onClick={() => void swapMission(mission.id)}>{t('cant_today')}</Button> : null}
-                    <button type="button" className="linkish" onClick={() => navigate(`/thinking?mission=${mission.id}`)}>{t('why_mission')}</button>
-                  </div>
-                ) : null}
-                {open === mission.id && hadith ? (
-                  <div className="card">
-                    <p className="tiny">{t('hadith')}</p>
-                    {hadith.arabic ? <p className="arabic">{hadith.arabic}</p> : null}
-                    <p>{hadith.english}</p>
-                    <p className="tiny">{hadith.reference}</p>
-                  </div>
-                ) : null}
-              </Card>
-            )
-          })}
-        </div>
-        {flow ? <Button onClick={() => navigate('/story?flow=1')}>{t('next_story')}</Button> : null}
+        {list}
       </div>
-      {fly ? <div className="masha"><div className="layered">{fly}</div><p>{t('mirror_added')}</p><Button onClick={() => setFly('')}>{t('continue')}</Button></div> : null}
     </ScreenShell>
   )
+}
+
+export function Missions() {
+  return <MissionsPanel />
 }

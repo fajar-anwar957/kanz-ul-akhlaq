@@ -7,8 +7,8 @@ import { haptic } from '../haptics'
 function shouldHide(path: string): boolean {
   if (path === '/' || path.startsWith('/onboarding') || path.startsWith('/choose-hero')) return true
   if (/^\/stories\/[^/]+/.test(path)) return true
-  // Daily Tasks already has room in the header; floating Back covered Quests.
-  if (path === '/daily-tasks') return true
+  // Combined Quests + Daily Tasks already has Back in the header.
+  if (path === '/daily-tasks' || path === '/missions') return true
   return false
 }
 
@@ -17,7 +17,7 @@ function fallbackFor(path: string): string {
   if (path.startsWith('/world/')) return '/'
   if (path.startsWith('/stories')) return '/'
   if (path.startsWith('/parent')) return '/me'
-  if (path === '/me' || path === '/badges' || path === '/thinking' || path === '/daily-tasks') return '/'
+  if (path === '/me' || path === '/badges' || path === '/thinking' || path === '/daily-tasks' || path === '/missions') return '/'
   return '/'
 }
 

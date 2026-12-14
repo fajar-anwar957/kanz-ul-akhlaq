@@ -18,6 +18,7 @@ import {
   STATUS_LABEL,
   type DailyTaskDef,
   type DailyTasksStore,
+  type TaskDayState,
   type TaskStatus,
 } from '../../lib/dailyTasks/types'
 
@@ -56,7 +57,8 @@ function celebrate(host: HTMLElement | null) {
   window.setTimeout(() => layer.remove(), 2200)
 }
 
-export function DailyTasksScreen() {
+/** Daily Tasks cards — same logic and look; `embedded` skips page chrome. */
+export function DailyTasksPanel({ embedded = false }: { embedded?: boolean }) {
   const navigate = useNavigate()
   const rootRef = useRef<HTMLDivElement>(null)
   const objectUrls = useRef(new Set<string>())
@@ -130,7 +132,6 @@ export function DailyTasksScreen() {
     (taskId: string, patch: { status?: TaskStatus; photoPreview?: string }) => {
       setStore((prev) => {
         const next: DailyTasksStore = { byDate: { ...prev.byDate } }
-        // deep-ish copy of today's day so React sees a change
         const existing = next.byDate[date]
         next.byDate[date] = existing
           ? { tasks: { ...existing.tasks } }
@@ -146,7 +147,7 @@ export function DailyTasksScreen() {
     play('tap')
     haptic(8)
 
-    const prev = day.tasks[task.id]
+    const prev: TaskDayState | undefined = day.tasks[task.id]
     if (prev?.photoPreview?.startsWith('blob:')) {
       try {
         URL.revokeObjectURL(prev.photoPreview)
@@ -216,10 +217,10 @@ export function DailyTasksScreen() {
     }
   }
 
-  return (
-    <ScreenShell className="daily-tasks-shell companion-rail" tabs>
-      <div className="daily-tasks" ref={rootRef}>
-        <div className="dt-shell">
+  const body = (
+    <div className={`daily-tasks${embedded ? ' daily-tasks--embedded' : ''}`} ref={rootRef}>
+      <div className="dt-shell">
+        {!embedded ? (
           <div className="dt-top">
             <div className="dt-brand">
               <button
@@ -237,99 +238,111 @@ export function DailyTasksScreen() {
               <p>Little kind deeds for today — snap a photo when you finish!</p>
             </div>
           </div>
+        ) : null}
 
-          {banner ? (
-            <div className={`dt-banner ${banner.tone}`} role="status">
-              {banner.text}
-            </div>
-          ) : null}
-
-          <div className="dt-progress-card">
-            <div className="dt-progress-label">
-              <span>
-                {done} of {total} done today
-              </span>
-              <span>{pct}%</span>
-            </div>
-            <div
-              className="dt-bar"
-              role="progressbar"
-              aria-valuenow={done}
-              aria-valuemin={0}
-              aria-valuemax={total}
-            >
-              <span style={{ width: `${pct}%` }} />
-            </div>
+        {banner ? (
+          <div className={`dt-banner ${banner.tone}`} role="status">
+            {banner.text}
           </div>
+        ) : null}
 
-          <div className="dt-streak-card">
-            <div className="dt-streak-row">
-              <span className="dt-flame" aria-hidden>
-                🔥
-              </span>
-              <div>
-                <div className="dt-streak-text">{streak} day streak</div>
-                <div className="dt-streak-sub">A day counts when you finish at least one task</div>
-              </div>
-            </div>
-            <div className="dt-week">
-              {week.map((d) => (
-                <div
-                  key={d.key}
-                  className={`dt-day${d.done ? ' done' : ''}${d.isToday ? ' today' : ''}`}
-                  title={d.key}
-                >
-                  {d.label}
-                  <span className="dot" />
-                </div>
-              ))}
-            </div>
+        <div className="dt-progress-card">
+          <div className="dt-progress-label">
+            <span>
+              {done} of {total} done today
+            </span>
+            <span>{pct}%</span>
           </div>
-
-          <div className="dt-list">
-            {DEFAULT_TASKS.map((task) => {
-              const state = day.tasks[task.id] || { status: 'todo' as TaskStatus }
-              const status = state.status
-              const busy = verifyingId === task.id
-              const disabled = status === 'done' || busy
-              return (
-                <article
-                  key={task.id}
-                  className={`dt-card${bounceId === task.id ? ' bounce' : ''}`}
-                  data-status={status}
-                >
-                  <div className="dt-emoji" aria-hidden>
-                    {task.emoji}
-                  </div>
-                  <div className="dt-card-main">
-                    <h2 className="dt-card-title">{task.title}</h2>
-                    <span className={`dt-status ${status}`}>{STATUS_LABEL[status] || 'To do'}</span>
-                  </div>
-                  <div className="dt-actions">
-                    <label className={`dt-photo-btn${busy ? ' busy' : ''}`}>
-                      {busy ? '⏳ Checking…' : '📷 Add photo'}
-                      <input
-                        type="file"
-                        accept="image/*"
-                        capture="environment"
-                        disabled={disabled}
-                        onChange={(e) => {
-                          const file = e.target.files?.[0]
-                          e.target.value = ''
-                          if (file) void onPhoto(task, file)
-                        }}
-                      />
-                    </label>
-                    {state.photoPreview ? (
-                      <img className="dt-preview" src={state.photoPreview} alt={`Photo for ${task.title}`} />
-                    ) : null}
-                  </div>
-                </article>
-              )
-            })}
+          <div
+            className="dt-bar"
+            role="progressbar"
+            aria-valuenow={done}
+            aria-valuemin={0}
+            aria-valuemax={total}
+          >
+            <span style={{ width: `${pct}%` }} />
           </div>
         </div>
+
+        <div className="dt-streak-card">
+          <div className="dt-streak-row">
+            <span className="dt-flame" aria-hidden>
+              🔥
+            </span>
+            <div>
+              <div className="dt-streak-text">{streak} day streak</div>
+              <div className="dt-streak-sub">A day counts when you finish at least one task</div>
+            </div>
+          </div>
+          <div className="dt-week">
+            {week.map((d) => (
+              <div
+                key={d.key}
+                className={`dt-day${d.done ? ' done' : ''}${d.isToday ? ' today' : ''}`}
+                title={d.key}
+              >
+                {d.label}
+                <span className="dot" />
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="dt-list">
+          {DEFAULT_TASKS.map((task) => {
+            const state: TaskDayState = day.tasks[task.id] || { status: 'todo' }
+            const status = state.status
+            const busy = verifyingId === task.id
+            const disabled = status === 'done' || busy
+            return (
+              <article
+                key={task.id}
+                className={`dt-card${bounceId === task.id ? ' bounce' : ''}`}
+                data-status={status}
+              >
+                <div className="dt-emoji" aria-hidden>
+                  {task.emoji}
+                </div>
+                <div className="dt-card-main">
+                  <h2 className="dt-card-title">{task.title}</h2>
+                  <span className={`dt-status ${status}`}>{STATUS_LABEL[status] || 'To do'}</span>
+                </div>
+                <div className="dt-actions">
+                  <label className={`dt-photo-btn${busy ? ' busy' : ''}`}>
+                    {busy ? '⏳ Checking…' : '📷 Add photo'}
+                    <input
+                      type="file"
+                      accept="image/*"
+                      capture="environment"
+                      disabled={disabled}
+                      onChange={(e) => {
+                        const file = e.target.files?.[0]
+                        e.target.value = ''
+                        if (file) void onPhoto(task, file)
+                      }}
+                    />
+                  </label>
+                  {state.photoPreview ? (
+                    <img className="dt-preview" src={state.photoPreview} alt={`Photo for ${task.title}`} />
+                  ) : null}
+                </div>
+              </article>
+            )
+          })}
+        </div>
       </div>
+    </div>
+  )
+
+  if (embedded) return body
+
+  return (
+    <ScreenShell className="daily-tasks-shell companion-rail" tabs>
+      {body}
     </ScreenShell>
   )
+}
+
+export function DailyTasksScreen() {
+  return <DailyTasksPanel />
 }

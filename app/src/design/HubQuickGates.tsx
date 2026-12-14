@@ -4,7 +4,7 @@ import { haptic } from '../haptics'
 
 /**
  * Old Kanz main-menu actions as hub chips:
- * Daily Tasks, Library, Progress, Parents.
+ * Library, Progress, Parents.
  */
 export function HubQuickGates() {
   const navigate = useNavigate()
@@ -17,15 +17,6 @@ export function HubQuickGates() {
 
   return (
     <div className="hub-quick-gates" role="navigation" aria-label="Main menu">
-      <button type="button" className="hub-gate hub-gate-tasks" onClick={() => go('/daily-tasks')}>
-        <span className="hub-gate-emoji" aria-hidden>
-          ✅
-        </span>
-        <span className="hub-gate-copy">
-          <strong>Daily Tasks</strong>
-          <small>Kind deeds</small>
-        </span>
-      </button>
       <button type="button" className="hub-gate hub-gate-library" onClick={() => go('/stories')}>
         <span className="hub-gate-emoji" aria-hidden>
           📚

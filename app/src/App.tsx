@@ -18,8 +18,7 @@ import { Button } from './design/Button'
 import { Onboarding } from './screens/onboarding/Onboarding'
 import { ChooseHeroScreen } from './screens/hero/ChooseHero'
 import { Home } from './screens/home/Home'
-import { Missions } from './screens/missions/Missions'
-import { DailyTasksScreen } from './screens/dailyTasks/DailyTasks'
+import { QuestsHome } from './screens/quests/QuestsHome'
 import { PlayScreen, GamePage } from './screens/play/Play'
 import { BilluScreen } from './screens/billu/Billu'
 import { RoomScreen, GardenScreen, ShopScreen } from './screens/room/Decor'
@@ -112,8 +111,8 @@ export function App() {
             <Route path="/" element={<HomeGate />} />
             <Route path="/world/:placeId" element={<LocationScreen />} />
             <Route path="/friends" element={<FriendsScreen />} />
-            <Route path="/missions" element={<Missions />} />
-            <Route path="/daily-tasks" element={<DailyTasksScreen />} />
+            <Route path="/missions" element={<QuestsHome />} />
+            <Route path="/daily-tasks" element={<QuestsHome />} />
             <Route path="/play" element={<PlayScreen />} />
             <Route path="/play/:gameId" element={<GamePage />} />
             <Route path="/billu" element={<BilluScreen />} />

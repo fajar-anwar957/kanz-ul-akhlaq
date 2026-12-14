@@ -35,7 +35,7 @@
   {
    "id": "shamma_pencil",
    "prop": "pencil",
-   "at": "bilal_bag"
+   "at": "desk_row_4"
   },
   {
    "id": "bilal_bag",
@@ -55,6 +55,44 @@
  ],
  "intro_cutscene": {
   "shots": [
+   {
+    "shot": "wide",
+    "focus": "Teacher Amina",
+    "duration_s": 2.4,
+    "actors": [
+     {
+      "id": "Teacher Amina",
+      "spot": "teacher_desk",
+      "anim": "idle",
+      "face": "hero"
+     },
+     {
+      "id": "Shamma",
+      "spot": "desk_row_2",
+      "anim": "idle",
+      "face": "Teacher Amina"
+     },
+     {
+      "id": "Bilal",
+      "spot": "desk_row_4",
+      "anim": "idle",
+      "face": "Teacher Amina"
+     },
+     {
+      "id": "hero",
+      "spot": "desk_row_1",
+      "anim": "idle",
+      "face": "Teacher Amina"
+     }
+    ],
+    "lines": [
+     {
+      "speaker": "narrator",
+      "text": "A bright morning in the school classroom.",
+      "emotion": "calm"
+     }
+    ]
+   },
    {
     "shot": "wide",
     "focus": "Bilal",
@@ -213,14 +251,14 @@
     ]
    },
    {
-    "shot": "two_shot",
+    "shot": "closeup",
     "focus": "hero",
-    "duration_s": 2.2,
+    "duration_s": 2.6,
     "actors": [
      {
       "id": "hero",
-      "spot": "classroom_door",
-      "anim": "wave",
+      "spot": "desk_row_1",
+      "anim": "talk",
       "face": "Teacher Amina"
      },
      {
@@ -260,59 +298,13 @@
   {
    "id": "s1",
    "zone": "school_desk_area",
-   "goal_text": "Talk to Shamma and look for clues",
+   "goal_text": "Walk around the classroom and look for the pencil",
    "steps": [
     {
-     "type": "wave",
-     "to": "Shamma",
-     "hint": "Wave to Shamma so she knows you will help."
-    },
-    {
-     "type": "talk",
-     "with": "Shamma",
-     "lines": [
-      {
-       "speaker": "Shamma",
-       "text": "I only went to the board for one minute. When I came back, it was gone.",
-       "emotion": "sad"
-      },
-      {
-       "speaker": "hero",
-       "text": "Don't worry, Shamma. We will find it.",
-       "emotion": "kind"
-      }
-     ]
-    },
-    {
-     "type": "find",
+     "type": "pick_up",
      "item": "shamma_pencil",
-     "hiding_spots": [
-      "school_desk_1003",
-      "school_teacher_desk",
-      "school_board_front",
-      "school_desk_1006"
-     ],
-     "correct": "school_desk_1006",
-     "clues": [
-      {
-       "at": "school_teacher_desk",
-       "text": "Pencil shavings! Someone sharpened a pencil here, then walked towards the back rows."
-      },
-      {
-       "at": "school_board_front",
-       "text": "Only chalk here. The pencil is not near the board."
-      },
-      {
-       "at": "school_desk_1003",
-       "text": "This is Shamma's row. No pencil, but there are shavings on the floor leading back."
-      }
-     ]
-    },
-    {
-     "type": "inspect",
-     "object": "school_desk_1006",
-     "reveal_text": "The pink pencil is inside Bilal's bag! It has been sharpened very nicely.",
-     "prop": "bilal_bag"
+     "spot": "desk_row_4",
+     "hint": "Walk around the classroom. The pencil is somewhere in here."
     }
    ],
    "activity_zone": "school_desk_area"
@@ -397,6 +389,38 @@
         "speaker": "Bilal",
         "text": "I borrowed it to sharpen it nicely for Shamma's birthday card. Then I forgot. I should have asked first.",
         "emotion": "sorry"
+       }
+      ]
+     },
+     {
+      "shot": "closeup",
+      "focus": "Bilal",
+      "duration_s": 3.2,
+      "actors": [
+       {
+        "id": "hero",
+        "spot": "desk_row_3",
+        "anim": "idle",
+        "face": "Bilal"
+       },
+       {
+        "id": "Bilal",
+        "spot": "desk_row_4",
+        "anim": "worried",
+        "face": "hero"
+       },
+       {
+        "id": "Shamma",
+        "spot": "desk_row_2",
+        "anim": "surprised",
+        "face": "Bilal"
+       }
+      ],
+      "lines": [
+       {
+        "speaker": "hero",
+        "text": "The pink pencil is here, inside Bilal's bag.",
+        "emotion": "surprised"
        }
       ]
      },

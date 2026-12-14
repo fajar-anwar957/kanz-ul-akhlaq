@@ -1376,6 +1376,86 @@ button.themed-back.story-embed-back,
 .daily-tasks-shell .screen-body {
   padding-top: 8px;
 }
+/* Combined Quests + Daily Tasks entry */
+.quests-home-shell .screen-body {
+  padding-top: 8px;
+}
+.quests-home {
+  width: min(720px, 100%);
+  margin: 0 auto;
+  padding: 8px 14px 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.quests-home-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.quests-home-top .dt-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  padding: 8px 14px;
+  border: 3px solid #1f3a8a;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #fffef8 0%, #ffe08a 100%);
+  color: #1f3a8a;
+  font-weight: 900;
+  font-size: 14px;
+  box-shadow: 0 4px 0 #c9971a;
+  cursor: pointer;
+}
+.quests-home-top .dt-back:active {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 #c9971a;
+}
+.quests-home-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.quests-home-heading {
+  margin: 0;
+  font-family: "Trebuchet MS", "Segoe UI", sans-serif;
+  font-size: clamp(1.35rem, 4.5vw, 1.85rem);
+  font-weight: 900;
+  color: #1f3d32;
+  letter-spacing: 0.02em;
+}
+.quests-home-sub {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: rgba(31, 61, 50, 0.78);
+}
+.quests-home-divider {
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #ffd56a, #5ecf9a, #7ec8e3);
+  opacity: 0.85;
+  margin: 6px 0;
+}
+.quests-home-missions .missions-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.quests-home .daily-tasks--embedded {
+  margin: 0;
+  min-height: 0;
+  padding: 0;
+  border-radius: 22px;
+  overflow: hidden;
+}
+.quests-home .daily-tasks--embedded .dt-shell {
+  padding: 12px 12px 16px;
+}
+
 .daily-tasks {
   --dt-sky: #7ec8e3;
   --dt-mint: #5ecf9a;
