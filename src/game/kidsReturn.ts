@@ -10,7 +10,7 @@ export function isAllowedReturnUrl(url: string): boolean {
     const parsed = new URL(url)
     if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return false
     const host = parsed.hostname.toLowerCase()
-    if (host === 'localhost' || host === '127.0.0.1') return true
+    if (host === 'localhost' || host === '127.0.0.1' || host === 'kanz-ai-two.vercel.app') return true
     if (typeof window !== 'undefined' && host === window.location.hostname.toLowerCase()) return true
     return false
   } catch {
