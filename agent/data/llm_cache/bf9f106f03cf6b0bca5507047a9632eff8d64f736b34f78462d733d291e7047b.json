@@ -1,0 +1,9 @@
+{
+  "text": "{\"difficulty\":\"easy\",\"world\":\"park\",\"summary\":\"A wrapper is on the bench and the neighbour looks worried. The hero must decide to clean up or play with the ball. If the hero plays, they can still say sorry and help clean.\",\"quest_title\":\"Pick Up the Litter\",\"characters\":[{\"id\":\"hero\",\"mood\":\"idle\",\"place\":\"centre\"},{\"id\":\"friend_boy\",\"mood\":\"happy\",\"place\":\"right\"},{\"id\":\"elderly_neighbour\",\"mood\":\"worried\",\"place\":\"left\"}],\"objects\":[{\"id\":\"litter\",\"place\":\"front\"},{\"id\":\"bin\",\"place\":\"right\"},{\"id\":\"ball\",\"place\":\"back\"},{\"id\":\"bench\",\"place\":\"left\"}],\"steps\":[{\"step_no\":1,\"goal_text\":\"Pick up the wrapper by the bench.\",\"action\":\"pick_up\",\"target\":\"litter\"},{\"step_no\":2,\"goal_text\":\"The wrapper is here. Put it in the bin, or kick the ball?\",\"action\":\"clean\",\"target\":\"litter\"},{\"step_no\":3,\"goal_text\":\"Wave hello to the neighbour.\",\"action\":\"wave_hello\",\"target\":\"elderly_neighbour\"}],\"choice_point\":{\"step_no\":2,\"kind_choice\":{\"action\":\"clean\",\"target\":\"litter\"},\"unkind_choice\":{\"action\":\"pick_up\",\"target\":\"ball\"}},\"repair_step\":{\"action\":\"say_sorry\",\"target\":\"elderly_neighbour\"}}",
+  "provider": "groq_small",
+  "model": "openai/gpt-oss-20b",
+  "prompt_tokens": 5104,
+  "completion_tokens": 900,
+  "total_tokens": 6004,
+  "agent": "fatima_quest"
+}

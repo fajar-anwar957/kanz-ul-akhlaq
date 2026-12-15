@@ -1,0 +1,9 @@
+{
+  "text": "{\"concerns\":[\"Does not share toys with sibling\"],\"value_tags\":[\"sharing\"],\"language\":\"en\",\"needs_human\":false,\"story\":{\"title\":\"The Red Toy Car\",\"value\":\"sharing\",\"world\":\"home\",\"characters\":[\"hero\",\"little_brother\",\"mother\"],\"objects\":[\"toy_car\"],\"problem\":\"The hero is playing with a red toy car while little brother watches and wants to join in.\",\"good_path\":\"The hero invites little brother to take a turn, and together they push the car around, both laughing.\",\"gentle_wrong_path\":\"The hero keeps the car to himself, and little brother looks sad and walks away.\",\"moral_in_one_line\":\"Sharing a turn can make two smiles instead of one.\"}}",
+  "provider": "groq",
+  "model": "openai/gpt-oss-120b",
+  "prompt_tokens": 1767,
+  "completion_tokens": 413,
+  "total_tokens": 2180,
+  "agent": "ayesha_story"
+}

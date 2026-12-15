@@ -1,0 +1,9 @@
+{
+  "text": "{\"child_id\":\"c004\",\"value_focus\":\"cleanliness\",\"activity_type\":\"action\",\"difficulty\":\"medium\",\"agents_to_call\":[\"story\",\"action\"],\"used_parent_advice\":true,\"tell_parent\":true,\"reason\":\"Layla will practice cleanliness today with a fun action game, as you suggested.\"}",
+  "provider": "groq",
+  "model": "openai/gpt-oss-120b",
+  "prompt_tokens": 802,
+  "completion_tokens": 557,
+  "total_tokens": 1359,
+  "agent": "fajar_coach"
+}

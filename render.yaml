@@ -1,0 +1,31 @@
+# Render blueprint for the Kanz AI agent service (free plan).
+# Secrets marked "sync: false" are typed in the Render dashboard, never stored here.
+services:
+  - type: web
+    name: kanz-ai-agent
+    runtime: python
+    plan: free
+    rootDir: agent
+    buildCommand: pip install -r requirements.txt
+    startCommand: python api.py
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.7
+      - key: GROQ_API_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: FEEDBACK_SECRET
+        generateValue: true
+      # Public demo: emails and messages are written to files, not sent.
+      - key: EMAIL_DRY_RUN
+        value: "1"
+      - key: WHATSAPP_DRY_RUN
+        value: "1"
+      - key: WHATSAPP_SCHEDULER
+        value: "0"
+      - key: TELEGRAM_DRY_RUN
+        value: "1"
+      - key: TELEGRAM_POLLER
+        value: "0"
