@@ -1,90 +1,76 @@
-# Kanz ul Akhlaq
+# Kanz AI: the game agent for good values
 
-A short daily 3D adventure for kids (~age 10) that practises one Islamic value — kindness, honesty, sharing, and more — through play, not lectures.
+Kanz AI is a team of AI agents that helps parents raise honest, kind and respectful children, one small good deed at a time.
+Every day the agents plan real-life missions for each child, turn a parent's one-line note into a brand new 3D story starring that child, check what the child really did, and email parents a report with a one-tap feedback link that shapes tomorrow's plan.
+Children play inside a colourful 3D town, guided by a friendly mascot named Zuzu.
 
-## How each day's game is made
+Entry to the Create AI Agents Championship (Dubai), category: Best Societal AI Agent.
 
-A small team of Groq-powered agents in `agent/` designs the adventure:
+## The daily loop
 
-1. **Game Memory** — what this child played recently  
-2. **Story Designer** — dilemma, cast, twist, endings  
-3. **Game Mechanic Designer** — scenes and steps that fit the story  
-4. **Dialogue Writer** — short kid-friendly lines  
-5. **Critic** — scores the recipe; may ask for one revise  
-6. **Live Director** — optional hints during play  
+Plan, Teach, Act, Verify, Learn, Report.
 
-If the pipeline fails (timeout, rate limit, bad JSON), the API serves a hand-authored fallback from `agent/recipes/fallback/`. The Three.js game talks to the API at `http://localhost:8000` and shows **Agent: live** when the connection works.
+| Agent | What it does |
+| --- | --- |
+| Planner | Builds each child's day: three home missions that fit that exact home, one mission done together with a parent, a story and a game. Focuses on weak values, answers parent notes and adds the family mission to the parent's calendar. |
+| Writers' room | Listener, Story Planner, Scene Writer, Critic and Assembler turn a parent's note into a new playable 3D story with a moral choice. The Critic rejects weak or unsuitable drafts. |
+| Storyteller | Matches each parent note to a ready story from a library of ten hand-written 3D stories, so the child never waits. |
+| Checker | Confirms missions with a tick, the parent's PIN or a photo check (the photo is deleted straight after) and updates a growth score for every value. |
+| Coach | Speaks to the child through Zuzu, writes the daily parent email with a PDF report and a calendar invite, and makes a celebration card to share. |
+| Guardian | Safety-checks every line before it reaches a child or a parent. |
 
-## Folder layout
+Every decision is written to an "Agent thinking" timeline that parents can read.
+
+## Project layout
 
 ```
-kanzulakhlaq/
-  agent/                 Python multi-agent API (FastAPI :8000)
-    shared/              menu.json + recipe_schema.json (source of truth)
-    recipes/fallback/    10 offline recipes
-    api.py               run with: python api.py
-  src/                   Three.js / Vite game
-  public/                runtime assets (worlds GLBs, sounds, synced fallbacks)
-  scripts/               export-menu, sync-fallbacks, world tools
-  docs/                  build notes / prompts
-  start.bat              start agent + game together
-  worlds/                raw Blender sources (gitignored; shared on OneDrive)
+app/        Kids and parent app (React, Vite, installable on phones)    http://localhost:5180
+src/        3D story game (Three.js, Vite), embedded in the app          http://localhost:5173
+agent/      Python multi-agent service (FastAPI)                         http://localhost:8000
+public/     Game assets (3D worlds, characters, sounds)
+scripts/    Build and asset tools
+docs/       Build notes
 ```
 
-The source 3D models (`.blend` and work-in-progress scenes) are **not** in git. They are shared separately on OneDrive under the top-level `worlds/` folder (ignored by `.gitignore`).
+## How to run (Windows)
 
-## How to run
+Requirements: Node.js 20 or newer, Python 3.11 or newer, and a free Groq API key from https://console.groq.com.
 
-### Option A — one click
+1. Copy `agent/.env.example` to `agent/.env` and set `GROQ_API_KEY`.
+   `GEMINI_API_KEY` is optional (backup model and photo checks).
+   Emails are written to `agent/output/email_outbox/` unless Gmail is set up.
+2. Double-click `start.bat`.
+   It installs what is missing, starts the agent, the 3D game and the kids app, and opens http://localhost:5180.
 
-Double-click `start.bat`. It opens:
+To start the parts by hand, use three terminals:
 
-- Agent window: `cd agent && python api.py`
-- Game window: `npm run dev`
-- Browser: `http://localhost:5173`
-
-### Option B — two terminals
-
-```bash
-# Terminal 1 — agent
-cd agent
-# copy .env.example → .env and set GROQ_API_KEY
-python api.py
-
-# Terminal 2 — game
-npm install
-npm run export-menu    # syncs places/spots → agent/shared/menu.json
-npm run sync-fallbacks # copies fallbacks → public/recipes/fallback/
-npm run dev
+```
+cd agent && python -m pip install -r requirements.txt && python api.py
+npm install && npm run dev
+cd app && npm install && npm run dev
 ```
 
-Set `VITE_AGENT_URL=http://localhost:8000` in a root `.env` if you need to override the default.
+If the AI service is unavailable, built-in fallbacks still produce a full day, so the app keeps working.
 
-### Fetching Poly Haven models
+## Tests
 
-Use the asset ID from Poly Haven (for example, `rubber_duck_toy`) to download a glTF model and all files it references:
-
-```bash
-npm run polyhaven:fetch -- rubber_duck_toy 1k
+```
+cd agent && python -m pytest
+cd app && npm run build
 ```
 
-The `.gltf`, `.bin`, and texture files are saved under `public/models/polyhaven_story_props/<asset-id>/` and can be loaded by Three.js with the printed `/models/polyhaven_story_props/...` URL. This is an explicit command rather than part of `dev` or `build`, so ordinary development and production builds do not need network access.
+## Safety and privacy
 
-The [manifest](./public/models/polyhaven_story_props/manifest.json) is kept alongside the downloaded pack for reference. The game and story director do not read this pack, so it does not change existing stories or gameplay.
+- The app asks only for a child's first name, age group and who lives at home. No surnames, addresses, school names or GPS.
+- Mission photos are checked and then deleted. They are never stored.
+- The parent area is protected by a PIN stored only as a salted hash.
+- Religious content comes only from a verified bank. The AI never writes a hadith or a verse.
+- API keys live only in `agent/.env`, which is never committed. Never put a real key in an `.env.example` file.
 
-### Useful scripts
+## Team
 
-| Command | What it does |
-|---------|----------------|
-| `npm run export-menu` | Build `agent/shared/menu.json` from `public/worlds/places.json` |
-| `npm run sync-fallbacks` | Copy agent fallbacks into `public/recipes/fallback/` |
-| `npm run polyhaven:fetch -- <asset-id> [resolution]` | Download a Poly Haven model and its glTF dependencies into `public/models/polyhaven_story_props/` (defaults to 1k) |
-| `npm run build` | Typecheck + production build |
-| `cd agent && python -m pytest` | Agent unit tests |
-| `cd agent && python tools/eval_games.py --games 3` | Generate a few eval games |
+Fajar Anwar (team lead), Aneeqa Daniyal, Areeba Abdullah, Fatima Anwar, Khadijah Ali and Ayesha Ali.
 
-## Requirements
+## Licence
 
-- Node.js 20+ and npm  
-- Python 3.11+ with `agent/requirements.txt`  
-- Groq API key in `agent/.env` (`GROQ_API_KEY`)  
+All rights reserved. See [LICENSE](LICENSE). The code is public for viewing and review only.

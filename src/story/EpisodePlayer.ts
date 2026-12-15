@@ -108,8 +108,6 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
   let events: PlayEvent[] = []
   let startedAt = 0
   let points = 0
-  /** Last moral choice. Negative means the child hid the truth or picked a wrong act. */
-  let choiceDelta = 0
   /** Stars taken away by wrong choices this story. */
   let starsLost = 0
   /** The wrong choice in the child's own words, such as keeping the extra money. */
@@ -511,7 +509,7 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
   }
 
   async function spawnEpisodeProps(placeId: string): Promise<void> {
-    const list = propsForThisStory()
+    const list = propsForThisStory() ?? []
     if (!list.length) return
     if (propsSpawnedFor === placeId && storyProps && storyProps.props.size > 0) return
     const runtime = ensureStoryProps()
@@ -1892,32 +1890,6 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
   // ---------------------------------------------------------------------------
   const sightRay = new THREE.Raycaster()
   sightRay.camera = new THREE.PerspectiveCamera()
-  const tallCache = new WeakMap<THREE.Object3D, boolean>()
-  const sightBox = new THREE.Box3()
-  const sightSize = new THREE.Vector3()
-
-  function isTallBlocker(obj: THREE.Object3D): boolean {
-    const known = tallCache.get(obj)
-    if (known !== undefined) return known
-    let tall = false
-    let o: THREE.Object3D | null = obj
-    let skip = false
-    while (o) {
-      if (/hero|npc|character|story-npc|story-props|prop-|dynmesh|marker|guide|sky|floor|ground|terrain|rug|carpet|grass|road/i.test(o.name || '')) {
-        skip = true
-        break
-      }
-      o = o.parent
-    }
-    if (!skip && (obj as THREE.Mesh).isMesh && !(obj as THREE.SkinnedMesh).isSkinnedMesh) {
-      sightBox.setFromObject(obj)
-      sightBox.getSize(sightSize)
-      tall = sightSize.y > 1.2 && Math.max(sightSize.x, sightSize.z) > 0.25
-    }
-    tallCache.set(obj, tall)
-    return tall
-  }
-
   /** Distance to the room edge. A full-scene raycast here froze the classroom for 10–20s. */
   function probeTall(from: THREE.Vector3, dir: THREE.Vector3, far: number): number | null {
     const room = storyRoom()
@@ -3854,7 +3826,6 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
 
   function applyChoiceScore(opt: { text?: string; points?: number; set?: Record<string, number> }): void {
     const delta = choicePoints(opt)
-    choiceDelta = delta
     points += delta
     gameState.addStars(delta)
     if (delta < 0) {
@@ -4195,7 +4166,6 @@ export function createEpisodePlayer(deps: EpisodePlayerDeps): EpisodePlayer {
       episode = ready
       events = []
       points = 0
-      choiceDelta = 0
       starsLost = 0
       lostChoice = ''
       chosenEnding = null
