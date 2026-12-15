@@ -41,21 +41,7 @@ Act 1 ends on that unresolved problem. Nothing is fixed, confessed, or forgiven.
 Act 2 is hands-on repair of THIS parent's problem, not a mystery.
 Act 2 never does what a choice option does. If the kind option is "give the remote back", nobody gives it back in Act 2. The choice question must still be true after Act 2.
 Act 2 steps are small kind things around the problem (comfort, sit with, bring tea, switch off). The big step (sorry, giving back, telling the truth) waits for the choice.
-Write at least 2 hands-on steps that FIT the lesson. Each step is one of: """
-
-
-def _system() -> str:
-    from kids.faith import faith_on
-
-    if faith_on():
-        phrases = (
-            "Islamic phrases, only when they fit: MashaAllah for praise, InshaAllah for the future, "
-            "JazakAllah for thanks, SubhanAllah for wonder. Never use them about something bad that just happened."
-        )
-    else:
-        phrases = "Use everyday words only. No religious phrases, prayers or places of worship."
-    return _SYSTEM.replace("{phrases}", phrases)
- + LESSON_LABEL + """.
+Write at least 2 hands-on steps that FIT the lesson. Each step is one of: """ + LESSON_LABEL + """.
 The steps must be what this child can really do about what the parent said: help, comfort, give, bring, fix, switch off, share, sit with, or talk.
 If the parent said a child would not switch off the TV, the steps are switch off the TV and sit with the person who was hurt. They are not a search for a hidden toy.
 Do not invent a hidden object, a clue, or a find. A find step is optional, and only when the parent said something was really lost or hidden.
@@ -88,6 +74,20 @@ act2.choice.options: [{"kind":"kind|tempting|half","text":"..."}]. Each text is 
 act3.endings: [{"id":"end_kind|end_tempting|end_half","title":"...","feelings":"..."}].
 The end_tempting feelings must be sad, and say what the hero learns. Not proud, not "good job", not "all is well".
 """
+
+
+def _system() -> str:
+    """The Planner prompt. Faith phrases only when the faith pack is on."""
+    from kids.faith import faith_on
+
+    if faith_on():
+        phrases = (
+            "Islamic phrases, only when they fit: MashaAllah for praise, InshaAllah for the future, "
+            "JazakAllah for thanks, SubhanAllah for wonder. Never use them about something bad that just happened."
+        )
+    else:
+        phrases = "Use everyday words only. No religious phrases, prayers or places of worship."
+    return _SYSTEM.replace("{phrases}", phrases)
 
 
 def plan(listener: dict[str, Any], *, hero_name: str, repair_note: str = "") -> dict[str, Any]:

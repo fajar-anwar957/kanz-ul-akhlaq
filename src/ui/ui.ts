@@ -710,7 +710,8 @@ export function createUI(host: HTMLElement, cb: UICallbacks): UIController {
     } else {
       pointsEl.classList.add('hidden')
     }
-    $('#reward-value').textContent = value
+    const pretty = String(value ?? '').replace(/_/g, ' ')
+    $('#reward-value').textContent = pretty.charAt(0).toUpperCase() + pretty.slice(1)
     $('#reward-headline').textContent = headline
     const captured = takeCapturedReward()
     const brief = outcome?.brief === true
