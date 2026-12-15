@@ -163,7 +163,7 @@ def tts_speak(body: TtsBody):
             path,
             media_type="audio/mpeg",
             filename=path.name,
-            headers={"X-TTS-Voice": voice, "Cache-Control": "public, max-age=86400"},
+            headers={"X-TTS-Voice": voice, "Cache-Control": "private, no-store"},
         )
     except Exception as exc:
         raise HTTPException(status_code=503, detail=f"tts unavailable: {exc}") from exc
