@@ -120,15 +120,6 @@ export function LibraryStoryPlayScreen() {
           return
         }
       }
-      // While the writers' room works on the new story, open the ready story the
-      // Storyteller matched to this same note (for Honesty: The Missing Pencil).
-      const ready = child?.readyStory
-      const noteAt = Date.parse(child?.parentMessage?.at || '')
-      const readyAt = Date.parse(ready?.at || '')
-      if (ready?.id && note && Number.isFinite(noteAt) && Number.isFinite(readyAt) && Math.abs(noteAt - readyAt) < 5 * 60 * 1000) {
-        navigate(`/stories/${encodeURIComponent(ready.id)}`, { replace: true })
-        return
-      }
       if (!note) {
         setWriter('Save a practice note on the parent screen first. Today\'s story is built from that note.')
         setMode('error')
