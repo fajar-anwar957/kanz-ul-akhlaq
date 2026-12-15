@@ -1,9 +1,0 @@
-{
-  "text": "{\"concerns\":[\"Does not share lunchbox at school\"],\"value_tags\":[\"sharing\"],\"language\":\"roman_ur\",\"needs_human\":false,\"story\":{\"title\":\"The Sharing Lunchbox\",\"value\":\"sharing\",\"world\":\"school\",\"characters\":[\"hero\",\"friend_girl\",\"teacher\"],\"objects\":[\"lunchbox\"],\"problem\":\"The hero has a colorful lunchbox at school. A friend sits nearby looking hungry, but the hero keeps the lunchbox closed.\",\"good_path\":\"When the teacher asks, the hero opens the lunchbox, shares a sandwich with the friend, and they both smile and chat.\",\"gentle_wrong_path\":\"The hero hides the lunchbox under the desk. The friend feels sad, and the teacher gently reminds the class about sharing, leaving the hero feeling a little lonely.\",\"moral_in_one_line\":\"Sharing a bite brings a happy friend and a warm heart.\"}}",
-  "provider": "groq",
-  "model": "openai/gpt-oss-120b",
-  "prompt_tokens": 1767,
-  "completion_tokens": 610,
-  "total_tokens": 2377,
-  "agent": "ayesha_story"
-}

@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import hashlib
+import hmac
 import json
+import os
 import re
 import uuid
 from datetime import datetime, timezone
@@ -96,13 +99,30 @@ def save_parent(parent: dict[str, Any]) -> dict[str, Any]:
     return parent
 
 
+def hash_pin(pin: str) -> str:
+    """Store a PIN only as a salted PBKDF2 hash, never as plain text."""
+    salt = os.urandom(16).hex()
+    digest = hashlib.pbkdf2_hmac("sha256", str(pin).strip().encode(), bytes.fromhex(salt), 200_000).hex()
+    return f"pbkdf2${salt}${digest}"
+
+
+def check_pin(stored: str, pin: str) -> bool:
+    """Compare a typed PIN with the stored hash (older plain entries still work once)."""
+    stored = str(stored or "")
+    if not stored.startswith("pbkdf2$"):
+        return hmac.compare_digest(stored, str(pin).strip())
+    _, salt, digest = stored.split("$", 2)
+    test = hashlib.pbkdf2_hmac("sha256", str(pin).strip().encode(), bytes.fromhex(salt), 200_000).hex()
+    return hmac.compare_digest(test, digest)
+
+
 def create_parent(name: str, pin: str) -> dict[str, Any]:
     ensure_dirs()
     parent_id = f"p_{uuid.uuid4().hex[:10]}"
     parent = {
         "parent_id": parent_id,
         "name": (name or "").strip(),
-        "pin": str(pin).strip(),
+        "pin": hash_pin(pin),
         "child_ids": [],
         "created_at": _now(),
         "updated_at": _now(),

@@ -481,6 +481,8 @@ from parent.reports import (  # noqa: E402
     weekly_report_pdf,
 )
 from parent.store import (  # noqa: E402
+    check_pin,
+    hash_pin,
     create_child,
     create_parent,
     ensure_value_state,
@@ -491,6 +493,7 @@ from parent.store import (  # noqa: E402
     list_notifications,
     mark_notification_read,
     save_child,
+    save_parent,
 )
 from parent.tracking import (  # noqa: E402
     ingest_events,
@@ -587,8 +590,11 @@ def parent_signin(body: ParentSignInBody) -> dict[str, Any]:
     if existing is None:
         parent = create_parent(name, pin)
         return {"ok": True, "created": True, "parent": _public_parent(parent)}
-    if str(existing.get("pin")) != pin:
+    if not check_pin(str(existing.get("pin") or ""), pin):
         raise HTTPException(status_code=401, detail="Wrong PIN for this parent name.")
+    if not str(existing.get("pin") or "").startswith("pbkdf2$"):
+        existing["pin"] = hash_pin(pin)  # upgrade an old plain PIN to a hash
+        save_parent(existing)
     return {"ok": True, "created": False, "parent": _public_parent(existing)}
 
 

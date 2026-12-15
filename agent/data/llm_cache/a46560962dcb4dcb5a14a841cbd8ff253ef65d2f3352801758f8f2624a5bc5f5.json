@@ -1,9 +1,0 @@
-{
-  "text": "{\"concerns\":[\"Talks back rudely to grandmother\"],\"value_tags\":[\"respect\"],\"language\":\"en\",\"needs_human\":false,\"story\":{\"title\":\"The Kind Words at Grandma's Home\",\"value\":\"respect\",\"world\":\"home\",\"characters\":[\"hero\",\"grandmother\",\"mother\"],\"objects\":[\"book\"],\"problem\":\"The hero is reading a colorful book when grandmother asks to put it away. The hero snaps back with a rude tone.\",\"good_path\":\"The hero takes a deep breath, says \\\"I'm sorry, Grandma, I'll put it away now,\\\" and gently hands the book to her, feeling proud of the respectful words.\",\"gentle_wrong_path\":\"The hero shouts \\\"No, I don't want to!\\\" Grandma looks sad, and the hero later feels lonely because the fun stopped.\",\"moral_in_one_line\":\"Respectful words keep love growing.\"}}",
-  "provider": "groq",
-  "model": "openai/gpt-oss-120b",
-  "prompt_tokens": 1770,
-  "completion_tokens": 686,
-  "total_tokens": 2456,
-  "agent": "ayesha_story"
-}

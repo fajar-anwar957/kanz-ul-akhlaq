@@ -1,9 +1,0 @@
-{
-  "text": "{\"child_id\":\"c001\",\"value_focus\":\"sharing\",\"activity_type\":\"quest\",\"difficulty\":\"easy\",\"agents_to_call\":[\"story\",\"quest\"],\"used_parent_advice\":false,\"tell_parent\":false,\"reason\":\"Today Sara will practice sharing with an easy quest to build confidence.\"}",
-  "provider": "groq",
-  "model": "openai/gpt-oss-120b",
-  "prompt_tokens": 812,
-  "completion_tokens": 518,
-  "total_tokens": 1330,
-  "agent": "fajar_coach"
-}

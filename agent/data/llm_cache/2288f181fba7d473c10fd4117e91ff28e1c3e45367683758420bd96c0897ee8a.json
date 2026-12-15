@@ -1,9 +1,0 @@
-{
-  "text": "{\"child_id\":\"proof_ayaan\",\"value_focus\":\"sharing\",\"activity_type\":\"action\",\"difficulty\":\"medium\",\"agents_to_call\":[\"story\",\"action\"],\"used_parent_advice\":true,\"tell_parent\":true,\"reason\":\"Ayaan will practice sharing today with an action game, as you suggested.\"}",
-  "provider": "groq",
-  "model": "openai/gpt-oss-120b",
-  "prompt_tokens": 830,
-  "completion_tokens": 402,
-  "total_tokens": 1232,
-  "agent": "fajar_coach"
-}
